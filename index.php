@@ -80,7 +80,14 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
   <div class="hero-actions"><a class="btn btn-primary" href="#about"><?= e($t['learn']) ?> <span>↗</span></a><a class="btn btn-outline" href="#work"><?= e($t['activities_btn']) ?></a></div>
   <div class="hero-note"><span class="note-dot"></span><?= e($t['nonprofit']) ?></div>
  </div>
- <div class="hero-side" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="hero-symbol">✳</div><span class="side-label">COMMUNITY · CARE · CHANGE</span></div>
+ <div class="hero-side" aria-label="Foundation focus areas">
+  <div class="visual-glow"></div>
+  <div class="visual-ring ring-a"></div><div class="visual-ring ring-b"></div>
+  <div class="visual-core"><span class="core-mark">মু</span><span class="core-caption">MADOKMUKTO<br>FOUNDATION</span></div>
+  <div class="visual-chip chip-top"><span class="chip-dot"></span><?= e($lang === 'bn' ? 'যুবসমাজের ইতিবাচক বিকাশ' : 'Positive youth development') ?></div>
+  <div class="visual-chip chip-bottom"><span class="chip-dot"></span><?= e($lang === 'bn' ? 'শিক্ষা · ক্রীড়া · সচেতনতা' : 'Education · Sports · Awareness') ?></div>
+  <span class="side-label">COMMUNITY · CARE · CHANGE</span>
+ </div>
 </section>
 <section class="about section" id="about"><div class="container about-grid">
  <div class="section-heading"><span class="kicker"><?= e($t['about_kicker']) ?></span><h2><?= e($t['about_title']) ?></h2><div class="heading-line"></div></div>
