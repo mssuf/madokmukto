@@ -1,0 +1,7 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/sites/14a/3/3f2bbf175b/public_html/madokmukto-preview/
+    - /bin/mkdir -p "$DEPLOYPATH"
+    - /bin/cp -f index.php .htaccess "$DEPLOYPATH"
+    - /bin/cp -R assets "$DEPLOYPATH"
