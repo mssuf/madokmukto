@@ -99,6 +99,7 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
  <article class="work-card"><div class="card-top"><span class="card-icon"><?= e($item[3]) ?></span><span class="card-number"><?= e($item[0]) ?></span></div><h3><?= e($t[$item[1]]) ?></h3><p><?= e($t[$item[2]]) ?></p></article>
  <?php endforeach; ?>
  </div></div></section>
+<?php require __DIR__."/includes/public_sections.php"; ?>
 <section class="callout"><div class="container callout-inner"><div><span class="kicker light"><?= e($t['nonprofit']) ?></span><h2><?= e($t['join_title']) ?></h2><p><?= e($t['join_text']) ?></p></div><a class="btn btn-light" href="#contact"><?= e($t['nav_contact']) ?> <span>↗</span></a></div></section>
 <section class="contact section" id="contact"><div class="container contact-grid"><div class="section-heading"><span class="kicker"><?= e($t['nav_contact']) ?></span><h2><?= e($t['contact_title']) ?></h2><p class="contact-intro"><?= e($t['tag']) ?></p></div>
  <div class="contact-details"><div class="contact-item"><span class="contact-icon">⌖</span><div><small><?= e($t['address_label']) ?></small><p><?= e($t['address']) ?></p></div></div><div class="contact-item"><span class="contact-icon">@</span><div><small><?= e($t['email_label']) ?></small><p><a href="mailto:info@madokmuktofoundation.com">info@madokmuktofoundation.com</a></p></div></div><div class="contact-item"><span class="contact-icon">↗</span><div><small>Website</small><p><a href="https://madokmuktofoundation.com">madokmuktofoundation.com</a></p></div></div></div>
