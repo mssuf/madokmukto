@@ -1,0 +1,13 @@
+# Private hosting configuration
+/config/config.php
+/.env
+/.env.*
+!.env.example
+
+# Runtime and private data
+/storage/
+/logs/
+*.log
+*.sql.bak
+*.dump
+*.zip
