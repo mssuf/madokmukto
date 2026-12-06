@@ -1,0 +1,34 @@
+<?php
+declare(strict_types=1);
+require_once dirname(__DIR__).'/includes/admin_auth.php';
+$user=admin_require_login();
+if(!in_array((string)$user['role'],['super_admin','admin','editor'],true)){http_response_code(403);exit('এই বিভাগের অনুমতি নেই।');}
+$pdo=admin_pdo();$error='';$success='';
+$uploadDir=dirname(__DIR__).'/uploads/gallery';
+$publicBase='../uploads/gallery/';
+if(!is_dir($uploadDir)&&!mkdir($uploadDir,0755,true)&&!is_dir($uploadDir)){http_response_code(500);exit('আপলোড ফোল্ডার তৈরি করা যায়নি।');}
+if(!file_exists($uploadDir.'/.htaccess')){@file_put_contents($uploadDir.'/.htaccess',"Options -Indexes\n<FilesMatch \"\\.(php[0-9]?|phtml|phar|cgi|pl)$\">\nRequire all denied\n</FilesMatch>\n");}
+if($_SERVER['REQUEST_METHOD']==='POST'){
+ if(!admin_verify_csrf())$error='সেশন যাচাই হয়নি।';
+ else try{
+  $title=trim((string)($_POST['title_bn']??''));$en=trim((string)($_POST['title_en']??''));$alt=trim((string)($_POST['alt_text']??''));$status=(string)($_POST['status']??'draft');
+  if($title===''||mb_strlen($title)>255||mb_strlen($en)>255||mb_strlen($alt)>255||!in_array($status,['draft','published','archived'],true))throw new InvalidArgumentException('শিরোনাম বা অবস্থা সঠিক নয়।');
+  if(!isset($_FILES['image'])||$_FILES['image']['error']!==UPLOAD_ERR_OK)throw new InvalidArgumentException('একটি ছবি নির্বাচন করুন।');
+  $file=$_FILES['image'];if($file['size']>5*1024*1024)throw new InvalidArgumentException('ছবির সর্বোচ্চ সাইজ ৫ MB।');
+  $finfo=new finfo(FILEINFO_MIME_TYPE);$mime=$finfo->file($file['tmp_name']);
+  $allowed=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'];
+  if(!isset($allowed[$mime])||@getimagesize($file['tmp_name'])===false)throw new InvalidArgumentException('শুধু JPG, PNG অথবা WebP ছবি গ্রহণযোগ্য।');
+  $name=bin2hex(random_bytes(18)).'.'.$allowed[$mime];$dest=$uploadDir.'/'.$name;
+  if(!move_uploaded_file($file['tmp_name'],$dest))throw new RuntimeException('ছবি আপলোড করা যায়নি।');
+  $path='uploads/gallery/'.$name;
+  try{$q=$pdo->prepare('INSERT INTO media_gallery(title_bn,title_en,file_path,alt_text,status,uploaded_by) VALUES(?,?,?,?,?,?)');$q->execute([$title,$en?:null,$path,$alt?:$title,$status,(int)$user['id']]);$id=(int)$pdo->lastInsertId();admin_audit($pdo,(int)$user['id'],'gallery_image_uploaded','media_gallery',$id);$success='ছবি গ্যালারিতে যুক্ত হয়েছে।';}
+  catch(Throwable $e){@unlink($dest);throw $e;}
+ }catch(InvalidArgumentException $e){$error=$e->getMessage();}catch(Throwable $e){error_log('Gallery module: '.$e->getMessage());$error='ছবি সংরক্ষণ করা যায়নি। প্রয়োজনীয় ডাটাবেজ মাইগ্রেশন হয়েছে কি না যাচাই করুন।'}
+}
+$rows=[];try{$rows=$pdo->query('SELECT id,title_bn,title_en,file_path,alt_text,status,created_at FROM media_gallery ORDER BY id DESC LIMIT 100')->fetchAll();}catch(Throwable $e){$error=$error?:'গ্যালারি টেবিল পাওয়া যায়নি। database/migrations/002_media_gallery.sql ইমপোর্ট করুন।';}
+function ge($v):string{return admin_escape((string)($v??''));}
+?><!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>মিডিয়া গ্যালারি</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f2;color:#193a30;font-family:system-ui,"Noto Sans Bengali",sans-serif}.wrap{width:min(1100px,calc(100% - 30px));margin:auto}header{background:#103b31;color:#fff;padding:17px}header a{float:right;color:white}main{padding:25px 0}.panel{background:white;border:1px solid #e1e9df;border-radius:14px;padding:19px;margin-bottom:17px}label{display:block;font-weight:650;margin:12px 0 6px}input,select{width:100%;padding:11px;border:1px solid #d4dfd4;border-radius:9px;font:inherit}button{background:#176344;color:white;border:0;border-radius:9px;padding:11px 16px;font:inherit;font-weight:700;margin-top:14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.msg{padding:11px;background:#eaf7ed;border-radius:8px;margin:10px 0}.err{background:#fff0ec;color:#943d2a}.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}.item{border:1px solid #e4ebe2;border-radius:12px;overflow:hidden;background:#fff}.item img{width:100%;height:155px;object-fit:cover;display:block}.item div{padding:12px}.muted{font-size:13px;color:#718078}@media(max-width:650px){.grid{grid-template-columns:1fr}.panel{padding:14px}}
+</style></head><body><header><div class="wrap"><strong>মাদকমুক্ত ফাউন্ডেশন · মিডিয়া গ্যালারি</strong><a href="dashboard.php">ড্যাশবোর্ড</a></div></header><main class="wrap"><h1>ছবি ও মিডিয়া গ্যালারি</h1><?php if($error):?><div class="msg err"><?=ge($error)?></div><?php endif;?><?php if($success):?><div class="msg"><?=ge($success)?></div><?php endif;?>
+<section class="panel"><h2>নতুন ছবি আপলোড</h2><p class="muted">JPG, PNG বা WebP · সর্বোচ্চ ৫ MB। অনুমতি ছাড়া ব্যক্তিগত/সংবেদনশীল ছবি প্রকাশ করবেন না।</p><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="<?=ge(admin_csrf_token())?>"><div class="grid"><div><label>বাংলা শিরোনাম *</label><input name="title_bn" maxlength="255" required></div><div><label>English title</label><input name="title_en" maxlength="255"></div><div><label>ছবির বিকল্প লেখা (Alt text)</label><input name="alt_text" maxlength="255"></div><div><label>প্রকাশনার অবস্থা</label><select name="status"><option value="draft">খসড়া</option><option value="published">প্রকাশিত</option></select></div></div><label>ছবি নির্বাচন *</label><input type="file" name="image" accept="image/jpeg,image/png,image/webp" required><button>আপলোড করুন</button></form></section>
+<section class="panel"><h2>সাম্প্রতিক ছবি</h2><div class="gallery"><?php foreach($rows as $r):?><article class="item"><img src="../<?=ge($r['file_path'])?>" alt="<?=ge($r['alt_text'])?>" loading="lazy"><div><strong><?=ge($r['title_bn'])?></strong><p class="muted"><?=ge($r['status'])?> · <?=ge($r['created_at'])?></p></div></article><?php endforeach;?><?php if(!$rows):?><p>এখনো কোনো ছবি যুক্ত হয়নি।</p><?php endif;?></div></section></main></body></html>
