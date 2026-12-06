@@ -139,7 +139,7 @@ try {
     $_SESSION = [];
     session_destroy();
     http_response_code(200);
-    echo '<!doctype html><html lang="bn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Setup complete</title><body style="font-family:system-ui;max-width:620px;margin:10vh auto;padding:24px;color:#173c2d"><h1>ইনস্টলেশন সফল হয়েছে</h1><p>ডেটাবেজের টেবিল তৈরি হয়েছে এবং প্রথম Super Admin অ্যাকাউন্ট প্রস্তুত। এখনই সার্ভার থেকে <strong>install.php</strong> মুছে ফেলুন। এরপর অ্যাডমিন লগইন ব্যবস্থা যুক্ত হলে প্রবেশ করতে পারবেন।</p></body></html>';
+    echo '<!doctype html><html lang="bn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Setup complete</title><body style="font-family:system-ui;max-width:620px;margin:10vh auto;padding:24px;color:#173c2d"><h1>ইনস্টলেশন সফল হয়েছে</h1><p>ডেটাবেজের টেবিল তৈরি হয়েছে এবং প্রথম Super Admin অ্যাকাউন্ট প্রস্তুত। এখনই সার্ভার থেকে <strong>install.php</strong> মুছে ফেলুন। এরপর /admin/ ঠিকানায় গিয়ে তৈরি করা ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।</p></body></html>';
 } catch (Throwable $error) {
     error_log('Madokmukto installer failed: ' . $error->getMessage());
     renderPage('ইনস্টলেশন সম্পন্ন হয়নি। ডেটাবেজের নাম, ইউজার, পাসওয়ার্ড, PDO MySQL extension এবং schema.sql যাচাই করুন। সার্ভারের error log দেখুন।');
