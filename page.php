@@ -1,0 +1,11 @@
+<?php
+declare(strict_types=1);
+session_start();
+if(isset($_GET['lang'])&&in_array($_GET['lang'],['bn','en'],true))$_SESSION['site_lang']=$_GET['lang'];
+$lang=$_SESSION['site_lang']??'bn';
+function pge(string $v):string{return htmlspecialchars($v,ENT_QUOTES,'UTF-8');}
+$slug=trim((string)($_GET['slug']??''));if(!preg_match('/^[a-z0-9-]{1,160}$/',$slug)){http_response_code(404);exit('পেজ পাওয়া যায়নি।');}
+try{$pdo=require __DIR__.'/includes/db.php';$q=$pdo->prepare("SELECT title_bn,title_en,body_bn,body_en FROM pages WHERE slug=? AND status='published' AND published_at IS NOT NULL AND published_at<=NOW() LIMIT 1");$q->execute([$slug]);$page=$q->fetch();}catch(Throwable $e){http_response_code(503);exit('এই মুহূর্তে পেজ লোড করা যাচ্ছে না।');}
+if(!$page){http_response_code(404);exit('পেজ পাওয়া যায়নি।');}
+$title=$lang==='bn'?$page['title_bn']:($page['title_en']?:$page['title_bn']);$body=$lang==='bn'?$page['body_bn']:($page['body_en']?:$page['body_bn']);
+?><!doctype html><html lang="<?=pge($lang)?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?=pge((string)$title)?> | মাদকমুক্ত ফাউন্ডেশন</title><link rel="stylesheet" href="assets/css/style.css"><style>.article{max-width:850px;margin:70px auto;padding:0 22px}.article h1{font-size:clamp(32px,5vw,48px)}.article .body{white-space:pre-wrap;line-height:2;font-size:18px}</style></head><body><header class="site-header"><div class="container nav-wrap"><a class="brand" href="index.php">মাদকমুক্ত ফাউন্ডেশন</a><nav class="main-nav"><a href="index.php">Home</a><a href="?slug=<?=rawurlencode($slug)?>&lang=<?=$lang==='bn'?'en':'bn'?>"><?=$lang==='bn'?'English':'বাংলা'?></a></nav></div></header><main class="article"><a href="index.php">← <?=$lang==='bn'?'হোমপেজ':'Home'?></a><h1><?=pge((string)$title)?></h1><div class="body"><?=pge((string)$body)?></div></main><footer class="site-footer"><div class="container footer-inner"><a href="index.php">মাদকমুক্ত ফাউন্ডেশন</a><p>© <?=date('Y')?> Madokmukto Foundation</p></div></footer></body></html>
