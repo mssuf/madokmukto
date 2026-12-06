@@ -9,3 +9,9 @@ DirectoryIndex index.php
 <FilesMatch "^(\.env(\..*)?|config\.php|composer\.(json|lock)|.*\.sql|.*\.log)$">
  Require all denied
 </FilesMatch>
+
+# Keep repository metadata and internal documentation out of the public web root.
+RedirectMatch 404 ^/\.git(?:/|$)
+<FilesMatch "^(README|INSTALL)\.md$">
+ Require all denied
+</FilesMatch>
