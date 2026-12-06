@@ -56,6 +56,7 @@ main{padding:32px 0 60px}.welcome{display:flex;justify-content:space-between;ali
 </section>
 <section class="section"><h2>প্রশাসনিক বিভাগ</h2><div class="links">
 <a class="link" href="../index.php">মূল ওয়েবসাইট<span>পাবলিক হোমপেজ দেখুন</span></a>
+<a class="link" href="members.php">সদস্য ব্যবস্থাপনা<span>নিবন্ধন, তালিকা ও অনুমোদন</span></a>
 <a class="link" href="index.php">ড্যাশবোর্ড<span>সিস্টেমের বর্তমান সারাংশ</span></a>
 </div></section>
 <div class="note">এটি প্রশাসনিক প্যানেলের প্রাথমিক সংস্করণ। সদস্য, স্বেচ্ছাসেবক, সংবাদ, কার্যক্রম ও হিসাবের পূর্ণ CRUD ব্যবস্থাপনা পরবর্তী ধাপে যুক্ত হবে। সংবেদনশীল তথ্য শুধু অনুমোদিত ভূমিকার ব্যবহারকারীদের জন্য সীমাবদ্ধ রাখতে হবে।</div>
