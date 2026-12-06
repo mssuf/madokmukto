@@ -1,0 +1,90 @@
+name: Hostnin cPanel auto-pull
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hostnin-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate deployment secrets
+        shell: bash
+        env:
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_USERNAME: ${{ secrets.CPANEL_USERNAME }}
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
+          CPANEL_REPO_PATH: ${{ secrets.CPANEL_REPO_PATH }}
+        run: |
+          set -euo pipefail
+          for name in CPANEL_HOST CPANEL_USERNAME CPANEL_API_TOKEN CPANEL_REPO_PATH; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+          if [[ "$CPANEL_HOST" == *"://"* || "$CPANEL_HOST" == *"/"* ]]; then
+            echo "::error::CPANEL_HOST must be a hostname only, without scheme or path."
+            exit 1
+          fi
+
+      - name: Pull latest main branch into cPanel repository
+        shell: bash
+        env:
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_USERNAME: ${{ secrets.CPANEL_USERNAME }}
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
+          CPANEL_REPO_PATH: ${{ secrets.CPANEL_REPO_PATH }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          response="$(mktemp)"
+          trap 'rm -f "$response"' EXIT
+
+          http_code="$(curl --silent --show-error --output "$response" --write-out '%{http_code}' \
+            --request GET \
+            --header "Authorization: cpanel ${CPANEL_USERNAME}:${CPANEL_API_TOKEN}" \
+            --get \
+            --data-urlencode "repository_root=${CPANEL_REPO_PATH}" \
+            --data-urlencode "branch=main" \
+            "https://${CPANEL_HOST}:2083/execute/VersionControl/update")"
+
+          if [[ "$http_code" != "200" ]]; then
+            echo "::error::cPanel API returned HTTP $http_code"
+            cat "$response"
+            exit 1
+          fi
+
+          if ! jq -e '.result.status == 1' "$response" >/dev/null; then
+            echo "::error::cPanel could not pull the repository. Check API token permissions, repository path, and cPanel Git Version Control."
+            jq '{errors: .result.errors, messages: .result.messages, status: .result.status}' "$response"
+            exit 1
+          fi
+
+          pulled_sha="$(jq -r '.result.data.last_update.identifier // empty' "$response")"
+          if [[ -n "$pulled_sha" && "$pulled_sha" != "$TARGET_SHA" ]]; then
+            echo "::error::cPanel pull completed but HEAD does not match the triggering GitHub commit."
+            echo "Expected: $TARGET_SHA"
+            echo "Received: $pulled_sha"
+            exit 1
+          fi
+
+          echo "cPanel successfully pulled main. Commit: ${pulled_sha:-not reported}"
+
+      - name: Verify public website responds
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --max-time 30 \
+            --output /dev/null \
+            --write-out 'Website HTTP status: %{http_code}\n' \
+            https://madokmuktofoundation.com/
