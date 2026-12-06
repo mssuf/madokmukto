@@ -1,9 +1,7 @@
 name: Hostnin cPanel auto-pull
 
 on:
-  push:
-    branches:
-      - main
+  # Manual only until the HostNin cPanel API secrets are configured.
   workflow_dispatch:
 
 permissions:
