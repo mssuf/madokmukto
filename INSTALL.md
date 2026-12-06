@@ -86,3 +86,26 @@ The connection uses PDO exceptions, associative fetches and native prepared stat
 
 ## Current scope and next phase
 The one-time installer creates the database tables and first administrator account. A starter administrator login and read-only dashboard are now available at `https://madokmuktofoundation.com/admin/` after successful installation. Sign in with the administrator email and password created during installation. The dashboard currently shows record counts and a finance summary; member, volunteer, news, activity and finance editing screens are still planned for later phases. The installer does not verify the live hosting connection until it is run on the Hostnin server.
+
+
+## Admin modules added
+
+After the initial installer has created the database tables and the first administrator, sign in at `/admin/`.
+
+- Pages and bilingual content: `/admin/pages.php`
+- Image gallery: `/admin/gallery.php`
+- Donations and transactions: `/admin/finance.php`
+- Date-filtered finance reports: `/admin/finance-report.php`
+- Printable donation receipt: open the receipt link beside a donation in the finance page.
+
+### Media gallery database migration
+
+The gallery requires one additional table. In phpMyAdmin, select the same application database and import:
+
+`database/migrations/002_media_gallery.sql`
+
+The gallery creates `uploads/gallery/` on first use. Confirm the hosting account allows PHP to create/write this directory. Only JPG, PNG and WebP files up to 5 MB are accepted. Upload permissions and server-side MIME checks are enforced.
+
+### Deployment and verification notes
+
+These modules are committed to GitHub but are not considered live until the current `main` branch is deployed to HostNin, the migration is imported, and the pages are tested on the live domain. Do not overwrite the private `config/config.php` file during deployment. Never commit database passwords or setup keys.
