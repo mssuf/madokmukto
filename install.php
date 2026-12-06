@@ -100,14 +100,8 @@ if (!is_file($schemaFile)) {
 }
 
 try {
-    require_once __DIR__ . '/includes/db.php';
     // includes/db.php returns a PDO instance.
     $pdo = require __DIR__ . '/includes/db.php';
-    $existing = (int)$pdo->query('SELECT COUNT(*) FROM admin_users')->fetchColumn();
-    if ($existing > 0) {
-        renderPage('অ্যাডমিন অ্যাকাউন্ট আগে থেকেই আছে। নতুন ইনস্টলেশন চালানো হয়নি।');
-        exit;
-    }
 
     $sql = file_get_contents($schemaFile);
     if ($sql === false) {
@@ -118,6 +112,12 @@ try {
     $statements = array_filter(array_map('trim', explode(';', (string)$sql)));
     foreach ($statements as $statement) {
         $pdo->exec($statement);
+    }
+
+    $existing = (int)$pdo->query('SELECT COUNT(*) FROM admin_users')->fetchColumn();
+    if ($existing > 0) {
+        renderPage('অ্যাডমিন অ্যাকাউন্ট আগে থেকেই আছে। নিরাপত্তার জন্য ইনস্টলার ব্যবহার করা যাবে না। install.php মুছে ফেলুন।');
+        exit;
     }
 
     $hash = password_hash($password, PASSWORD_DEFAULT);
