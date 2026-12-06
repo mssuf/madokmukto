@@ -1,7 +1,7 @@
 ---
+# The cPanel repository directory is also the domain's live document root.
+# GitHub Actions calls cPanel UAPI to pull main directly into this directory.
+# Do not copy files to the old public_html/madokmukto-preview path.
 deployment:
   tasks:
-    - export DEPLOYPATH=/home/sites/14a/3/3f2bbf175b/public_html/madokmukto-preview/
-    - /bin/mkdir -p "$DEPLOYPATH"
-    - /bin/cp -f index.php .htaccess "$DEPLOYPATH"
-    - /bin/cp -R assets "$DEPLOYPATH"
+    - /bin/echo "No file-copy deployment required: this repository is the live document root."
