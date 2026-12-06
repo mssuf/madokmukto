@@ -23,7 +23,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   $path='uploads/gallery/'.$name;
   try{$q=$pdo->prepare('INSERT INTO media_gallery(title_bn,title_en,file_path,alt_text,status,uploaded_by) VALUES(?,?,?,?,?,?)');$q->execute([$title,$en?:null,$path,$alt?:$title,$status,(int)$user['id']]);$id=(int)$pdo->lastInsertId();admin_audit($pdo,(int)$user['id'],'gallery_image_uploaded','media_gallery',$id);$success='ছবি গ্যালারিতে যুক্ত হয়েছে।';}
   catch(Throwable $e){@unlink($dest);throw $e;}
- }catch(InvalidArgumentException $e){$error=$e->getMessage();}catch(Throwable $e){error_log('Gallery module: '.$e->getMessage());$error='ছবি সংরক্ষণ করা যায়নি। প্রয়োজনীয় ডাটাবেজ মাইগ্রেশন হয়েছে কি না যাচাই করুন।'}
+ }catch(InvalidArgumentException $e){$error=$e->getMessage();}catch(Throwable $e){error_log('Gallery module: '.$e->getMessage());$error='ছবি সংরক্ষণ করা যায়নি। প্রয়োজনীয় ডাটাবেজ মাইগ্রেশন হয়েছে কি না যাচাই করুন।';}
 }
 $rows=[];try{$rows=$pdo->query('SELECT id,title_bn,title_en,file_path,alt_text,status,created_at FROM media_gallery ORDER BY id DESC LIMIT 100')->fetchAll();}catch(Throwable $e){$error=$error?:'গ্যালারি টেবিল পাওয়া যায়নি। database/migrations/002_media_gallery.sql ইমপোর্ট করুন।';}
 function ge($v):string{return admin_escape((string)($v??''));}
