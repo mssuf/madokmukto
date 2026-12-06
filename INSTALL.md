@@ -24,11 +24,20 @@ The database password is intentionally not stored in GitHub. Enter it only in th
 3. Edit only `config.php` on the hosting server and replace `SET_DATABASE_PASSWORD_ON_HOSTING_ONLY` with the MySQL user's password.
 4. Do not upload the password to GitHub or send it in chat. The `config/.htaccess` file denies direct web access to this folder.
 
-## Import the database schema
+## Automatic database installer (recommended)
+1. Copy `config/config.example.php` to `config/config.php` as described above.
+2. In the private server-side `config/config.php`, replace the database password placeholder with the real MySQL password.
+3. Replace `REPLACE_WITH_A_LONG_RANDOM_SETUP_KEY` with a unique random secret of at least 32 characters. Keep it private; do not put it in GitHub or send it in chat.
+4. Open `https://madokmuktofoundation.com/install.php` over HTTPS.
+5. Enter the setup key, first administrator name, email and a unique password of at least 12 characters. Submit once.
+6. When the success message appears, immediately delete `install.php` from the hosting File Manager. Also remove the `setup_key` line from the private `config/config.php` after setup.
+7. The installer creates the schema and the first `super_admin`. It refuses to run again if an administrator already exists and writes a private installation lock file.
+
+## Manual phpMyAdmin import (alternative)
 1. Open phpMyAdmin and select database `madokmukto-353037336988`.
 2. Choose **Import**.
-3. Select the repository file `database/schema.sql` from your computer and run the import.
-4. Confirm that the initial tables appear. The schema can be imported once; it uses `CREATE TABLE IF NOT EXISTS` and `INSERT IGNORE` for the starter settings.
+3. Select `database/schema.sql` from your computer and run the import.
+4. Confirm that the initial tables appear. Do not run this against a database containing important existing data without taking a backup first.
 
 ## Connection layer
 Application code can obtain the PDO connection with:
@@ -47,4 +56,4 @@ The connection uses PDO exceptions, associative fetches and native prepared stat
 - Confirm HTTPS and a currently supported PHP version before public launch.
 
 ## Current scope and next phase
-This commit prepares the database connection and schema only. It does not yet provide an administrator login, admin dashboard, public forms, or CMS screens. Those will be implemented after the database import and connection are verified on the live hosting account.
+The one-time installer creates the database tables and first administrator account. It does not yet provide the administrator login, admin dashboard, public forms, or CMS screens. Those will be implemented in the next phase. The installer does not verify the live hosting connection until it is run on the Hostnin server.
