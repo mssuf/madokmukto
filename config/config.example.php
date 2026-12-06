@@ -1,18 +1,19 @@
 <?php
 /**
- * Configuration template only.
- * Copy to config/config.php on the hosting account and add private values there.
- * Never commit real passwords, API keys or database credentials.
+ * Public template only.
+ * Copy this file to config/config.php on the hosting account.
+ * Never commit config/config.php or real passwords/API keys.
  */
 return [
     'app_name' => 'Madokmukto Foundation',
     'base_url' => 'https://madokmuktofoundation.com',
     'timezone' => 'Asia/Dhaka',
     'database' => [
-        'host' => 'localhost',
-        'name' => 'YOUR_DATABASE_NAME',
-        'user' => 'YOUR_DATABASE_USER',
-        'password' => 'CHANGE_ME',
+        // Hostnin MySQL details. Set the password privately on the hosting account.
+        'host' => 'sdb-76.hosting.stackcp.net',
+        'name' => 'madokmukto-353037336988',
+        'user' => 'user-7947',
+        'password' => 'SET_DATABASE_PASSWORD_ON_HOSTING_ONLY',
         'charset' => 'utf8mb4',
     ],
 ];
