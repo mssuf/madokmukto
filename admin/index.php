@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/admin_auth.php';
 
-if (admin_current_user()) {
+if (($_GET['page'] ?? '') === 'dashboard') {\n    require __DIR__ . '/dashboard.php';\n    exit;\n}\n\nif (admin_current_user()) {
     header('Location: index.php?page=dashboard');
     exit;
 }
