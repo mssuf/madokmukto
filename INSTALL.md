@@ -85,4 +85,4 @@ The connection uses PDO exceptions, associative fetches and native prepared stat
 - Confirm HTTPS and a currently supported PHP version before public launch.
 
 ## Current scope and next phase
-The one-time installer creates the database tables and first administrator account. It does not yet provide the administrator login, admin dashboard, public forms, or CMS screens. Those will be implemented in the next phase. The installer does not verify the live hosting connection until it is run on the Hostnin server.
+The one-time installer creates the database tables and first administrator account. A starter administrator login and read-only dashboard are now available at `https://madokmuktofoundation.com/admin/` after successful installation. Sign in with the administrator email and password created during installation. The dashboard currently shows record counts and a finance summary; member, volunteer, news, activity and finance editing screens are still planned for later phases. The installer does not verify the live hosting connection until it is run on the Hostnin server.
