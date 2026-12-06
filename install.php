@@ -1,0 +1,146 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * One-time, token-protected database installer.
+ * Remove this file after successful setup for the smallest attack surface.
+ */
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+
+$configFile = __DIR__ . '/config/config.php';
+$lockFile = __DIR__ . '/config/installer.lock';
+$schemaFile = __DIR__ . '/database/schema.sql';
+
+function e(string $value): string
+{
+    return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function renderPage(string $message = '', string $type = 'error'): void
+{
+    http_response_code($type === 'error' ? 400 : 200);
+    $safeMessage = $message !== '' ? '<div class="notice ' . e($type) . '">' . e($message) . '</div>' : '';
+    echo '<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Database Setup | Madokmukto Foundation</title><style>
+    *{box-sizing:border-box}body{margin:0;background:#f2f6f1;color:#173c2d;font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif;min-height:100vh;display:grid;place-items:center;padding:22px}
+    main{width:min(100%,560px);background:#fff;border:1px solid #dce8dd;border-radius:20px;padding:30px;box-shadow:0 18px 55px #173c2d12}h1{font-size:25px;margin:0 0 8px}p{color:#53675b;line-height:1.65}.notice{padding:12px 14px;border-radius:10px;margin:16px 0;background:#fff1e9;color:#8b3d17}.notice.success{background:#eaf7ed;color:#205b32}label{display:block;font-weight:650;margin:15px 0 7px}input{width:100%;padding:13px;border:1px solid #cbd9ce;border-radius:10px;font:inherit}button{width:100%;padding:14px;border:0;border-radius:10px;background:#176b43;color:#fff;font:inherit;font-weight:700;margin-top:20px;cursor:pointer}small{display:block;color:#718078;margin-top:16px;line-height:1.5}
+    </style></head><body><main><h1>মাদকমুক্ত ফাউন্ডেশন</h1><p>নিরাপদ ডেটাবেজ ইনস্টলেশন</p>' . $safeMessage . '<form method="post" autocomplete="off">
+    <input type="hidden" name="csrf" value="' . e($_SESSION['csrf'] ?? '') . '">
+    <label for="setup_key">এককালীন Setup Key</label><input id="setup_key" name="setup_key" type="password" required autocomplete="off">
+    <label for="admin_name">প্রথম অ্যাডমিনের নাম</label><input id="admin_name" name="admin_name" maxlength="150" required>
+    <label for="admin_email">অ্যাডমিন ইমেইল</label><input id="admin_email" name="admin_email" type="email" maxlength="190" required>
+    <label for="admin_password">শক্তিশালী পাসওয়ার্ড (কমপক্ষে ১২ অক্ষর)</label><input id="admin_password" name="admin_password" type="password" minlength="12" required autocomplete="new-password">
+    <label for="admin_password_confirm">পাসওয়ার্ড নিশ্চিত করুন</label><input id="admin_password_confirm" name="admin_password_confirm" type="password" minlength="12" required autocomplete="new-password">
+    <button type="submit">ডেটাবেজ ইনস্টল ও অ্যাডমিন তৈরি করুন</button></form>
+    <small>এই পেজটি একবার ব্যবহারযোগ্য। কাজ শেষ হলে install.php ফাইলটি সার্ভার থেকে মুছে ফেলুন। Setup Key বা পাসওয়ার্ড কাউকে পাঠাবেন না।</small></main></body></html>';
+}
+
+if (is_file($lockFile)) {
+    http_response_code(410);
+    exit('এই ইনস্টলারটি ইতোমধ্যে ব্যবহার করা হয়েছে। নিরাপত্তার জন্য install.php মুছে ফেলুন।');
+}
+if (!is_file($configFile)) {
+    http_response_code(503);
+    exit('Private config/config.php তৈরি করা হয়নি। INSTALL.md অনুসরণ করুন।');
+}
+
+$config = require $configFile;
+$setupKey = (string)($config['setup_key'] ?? '');
+if (strlen($setupKey) < 32 || $setupKey === 'REPLACE_WITH_A_LONG_RANDOM_SETUP_KEY') {
+    http_response_code(503);
+    exit('প্রথমে config/config.php-এ কমপক্ষে ৩২ অক্ষরের একটি গোপন setup_key সেট করুন।');
+}
+
+session_name('madokmukto_setup');
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
+    'httponly' => true,
+    'samesite' => 'Strict',
+]);
+session_start();
+if (empty($_SESSION['csrf'])) {
+    $_SESSION['csrf'] = bin2hex(random_bytes(32));
+}
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    renderPage();
+    exit;
+}
+
+$postedCsrf = (string)($_POST['csrf'] ?? '');
+if (!hash_equals((string)$_SESSION['csrf'], $postedCsrf)) {
+    renderPage('সেশন যাচাই করা যায়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।');
+    exit;
+}
+if (!hash_equals($setupKey, (string)($_POST['setup_key'] ?? ''))) {
+    usleep(500000);
+    renderPage('Setup Key সঠিক নয়।');
+    exit;
+}
+
+$name = trim((string)($_POST['admin_name'] ?? ''));
+$email = strtolower(trim((string)($_POST['admin_email'] ?? '')));
+$password = (string)($_POST['admin_password'] ?? '');
+$confirm = (string)($_POST['admin_password_confirm'] ?? '');
+
+if ($name === '' || strlen($name) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) {
+    renderPage('নাম অথবা ইমেইল সঠিকভাবে দিন।');
+    exit;
+}
+if (strlen($password) < 12 || $password !== $confirm) {
+    renderPage('পাসওয়ার্ড কমপক্ষে ১২ অক্ষরের হতে হবে এবং দুই ঘরে একই হতে হবে।');
+    exit;
+}
+if (!is_file($schemaFile)) {
+    renderPage('database/schema.sql ফাইল পাওয়া যায়নি।');
+    exit;
+}
+
+try {
+    require_once __DIR__ . '/includes/db.php';
+    // includes/db.php returns a PDO instance.
+    $pdo = require __DIR__ . '/includes/db.php';
+    $existing = (int)$pdo->query('SELECT COUNT(*) FROM admin_users')->fetchColumn();
+    if ($existing > 0) {
+        renderPage('অ্যাডমিন অ্যাকাউন্ট আগে থেকেই আছে। নতুন ইনস্টলেশন চালানো হয়নি।');
+        exit;
+    }
+
+    $sql = file_get_contents($schemaFile);
+    if ($sql === false) {
+        throw new RuntimeException('Schema file could not be read.');
+    }
+    // This schema contains no stored procedures; split its simple DDL/DML statements.
+    $sql = preg_replace('/^\s*--.*$/m', '', $sql);
+    $statements = array_filter(array_map('trim', explode(';', (string)$sql)));
+    foreach ($statements as $statement) {
+        $pdo->exec($statement);
+    }
+
+    $hash = password_hash($password, PASSWORD_DEFAULT);
+    $insert = $pdo->prepare("INSERT INTO admin_users (name, email, password_hash, role, status) VALUES (:name, :email, :hash, 'super_admin', 'active')");
+    $insert->execute(['name' => $name, 'email' => $email, 'hash' => $hash]);
+    $adminId = (int)$pdo->lastInsertId();
+
+    $audit = $pdo->prepare("INSERT INTO audit_logs (admin_user_id, action, entity_type, entity_id, details_json, ip_address) VALUES (:admin_id, 'initial_setup', 'admin_user', :entity_id, JSON_OBJECT('method', 'one_time_installer'), :ip)");
+    $audit->execute([
+        'admin_id' => $adminId,
+        'entity_id' => $adminId,
+        'ip' => substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45),
+    ]);
+
+    if (file_put_contents($lockFile, 'installed ' . gmdate('c') . PHP_EOL, LOCK_EX) === false) {
+        throw new RuntimeException('Installer lock could not be written.');
+    }
+    session_regenerate_id(true);
+    $_SESSION = [];
+    session_destroy();
+    http_response_code(200);
+    echo '<!doctype html><html lang="bn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Setup complete</title><body style="font-family:system-ui;max-width:620px;margin:10vh auto;padding:24px;color:#173c2d"><h1>ইনস্টলেশন সফল হয়েছে</h1><p>ডেটাবেজের টেবিল তৈরি হয়েছে এবং প্রথম Super Admin অ্যাকাউন্ট প্রস্তুত। এখনই সার্ভার থেকে <strong>install.php</strong> মুছে ফেলুন। এরপর অ্যাডমিন লগইন ব্যবস্থা যুক্ত হলে প্রবেশ করতে পারবেন।</p></body></html>';
+} catch (Throwable $error) {
+    error_log('Madokmukto installer failed: ' . $error->getMessage());
+    renderPage('ইনস্টলেশন সম্পন্ন হয়নি। ডেটাবেজের নাম, ইউজার, পাসওয়ার্ড, PDO MySQL extension এবং schema.sql যাচাই করুন। সার্ভারের error log দেখুন।');
+}
