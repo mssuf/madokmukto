@@ -1,0 +1,51 @@
+<?php
+declare(strict_types=1);
+require_once dirname(__DIR__) . '/includes/admin_auth.php';
+$user=admin_require_login();
+if(!in_array((string)$user['role'],['super_admin','admin','accounts'],true)){http_response_code(403);exit('এই বিভাগের জন্য হিসাব বিভাগের অনুমতি প্রয়োজন।');}
+$pdo=admin_pdo();$error='';$success='';
+function finance_money($value): string { return number_format((float)$value,2); }
+if($_SERVER['REQUEST_METHOD']==='POST'){
+ if(!admin_verify_csrf()) $error='সেশন যাচাই হয়নি। পেজ রিফ্রেশ করে চেষ্টা করুন।';
+ else try{
+  $action=(string)($_POST['action']??'');
+  $amount=filter_var($_POST['amount']??null,FILTER_VALIDATE_FLOAT);
+  if($amount===false||$amount<=0||$amount>9999999999.99)throw new InvalidArgumentException('সঠিক পরিমাণ লিখুন।');
+  $date=(string)($_POST['transaction_date']??'');
+  $dt=DateTime::createFromFormat('!Y-m-d',$date);
+  if(!$dt||$dt->format('Y-m-d')!==$date)throw new InvalidArgumentException('তারিখ সঠিক নয়।');
+  if($action==='donation'){
+   $donor=trim((string)($_POST['donor_name']??''));$purpose=trim((string)($_POST['purpose']??''));$method=trim((string)($_POST['payment_method']??''));
+   if(mb_strlen($donor)>180||mb_strlen($purpose)>255||mb_strlen($method)>60)throw new InvalidArgumentException('কোনো তথ্য নির্ধারিত দৈর্ঘ্য অতিক্রম করেছে।');
+   $pdo->beginTransaction();
+   $receipt='MMF-DON-'.date('ymd').'-'.strtoupper(bin2hex(random_bytes(3)));
+   $q=$pdo->prepare('INSERT INTO donations(receipt_no,donor_name,amount,currency,purpose,payment_method,received_at,recorded_by) VALUES(:receipt,:donor,:amount,"BDT",:purpose,:method,:received,:admin)');
+   $q->execute(['receipt'=>$receipt,'donor'=>$donor?:null,'amount'=>$amount,'purpose'=>$purpose?:null,'method'=>$method?:null,'received'=>$date.' 12:00:00','admin'=>(int)$user['id']]);
+   $q=$pdo->prepare('INSERT INTO finance_transactions(transaction_type,category,amount,description,transaction_date,reference_no,recorded_by) VALUES("income","অনুদান",:amount,:description,:date,:reference,:admin)');
+   $q->execute(['amount'=>$amount,'description'=>$purpose?:'অনুদান গ্রহণ','date'=>$date,'reference'=>$receipt,'admin'=>(int)$user['id']]);
+   $id=(int)$pdo->lastInsertId();$pdo->commit();
+   admin_audit($pdo,(int)$user['id'],'donation_recorded','donation',$id);
+   $success='অনুদান সংরক্ষিত হয়েছে। রসিদ নম্বর: '.$receipt;
+  }elseif($action==='transaction'){
+   $type=(string)($_POST['transaction_type']??'');$category=trim((string)($_POST['category']??''));$description=trim((string)($_POST['description']??''));$reference=trim((string)($_POST['reference_no']??''));
+   if(!in_array($type,['income','expense'],true)||$category===''||mb_strlen($category)>120||mb_strlen($description)>5000||mb_strlen($reference)>100)throw new InvalidArgumentException('লেনদেনের তথ্য সঠিকভাবে পূরণ করুন।');
+   $q=$pdo->prepare('INSERT INTO finance_transactions(transaction_type,category,amount,description,transaction_date,reference_no,recorded_by) VALUES(:type,:category,:amount,:description,:date,:reference,:admin)');
+   $q->execute(['type'=>$type,'category'=>$category,'amount'=>$amount,'description'=>$description?:null,'date'=>$date,'reference'=>$reference?:null,'admin'=>(int)$user['id']]);
+   $id=(int)$pdo->lastInsertId();admin_audit($pdo,(int)$user['id'],'finance_transaction_recorded','finance_transaction',$id);$success='আয়/ব্যয়ের তথ্য সংরক্ষণ করা হয়েছে।';
+  }else throw new InvalidArgumentException('অনুরোধটি সঠিক নয়।');
+ }catch(InvalidArgumentException $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e->getMessage();}
+  catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();error_log('Finance module: '.$e->getMessage());$error='তথ্য সংরক্ষণ করা যায়নি। ডাটাবেজ পরীক্ষা করুন।';}
+}
+$totals=$pdo->query("SELECT COALESCE(SUM(CASE WHEN transaction_type='income' THEN amount ELSE 0 END),0) income_total,COALESCE(SUM(CASE WHEN transaction_type='expense' THEN amount ELSE 0 END),0) expense_total FROM finance_transactions")->fetch();
+$donations=$pdo->query('SELECT receipt_no,donor_name,amount,purpose,received_at FROM donations ORDER BY id DESC LIMIT 50')->fetchAll();
+$transactions=$pdo->query('SELECT transaction_type,category,amount,description,transaction_date,reference_no FROM finance_transactions ORDER BY id DESC LIMIT 100')->fetchAll();
+?><!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>আর্থিক ব্যবস্থাপনা | মাদকমুক্ত ফাউন্ডেশন</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f2;color:#193a30;font-family:system-ui,"Noto Sans Bengali",sans-serif}.wrap{width:min(1120px,calc(100% - 30px));margin:auto}header{background:#103b31;color:white;padding:16px}header a{color:white;float:right}main{padding:25px 0}.panel,.stat{background:white;border:1px solid #e1e9df;border-radius:14px;padding:19px;margin-bottom:17px}.stats,.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.stat small{color:#718078}.num{font-size:25px;font-weight:800;margin-top:5px;color:#176344}label{display:block;font-weight:650;margin:12px 0 6px}input,select,textarea{width:100%;padding:11px;border:1px solid #d4dfd4;border-radius:9px;font:inherit}textarea{min-height:75px}button{background:#176344;color:white;border:0;border-radius:9px;padding:11px 16px;font:inherit;font-weight:700;margin-top:14px}.msg{padding:11px;border-radius:8px;background:#eaf7ed;margin:10px 0;overflow-wrap:anywhere}.err{background:#fff0ec;color:#943d2a}.table{overflow:auto}table{width:100%;border-collapse:collapse;min-width:650px}td,th{text-align:left;padding:10px;border-bottom:1px solid #eee;font-size:14px}.muted{color:#758078;font-size:13px}@media(max-width:650px){.grid,.stats{grid-template-columns:1fr}.panel{padding:14px}}
+</style></head><body><header><div class="wrap"><strong>মাদকমুক্ত ফাউন্ডেশন · আর্থিক ব্যবস্থাপনা</strong><a href="index.php?page=dashboard">ড্যাশবোর্ড</a></div></header><main class="wrap"><h1>অনুদান, আয়-ব্যয় ও হিসাব</h1>
+<?php if($error):?><div class="msg err"><?=admin_escape($error)?></div><?php endif;?><?php if($success):?><div class="msg"><?=admin_escape($success)?></div><?php endif;?>
+<section class="stats"><article class="stat"><small>মোট আয় (BDT)</small><div class="num"><?=finance_money($totals['income_total'])?></div></article><article class="stat"><small>মোট ব্যয় (BDT)</small><div class="num"><?=finance_money($totals['expense_total'])?></div></article><article class="stat"><small>বর্তমান হিসাবি স্থিতি (BDT)</small><div class="num"><?=finance_money((float)$totals['income_total']-(float)$totals['expense_total'])?></div></article><article class="stat"><small>সর্বশেষ অনুদান রেকর্ড</small><div class="num"><?=count($donations)?></div></article></section>
+<section class="panel"><h2>অনুদান গ্রহণ ও রসিদ নম্বর</h2><p class="muted">অনুদান সংরক্ষণ করলে একই সঙ্গে আয় হিসেবে হিসাবভুক্ত হবে।</p><form method="post"><input type="hidden" name="csrf" value="<?=admin_escape(admin_csrf_token())?>"><input type="hidden" name="action" value="donation"><div class="grid"><div><label>দাতার নাম</label><input name="donor_name" maxlength="180"></div><div><label>পরিমাণ (BDT) *</label><input name="amount" type="number" min="0.01" max="9999999999.99" step="0.01" required></div><div><label>অনুদানের উদ্দেশ্য</label><input name="purpose" maxlength="255"></div><div><label>পেমেন্ট পদ্ধতি</label><select name="payment_method"><option value="">নির্বাচন করুন</option><option>নগদ</option><option>ব্যাংক</option><option>মোবাইল ব্যাংকিং</option><option>অন্যান্য</option></select></div><div><label>গ্রহণের তারিখ *</label><input name="transaction_date" type="date" value="<?=date('Y-m-d')?>" required></div></div><button>অনুদান সংরক্ষণ ও রসিদ তৈরি</button></form></section>
+<section class="panel"><h2>অন্যান্য আয় / ব্যয়</h2><form method="post"><input type="hidden" name="csrf" value="<?=admin_escape(admin_csrf_token())?>"><input type="hidden" name="action" value="transaction"><div class="grid"><div><label>লেনদেনের ধরন *</label><select name="transaction_type" required><option value="income">আয়</option><option value="expense">ব্যয়</option></select></div><div><label>খাত *</label><input name="category" maxlength="120" required></div><div><label>পরিমাণ (BDT) *</label><input name="amount" type="number" min="0.01" step="0.01" required></div><div><label>তারিখ *</label><input name="transaction_date" type="date" value="<?=date('Y-m-d')?>" required></div><div><label>রেফারেন্স নম্বর</label><input name="reference_no" maxlength="100"></div></div><label>বিবরণ</label><textarea name="description" maxlength="5000"></textarea><button>লেনদেন সংরক্ষণ</button></form></section>
+<section class="panel"><h2>সাম্প্রতিক অনুদান</h2><div class="table"><table><thead><tr><th>রসিদ</th><th>দাতা</th><th>পরিমাণ</th><th>উদ্দেশ্য</th><th>তারিখ</th></tr></thead><tbody><?php foreach($donations as $row):?><tr><td><?=admin_escape((string)$row['receipt_no'])?></td><td><?=admin_escape((string)($row['donor_name']??'—'))?></td><td><?=finance_money($row['amount'])?></td><td><?=admin_escape((string)($row['purpose']??'—'))?></td><td><?=admin_escape((string)$row['received_at'])?></td></tr><?php endforeach;?><?php if(!$donations):?><tr><td colspan="5">এখনো অনুদান রেকর্ড নেই।</td></tr><?php endif;?></tbody></table></div></section>
+<section class="panel"><h2>সাম্প্রতিক আয়-ব্যয়</h2><div class="table"><table><thead><tr><th>ধরন</th><th>খাত</th><th>পরিমাণ</th><th>বিবরণ</th><th>তারিখ</th><th>রেফারেন্স</th></tr></thead><tbody><?php foreach($transactions as $row):?><tr><td><?= $row['transaction_type']==='income'?'আয়':'ব্যয়'?></td><td><?=admin_escape((string)$row['category'])?></td><td><?=finance_money($row['amount'])?></td><td><?=admin_escape((string)($row['description']??'—'))?></td><td><?=admin_escape((string)$row['transaction_date'])?></td><td><?=admin_escape((string)($row['reference_no']??'—'))?></td></tr><?php endforeach;?><?php if(!$transactions):?><tr><td colspan="6">এখনো লেনদেন নেই।</td></tr><?php endif;?></tbody></table></div></section>
+<p class="muted">এটি প্রাথমিক হিসাব রেজিস্টার; স্বাক্ষরযুক্ত/প্রিন্টযোগ্য রসিদ, মাসিক রিপোর্ট, সংশোধন অনুমোদন ও হিসাব নিরীক্ষা পরবর্তী ধাপে যুক্ত হবে।</p></main></body></html>
