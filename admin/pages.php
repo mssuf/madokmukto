@@ -14,7 +14,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   $published=$status==='published'?date('Y-m-d H:i:s'):null;
   if($id>0){$q=$pdo->prepare('UPDATE pages SET slug=?,title_bn=?,title_en=?,body_bn=?,body_en=?,status=?,published_at=COALESCE(?,published_at) WHERE id=?');$q->execute([$slug,$title,$en?:null,$bn,$bodyEn,$status,$published,$id]);admin_audit($pdo,(int)$user['id'],'page_updated','page',$id);$success='পেজ আপডেট হয়েছে।';}
   else{$q=$pdo->prepare('INSERT INTO pages(slug,title_bn,title_en,body_bn,body_en,status,published_at) VALUES(?,?,?,?,?,?,?)');$q->execute([$slug,$title,$en?:null,$bn,$bodyEn,$status,$published]);$id=(int)$pdo->lastInsertId();admin_audit($pdo,(int)$user['id'],'page_created','page',$id);$success='নতুন পেজ তৈরি হয়েছে।';}
- }catch(InvalidArgumentException $e){$error=$e->getMessage();}catch(Throwable $e){error_log('Pages module: '.$e->getMessage());$error='সংরক্ষণ করা যায়নি। একই স্লাগ আগে ব্যবহৃত হয়েছে কি না দেখুন।'}
+ }catch(InvalidArgumentException $e){$error=$e->getMessage();}catch(Throwable $e){error_log('Pages module: '.$e->getMessage());$error='সংরক্ষণ করা যায়নি। একই স্লাগ আগে ব্যবহৃত হয়েছে কি না দেখুন।';}
 }
 $edit=null;$editId=(int)($_GET['edit']??0);if($editId){$q=$pdo->prepare('SELECT * FROM pages WHERE id=?');$q->execute([$editId]);$edit=$q->fetch()?:null;}
 $rows=$pdo->query('SELECT id,slug,title_bn,title_en,status,updated_at FROM pages ORDER BY updated_at DESC LIMIT 100')->fetchAll();
