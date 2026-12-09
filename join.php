@@ -8,6 +8,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     $token=(string)($_POST['csrf']??'');
     if($token===''||!hash_equals((string)$_SESSION['public_csrf'],$token)) $error='নিরাপত্তা যাচাই ব্যর্থ হয়েছে। পেজ রিফ্রেশ করুন।';
     elseif(trim((string)($_POST['website']??''))!=='') $error='অনুরোধটি গ্রহণ করা যায়নি।';
+    elseif(!empty($_SESSION['join_sent_at']) && time()-(int)$_SESSION['join_sent_at']<30) $error='অনুগ্রহ করে ৩০ সেকেন্ড পর আবার আবেদন করুন।';
     else {
         try {
             $pdo=require __DIR__.'/includes/db.php';
@@ -23,6 +24,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
                 $q=$pdo->prepare("INSERT INTO volunteers(full_name,phone,email,area,interests,status) VALUES(:name,:phone,:email,:area,:interests,'pending')");
                 $q->execute(['name'=>$name,'phone'=>$phone?:null,'email'=>$email?:null,'area'=>$area?:null,'interests'=>$interests?:null]);
             }
+            $_SESSION['join_sent_at']=time();
             $_SESSION['public_csrf']=bin2hex(random_bytes(32));
             $success='আপনার আবেদন গ্রহণ করা হয়েছে। যাচাই ও অনুমোদনের পর ফাউন্ডেশনের পক্ষ থেকে যোগাযোগ করা হবে।';
         } catch(InvalidArgumentException $e){$error=$e->getMessage();}
