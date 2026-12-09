@@ -1,0 +1,27 @@
+<?php
+declare(strict_types=1);
+require_once dirname(__DIR__) . '/includes/admin_auth.php';
+$user=admin_require_login();
+if(!in_array((string)$user['role'],['super_admin','admin','editor'],true)){http_response_code(403);exit('এই বিভাগের জন্য অনুমতি নেই।');}
+$pdo=admin_pdo();$error='';$success='';
+$pdo->exec("CREATE TABLE IF NOT EXISTS contact_messages (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, full_name VARCHAR(150) NOT NULL,
+ email VARCHAR(190) NULL, phone VARCHAR(30) NULL, subject VARCHAR(180) NOT NULL,
+ message TEXT NOT NULL, status ENUM('new','read','replied','archived') NOT NULL DEFAULT 'new',
+ ip_hash CHAR(64) NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ PRIMARY KEY(id), KEY idx_contact_status_date(status,created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+$labels=['new'=>'নতুন','read'=>'দেখা হয়েছে','replied'=>'জবাব দেওয়া হয়েছে','archived'=>'সংরক্ষণাগার'];
+if($_SERVER['REQUEST_METHOD']==='POST'){
+ if(!admin_verify_csrf())$error='সেশন যাচাই হয়নি। পেজ রিফ্রেশ করুন।';
+ else{
+  $id=filter_var($_POST['message_id']??null,FILTER_VALIDATE_INT);$status=(string)($_POST['status']??'');
+  if(!$id||!isset($labels[$status]))$error='অনুরোধটি সঠিক নয়।';
+  else{try{$q=$pdo->prepare('UPDATE contact_messages SET status=:status WHERE id=:id');$q->execute(['status'=>$status,'id'=>$id]);admin_audit($pdo,(int)$user['id'],'contact_message_status_changed','contact_message',(int)$id);$success='বার্তার অবস্থা আপডেট হয়েছে।';}catch(Throwable $e){error_log('Contact admin: '.$e->getMessage());$error='আপডেট করা যায়নি।';}}
+ }
+}
+$filter=(string)($_GET['status']??'');$where=isset($labels[$filter])?' WHERE status=:status':'';
+$q=$pdo->prepare('SELECT id,full_name,email,phone,subject,message,status,created_at FROM contact_messages'.$where.' ORDER BY id DESC LIMIT 250');
+$q->execute($where!==''?['status'=>$filter]:[]);$messages=$q->fetchAll();
+?><!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>যোগাযোগ বার্তা | মাদকমুক্ত ফাউন্ডেশন</title><link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261209"><style>body{margin:0;background:#f4f7f2;color:#193a30;font-family:system-ui,"Noto Sans Bengali",sans-serif}.wrap{width:min(1150px,calc(100% - 28px));margin:auto}header{background:#103b31;color:#fff;padding:17px}header a{color:white;float:right}main{padding:25px 0}.panel{background:white;border:1px solid #e1e9df;border-radius:14px;padding:18px;margin:15px 0}.filters{display:flex;gap:8px;flex-wrap:wrap}.filters a{padding:7px 11px;border:1px solid #dce6dc;border-radius:25px;color:#24533e;text-decoration:none}.notice{padding:11px;border-radius:9px;margin:12px 0}.ok{background:#eaf7ed}.bad{background:#fff0ec;color:#943d2a}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:850px}td,th{text-align:left;padding:11px;border-bottom:1px solid #edf1ec;vertical-align:top}th{background:#f8faf6}.muted{font-size:13px;color:#748078}select,button{padding:8px;border:1px solid #d4dfd4;border-radius:8px;font:inherit}button{background:#176344;color:white;border:0}@media(max-width:600px){.panel{padding:13px}}</style></head><body><header><div class="wrap"><strong>মাদকমুক্ত ফাউন্ডেশন · যোগাযোগ বার্তা</strong><a href="dashboard.php">ড্যাশবোর্ড</a></div></header><main class="wrap"><h1>ওয়েবসাইট থেকে পাওয়া বার্তা</h1><?php if($error!==''):?><div class="notice bad"><?=admin_escape($error)?></div><?php endif;?><?php if($success!==''):?><div class="notice ok"><?=admin_escape($success)?></div><?php endif;?><section class="panel"><nav class="filters"><a href="contact-messages.php">সব বার্তা</a><?php foreach($labels as $key=>$label):?><a href="?status=<?=rawurlencode($key)?>"><?=admin_escape($label)?></a><?php endforeach;?></nav><div class="table-wrap"><table><thead><tr><th>প্রেরক</th><th>বিষয় ও বার্তা</th><th>তারিখ</th><th>অবস্থা পরিবর্তন</th></tr></thead><tbody><?php foreach($messages as $m):?><tr><td><strong><?=admin_escape((string)$m['full_name'])?></strong><br><span class="muted"><?=admin_escape((string)($m['email']??''))?><br><?=admin_escape((string)($m['phone']??''))?></span></td><td><strong><?=admin_escape((string)$m['subject'])?></strong><p><?=nl2br(admin_escape((string)$m['message']))?></p><?php if(!empty($m['email'])):?><a href="mailto:<?=rawurlencode((string)$m['email'])?>?subject=<?=rawurlencode('Re: '.$m['subject'])?>">ইমেইল উত্তর দিন</a><?php endif;?></td><td><?=admin_escape((string)$m['created_at'])?></td><td><form method="post"><input type="hidden" name="csrf" value="<?=admin_escape(admin_csrf_token())?>"><input type="hidden" name="message_id" value="<?=(int)$m['id']?>"><select name="status"><?php foreach($labels as $key=>$label):?><option value="<?=admin_escape($key)?>" <?=$m['status']===$key?'selected':''?>><?=admin_escape($label)?></option><?php endforeach;?></select> <button type="submit">সেভ</button></form></td></tr><?php endforeach;?><?php if(!$messages):?><tr><td colspan="4">কোনো বার্তা পাওয়া যায়নি।</td></tr><?php endif;?></tbody></table></div><p class="muted">সর্বশেষ ২৫০টি বার্তা দেখানো হচ্ছে। বার্তার ব্যক্তিগত তথ্য কেবল অনুমোদিত অ্যাডমিনদের জন্য।</p></section></main></body></html>
