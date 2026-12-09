@@ -53,13 +53,19 @@ if (strlen($setupKey) < 32 || $setupKey === 'REPLACE_WITH_A_LONG_RANDOM_SETUP_KE
 }
 
 session_name('madokmukto_setup');
-session_set_cookie_params([
-    'lifetime' => 0,
-    'path' => '/',
-    'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
-    'httponly' => true,
-    'samesite' => 'Strict',
-]);
+$secureSetupCookie = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+// The options-array signature requires PHP 7.3+; retain PHP 7.0 shared-hosting support.
+if (PHP_VERSION_ID >= 70300) {
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'secure' => $secureSetupCookie,
+        'httponly' => true,
+        'samesite' => 'Strict',
+    ]);
+} else {
+    session_set_cookie_params(0, '/', '', $secureSetupCookie, true);
+}
 session_start();
 if (empty($_SESSION['csrf'])) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
