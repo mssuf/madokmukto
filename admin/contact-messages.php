@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/admin_auth.php';
 $user=admin_require_login();
-if(!in_array((string)$user['role'],['super_admin','admin','editor'],true)){http_response_code(403);exit('এই বিভাগের জন্য অনুমতি নেই।');}
+if(!in_array((string)$user['role'],['super_admin','admin'],true)){http_response_code(403);exit('এই বিভাগের জন্য অনুমতি নেই।');}
 $pdo=admin_pdo();$error='';$success='';
 $pdo->exec("CREATE TABLE IF NOT EXISTS contact_messages (
  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, full_name VARCHAR(150) NOT NULL,
