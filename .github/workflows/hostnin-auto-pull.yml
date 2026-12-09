@@ -92,3 +92,20 @@ jobs:
             exit 1
           }
           echo "Public homepage and admin login page are responding correctly."
+
+          # Protected modules must redirect unauthenticated visitors to the login page.
+          for page in dashboard.php members.php volunteers.php news.php activities.php finance.php finance-report.php receipt.php pages.php gallery.php audit-logs.php; do
+            response_file="$(mktemp)"
+            status="$(curl --fail --silent --show-error --location --max-time 30 \
+              --output "$response_file" --write-out '%{http_code}' \
+              "https://madokmuktofoundation.com/admin/$page")"
+            if [[ "$status" != "200" ]] || ! grep -q 'অ্যাডমিন লগইন' "$response_file"; then
+              echo "::error::Protected route check failed: /admin/$page (HTTP $status)"
+              head -c 500 "$response_file" || true
+              rm -f "$response_file"
+              exit 1
+            fi
+            rm -f "$response_file"
+            echo "Protected route OK: /admin/$page redirects to login"
+          done
+          echo "All public and unauthenticated admin route checks passed."
