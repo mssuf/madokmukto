@@ -37,3 +37,40 @@ jobs:
             echo "Checking $file"
             php -l "$file"
           done
+
+
+      - name: Verify public form database contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          schema="database/schema.sql"
+          join="join.php"
+          contact="contact.php"
+          for table in members volunteers contact_messages; do
+            grep -Eiq "CREATE TABLE IF NOT EXISTS \`?${table}\`?[[:space:]]*\\(" "$schema" || {
+              echo "Missing schema table: ${table}"
+              exit 1
+            }
+          done
+          for column in member_code full_name phone email area status; do
+            grep -Eiq "^[[:space:]]*${column}[[:space:]]" "$schema" || {
+              echo "Missing members column: ${column}"
+              exit 1
+            }
+          done
+          for column in full_name phone email area interests status; do
+            grep -Eiq "^[[:space:]]*${column}[[:space:]]" "$schema" || {
+              echo "Missing volunteers column: ${column}"
+              exit 1
+            }
+          done
+          for column in full_name email phone subject message status ip_hash; do
+            grep -Eiq "^[[:space:]]*${column}[[:space:]]" "$schema" || {
+              echo "Missing contact_messages column: ${column}"
+              exit 1
+            }
+          done
+          grep -Fq 'INSERT INTO members(member_code,full_name,phone,email,area,status)' "$join"
+          grep -Fq 'INSERT INTO volunteers(full_name,phone,email,area,interests,status)' "$join"
+          grep -Fq 'INSERT INTO contact_messages' "$contact"
+          echo "Public form SQL and base schema contracts verified."
