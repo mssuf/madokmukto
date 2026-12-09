@@ -55,6 +55,7 @@ main{padding:32px 0 60px}.welcome{display:flex;justify-content:space-between;ali
 .note{margin-top:22px;padding:15px 17px;border-radius:12px;background:#edf4e7;color:#526b4a;font-size:14px;line-height:1.7}
 @media(max-width:600px){.welcome{align-items:flex-start;flex-direction:column}.welcome h1{font-size:24px}}
 </style>
+<link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261209">
 </head>
 <body>
 <header><div class="wrap top"><div><div class="brand">মাদকমুক্ত ফাউন্ডেশন</div><div class="sub">প্রশাসনিক ড্যাশবোর্ড</div></div>
