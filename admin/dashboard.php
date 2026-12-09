@@ -82,6 +82,7 @@ main{padding:32px 0 60px}.welcome{display:flex;justify-content:space-between;ali
 <?php if ($canFinance): ?>
 <a class="link" href="finance.php">আর্থিক ব্যবস্থাপনা<span>অনুদান, রসিদ ও আয়-ব্যয়ের হিসাব</span></a>
 <a class="link" href="finance-report.php">আর্থিক রিপোর্ট<span>মাসিক/বার্ষিক সময়সীমা অনুযায়ী রিপোর্ট</span></a>
+<a class="link" href="finance-adjustments.php">হিসাব সংশোধন ও অনুমোদন<span>সংশোধনের আবেদন, পর্যালোচনা ও হিসাবের ইতিহাস</span></a>
 <?php endif; ?>
 <?php if ($canAudit): ?>
 <a class="link" href="audit-logs.php">নিরাপত্তা অডিট লগ<span>প্রশাসনিক লগইন ও গুরুত্বপূর্ণ পরিবর্তনের রেকর্ড</span></a>
