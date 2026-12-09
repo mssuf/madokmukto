@@ -12,40 +12,16 @@ The repository template is prefilled with the non-secret connection details supp
 
 The database password is intentionally not stored in GitHub. Enter it only in the private server-side file `config/config.php`.
 
-## Deploy the GitHub update
-1. In Hostnin **Git Version Control**, open the `madokmukto` repository.
-2. Pull the latest `main` branch.
-3. Check that the new `includes/` and `database/` folders and updated `config/config.example.php` are present.
-4. Deploy only after checking the deployment path and taking a hosting backup.
+## Automatic GitHub-to-HostNin deployment
 
-## Automatic GitHub-to-Hostnin pull
+The repository's GitHub Actions workflow deploys the `main` branch directly to the live HostNin document root using FTPS. It runs on every push and can also be started manually from GitHub Actions.
 
-The repository path is also the live document root for `madokmuktofoundation.com`. Therefore, a successful cPanel Git pull updates the live files directly; a second copy/deploy step is not required. The old `.cpanel.yml` target pointed to an unrelated preview directory and has been replaced with a harmless no-op task.
+Required repository secrets (already configured for this project):
+- `FTP_SERVER`
+- `FTP_USERNAME`
+- `FTP_PASSWORD`
 
-A GitHub Actions workflow is included at `.github/workflows/hostnin-auto-pull.yml`. It runs after each push to `main` (and can also be started manually from the Actions tab). It calls cPanel UAPI's `VersionControl::update` function to pull `main`, checks the returned commit, and then checks that the public homepage responds.
-
-### One-time GitHub Actions configuration
-
-1. In cPanel, open **Security → Manage API Tokens** and create a dedicated token for GitHub deployment. Treat this token like a password. Do not put it in repository files, issues, or chat.
-2. Find the actual cPanel server hostname used for your cPanel login. Use the server hostname only, without `https://`, a path, or a port. The Hostnin customer portal URL is not necessarily the cPanel API hostname.
-3. In GitHub, open **Settings → Secrets and variables → Actions → New repository secret**. Add these four secrets:
-
-| Secret name | Value |
-|---|---|
-| `CPANEL_HOST` | Actual cPanel server hostname |
-| `CPANEL_USERNAME` | cPanel account username (not the MySQL username) |
-| `CPANEL_API_TOKEN` | Dedicated cPanel API token |
-| `CPANEL_REPO_PATH` | `/home/sites/14a/3/3f2bbf175b/madokmukto` |
-
-4. Open the repository's **Actions** tab and enable workflows if GitHub asks.
-5. Push a new commit to `main`, or manually run **Hostnin cPanel auto-pull** from Actions → workflow → Run workflow.
-6. Check the workflow run. A green run means cPanel reported a successful pull and the public homepage returned HTTP success. If it fails, inspect the action log; secret values are not printed.
-
-The workflow uses HTTPS on cPanel port 2083 and does not store the API token in the repository. If Hostnin blocks external cPanel API requests or the token lacks permission, ask Hostnin support to confirm that cPanel UAPI access is enabled for the account.
-
-### Database installer is intentionally separate
-
-The automatic pull workflow does **not** run `install.php`. The first database installation requires a private setup key and the first administrator's name, email, and password, so it must be completed once by an authorized site owner through the HTTPS installer page. Never run the installer on every GitHub push. After successful setup, delete `install.php` and remove the setup key from the private config file.
+The workflow intentionally excludes the private `config/config.php`, uploaded media, logs, runtime storage and GitHub metadata. Do not add secrets to repository files. A successful deployment confirms file synchronization and public homepage availability; it does not prove that every database-backed feature works.
 
 ## Create the private configuration file
 1. In cPanel File Manager, open the repository's `config` folder.
@@ -84,28 +60,18 @@ The connection uses PDO exceptions, associative fetches and native prepared stat
 - Back up the website and database before deployment or schema changes.
 - Confirm HTTPS and a currently supported PHP version before public launch.
 
-## Current scope and next phase
-The one-time installer creates the database tables and first administrator account. A starter administrator login and read-only dashboard are now available at `https://madokmuktofoundation.com/admin/` after successful installation. Sign in with the administrator email and password created during installation. The dashboard currently shows record counts and a finance summary; member, volunteer, news, activity and finance editing screens are still planned for later phases. The installer does not verify the live hosting connection until it is run on the Hostnin server.
+## Current application scope
 
+The public site supports Bangla and English, and loads published news, activities, pages and gallery items from MySQL. The administration area includes member and volunteer registration/status management, news, activities, pages, gallery, donations, finance transactions, reports, receipts and audit logs.
 
-## Admin modules added
+The admin login URL is `https://madokmuktofoundation.com/admin/`. The first super administrator is created by the one-time installer. The live admin URL currently returns HTTP 401 from the hosting path, so the login form and protected modules must be considered unverified until the hosting access rule is identified and corrected.
 
-After the initial installer has created the database tables and the first administrator, sign in at `/admin/`.
+## Database installation and upgrades
 
-- Pages and bilingual content: `/admin/pages.php`
-- Image gallery: `/admin/gallery.php`
-- Donations and transactions: `/admin/finance.php`
-- Date-filtered finance reports: `/admin/finance-report.php`
-- Printable donation receipt: open the receipt link beside a donation in the finance page.
+For a fresh installation, use the one-time installer described above; it creates the schema and first administrator. The base schema includes the gallery and login-rate-limit tables. For an existing production database, back up the database first and apply only missing migrations. Do not re-import the entire schema into a live database as a substitute for an upgrade.
 
-### Media gallery database migration
+The application must have a private server-side `config/config.php` with the correct database password and setup key. This file is excluded from deployments and must never be committed or sent in chat.
 
-The gallery requires one additional table. In phpMyAdmin, select the same application database and import:
+## Verification status
 
-`database/migrations/002_media_gallery.sql`
-
-The gallery creates `uploads/gallery/` on first use. Confirm the hosting account allows PHP to create/write this directory. Only JPG, PNG and WebP files up to 5 MB are accepted. Upload permissions and server-side MIME checks are enforced.
-
-### Deployment and verification notes
-
-These modules are committed to GitHub but are not considered live until the current `main` branch is deployed to HostNin, the migration is imported, and the pages are tested on the live domain. Do not overwrite the private `config/config.php` file during deployment. Never commit database passwords or setup keys.
+GitHub Actions checks PHP syntax, deploys the files and checks the public homepage. It also records the HTTP response from admin routes to help distinguish an application login issue from HostNin directory privacy or upstream access rules. A green deployment alone is not a full production acceptance test. Confirm the live database connection, schema, administrator login and each CRUD workflow before declaring the website production-ready.
