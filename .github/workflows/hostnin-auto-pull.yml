@@ -105,8 +105,22 @@ jobs:
               rm -f "$response_file"
               exit 1
             fi
+            case "$page" in
+              contact.php) marker="যোগাযোগ করুন" ;;
+              join.php) marker="ফাউন্ডেশনের সঙ্গে যুক্ত হোন" ;;
+              donate.php) marker="সহযোগিতা ও অনুদান" ;;
+              privacy.php) marker="গোপনীয়তা নীতি" ;;
+              terms.php) marker="ব্যবহারের শর্তাবলি" ;;
+              sitemap.php) marker="<urlset" ;;
+            esac
+            if ! grep -q "$marker" "$response_file"; then
+              echo "::error::Public page content check failed: /$page"
+              head -c 500 "$response_file" || true
+              rm -f "$response_file"
+              exit 1
+            fi
             rm -f "$response_file"
-            echo "Public page OK: /$page"
+            echo "Public page and content OK: /$page"
           done
 
 
