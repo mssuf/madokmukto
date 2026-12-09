@@ -65,7 +65,7 @@ jobs:
 
       # Uploads stay excluded; the root .htaccess now blocks script execution there.
 
-      - name: Verify public website and diagnose admin access
+      - name: Verify public website and admin login page
         shell: bash
         run: |
           set -euo pipefail
@@ -74,23 +74,21 @@ jobs:
             --write-out 'Homepage HTTP status: %{http_code}\n' \
             https://madokmuktofoundation.com/
 
-          for path in /admin/ /admin/index.php /admin/login.php; do
-            echo "Checking ${path}"
-            curl --silent --show-error --location --max-time 30 \
-              --output /tmp/admin-response.txt \
-              --dump-header /tmp/admin-headers.txt \
-              --write-out 'HTTP status: %{http_code}\n' \
-              "https://madokmuktofoundation.com${path}" || true
-            grep -iE '^(HTTP/|server:|www-authenticate:|location:)' /tmp/admin-headers.txt | tail -8 || true
-            head -c 240 /tmp/admin-response.txt | tr '\n' ' '
-            echo
-          done
-
           admin_status="$(curl --silent --show-error --location --max-time 30 \
-            --output /dev/null --write-out '%{http_code}' \
-            https://madokmuktofoundation.com/admin/)"
-          case "${admin_status}" in
-            200) echo "Admin login route is publicly reachable." ;;
-            401|403) echo "::warning::HostNin or an upstream access rule is denying the admin route; response headers/body above identify the layer. Deployment itself completed." ;;
-            *) echo "::error::Unexpected admin login HTTP status: ${admin_status}"; exit 1 ;;
-          esac
+            --output /tmp/admin-login-response.txt \
+            --dump-header /tmp/admin-login-headers.txt \
+            --write-out '%{http_code}' \
+            https://madokmuktofoundation.com/admin/index.php)"
+          echo "Admin login page HTTP status: ${admin_status}"
+          grep -iE '^(HTTP/|server:|location:)' /tmp/admin-login-headers.txt | tail -8 || true
+          if [[ "${admin_status}" != "200" ]]; then
+            head -c 1000 /tmp/admin-login-response.txt || true
+            echo
+            echo "::error::Admin login page did not return HTTP 200."
+            exit 1
+          fi
+          grep -q 'অ্যাডমিন লগইন' /tmp/admin-login-response.txt || {
+            echo "::error::Admin login page content check failed."
+            exit 1
+          }
+          echo "Public homepage and admin login page are responding correctly."
