@@ -89,6 +89,13 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
   <span class="side-label">COMMUNITY · CARE · CHANGE</span>
  </div>
 </section>
+<section class="impact-strip" aria-label="<?= e($lang === 'bn' ? 'ফাউন্ডেশনের পরিচিতি' : 'Foundation at a glance') ?>">
+ <div class="container impact-grid">
+  <div class="impact-item"><span class="impact-symbol">✦</span><div><strong><?= e($lang === 'bn' ? '২০১৫ সাল থেকে' : 'Since 2015') ?></strong><small><?= e($lang === 'bn' ? 'সামাজিক উন্নয়নে অঙ্গীকার' : 'Committed to social development') ?></small></div></div>
+  <div class="impact-item"><span class="impact-symbol">◎</span><div><strong><?= e($lang === 'bn' ? 'অরাজনৈতিক উদ্যোগ' : 'Non-political initiative') ?></strong><small><?= e($lang === 'bn' ? 'স্বেচ্ছাসেবী ও জনকল্যাণমূলক' : 'Volunteer-led for public good') ?></small></div></div>
+  <div class="impact-item"><span class="impact-symbol">↗</span><div><strong><?= e($lang === 'bn' ? 'চারটি অগ্রাধিকার ক্ষেত্র' : 'Four focus areas') ?></strong><small><?= e($lang === 'bn' ? 'সচেতনতা · শিক্ষা · ক্রীড়া · সহায়তা' : 'Awareness · Education · Sports · Support') ?></small></div></div>
+ </div>
+</section>
 <section class="about section" id="about"><div class="container about-grid">
  <div class="section-heading"><span class="kicker"><?= e($t['about_kicker']) ?></span><h2><?= e($t['about_title']) ?></h2><div class="heading-line"></div></div>
  <div class="about-copy"><p><?= e($t['about_text']) ?></p><div class="mission-card"><span class="mission-icon">◎</span><div><h3><?= e($t['mission_title']) ?></h3><p><?= e($t['mission_text']) ?></p></div></div></div>
