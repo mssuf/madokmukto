@@ -66,8 +66,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!$id || !in_array($status, $statuses, true)) throw new InvalidArgumentException('স্বেচ্ছাসেবক বা অবস্থা সঠিক নয়।');
                 $stmt = $pdo->prepare('UPDATE volunteers SET status=:status WHERE id=:id');
                 $stmt->execute(['status'=>$status,'id'=>$id]);
-                if ($stmt->rowCount() > 0) admin_audit($pdo, (int)$user['id'], 'volunteer_status_changed', 'volunteer', (int)$id);
-                $success = 'স্বেচ্ছাসেবকের অবস্থা আপডেট হয়েছে।';
+                if ($stmt->rowCount() > 0) {
+                    admin_audit($pdo, (int)$user['id'], 'volunteer_status_changed', 'volunteer', (int)$id);
+                    $success = 'স্বেচ্ছাসেবকের অবস্থা আপডেট হয়েছে।';
+                } else {
+                    $check = $pdo->prepare('SELECT id FROM volunteers WHERE id=:id');
+                    $check->execute(['id'=>$id]);
+                    $success = $check->fetchColumn() ? 'অবস্থার কোনো পরিবর্তন প্রয়োজন হয়নি।' : 'স্বেচ্ছাসেবকটি পাওয়া যায়নি।';
+                }
             } else {
                 throw new InvalidArgumentException('অনুরোধটি সঠিক নয়।');
             }
