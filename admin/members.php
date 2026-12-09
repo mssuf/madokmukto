@@ -49,6 +49,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
                 admin_audit($pdo, (int) $user['id'], 'member_created', 'member', (int) $pdo->lastInsertId());
                 $success = 'নতুন সদস্যের তথ্য সংরক্ষণ করা হয়েছে। অনুমোদনের আগে অবস্থা অপেক্ষমাণ থাকবে।';
+            } elseif ($action === 'edit') {
+                $id = filter_var($_POST['member_id'] ?? null, FILTER_VALIDATE_INT);
+                $name = trim((string) ($_POST['full_name'] ?? ''));
+                $phone = trim((string) ($_POST['phone'] ?? ''));
+                $email = strtolower(trim((string) ($_POST['email'] ?? '')));
+                $area = trim((string) ($_POST['area'] ?? ''));
+                if (!$id || $name === '' || mb_strlen($name) > 180 || mb_strlen($phone) > 30 || mb_strlen($area) > 180) {
+                    throw new InvalidArgumentException('সদস্যের তথ্য সঠিক নয়।');
+                }
+                if ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 190)) {
+                    throw new InvalidArgumentException('ইমেইল ঠিকানা সঠিক নয়।');
+                }
+                $stmt = $pdo->prepare('UPDATE members SET full_name=:name, phone=:phone, email=:email, area=:area WHERE id=:id');
+                $stmt->execute(['name'=>$name,'phone'=>$phone !== '' ? $phone : null,'email'=>$email !== '' ? $email : null,'area'=>$area !== '' ? $area : null,'id'=>$id]);
+                admin_audit($pdo, (int)$user['id'], 'member_updated', 'member', (int)$id);
+                $success = 'সদস্যের তথ্য সংশোধন করা হয়েছে।';
             } elseif ($action === 'status') {
                 $id = filter_var($_POST['member_id'] ?? null, FILTER_VALIDATE_INT);
                 $status = (string) ($_POST['status'] ?? '');
@@ -110,7 +126,7 @@ function member_status_label(string $status): string
 <div class="grid"><div><label for="full_name">পূর্ণ নাম *</label><input id="full_name" name="full_name" maxlength="180" required></div><div><label for="phone">মোবাইল নম্বর</label><input id="phone" name="phone" maxlength="30" inputmode="tel"></div><div><label for="email">ইমেইল</label><input id="email" name="email" type="email" maxlength="190"></div><div><label for="area">এলাকা / ইউনিয়ন</label><input id="area" name="area" maxlength="180"></div></div><button type="submit" style="margin-top:15px">সদস্য সংরক্ষণ করুন</button></form></section>
 <section class="panel"><h2>সদস্য তালিকা</h2><nav class="filters"><a href="members.php">সব</a><?php foreach ($validFilters as $s): ?><a href="members.php?status=<?= rawurlencode($s) ?>"><?= admin_escape(member_status_label($s)) ?></a><?php endforeach; ?></nav>
 <div class="table-wrap"><table><thead><tr><th>আইডি</th><th>নাম ও যোগাযোগ</th><th>এলাকা</th><th>অবস্থা</th><th>নিবন্ধনের তারিখ</th><th>অবস্থা পরিবর্তন</th></tr></thead><tbody>
-<?php foreach ($members as $m): ?><tr><td><?= admin_escape((string)$m['member_code']) ?></td><td><strong><?= admin_escape((string)$m['full_name']) ?></strong><br><span class="muted"><?= admin_escape((string)($m['phone'] ?? '')) ?> · <?= admin_escape((string)($m['email'] ?? '')) ?></span></td><td><?= admin_escape((string)($m['area'] ?? '—')) ?></td><td><?= admin_escape(member_status_label((string)$m['status'])) ?></td><td><?= admin_escape((string)$m['created_at']) ?></td><td><form class="status-form" method="post"><input type="hidden" name="csrf" value="<?= admin_escape(admin_csrf_token()) ?>"><input type="hidden" name="action" value="status"><input type="hidden" name="member_id" value="<?= (int)$m['id'] ?>"><select name="status"><?php foreach ($validStatuses as $s): ?><option value="<?= admin_escape($s) ?>" <?= $m['status'] === $s ? 'selected' : '' ?>><?= admin_escape(member_status_label($s)) ?></option><?php endforeach; ?></select><button type="submit">সেভ</button></form></td></tr><?php endforeach; ?>
+<?php foreach ($members as $m): ?><tr><td><?= admin_escape((string)$m['member_code']) ?></td><td><strong><?= admin_escape((string)$m['full_name']) ?></strong><br><span class="muted"><?= admin_escape((string)($m['phone'] ?? '')) ?> · <?= admin_escape((string)($m['email'] ?? '')) ?></span></td><td><?= admin_escape((string)($m['area'] ?? '—')) ?></td><td><?= admin_escape(member_status_label((string)$m['status'])) ?></td><td><?= admin_escape((string)$m['created_at']) ?></td><td><details><summary>সম্পাদনা</summary><form method="post" style="min-width:230px;padding:8px"><input type="hidden" name="csrf" value="<?= admin_escape(admin_csrf_token()) ?>"><input type="hidden" name="action" value="edit"><input type="hidden" name="member_id" value="<?= (int)$m['id'] ?>"><label>নাম</label><input name="full_name" maxlength="180" required value="<?= admin_escape((string)$m['full_name']) ?>"><label>মোবাইল</label><input name="phone" maxlength="30" value="<?= admin_escape((string)($m['phone'] ?? '')) ?>"><label>ইমেইল</label><input name="email" type="email" maxlength="190" value="<?= admin_escape((string)($m['email'] ?? '')) ?>"><label>এলাকা</label><input name="area" maxlength="180" value="<?= admin_escape((string)($m['area'] ?? '')) ?>"><button type="submit">তথ্য আপডেট</button></form></details><form class="status-form" method="post"><input type="hidden" name="csrf" value="<?= admin_escape(admin_csrf_token()) ?>"><input type="hidden" name="action" value="status"><input type="hidden" name="member_id" value="<?= (int)$m['id'] ?>"><select name="status"><?php foreach ($validStatuses as $s): ?><option value="<?= admin_escape($s) ?>" <?= $m['status'] === $s ? 'selected' : '' ?>><?= admin_escape(member_status_label($s)) ?></option><?php endforeach; ?></select><button type="submit">সেভ</button></form></td></tr><?php endforeach; ?>
 <?php if (!$members): ?><tr><td colspan="6">কোনো সদস্য পাওয়া যায়নি।</td></tr><?php endif; ?>
 </tbody></table></div><p class="muted">নিরাপত্তার জন্য সর্বশেষ ২০০টি রেকর্ড দেখানো হচ্ছে।</p></section>
 </main></body></html>
