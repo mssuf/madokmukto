@@ -2,7 +2,7 @@
 declare(strict_types=1);
 $publicNews=[];$publicActivities=[];$publicGallery=[];$publicPages=[];
 try {
- $pdo=require __DIR__.'/includes/db.php';
+ $pdo=require __DIR__.'/db.php';
  $publicNews=$pdo->query("SELECT slug,title_bn,title_en,summary_bn,summary_en,published_at FROM news_posts WHERE status='published' AND published_at IS NOT NULL AND published_at<=NOW() ORDER BY published_at DESC LIMIT 3")->fetchAll();
  $publicActivities=$pdo->query("SELECT title_bn,title_en,description_bn,description_en,event_date,location FROM activities WHERE status IN ('planned','completed') ORDER BY event_date DESC,id DESC LIMIT 4")->fetchAll();
  try {$publicGallery=$pdo->query("SELECT title_bn,title_en,file_path,alt_text FROM media_gallery WHERE status='published' ORDER BY id DESC LIMIT 6")->fetchAll();} catch (Throwable $ignored) {}
