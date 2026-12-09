@@ -46,6 +46,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new InvalidArgumentException('অ্যাকাউন্টের অবস্থা সঠিক নয়।');
                 }
                 $pdo->beginTransaction();
+                // Lock the active Super Admin set first so simultaneous role changes
+                // cannot each observe the same last-admin count and disable both.
+                $activeSuperAdmins = $pdo->query(
+                    "SELECT id FROM admin_users WHERE role='super_admin' AND status='active' FOR UPDATE"
+                )->fetchAll(PDO::FETCH_COLUMN);
                 $lock = $pdo->prepare('SELECT id, role, status FROM admin_users WHERE id = :id FOR UPDATE');
                 $lock->execute(['id' => $id]);
                 $target = $lock->fetch();
@@ -53,11 +58,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new InvalidArgumentException('অ্যাডমিন অ্যাকাউন্ট পাওয়া যায়নি।');
                 }
                 if ($target['role'] === 'super_admin' && $target['status'] === 'active'
-                    && ($role !== 'super_admin' || $status !== 'active')) {
-                    $count = (int) $pdo->query("SELECT COUNT(*) FROM admin_users WHERE role='super_admin' AND status='active'")->fetchColumn();
-                    if ($count <= 1) {
-                        throw new InvalidArgumentException('সিস্টেমে অন্তত একজন সক্রিয় Super Admin থাকতে হবে।');
-                    }
+                    && ($role !== 'super_admin' || $status !== 'active')
+                    && count($activeSuperAdmins) <= 1) {
+                    throw new InvalidArgumentException('সিস্টেমে অন্তত একজন সক্রিয় Super Admin থাকতে হবে।');
                 }
                 $update = $pdo->prepare('UPDATE admin_users SET role=:role, status=:status WHERE id=:id');
                 $update->execute(['role' => $role, 'status' => $status, 'id' => $id]);
