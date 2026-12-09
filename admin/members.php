@@ -82,7 +82,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     admin_audit($pdo, (int) $user['id'], 'member_status_changed', 'member', (int) $id);
                     $success = 'সদস্যের অবস্থা আপডেট হয়েছে।';
                 } else {
-                    $success = 'কোনো পরিবর্তন প্রয়োজন হয়নি অথবা সদস্যটি পাওয়া যায়নি।';
+                    $check = $pdo->prepare('SELECT id FROM members WHERE id = :id');
+                    $check->execute(['id' => $id]);
+                    $success = $check->fetchColumn() ? 'অবস্থার কোনো পরিবর্তন প্রয়োজন হয়নি।' : 'সদস্যটি পাওয়া যায়নি।';
                 }
             } else {
                 throw new InvalidArgumentException('অনুরোধটি সঠিক নয়।');
