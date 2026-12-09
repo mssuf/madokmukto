@@ -74,10 +74,6 @@ jobs:
             --write-out 'Homepage HTTP status: %{http_code}\n' \
             https://madokmuktofoundation.com/
 
-          echo "Hosting runtime diagnostic:"
-          curl --silent --show-error --location --max-time 20 https://madokmuktofoundation.com/runtime-check.php || true
-          echo
-          
           admin_status="$(curl --silent --show-error --location --max-time 30 \
             --output /tmp/admin-login-response.txt \
             --dump-header /tmp/admin-login-headers.txt \
