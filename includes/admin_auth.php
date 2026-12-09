@@ -4,13 +4,20 @@ declare(strict_types=1);
 /** Shared authentication and security helpers for the administration area. */
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_name('madokmukto_admin');
-    session_set_cookie_params([
-        'lifetime' => 0,
-        'path' => '/',
-        'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
-        'httponly' => true,
-        'samesite' => 'Lax',
-    ]);
+    $secureCookie = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+    // The options-array signature requires PHP 7.3+. Keep the login page
+    // compatible with older shared-hosting PHP runtimes as well.
+    if (PHP_VERSION_ID >= 70300) {
+        session_set_cookie_params([
+            'lifetime' => 0,
+            'path' => '/',
+            'secure' => $secureCookie,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+    } else {
+        session_set_cookie_params(0, '/', '', $secureCookie, true);
+    }
     session_start();
 }
 
