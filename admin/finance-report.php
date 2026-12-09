@@ -4,7 +4,7 @@ require_once dirname(__DIR__).'/includes/admin_auth.php';
 $user=admin_require_login();
 if(!in_array((string)$user['role'],['super_admin','admin','accounts'],true)){http_response_code(403);exit('হিসাব রিপোর্ট দেখার অনুমতি নেই।');}
 $pdo=admin_pdo();$from=(string)($_GET['from']??date('Y-m-01'));$to=(string)($_GET['to']??date('Y-m-d'));
-$valid=fn($d)=>is_string($d)&&preg_match('/^\\d{4}-\\d{2}-\\d{2}$/',$d)&&DateTime::createFromFormat('!Y-m-d',$d);
+$valid = function ($d) { return is_string($d) && preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $d) && DateTime::createFromFormat('!Y-m-d', $d); };
 if(!$valid($from)||!$valid($to)||$from>$to){http_response_code(400);exit('তারিখের পরিসর সঠিক নয়।');}
 $q=$pdo->prepare("SELECT transaction_type,category,SUM(amount) total,COUNT(*) entries FROM finance_transactions WHERE transaction_date BETWEEN ? AND ? GROUP BY transaction_type,category ORDER BY transaction_type,category");$q->execute([$from,$to]);$rows=$q->fetchAll();
 $q=$pdo->prepare("SELECT COALESCE(SUM(CASE WHEN transaction_type='income' THEN amount ELSE 0 END),0) income,COALESCE(SUM(CASE WHEN transaction_type='expense' THEN amount ELSE 0 END),0) expense FROM finance_transactions WHERE transaction_date BETWEEN ? AND ?");$q->execute([$from,$to]);$tot=$q->fetch();
