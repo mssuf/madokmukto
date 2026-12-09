@@ -94,7 +94,7 @@ jobs:
           echo "Public homepage and admin login page are responding correctly."
 
           # Protected modules must redirect unauthenticated visitors to the login page.
-          for page in dashboard.php members.php volunteers.php news.php activities.php finance.php finance-report.php receipt.php pages.php gallery.php audit-logs.php; do
+          for page in dashboard.php account.php users.php members.php volunteers.php news.php activities.php finance.php finance-report.php receipt.php pages.php gallery.php audit-logs.php; do
             response_file="$(mktemp)"
             status="$(curl --fail --silent --show-error --location --max-time 30 \
               --output "$response_file" --write-out '%{http_code}' \
