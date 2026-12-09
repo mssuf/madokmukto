@@ -23,7 +23,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    if(!$photo)throw new InvalidArgumentException('ছবিটি পাওয়া যায়নি।');
    $q=$pdo->prepare('DELETE FROM media_gallery WHERE id=?');$q->execute([$id]);
    $relative=(string)$photo['file_path'];$relativeFile=basename($relative);
-   if(str_starts_with($relative,'uploads/gallery/')&&$relativeFile!==''&&substr($relative,strlen('uploads/gallery/'))===$relativeFile) {
+   if(strpos($relative,'uploads/gallery/')===0&&$relativeFile!==''&&substr($relative,strlen('uploads/gallery/'))===$relativeFile) {
     $target=$uploadDir.'/'.$relativeFile;if(is_file($target))@unlink($target);
    }
    admin_audit($pdo,(int)$user['id'],'gallery_image_deleted','media_gallery',$id);$success='ছবি মুছে ফেলা হয়েছে।';
