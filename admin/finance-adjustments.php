@@ -61,9 +61,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $q->execute(['id' => $transactionId]);
     $source = $q->fetch(PDO::FETCH_ASSOC);
     if (!$source) throw new InvalidArgumentException('লেনদেনটি পাওয়া যায়নি অথবা এটি অনুদান/রসিদ-সংযুক্ত। অনুদান এখানে সংশোধন করা যাবে না।');
-    $q = $pdo->prepare("SELECT COUNT(*) FROM finance_adjustment_requests WHERE transaction_id = :id AND status = 'pending'");
+    $q = $pdo->prepare("SELECT COUNT(*) FROM finance_adjustment_requests WHERE transaction_id = :id AND status IN ('pending','approved')");
     $q->execute(['id' => $transactionId]);
-    if ((int) $q->fetchColumn() > 0) throw new InvalidArgumentException('এই লেনদেনের একটি আবেদন ইতিমধ্যে অনুমোদনের অপেক্ষায় আছে।');
+    if ((int) $q->fetchColumn() > 0) throw new InvalidArgumentException('এই লেনদেনের সংশোধনের আবেদন অপেক্ষমাণ অথবা ইতিমধ্যে অনুমোদিত আছে।');
     $q = $pdo->prepare("INSERT INTO finance_adjustment_requests (transaction_id,requested_by,original_type,original_category,original_amount,original_description,original_date,original_reference,proposed_type,proposed_category,proposed_amount,proposed_description,proposed_date,reason) VALUES (:tid,:uid,:otype,:ocat,:oamount,:odesc,:odate,:oref,:ptype,:pcat,:pamount,:pdesc,:pdate,:reason)");
     $q->execute([
      'tid' => $transactionId, 'uid' => (int) $user['id'],
@@ -90,6 +90,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
      $q = $pdo->prepare('SELECT * FROM finance_transactions WHERE id = :id FOR UPDATE');
      $q->execute(['id' => (int) $request['transaction_id']]);
      $source = $q->fetch(PDO::FETCH_ASSOC);
+     $duplicate = $pdo->prepare("SELECT COUNT(*) FROM finance_adjustment_requests WHERE transaction_id=:tid AND status='approved' AND id<>:id");
+     $duplicate->execute(['tid' => (int) $request['transaction_id'], 'id' => (int) $requestId]);
+     if ((int) $duplicate->fetchColumn() > 0) throw new InvalidArgumentException('এই মূল লেনদেনের একটি সংশোধন ইতিমধ্যে অনুমোদিত হয়েছে।');
      if (!$source || $source['transaction_type'] !== $request['original_type'] || $source['category'] !== $request['original_category'] || (string) $source['amount'] !== (string) $request['original_amount'] || (string) $source['transaction_date'] !== (string) $request['original_date'] || (string) ($source['description'] ?? '') !== (string) ($request['original_description'] ?? '') || (string) ($source['reference_no'] ?? '') !== (string) ($request['original_reference'] ?? '')) {
       throw new InvalidArgumentException('আবেদন করার পর মূল লেনদেন বদলে গেছে। নিরাপত্তার জন্য অনুমোদন বন্ধ রাখা হয়েছে।');
      }
