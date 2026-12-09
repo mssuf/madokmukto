@@ -63,10 +63,14 @@ main{padding:32px 0 60px}.welcome{display:flex;justify-content:space-between;ali
 <div class="welcome"><div><h1>স্বাগতম, <?= admin_escape((string) $user['name']) ?></h1><p>ভূমিকা: <?= admin_escape((string) $user['role']) ?> · সর্বশেষ ড্যাশবোর্ড সারাংশ</p></div></div>
 <section class="grid" aria-label="সিস্টেমের সারাংশ">
 <?php foreach ($counts as $count): $label = $count[0]; $table = $count[1]; ?><article class="card"><small><?= admin_escape($label) ?></small><div class="num"><?= number_format(dashboard_count($pdo, $table)) ?></div></article><?php endforeach; ?>
-<article class="card"><small>নিট আয়-ব্যয়ের হিসাব (BDT)</small><div class="num"><?= $balance === null ? '—' : number_format((float) $balance, 2) ?></div></article>
+<?php if ($canFinance): ?><article class="card"><small>নিট আয়-ব্যয়ের হিসাব (BDT)</small><div class="num"><?= $balance === null ? '—' : number_format((float) $balance, 2) ?></div></article><?php endif; ?>
 </section>
 <section class="section"><h2>প্রশাসনিক বিভাগ</h2><div class="links">
 <a class="link" href="../index.php">মূল ওয়েবসাইট<span>পাবলিক হোমপেজ দেখুন</span></a>
+<a class="link" href="account.php">আমার অ্যাকাউন্ট<span>নিজের পাসওয়ার্ড পরিবর্তন করুন</span></a>
+<?php if ($role === 'super_admin'): ?>
+<a class="link" href="users.php">অ্যাডমিন অ্যাকাউন্ট<span>নতুন অ্যাডমিন, দায়িত্ব ও অ্যাকাউন্ট নিয়ন্ত্রণ</span></a>
+<?php endif; ?>
 <?php if ($canContent): ?>
 <a class="link" href="members.php">সদস্য ব্যবস্থাপনা<span>নিবন্ধন, তালিকা ও অনুমোদন</span></a>
 <a class="link" href="volunteers.php">স্বেচ্ছাসেবক ব্যবস্থাপনা<span>নিবন্ধন, তালিকা ও অনুমোদন</span></a>
