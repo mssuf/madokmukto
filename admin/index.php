@@ -42,6 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'name' => (string) $account['name'],
                         'email' => (string) $account['email'],
                         'role' => (string) $account['role'],
+                        'password_fingerprint' => hash('sha256', (string) $account['password_hash']),
                     ];
                     $_SESSION['admin_csrf'] = bin2hex(random_bytes(32));
                     $update = $pdo->prepare('UPDATE admin_users SET last_login_at = NOW() WHERE id = :id');
