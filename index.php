@@ -54,7 +54,8 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width, initial-scale=1">
  <meta name="description" content="<?= e($lang === 'bn' ? 'মাদকমুক্ত ফাউন্ডেশন—যুব উন্নয়ন, শিক্ষা, ক্রীড়া ও সামাজিক সচেতনতায় স্বেচ্ছাসেবী উদ্যোগ।' : 'Madokmukto Foundation — a voluntary initiative for youth development, education, sports and community awareness.') ?>">
- <meta name="theme-color" content="#102c26">
+ <meta name="theme-color" content="#103b31">
+ <meta name="robots" content="index,follow,max-image-preview:large">
  <meta property="og:type" content="website">
  <meta property="og:site_name" content="Madokmukto Foundation">
  <meta property="og:title" content="<?= e($lang === 'bn' ? 'মাদকমুক্ত ফাউন্ডেশন | মাদকমুক্ত সমাজ গড়ার অঙ্গীকার' : 'Madokmukto Foundation | Building a drug-free society') ?>">
@@ -66,6 +67,7 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
  <link rel="stylesheet" href="assets/css/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"NGO","name":"Madokmukto Foundation","alternateName":"মাদকমুক্ত ফাউন্ডেশন","url":"https://madokmuktofoundation.com/","foundingDate":"2015","email":"info@madokmuktofoundation.com","address":{"@type":"PostalAddress","streetAddress":"Bhutiyarkona Bazar, Mawha Union","addressLocality":"Gauripur","addressRegion":"Mymensingh","addressCountry":"BD"}}</script>
 </head>
 <body>
 <a class="skip-link" href="#main-content"><?= e($lang === 'bn' ? 'মূল কনটেন্টে যান' : 'Skip to content') ?></a>
@@ -103,6 +105,12 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
   <div class="impact-item"><span class="impact-symbol">↗</span><div><strong><?= e($lang === 'bn' ? 'চারটি অগ্রাধিকার ক্ষেত্র' : 'Four focus areas') ?></strong><small><?= e($lang === 'bn' ? 'সচেতনতা · শিক্ষা · ক্রীড়া · সহায়তা' : 'Awareness · Education · Sports · Support') ?></small></div></div>
  </div>
 </section>
+<section class="quick-links"><div class="container quick-links-inner">
+<a href="#work"><span>01</span><?= e($lang === 'bn' ? 'আমাদের উদ্যোগ' : 'Our focus areas') ?><b>↗</b></a>
+<a href="#news"><span>02</span><?= e($lang === 'bn' ? 'সংবাদ' : 'News') ?><b>↗</b></a>
+<a href="#activities"><span>03</span><?= e($lang === 'bn' ? 'কার্যক্রম' : 'Activities') ?><b>↗</b></a>
+<a href="#gallery"><span>04</span><?= e($lang === 'bn' ? 'গ্যালারি' : 'Gallery') ?><b>↗</b></a>
+</div></section>
 <section class="about section" id="about"><div class="container about-grid">
  <div class="section-heading"><span class="kicker"><?= e($t['about_kicker']) ?></span><h2><?= e($t['about_title']) ?></h2><div class="heading-line"></div></div>
  <div class="about-copy"><p><?= e($t['about_text']) ?></p><div class="mission-card"><span class="mission-icon">◎</span><div><h3><?= e($t['mission_title']) ?></h3><p><?= e($t['mission_text']) ?></p></div></div></div>
@@ -129,11 +137,25 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
   <div class="trust-note"><span>✓</span><p><?= e($lang === 'bn' ? 'আমাদের অঙ্গীকার: অরাজনৈতিক অবস্থান, স্বেচ্ছাসেবী অংশগ্রহণ, মানবিক মর্যাদা এবং দায়িত্বশীল কার্যক্রম।' : 'Our commitment: non-political values, voluntary participation, human dignity and responsible community work.') ?></p></div>
  </div>
 </section>
+<section class="faq-section section" id="faq">
+<div class="container faq-layout">
+<div class="section-heading"><span class="kicker"><?= e($lang === 'bn' ? 'সাধারণ জিজ্ঞাসা' : 'Good to know') ?></span><h2><?= e($lang === 'bn' ? 'আপনার কিছু প্রশ্নের উত্তর' : 'Frequently asked questions') ?></h2><p class="faq-intro"><?= e($lang === 'bn' ? 'ফাউন্ডেশন, আমাদের কাজ এবং অংশগ্রহণ সম্পর্কে প্রয়োজনীয় তথ্য।' : 'Helpful information about the foundation, our work and ways to participate.') ?></p><a class="faq-contact-link" href="#contact"><?= e($lang === 'bn' ? 'আরও জানতে যোগাযোগ করুন' : 'Contact us for more information') ?> ↗</a></div>
+<div class="faq-list">
+<details class="faq-item"><summary><?= e($lang === 'bn' ? 'মাদকমুক্ত ফাউন্ডেশন কী ধরনের সংগঠন?' : 'What kind of organization is Madokmukto Foundation?') ?></summary><p><?= e($lang === 'bn' ? 'এটি একটি অরাজনৈতিক, স্বেচ্ছাসেবী ও সামাজিক উন্নয়নমূলক সংগঠন। ২০১৫ সাল থেকে যুব উন্নয়ন, শিক্ষা, ক্রীড়া, সচেতনতা ও মানবিক উদ্যোগে কাজ করছে।' : 'It is a non-political, voluntary and social development organization established in 2015, working on youth development, education, sports, awareness and humanitarian initiatives.') ?></p></details>
+<details class="faq-item"><summary><?= e($lang === 'bn' ? 'আমি কীভাবে স্বেচ্ছাসেবক হিসেবে যুক্ত হতে পারি?' : 'How can I join as a volunteer?') ?></summary><p><?= e($lang === 'bn' ? 'আপনার আগ্রহ, সময় ও দক্ষতার কথা জানিয়ে যোগাযোগ করুন। উপযুক্ত উদ্যোগে অংশগ্রহণের বিষয়ে আলোচনা করা হবে।' : 'Contact us with your interests, availability and skills. We can discuss suitable ways to participate in our initiatives.') ?></p></details>
+<details class="faq-item"><summary><?= e($lang === 'bn' ? 'আমার এলাকার জন্য নতুন উদ্যোগের প্রস্তাব দিতে পারি?' : 'Can I suggest a community initiative?') ?></summary><p><?= e($lang === 'bn' ? 'অবশ্যই। এলাকার প্রয়োজন, সম্ভাব্য উপকারিতা ও আপনার প্রস্তাবের সংক্ষিপ্ত বিবরণ ইমেইলে পাঠাতে পারেন।' : 'Yes. You can email a brief description of the community need, your idea and its potential benefit.') ?></p></details>
+<details class="faq-item"><summary><?= e($lang === 'bn' ? 'ফাউন্ডেশন কি রাজনৈতিক সংগঠন?' : 'Is the foundation a political organization?') ?></summary><p><?= e($lang === 'bn' ? 'না। ফাউন্ডেশন অরাজনৈতিক এবং সামাজিক কল্যাণমূলক কার্যক্রমে স্বেচ্ছাসেবী অংশগ্রহণকে গুরুত্ব দেয়।' : 'No. The foundation is non-political and focuses on voluntary participation in community and social development.') ?></p></details>
+</div></div></section>
 <section class="callout"><div class="container callout-inner"><div><span class="kicker light"><?= e($t['nonprofit']) ?></span><h2><?= e($t['join_title']) ?></h2><p><?= e($t['join_text']) ?></p></div><a class="btn btn-light" href="#participate"><?= e($lang === 'bn' ? 'অংশগ্রহণের উপায়' : 'Get involved') ?> <span>↗</span></a></div></section>
 <section class="contact section" id="contact"><div class="container contact-grid"><div class="section-heading"><span class="kicker"><?= e($t['nav_contact']) ?></span><h2><?= e($t['contact_title']) ?></h2><p class="contact-intro"><?= e($t['tag']) ?></p></div>
  <div class="contact-details"><div class="contact-item"><span class="contact-icon">⌖</span><div><small><?= e($t['address_label']) ?></small><p><?= e($t['address']) ?></p></div></div><div class="contact-item"><span class="contact-icon">@</span><div><small><?= e($t['email_label']) ?></small><p><a href="mailto:info@madokmuktofoundation.com">info@madokmuktofoundation.com</a></p></div></div><div class="contact-item"><span class="contact-icon">↗</span><div><small>Website</small><p><a href="https://madokmuktofoundation.com">madokmuktofoundation.com</a></p></div></div></div>
 </div></section>
 </main>
-<footer class="site-footer"><div class="container footer-inner"><a class="footer-brand" href="#home">মাদকমুক্ত ফাউন্ডেশন</a><p><?= e($t['footer']) ?></p></div></footer>
+<footer class="site-footer"><div class="container footer-main">
+<div class="footer-about"><a class="footer-brand" href="#home">মাদকমুক্ত ফাউন্ডেশন</a><p><?= e($lang === 'bn' ? 'অরাজনৈতিক, স্বেচ্ছাসেবী ও সামাজিক উন্নয়নমূলক সংগঠন। ২০১৫ সাল থেকে সচেতন, মানবিক ও মাদকমুক্ত সমাজ গঠনে কাজ করছে।' : 'A non-political, voluntary and social development organization working towards an aware, compassionate and drug-free society since 2015.') ?></p></div>
+<div class="footer-nav"><strong><?= e($lang === 'bn' ? 'দ্রুত লিংক' : 'Quick links') ?></strong><a href="#about"><?= e($t['nav_about']) ?></a><a href="#work"><?= e($t['nav_work']) ?></a><a href="#news"><?= e($lang === 'bn' ? 'সংবাদ' : 'News') ?></a><a href="#activities"><?= e($lang === 'bn' ? 'কার্যক্রম' : 'Activities') ?></a><a href="#faq"><?= e($lang === 'bn' ? 'সাধারণ জিজ্ঞাসা' : 'FAQs') ?></a></div>
+<div class="footer-contact"><strong><?= e($t['nav_contact']) ?></strong><span><?= e($t['address']) ?></span><a href="mailto:info@madokmuktofoundation.com">info@madokmuktofoundation.com</a></div>
+</div><div class="container footer-bottom"><p><?= e($t['footer']) ?></p><a href="#home"><?= e($lang === 'bn' ? 'উপরে ফিরে যান ↑' : 'Back to top ↑') ?></a></div></footer>
+<div class="reading-progress" aria-hidden="true"><span></span></div><button class="back-to-top" type="button" aria-label="<?= e($lang === 'bn' ? 'উপরে ফিরে যান' : 'Back to top') ?>">↑</button>
 <script src="assets/js/main.js"></script>
 </body></html>
