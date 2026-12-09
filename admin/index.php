@@ -24,6 +24,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             try {
                 $pdo = admin_pdo();
+                $buckets = admin_login_buckets($email);
+                if (admin_login_is_limited($pdo, $buckets)) {
+                    $error = 'অতিরিক্ত ভুল চেষ্টার কারণে সাময়িকভাবে লগইন বন্ধ আছে। ১৫ মিনিট পর আবার চেষ্টা করুন।';
+                } else {
                 $stmt = $pdo->prepare(
                     "SELECT id, name, email, password_hash, role, status
                      FROM admin_users WHERE email = :email LIMIT 1"
@@ -43,11 +47,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $update = $pdo->prepare('UPDATE admin_users SET last_login_at = NOW() WHERE id = :id');
                     $update->execute(['id' => (int) $account['id']]);
                     admin_audit($pdo, (int) $account['id'], 'admin_login', 'admin_user', (int) $account['id']);
+                    admin_login_clear_limits($pdo, $buckets);
                     header('Location: index.php?page=dashboard');
                     exit;
                 }
+                admin_login_record_failure($pdo, $buckets);
                 usleep(350000);
                 $error = 'লগইন তথ্য সঠিক নয় অথবা অ্যাকাউন্ট সক্রিয় নয়।';
+                }
             } catch (Throwable $exception) {
                 error_log('Madokmukto admin login error: ' . $exception->getMessage());
                 $error = 'লগইন সেবা এখন পাওয়া যাচ্ছে না। সার্ভার কনফিগারেশন পরীক্ষা করুন।';
