@@ -63,24 +63,7 @@ jobs:
             uploads/**
             .ftp-deploy-sync-state.json
 
-      # Deploy only the uploads protection rule without touching existing uploaded media.
-      - name: Update uploads security rule
-        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
-          port: 21
-          local-dir: ./uploads/
-          server-dir: ./uploads/
-          state-name: .ftp-deploy-uploads-sync-state.json
-          dangerous-clean-slate: false
-          exclude: |
-            **/.git*
-            **/.git*/**
-            **/node_modules/**
-            .ftp-deploy-sync-state.json
+      # Uploads stay excluded; the root .htaccess now blocks script execution there.
 
       - name: Verify public website
         shell: bash
