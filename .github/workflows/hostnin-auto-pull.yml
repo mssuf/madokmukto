@@ -93,8 +93,25 @@ jobs:
           }
           echo "Public homepage and admin login page are responding correctly."
 
+          # Verify every newly added public page is reachable after deployment.
+          for page in contact.php join.php donate.php privacy.php terms.php sitemap.php; do
+            response_file="$(mktemp)"
+            status="$(curl --fail --silent --show-error --location --max-time 30 --retry 3 --retry-all-errors --retry-delay 2 --retry-max-time 20 \
+              --output "$response_file" --write-out '%{http_code}' \
+              "https://madokmuktofoundation.com/$page")"
+            if [[ "$status" != "200" ]]; then
+              echo "::error::Public page check failed: /$page (HTTP $status)"
+              head -c 500 "$response_file" || true
+              rm -f "$response_file"
+              exit 1
+            fi
+            rm -f "$response_file"
+            echo "Public page OK: /$page"
+          done
+
+
           # Protected modules must redirect unauthenticated visitors to the login page.
-          for page in dashboard.php account.php users.php members.php volunteers.php news.php activities.php finance.php finance-report.php finance-adjustments.php receipt.php pages.php gallery.php audit-logs.php; do
+          for page in dashboard.php account.php users.php members.php volunteers.php news.php activities.php finance.php finance-report.php finance-adjustments.php receipt.php pages.php gallery.php audit-logs.php contact-messages.php; do
             response_file="$(mktemp)"
             status="$(curl --fail --silent --show-error --location --max-time 30 --retry 5 --retry-all-errors --retry-delay 3 --retry-max-time 45 \
               --output "$response_file" --write-out '%{http_code}' \
