@@ -70,7 +70,7 @@ code{font-size:12px;color:#526b5e}
 <header><div class="wrap"><strong>মাদকমুক্ত ফাউন্ডেশন · নিরাপত্তা অডিট লগ</strong><a href="dashboard.php">ড্যাশবোর্ড</a></div></header>
 <main class="wrap">
 <h1>প্রশাসনিক কার্যক্রমের রেকর্ড</h1>
-<p class="muted">সর্বশেষ <?= number_format($total) ?>টি নয়—মোট <?= "<?= number_format($total) ?>" ?>টি রেকর্ড; প্রতি পৃষ্ঠায় সর্বোচ্চ ৫০টি। শুধু Super Admin ও Admin দেখতে পারবেন।</p>
+<p class="muted">মোট <?= number_format($total) ?>টি রেকর্ড; প্রতি পৃষ্ঠায় সর্বোচ্চ ৫০টি। শুধু Super Admin ও Admin দেখতে পারবেন।</p>
 <section class="panel"><div class="table-wrap"><table>
 <thead><tr><th>সময়</th><th>ব্যবহারকারী</th><th>কার্যক্রম</th><th>বিষয়</th><th>আইপি</th></tr></thead><tbody>
 <?php foreach ($logs as $log): ?>
