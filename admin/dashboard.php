@@ -10,7 +10,7 @@ $canAudit = in_array($role, ['super_admin', 'admin'], true);
 
 function dashboard_count(PDO $pdo, string $table): int
 {
-    $allowed = ['members', 'volunteers', 'news_posts', 'activities', 'donations'];
+    $allowed = ['members', 'volunteers', 'news_posts', 'activities', 'donations', 'contact_messages'];
     if (!in_array($table, $allowed, true)) return 0;
     try { return (int) $pdo->query('SELECT COUNT(*) FROM ' . $table)->fetchColumn(); }
     catch (Throwable $error) { return 0; }
@@ -23,6 +23,7 @@ if ($canContent) {
         ['স্বেচ্ছাসেবক', 'volunteers', 'hand-heart'],
         ['সংবাদ', 'news_posts', 'newspaper'],
         ['কার্যক্রম', 'activities', 'calendar'],
+        ['যোগাযোগ বার্তা', 'contact_messages', 'mail'],
     ];
 }
 if ($canFinance) {
@@ -75,6 +76,7 @@ main{padding:32px 0 60px}.welcome{display:flex;justify-content:space-between;ali
 <?php if ($canContent): ?>
 <a class="link" href="members.php">সদস্য ব্যবস্থাপনা<span>নিবন্ধন, তালিকা ও অনুমোদন</span></a>
 <a class="link" href="volunteers.php">স্বেচ্ছাসেবক ব্যবস্থাপনা<span>নিবন্ধন, তালিকা ও অনুমোদন</span></a>
+<a class="link" href="contact-messages.php">যোগাযোগ বার্তা<span>ওয়েবসাইট থেকে পাওয়া বার্তা দেখুন ও অবস্থা হালনাগাদ করুন</span></a>
 <a class="link" href="news.php">সংবাদ ব্যবস্থাপনা<span>সংবাদ ও প্রেস রিলিজ তৈরি</span></a>
 <a class="link" href="activities.php">কার্যক্রম ব্যবস্থাপনা<span>ইভেন্ট ও সামাজিক কার্যক্রম যুক্ত করুন</span></a>
 <a class="link" href="pages.php">পেজ ও কনটেন্ট<span>বাংলা ও ইংরেজি পেজ তৈরি ও সম্পাদনা</span></a>
