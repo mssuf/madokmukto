@@ -55,6 +55,12 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
  <meta name="viewport" content="width=device-width, initial-scale=1">
  <meta name="description" content="<?= e($lang === 'bn' ? 'মাদকমুক্ত ফাউন্ডেশন—যুব উন্নয়ন, শিক্ষা, ক্রীড়া ও সামাজিক সচেতনতায় স্বেচ্ছাসেবী উদ্যোগ।' : 'Madokmukto Foundation — a voluntary initiative for youth development, education, sports and community awareness.') ?>">
  <meta name="theme-color" content="#102c26">
+ <meta property="og:type" content="website">
+ <meta property="og:site_name" content="Madokmukto Foundation">
+ <meta property="og:title" content="<?= e($lang === 'bn' ? 'মাদকমুক্ত ফাউন্ডেশন | মাদকমুক্ত সমাজ গড়ার অঙ্গীকার' : 'Madokmukto Foundation | Building a drug-free society') ?>">
+ <meta property="og:description" content="<?= e($lang === 'bn' ? 'যুব উন্নয়ন, শিক্ষা, ক্রীড়া ও সামাজিক সচেতনতায় ২০১৫ সাল থেকে স্বেচ্ছাসেবী উদ্যোগ।' : 'A volunteer-led initiative for youth development, education, sports and community awareness since 2015.') ?>">
+ <meta property="og:url" content="https://madokmuktofoundation.com/">
+ <link rel="canonical" href="https://madokmuktofoundation.com/">
  <title><?= e($lang === 'bn' ? 'মাদকমুক্ত ফাউন্ডেশন | Madokmukto Foundation' : 'Madokmukto Foundation | Building a brighter future') ?></title>
  <link rel="preconnect" href="https://fonts.googleapis.com">
  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -62,17 +68,18 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
  <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
+<a class="skip-link" href="#main-content"><?= e($lang === 'bn' ? 'মূল কনটেন্টে যান' : 'Skip to content') ?></a>
 <header class="site-header">
  <div class="container nav-wrap">
   <a class="brand" href="#home" aria-label="Madokmukto Foundation home"><span class="brand-mark">মু</span><span class="brand-name">মাদকমুক্ত <small>FOUNDATION · 2015</small></span></a>
   <button class="menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
   <nav class="main-nav" aria-label="Main navigation">
-   <a href="#home"><?= e($t['nav_home']) ?></a><a href="#about"><?= e($t['nav_about']) ?></a><a href="#work"><?= e($t['nav_work']) ?></a><a href="#news"><?= e($lang === 'bn' ? 'সংবাদ' : 'News') ?></a><a href="#activities"><?= e($lang === 'bn' ? 'কার্যক্রম' : 'Activities') ?></a><a href="#gallery"><?= e($lang === 'bn' ? 'গ্যালারি' : 'Gallery') ?></a><a href="#pages"><?= e($lang === 'bn' ? 'আরও তথ্য' : 'More') ?></a><a href="#contact"><?= e($t['nav_contact']) ?></a>
+   <a href="#home"><?= e($t['nav_home']) ?></a><a href="#about"><?= e($t['nav_about']) ?></a><a href="#work"><?= e($t['nav_work']) ?></a><a href="#news"><?= e($lang === 'bn' ? 'সংবাদ' : 'News') ?></a><a href="#activities"><?= e($lang === 'bn' ? 'কার্যক্রম' : 'Activities') ?></a><a href="#gallery"><?= e($lang === 'bn' ? 'গ্যালারি' : 'Gallery') ?></a><a href="#pages"><?= e($lang === 'bn' ? 'আরও তথ্য' : 'More') ?></a><a href="#participate"><?= e($lang === 'bn' ? 'অংশ নিন' : 'Get involved') ?></a><a href="#contact"><?= e($t['nav_contact']) ?></a>
    <a class="lang-switch" href="?lang=<?= $lang === 'bn' ? 'en' : 'bn' ?>"><?= $lang === 'bn' ? 'English' : 'বাংলা' ?></a>
   </nav>
  </div>
 </header>
-<main>
+<main id="main-content">
 <section class="hero" id="home">
  <div class="hero-pattern"></div><div class="container hero-content">
   <span class="eyebrow"><?= e($t['hero_tag']) ?></span><p class="hero-org"><?= e($t['tag']) ?></p>
@@ -107,7 +114,22 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
  <?php endforeach; ?>
  </div></div></section>
 <?php require __DIR__."/includes/public_sections.php"; ?>
-<section class="callout"><div class="container callout-inner"><div><span class="kicker light"><?= e($t['nonprofit']) ?></span><h2><?= e($t['join_title']) ?></h2><p><?= e($t['join_text']) ?></p></div><a class="btn btn-light" href="#contact"><?= e($t['nav_contact']) ?> <span>↗</span></a></div></section>
+<section class="participate section" id="participate">
+ <div class="container">
+  <div class="section-heading centered">
+   <span class="kicker"><?= e($lang === 'bn' ? 'আপনিও হতে পারেন পরিবর্তনের অংশ' : 'Be part of the change') ?></span>
+   <h2><?= e($lang === 'bn' ? 'যেভাবে যুক্ত হতে পারেন' : 'Ways to get involved') ?></h2>
+   <p class="participate-intro"><?= e($lang === 'bn' ? 'আপনার সময়, দক্ষতা ও ইতিবাচক উদ্যোগ একটি সচেতন ও মানবিক সমাজ গঠনে ভূমিকা রাখতে পারে।' : 'Your time, skills and positive initiatives can help build a more aware and compassionate community.') ?></p>
+  </div>
+  <div class="participate-grid">
+   <article class="participate-card"><span class="participate-icon">✦</span><h3><?= e($lang === 'bn' ? 'স্বেচ্ছাসেবায় যুক্ত হোন' : 'Volunteer with us') ?></h3><p><?= e($lang === 'bn' ? 'সামাজিক সচেতনতা, শিক্ষা, ক্রীড়া ও মানবিক উদ্যোগে সময় ও দক্ষতা দিয়ে পাশে থাকুন।' : 'Contribute your time and skills to awareness, education, sports and humanitarian initiatives.') ?></p><a href="#contact"><?= e($lang === 'bn' ? 'যোগাযোগ করুন' : 'Contact us') ?> ↗</a></article>
+   <article class="participate-card"><span class="participate-icon">◎</span><h3><?= e($lang === 'bn' ? 'নতুন উদ্যোগের প্রস্তাব দিন' : 'Suggest an initiative') ?></h3><p><?= e($lang === 'bn' ? 'আপনার এলাকার প্রয়োজন ও সম্ভাবনা নিয়ে আমাদের সঙ্গে আলোচনা করুন।' : 'Discuss your community’s needs and ideas for constructive local initiatives.') ?></p><a href="#contact"><?= e($lang === 'bn' ? 'প্রস্তাব জানান' : 'Share an idea') ?> ↗</a></article>
+   <article class="participate-card"><span class="participate-icon">♡</span><h3><?= e($lang === 'bn' ? 'সচেতনতা ছড়িয়ে দিন' : 'Spread awareness') ?></h3><p><?= e($lang === 'bn' ? 'মাদক ও জুয়া প্রতিরোধ, শিক্ষা এবং ইতিবাচক যুব উন্নয়নের বার্তা ছড়িয়ে দিন।' : 'Help share messages about prevention, education and positive youth development.') ?></p><a href="#activities"><?= e($lang === 'bn' ? 'কার্যক্রম দেখুন' : 'Explore activities') ?> ↗</a></article>
+  </div>
+  <div class="trust-note"><span>✓</span><p><?= e($lang === 'bn' ? 'আমাদের অঙ্গীকার: অরাজনৈতিক অবস্থান, স্বেচ্ছাসেবী অংশগ্রহণ, মানবিক মর্যাদা এবং দায়িত্বশীল কার্যক্রম।' : 'Our commitment: non-political values, voluntary participation, human dignity and responsible community work.') ?></p></div>
+ </div>
+</section>
+<section class="callout"><div class="container callout-inner"><div><span class="kicker light"><?= e($t['nonprofit']) ?></span><h2><?= e($t['join_title']) ?></h2><p><?= e($t['join_text']) ?></p></div><a class="btn btn-light" href="#participate"><?= e($lang === 'bn' ? 'অংশগ্রহণের উপায়' : 'Get involved') ?> <span>↗</span></a></div></section>
 <section class="contact section" id="contact"><div class="container contact-grid"><div class="section-heading"><span class="kicker"><?= e($t['nav_contact']) ?></span><h2><?= e($t['contact_title']) ?></h2><p class="contact-intro"><?= e($t['tag']) ?></p></div>
  <div class="contact-details"><div class="contact-item"><span class="contact-icon">⌖</span><div><small><?= e($t['address_label']) ?></small><p><?= e($t['address']) ?></p></div></div><div class="contact-item"><span class="contact-icon">@</span><div><small><?= e($t['email_label']) ?></small><p><a href="mailto:info@madokmuktofoundation.com">info@madokmuktofoundation.com</a></p></div></div><div class="contact-item"><span class="contact-icon">↗</span><div><small>Website</small><p><a href="https://madokmuktofoundation.com">madokmuktofoundation.com</a></p></div></div></div>
 </div></section>
