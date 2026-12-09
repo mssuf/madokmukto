@@ -156,6 +156,33 @@ CREATE TABLE IF NOT EXISTS finance_transactions (
     CONSTRAINT fk_finance_admin FOREIGN KEY (recorded_by) REFERENCES admin_users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Keep the base installer schema aligned with all required application tables.
+-- These CREATE statements are safe to re-run on an existing installation.
+CREATE TABLE IF NOT EXISTS media_gallery (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    title_bn VARCHAR(255) NOT NULL,
+    title_en VARCHAR(255) NULL,
+    file_path VARCHAR(500) NOT NULL,
+    alt_text VARCHAR(255) NULL,
+    media_type ENUM('image') NOT NULL DEFAULT 'image',
+    status ENUM('draft','published','archived') NOT NULL DEFAULT 'draft',
+    uploaded_by BIGINT UNSIGNED NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_gallery_status_date (status, created_at),
+    CONSTRAINT fk_gallery_admin FOREIGN KEY (uploaded_by) REFERENCES admin_users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS admin_login_limits (
+    bucket_hash CHAR(64) NOT NULL,
+    failed_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    window_started_at DATETIME NOT NULL,
+    locked_until DATETIME NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (bucket_hash),
+    KEY idx_admin_login_lock (locked_until)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 INSERT IGNORE INTO site_settings (setting_key, setting_value) VALUES
 ('site_name_bn', 'মাদকমুক্ত ফাউন্ডেশন'),
 ('site_name_en', 'Madokmukto Foundation'),
