@@ -43,6 +43,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $id = (int) $pdo->lastInsertId();
                 admin_audit($pdo, (int)$user['id'], 'volunteer_created', 'volunteer', $id);
                 $success = 'স্বেচ্ছাসেবকের তথ্য সংরক্ষিত হয়েছে। অনুমোদনের আগে অবস্থা অপেক্ষমাণ থাকবে।';
+            } elseif ($action === 'edit') {
+                $id = filter_var($_POST['volunteer_id'] ?? null, FILTER_VALIDATE_INT);
+                $name = trim((string) ($_POST['full_name'] ?? ''));
+                $phone = trim((string) ($_POST['phone'] ?? ''));
+                $email = strtolower(trim((string) ($_POST['email'] ?? '')));
+                $area = trim((string) ($_POST['area'] ?? ''));
+                $interests = trim((string) ($_POST['interests'] ?? ''));
+                if (!$id || $name === '' || mb_strlen($name) > 180 || mb_strlen($phone) > 30 || mb_strlen($area) > 180 || mb_strlen($interests) > 500) {
+                    throw new InvalidArgumentException('স্বেচ্ছাসেবকের তথ্য সঠিক নয়।');
+                }
+                if ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 190)) {
+                    throw new InvalidArgumentException('ইমেইল ঠিকানা সঠিক নয়।');
+                }
+                $stmt = $pdo->prepare('UPDATE volunteers SET full_name=:name, phone=:phone, email=:email, area=:area, interests=:interests WHERE id=:id');
+                $stmt->execute(['name'=>$name,'phone'=>$phone !== '' ? $phone : null,'email'=>$email !== '' ? $email : null,'area'=>$area !== '' ? $area : null,'interests'=>$interests !== '' ? $interests : null,'id'=>$id]);
+                admin_audit($pdo, (int)$user['id'], 'volunteer_updated', 'volunteer', (int)$id);
+                $success = 'স্বেচ্ছাসেবকের তথ্য সংশোধন করা হয়েছে।';
             } elseif ($action === 'status') {
                 $id = filter_var($_POST['volunteer_id'] ?? null, FILTER_VALIDATE_INT);
                 $status = (string) ($_POST['status'] ?? '');
@@ -81,7 +98,7 @@ $volunteers = $stmt->fetchAll();
 <div class="grid"><div><label for="full_name">পূর্ণ নাম *</label><input id="full_name" name="full_name" maxlength="180" required></div><div><label for="phone">মোবাইল নম্বর</label><input id="phone" name="phone" maxlength="30" inputmode="tel"></div><div><label for="email">ইমেইল</label><input id="email" name="email" type="email" maxlength="190"></div><div><label for="area">এলাকা / ইউনিয়ন</label><input id="area" name="area" maxlength="180"></div><div style="grid-column:1/-1"><label for="interests">কাজের আগ্রহ / দক্ষতা</label><textarea id="interests" name="interests" maxlength="500" rows="3"></textarea></div></div><button type="submit" style="margin-top:15px">স্বেচ্ছাসেবক সংরক্ষণ করুন</button></form></section>
 <section class="panel"><h2>স্বেচ্ছাসেবক তালিকা</h2><nav class="filters"><a href="volunteers.php">সব</a><?php foreach ($statuses as $s): ?><a href="volunteers.php?status=<?= rawurlencode($s) ?>"><?= admin_escape(volunteer_status_label($s)) ?></a><?php endforeach; ?></nav>
 <div class="table-wrap"><table><thead><tr><th>নাম ও যোগাযোগ</th><th>এলাকা</th><th>আগ্রহ / দক্ষতা</th><th>অবস্থা</th><th>নিবন্ধনের তারিখ</th><th>অবস্থা পরিবর্তন</th></tr></thead><tbody>
-<?php foreach ($volunteers as $v): ?><tr><td><strong><?= admin_escape((string)$v['full_name']) ?></strong><br><span class="muted"><?= admin_escape((string)($v['phone'] ?? '')) ?> · <?= admin_escape((string)($v['email'] ?? '')) ?></span></td><td><?= admin_escape((string)($v['area'] ?? '—')) ?></td><td><?= admin_escape((string)($v['interests'] ?? '—')) ?></td><td><?= admin_escape(volunteer_status_label((string)$v['status'])) ?></td><td><?= admin_escape((string)$v['created_at']) ?></td><td><form class="status-form" method="post"><input type="hidden" name="csrf" value="<?= admin_escape(admin_csrf_token()) ?>"><input type="hidden" name="action" value="status"><input type="hidden" name="volunteer_id" value="<?= (int)$v['id'] ?>"><select name="status"><?php foreach ($statuses as $s): ?><option value="<?= admin_escape($s) ?>" <?= $v['status']===$s?'selected':'' ?>><?= admin_escape(volunteer_status_label($s)) ?></option><?php endforeach; ?></select><button type="submit">সেভ</button></form></td></tr><?php endforeach; ?>
+<?php foreach ($volunteers as $v): ?><tr><td><strong><?= admin_escape((string)$v['full_name']) ?></strong><br><span class="muted"><?= admin_escape((string)($v['phone'] ?? '')) ?> · <?= admin_escape((string)($v['email'] ?? '')) ?></span></td><td><?= admin_escape((string)($v['area'] ?? '—')) ?></td><td><?= admin_escape((string)($v['interests'] ?? '—')) ?></td><td><?= admin_escape(volunteer_status_label((string)$v['status'])) ?></td><td><?= admin_escape((string)$v['created_at']) ?></td><td><details><summary>সম্পাদনা</summary><form method="post" style="min-width:250px;padding:8px"><input type="hidden" name="csrf" value="<?= admin_escape(admin_csrf_token()) ?>"><input type="hidden" name="action" value="edit"><input type="hidden" name="volunteer_id" value="<?= (int)$v['id'] ?>"><label>নাম</label><input name="full_name" maxlength="180" required value="<?= admin_escape((string)$v['full_name']) ?>"><label>মোবাইল</label><input name="phone" maxlength="30" value="<?= admin_escape((string)($v['phone'] ?? '')) ?>"><label>ইমেইল</label><input name="email" type="email" maxlength="190" value="<?= admin_escape((string)($v['email'] ?? '')) ?>"><label>এলাকা</label><input name="area" maxlength="180" value="<?= admin_escape((string)($v['area'] ?? '')) ?>"><label>আগ্রহ / দক্ষতা</label><textarea name="interests" maxlength="500" rows="2"><?= admin_escape((string)($v['interests'] ?? '')) ?></textarea><button type="submit">তথ্য আপডেট</button></form></details><form class="status-form" method="post"><input type="hidden" name="csrf" value="<?= admin_escape(admin_csrf_token()) ?>"><input type="hidden" name="action" value="status"><input type="hidden" name="volunteer_id" value="<?= (int)$v['id'] ?>"><select name="status"><?php foreach ($statuses as $s): ?><option value="<?= admin_escape($s) ?>" <?= $v['status']===$s?'selected':'' ?>><?= admin_escape(volunteer_status_label($s)) ?></option><?php endforeach; ?></select><button type="submit">সেভ</button></form></td></tr><?php endforeach; ?>
 <?php if (!$volunteers): ?><tr><td colspan="6">কোনো স্বেচ্ছাসেবক পাওয়া যায়নি।</td></tr><?php endif; ?>
 </tbody></table></div><p class="muted">নিরাপত্তার জন্য সর্বশেষ ২০০টি রেকর্ড দেখানো হচ্ছে।</p></section>
 </main></body></html>
