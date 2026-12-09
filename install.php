@@ -18,7 +18,7 @@ function e(string $value): string
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-function renderPage(string $message = '', string $type = 'error'): void
+function renderPage(string $message = '', string $type = 'error')
 {
     http_response_code($type === 'error' ? 400 : 200);
     $safeMessage = $message !== '' ? '<div class="notice ' . e($type) . '">' . e($message) . '</div>' : '';
