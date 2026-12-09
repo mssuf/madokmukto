@@ -77,3 +77,55 @@ function admin_audit(PDO $pdo, int $adminId, string $action, ?string $entity = n
         error_log('Madokmukto audit log failed: ' . $error->getMessage());
     }
 }
+
+
+/** Stable, privacy-preserving rate-limit buckets for source IP and account. */
+function admin_login_buckets(string $email): array
+{
+    $ip = substr((string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown'), 0, 45);
+    return [
+        hash('sha256', 'ip|' . $ip),
+        hash('sha256', 'account|' . strtolower(trim($email))),
+    ];
+}
+
+function admin_login_is_limited(PDO $pdo, array $buckets): bool
+{
+    $stmt = $pdo->prepare(
+        'SELECT 1 FROM admin_login_limits
+         WHERE bucket_hash = :bucket AND locked_until IS NOT NULL AND locked_until > NOW()
+         LIMIT 1'
+    );
+    foreach ($buckets as $bucket) {
+        $stmt->execute(['bucket' => $bucket]);
+        if ($stmt->fetchColumn()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function admin_login_record_failure(PDO $pdo, array $buckets): void
+{
+    $stmt = $pdo->prepare(
+        'INSERT INTO admin_login_limits (bucket_hash, failed_attempts, window_started_at, locked_until)
+         VALUES (:bucket, 1, NOW(), NULL)
+         ON DUPLICATE KEY UPDATE
+           locked_until = IF(window_started_at < DATE_SUB(NOW(), INTERVAL 15 MINUTE), NULL,
+                             IF(failed_attempts >= 4, DATE_ADD(NOW(), INTERVAL 15 MINUTE), locked_until)),
+           failed_attempts = IF(window_started_at < DATE_SUB(NOW(), INTERVAL 15 MINUTE), 1,
+                                 LEAST(failed_attempts + 1, 255)),
+           window_started_at = IF(window_started_at < DATE_SUB(NOW(), INTERVAL 15 MINUTE), NOW(), window_started_at)'
+    );
+    foreach ($buckets as $bucket) {
+        $stmt->execute(['bucket' => $bucket]);
+    }
+}
+
+function admin_login_clear_limits(PDO $pdo, array $buckets): void
+{
+    $stmt = $pdo->prepare('DELETE FROM admin_login_limits WHERE bucket_hash = :bucket');
+    foreach ($buckets as $bucket) {
+        $stmt->execute(['bucket' => $bucket]);
+    }
+}
