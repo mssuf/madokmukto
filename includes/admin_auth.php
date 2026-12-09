@@ -41,7 +41,7 @@ function admin_verify_csrf(): bool
         && hash_equals((string) $_SESSION['admin_csrf'], $posted);
 }
 
-function admin_current_user(): ?array
+function admin_current_user()
 {
     return isset($_SESSION['admin_user']) && is_array($_SESSION['admin_user'])
         ? $_SESSION['admin_user'] : null;
@@ -95,7 +95,7 @@ function admin_pdo(): PDO
     return $pdo;
 }
 
-function admin_audit(PDO $pdo, int $adminId, string $action, ?string $entity = null, ?int $entityId = null): void
+function admin_audit(PDO $pdo, int $adminId, string $action, $entity = null, $entityId = null)
 {
     try {
         $stmt = $pdo->prepare(
@@ -141,7 +141,7 @@ function admin_login_is_limited(PDO $pdo, array $buckets): bool
     return false;
 }
 
-function admin_login_record_failure(PDO $pdo, array $buckets): void
+function admin_login_record_failure(PDO $pdo, array $buckets)
 {
     $stmt = $pdo->prepare(
         'INSERT INTO admin_login_limits (bucket_hash, failed_attempts, window_started_at, locked_until)
@@ -158,7 +158,7 @@ function admin_login_record_failure(PDO $pdo, array $buckets): void
     }
 }
 
-function admin_login_clear_limits(PDO $pdo, array $buckets): void
+function admin_login_clear_limits(PDO $pdo, array $buckets)
 {
     $stmt = $pdo->prepare('DELETE FROM admin_login_limits WHERE bucket_hash = :bucket');
     foreach ($buckets as $bucket) {
