@@ -4,6 +4,9 @@ header('Content-Type: application/xml; charset=UTF-8');
 header('X-Content-Type-Options: nosniff');
 $baseUrl = 'https://madokmuktofoundation.com';
 $urls = array(array('loc'=>$baseUrl.'/', 'lastmod'=>date('Y-m-d'), 'changefreq'=>'weekly', 'priority'=>'1.0'));
+foreach (array('contact.php','join.php','donate.php','privacy.php','terms.php') as $publicPath) {
+    $urls[] = array('loc'=>$baseUrl.'/'.$publicPath, 'lastmod'=>date('Y-m-d'), 'changefreq'=>'monthly', 'priority'=>'0.5');
+}
 try {
     $pdo = require __DIR__ . '/includes/db.php';
     $pages = $pdo->query("SELECT slug, updated_at FROM pages WHERE status = 'published' ORDER BY updated_at DESC");
