@@ -22,8 +22,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (strlen($new) < 12 || strlen($new) > 200 || $new !== $confirm || $new === $current) {
                 throw new InvalidArgumentException('নতুন পাসওয়ার্ড কমপক্ষে ১২ অক্ষরের হতে হবে, নিশ্চিতকরণের সঙ্গে মিলতে হবে এবং আগের পাসওয়ার্ডের মতো হওয়া যাবে না।');
             }
+            $newHash = password_hash($new, PASSWORD_DEFAULT);
             $update = $pdo->prepare('UPDATE admin_users SET password_hash=:hash WHERE id=:id');
-            $update->execute(['hash' => password_hash($new, PASSWORD_DEFAULT), 'id' => (int) $user['id']]);
+            $update->execute(['hash' => $newHash, 'id' => (int) $user['id']]);
+            $_SESSION['admin_user']['password_fingerprint'] = hash('sha256', $newHash);
             session_regenerate_id(true);
             $_SESSION['admin_csrf'] = bin2hex(random_bytes(32));
             admin_audit($pdo, (int) $user['id'], 'admin_password_changed', 'admin_user', (int) $user['id']);
