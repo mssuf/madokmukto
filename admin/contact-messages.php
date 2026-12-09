@@ -18,7 +18,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
  else{
   $id=filter_var($_POST['message_id']??null,FILTER_VALIDATE_INT);$status=(string)($_POST['status']??'');
   if(!$id||!isset($labels[$status]))$error='অনুরোধটি সঠিক নয়।';
-  else{try{$q=$pdo->prepare('UPDATE contact_messages SET status=:status WHERE id=:id');$q->execute(['status'=>$status,'id'=>$id]);admin_audit($pdo,(int)$user['id'],'contact_message_status_changed','contact_message',(int)$id);$success='বার্তার অবস্থা আপডেট হয়েছে।';}catch(Throwable $e){error_log('Contact admin: '.$e->getMessage());$error='আপডেট করা যায়নি।';}}
+  else{try{$q=$pdo->prepare('UPDATE contact_messages SET status=:status WHERE id=:id');$q->execute(['status'=>$status,'id'=>$id]);if($q->rowCount()>0){admin_audit($pdo,(int)$user['id'],'contact_message_status_changed','contact_message',(int)$id);$success='বার্তার অবস্থা আপডেট হয়েছে।';}else{$check=$pdo->prepare('SELECT id FROM contact_messages WHERE id=:id');$check->execute(['id'=>$id]);$success=$check->fetchColumn()?'অবস্থার কোনো পরিবর্তন প্রয়োজন হয়নি।':'বার্তাটি পাওয়া যায়নি।';}}catch(Throwable $e){error_log('Contact admin: '.$e->getMessage());$error='আপডেট করা যায়নি।';}}
  }
 }
 $filter=(string)($_GET['status']??'');$where=isset($labels[$filter])?' WHERE status=:status':'';
