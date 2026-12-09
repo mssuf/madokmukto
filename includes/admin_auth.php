@@ -47,7 +47,36 @@ function admin_require_login(): array
         header('Location: index.php');
         exit;
     }
-    return $user;
+
+    // Re-check account status and role on every protected request so a disabled
+    // account or changed permission takes effect immediately, not after logout.
+    try {
+        $stmt = admin_pdo()->prepare(
+            'SELECT id, name, email, role, status FROM admin_users WHERE id = :id LIMIT 1'
+        );
+        $stmt->execute(['id' => (int) ($user['id'] ?? 0)]);
+        $account = $stmt->fetch();
+    } catch (Throwable $error) {
+        error_log('Madokmukto session validation failed: ' . $error->getMessage());
+        http_response_code(503);
+        exit('প্রশাসনিক সেবা সাময়িকভাবে পাওয়া যাচ্ছে না।');
+    }
+
+    if (!$account || $account['status'] !== 'active') {
+        $_SESSION = [];
+        session_regenerate_id(true);
+        header('Location: index.php');
+        exit;
+    }
+
+    $freshUser = [
+        'id' => (int) $account['id'],
+        'name' => (string) $account['name'],
+        'email' => (string) $account['email'],
+        'role' => (string) $account['role'],
+    ];
+    $_SESSION['admin_user'] = $freshUser;
+    return $freshUser;
 }
 
 function admin_pdo(): PDO
