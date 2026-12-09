@@ -1,5 +1,6 @@
 Options -Indexes
 DirectoryIndex index.php
+ErrorDocument 404 /404.php
 
 <IfModule mod_headers.c>
  Header always set X-Content-Type-Options "nosniff"
