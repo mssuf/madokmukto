@@ -88,3 +88,22 @@ section[id]{scroll-margin-top:100px}
  .brand{font-size:19px}
  .brand-mark{width:42px;height:42px}
 }
+
+
+/* Participation, trust and accessibility additions */
+.skip-link{position:absolute;left:12px;top:-60px;z-index:100;background:#c9e879;color:#103b31;padding:10px 16px;border-radius:8px;font-weight:700}
+.skip-link:focus{top:12px}
+.participate{background:#fff}
+.participate-intro{max-width:690px;margin:16px auto 0;color:#687a72;line-height:1.85}
+.participate-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:38px}
+.participate-card{background:#f8faf6;border:1px solid #e5ebe3;border-radius:16px;padding:28px;transition:transform .2s,box-shadow .2s,border-color .2s}
+.participate-card:hover{transform:translateY(-5px);border-color:#cbdcba;box-shadow:0 16px 34px rgba(16,59,49,.07)}
+.participate-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:#edf4df;color:#668b38;font-size:24px}
+.participate-card h3{font-size:21px;margin:20px 0 9px;color:#173d31}
+.participate-card p{min-height:82px;color:#687a72;font-size:15px;line-height:1.85;margin:0 0 18px}
+.participate-card a{display:inline-flex;align-items:center;gap:7px;color:#286847;font-weight:700}
+.participate-card a:hover{text-decoration:underline;text-underline-offset:4px}
+.trust-note{display:flex;align-items:center;gap:14px;margin-top:26px;padding:18px 22px;border:1px solid #e6eddf;border-radius:12px;background:#fbfcf9}
+.trust-note>span{flex:0 0 30px;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:#eaf3dc;color:#47722e;font-weight:800}
+.trust-note p{margin:0;color:#53675c;font-size:14px;line-height:1.8}
+@media(max-width:760px){.participate-grid{grid-template-columns:1fr;gap:13px}.participate-card{padding:24px}.participate-card p{min-height:0}.trust-note{align-items:flex-start;padding:16px}}
