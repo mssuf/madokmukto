@@ -3,6 +3,10 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/admin_auth.php';
 $user = admin_require_login();
 $pdo = admin_pdo();
+$role = (string) $user['role'];
+$canContent = in_array($role, ['super_admin', 'admin', 'editor'], true);
+$canFinance = in_array($role, ['super_admin', 'admin', 'accounts'], true);
+$canAudit = in_array($role, ['super_admin', 'admin'], true);
 
 function dashboard_count(PDO $pdo, string $table): int
 {
@@ -12,20 +16,27 @@ function dashboard_count(PDO $pdo, string $table): int
     catch (Throwable $error) { return 0; }
 }
 
-$counts = [
-    ['সদস্য', 'members', 'users'],
-    ['স্বেচ্ছাসেবক', 'volunteers', 'hand-heart'],
-    ['সংবাদ', 'news_posts', 'newspaper'],
-    ['কার্যক্রম', 'activities', 'calendar'],
-    ['অনুদান রেকর্ড', 'donations', 'wallet'],
-];
+$counts = [];
+if ($canContent) {
+    $counts = [
+        ['সদস্য', 'members', 'users'],
+        ['স্বেচ্ছাসেবক', 'volunteers', 'hand-heart'],
+        ['সংবাদ', 'news_posts', 'newspaper'],
+        ['কার্যক্রম', 'activities', 'calendar'],
+    ];
+}
+if ($canFinance) {
+    $counts[] = ['অনুদান রেকর্ড', 'donations', 'wallet'];
+}
 $balance = null;
-try {
-    $balance = $pdo->query(
-        "SELECT COALESCE(SUM(CASE WHEN transaction_type='income' THEN amount ELSE -amount END),0)
-         FROM finance_transactions"
-    )->fetchColumn();
-} catch (Throwable $error) { $balance = null; }
+if ($canFinance) {
+    try {
+        $balance = $pdo->query(
+            "SELECT COALESCE(SUM(CASE WHEN transaction_type='income' THEN amount ELSE -amount END),0)
+             FROM finance_transactions"
+        )->fetchColumn();
+    } catch (Throwable $error) { $balance = null; }
+}
 
 ?><!doctype html>
 <html lang="bn">
@@ -56,16 +67,21 @@ main{padding:32px 0 60px}.welcome{display:flex;justify-content:space-between;ali
 </section>
 <section class="section"><h2>প্রশাসনিক বিভাগ</h2><div class="links">
 <a class="link" href="../index.php">মূল ওয়েবসাইট<span>পাবলিক হোমপেজ দেখুন</span></a>
+<?php if ($canContent): ?>
 <a class="link" href="members.php">সদস্য ব্যবস্থাপনা<span>নিবন্ধন, তালিকা ও অনুমোদন</span></a>
 <a class="link" href="volunteers.php">স্বেচ্ছাসেবক ব্যবস্থাপনা<span>নিবন্ধন, তালিকা ও অনুমোদন</span></a>
 <a class="link" href="news.php">সংবাদ ব্যবস্থাপনা<span>সংবাদ ও প্রেস রিলিজ তৈরি</span></a>
 <a class="link" href="activities.php">কার্যক্রম ব্যবস্থাপনা<span>ইভেন্ট ও সামাজিক কার্যক্রম যুক্ত করুন</span></a>
-<a class="link" href="finance.php">আর্থিক ব্যবস্থাপনা<span>অনুদান, রসিদ ও আয়-ব্যয়ের হিসাব</span></a>
-<a class="link" href="finance-report.php">আর্থিক রিপোর্ট<span>মাসিক/বার্ষিক সময়সীমা অনুযায়ী রিপোর্ট</span></a>
 <a class="link" href="pages.php">পেজ ও কনটেন্ট<span>বাংলা ও ইংরেজি পেজ তৈরি ও সম্পাদনা</span></a>
 <a class="link" href="gallery.php">মিডিয়া গ্যালারি<span>নিরাপদ ছবি আপলোড ও প্রকাশনা</span></a>
-<a class="link" href="audit-logs.php">নিরাপত্তা অডিট লগ<span>প্রশাসনিক লগইন ও গুরুত্বপূর্ণ পরিবর্তনের রেকর্ড · Admin/Super Admin</span></a>
-<a class="link" href="index.php">ড্যাশবোর্ড<span>সিস্টেমের বর্তমান সারাংশ</span></a>
+<?php endif; ?>
+<?php if ($canFinance): ?>
+<a class="link" href="finance.php">আর্থিক ব্যবস্থাপনা<span>অনুদান, রসিদ ও আয়-ব্যয়ের হিসাব</span></a>
+<a class="link" href="finance-report.php">আর্থিক রিপোর্ট<span>মাসিক/বার্ষিক সময়সীমা অনুযায়ী রিপোর্ট</span></a>
+<?php endif; ?>
+<?php if ($canAudit): ?>
+<a class="link" href="audit-logs.php">নিরাপত্তা অডিট লগ<span>প্রশাসনিক লগইন ও গুরুত্বপূর্ণ পরিবর্তনের রেকর্ড</span></a>
+<?php endif; ?>
 </div></section>
-<div class="note">প্রশাসনিক কার্যক্রমের গুরুত্বপূর্ণ রেকর্ড অডিট লগে সংরক্ষিত হয়। অডিট লগ শুধু Super Admin ও Admin দেখতে পারবেন। সদস্য, স্বেচ্ছাসেবক, সংবাদ, কার্যক্রম, পেজ, গ্যালারি ও আর্থিক তথ্য ব্যবস্থাপনায় দায়িত্ব অনুযায়ী অনুমতি ব্যবহার করুন।</div>
+<div class="note">আপনার নির্ধারিত দায়িত্ব অনুযায়ী প্রশাসনিক বিভাগ ও সারাংশ দেখানো হচ্ছে। প্রয়োজনীয় কোনো বিভাগের অনুমতি না থাকলে Super Admin-এর সঙ্গে যোগাযোগ করুন।</div>
 </main></body></html>
