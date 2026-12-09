@@ -71,16 +71,13 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
 </head>
 <body>
 <a class="skip-link" href="#main-content"><?= e($lang === 'bn' ? 'মূল কনটেন্টে যান' : 'Skip to content') ?></a>
-<header class="site-header">
- <div class="container nav-wrap">
-  <a class="brand" href="#home" aria-label="Madokmukto Foundation home"><span class="brand-mark">মু</span><span class="brand-name">মাদকমুক্ত <small>FOUNDATION · 2015</small></span></a>
-  <button class="menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
-  <nav class="main-nav" aria-label="Main navigation">
-   <a href="#home"><?= e($t['nav_home']) ?></a><a href="#about"><?= e($t['nav_about']) ?></a><a href="#work"><?= e($t['nav_work']) ?></a><a href="#news"><?= e($lang === 'bn' ? 'সংবাদ' : 'News') ?></a><a href="#activities"><?= e($lang === 'bn' ? 'কার্যক্রম' : 'Activities') ?></a><a href="#gallery"><?= e($lang === 'bn' ? 'গ্যালারি' : 'Gallery') ?></a><a href="#pages"><?= e($lang === 'bn' ? 'আরও তথ্য' : 'More') ?></a><a href="#participate"><?= e($lang === 'bn' ? 'অংশ নিন' : 'Get involved') ?></a><a href="#contact"><?= e($t['nav_contact']) ?></a>
-   <a class="lang-switch" href="?lang=<?= $lang === 'bn' ? 'en' : 'bn' ?>"><?= $lang === 'bn' ? 'English' : 'বাংলা' ?></a>
-  </nav>
- </div>
-</header>
+<div class="utility-bar"><div class="container utility-inner"><span><?= e($lang === 'bn' ? 'ভূটিয়ারকোনা বাজার, মাওহা, গৌরীপুর, ময়মনসিংহ' : 'Bhutiyarkona Bazar, Mawha, Gauripur, Mymensingh') ?></span><span><?= e($lang === 'bn' ? 'অরাজনৈতিক · স্বেচ্ছাসেবী · সামাজিক উন্নয়ন' : 'Non-political · Volunteer-led · Social development') ?></span></div></div>
+<header class="site-header"><div class="container nav-wrap">
+<a class="brand" href="#home" aria-label="Madokmukto Foundation home"><span class="brand-mark">মু</span><span class="brand-name">মাদকমুক্ত <small>FOUNDATION <i>·</i> EST. 2015</small></span></a>
+<button class="menu-toggle" type="button" aria-label="<?= e($lang === 'bn' ? 'মেনু খুলুন' : 'Open menu') ?>" aria-expanded="false">☰</button>
+<nav class="main-nav" aria-label="Main navigation">
+<a href="#home"><?= e($t['nav_home']) ?></a><a href="#about"><?= e($t['nav_about']) ?></a><a href="#work"><?= e($t['nav_work']) ?></a><a href="#news"><?= e($lang === 'bn' ? 'সংবাদ' : 'News') ?></a><a href="#activities"><?= e($lang === 'bn' ? 'কার্যক্রম' : 'Activities') ?></a><a href="#gallery"><?= e($lang === 'bn' ? 'গ্যালারি' : 'Gallery') ?></a><a href="#pages"><?= e($lang === 'bn' ? 'তথ্য' : 'Info') ?></a><a class="nav-cta" href="#contact"><?= e($t['nav_contact']) ?> <span>↗</span></a><a class="lang-switch" href="?lang=<?= $lang === 'bn' ? 'en' : 'bn' ?>"><?= $lang === 'bn' ? 'EN' : 'বাংলা' ?></a>
+</nav></div></header>
 <main id="main-content">
 <section class="hero" id="home">
  <div class="hero-pattern"></div><div class="container hero-content">
