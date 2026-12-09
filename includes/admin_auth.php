@@ -59,7 +59,7 @@ function admin_require_login(): array
     // account or changed permission takes effect immediately, not after logout.
     try {
         $stmt = admin_pdo()->prepare(
-            'SELECT id, name, email, role, status FROM admin_users WHERE id = :id LIMIT 1'
+            'SELECT id, name, email, role, status, password_hash FROM admin_users WHERE id = :id LIMIT 1'
         );
         $stmt->execute(['id' => (int) ($user['id'] ?? 0)]);
         $account = $stmt->fetch();
@@ -69,7 +69,9 @@ function admin_require_login(): array
         exit('প্রশাসনিক সেবা সাময়িকভাবে পাওয়া যাচ্ছে না।');
     }
 
-    if (!$account || $account['status'] !== 'active') {
+    if (!$account || $account['status'] !== 'active'
+        || empty($user['password_fingerprint'])
+        || !hash_equals((string) $user['password_fingerprint'], hash('sha256', (string) $account['password_hash']))) {
         $_SESSION = [];
         session_regenerate_id(true);
         header('Location: index.php');
