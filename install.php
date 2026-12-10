@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * One-time, token-protected database installer.
+ * One-time installer protected by the hosting panel's HTTP Basic Authentication.
  * Remove this file after successful setup for the smallest attack surface.
  */
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
@@ -27,13 +27,12 @@ function renderPage(string $message = '', string $type = 'error')
     main{width:min(100%,560px);background:#fff;border:1px solid #dce8dd;border-radius:20px;padding:30px;box-shadow:0 18px 55px #173c2d12}h1{font-size:25px;margin:0 0 8px}p{color:#53675b;line-height:1.65}.notice{padding:12px 14px;border-radius:10px;margin:16px 0;background:#fff1e9;color:#8b3d17}.notice.success{background:#eaf7ed;color:#205b32}label{display:block;font-weight:650;margin:15px 0 7px}input{width:100%;padding:13px;border:1px solid #cbd9ce;border-radius:10px;font:inherit}button{width:100%;padding:14px;border:0;border-radius:10px;background:#176b43;color:#fff;font:inherit;font-weight:700;margin-top:20px;cursor:pointer}small{display:block;color:#718078;margin-top:16px;line-height:1.5}
     </style></head><body><main><h1>মাদকমুক্ত ফাউন্ডেশন</h1><p>নিরাপদ ডেটাবেজ ইনস্টলেশন</p>' . $safeMessage . '<form method="post" autocomplete="off">
     <input type="hidden" name="csrf" value="' . e($_SESSION['csrf'] ?? '') . '">
-    <label for="setup_key">এককালীন Setup Key</label><input id="setup_key" name="setup_key" type="password" required autocomplete="off">
     <label for="admin_name">প্রথম অ্যাডমিনের নাম</label><input id="admin_name" name="admin_name" maxlength="150" required>
     <label for="admin_email">অ্যাডমিন ইমেইল</label><input id="admin_email" name="admin_email" type="email" maxlength="190" required>
     <label for="admin_password">শক্তিশালী পাসওয়ার্ড (কমপক্ষে ১২ অক্ষর)</label><input id="admin_password" name="admin_password" type="password" minlength="12" required autocomplete="new-password">
     <label for="admin_password_confirm">পাসওয়ার্ড নিশ্চিত করুন</label><input id="admin_password_confirm" name="admin_password_confirm" type="password" minlength="12" required autocomplete="new-password">
     <button type="submit">ডেটাবেজ ইনস্টল ও অ্যাডমিন তৈরি করুন</button></form>
-    <small>এই পেজটি একবার ব্যবহারযোগ্য। কাজ শেষ হলে install.php ফাইলটি সার্ভার থেকে মুছে ফেলুন। Setup Key বা পাসওয়ার্ড কাউকে পাঠাবেন না।</small></main></body></html>';
+    <small>এই পেজটি cPanel Directory Privacy দিয়ে সুরক্ষিত। কাজ শেষ হলে install.php ফাইলটি সার্ভার থেকে মুছে ফেলুন।</small></main></body></html>';
 }
 
 if (is_file($lockFile)) {
@@ -46,10 +45,18 @@ if (!is_file($configFile)) {
 }
 
 $config = require $configFile;
-$setupKey = (string)($config['setup_key'] ?? '');
-if (strlen($setupKey) < 32 || $setupKey === 'REPLACE_WITH_A_LONG_RANDOM_SETUP_KEY') {
-    http_response_code(503);
-    exit('প্রথমে config/config.php-এ কমপক্ষে ৩২ অক্ষরের একটি গোপন setup_key সেট করুন।');
+
+// cPanel Directory Privacy must protect this installer with HTTP Basic Authentication.
+// Fail closed if the hosting-level protection is missing or has not authenticated a user.
+$setupUser = (string)($_SERVER['PHP_AUTH_USER'] ?? $_SERVER['REMOTE_USER'] ?? '');
+if ($setupUser === '') {
+    http_response_code(403);
+    header('WWW-Authenticate: Basic realm="Madokmukto First Admin Setup"');
+    exit('ইনস্টলারটি cPanel Directory Privacy দিয়ে সুরক্ষিত করুন, তারপর আবার খুলুন।');
+}
+if (empty($_SERVER['HTTPS']) || $_SERVER['HTTPS'] === 'off') {
+    http_response_code(400);
+    exit('নিরাপত্তার জন্য HTTPS দিয়ে ইনস্টলার খুলুন।');
 }
 
 session_name('madokmukto_setup');
@@ -81,12 +88,6 @@ if (!hash_equals((string)$_SESSION['csrf'], $postedCsrf)) {
     renderPage('সেশন যাচাই করা যায়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।');
     exit;
 }
-if (!hash_equals($setupKey, (string)($_POST['setup_key'] ?? ''))) {
-    usleep(500000);
-    renderPage('Setup Key সঠিক নয়।');
-    exit;
-}
-
 $name = trim((string)($_POST['admin_name'] ?? ''));
 $email = strtolower(trim((string)($_POST['admin_email'] ?? '')));
 $password = (string)($_POST['admin_password'] ?? '');
