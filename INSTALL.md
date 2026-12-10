@@ -29,14 +29,20 @@ The workflow intentionally excludes the private `config/config.php`, uploaded me
 3. Edit only `config.php` on the hosting server and replace `SET_DATABASE_PASSWORD_ON_HOSTING_ONLY` with the MySQL user's password.
 4. Do not upload the password to GitHub or send it in chat. The `config/.htaccess` file denies direct web access to this folder.
 
-## Automatic database installer (recommended)
-1. Copy `config/config.example.php` to `config/config.php` as described above.
-2. In the private server-side `config/config.php`, replace the database password placeholder with the real MySQL password.
-3. Replace `REPLACE_WITH_A_LONG_RANDOM_SETUP_KEY` with a unique random secret of at least 32 characters. Keep it private; do not put it in GitHub or send it in chat.
-4. Open `https://madokmuktofoundation.com/install.php` over HTTPS.
-5. Enter the setup key, first administrator name, email and a unique password of at least 12 characters. Submit once.
-6. When the success message appears, immediately delete `install.php` from the hosting File Manager. Also remove the `setup_key` line from the private `config/config.php` after setup.
-7. The installer creates the schema and the first `super_admin`. It refuses to run again if an administrator already exists and writes a private installation lock file.
+## First Super Admin setup without a Setup Key
+
+The installer no longer asks for a Setup Key. It is protected by cPanel Directory Privacy (HTTP Basic Authentication), which must be enabled before opening it. This prevents an unauthenticated visitor from claiming the first Super Admin account.
+
+1. In cPanel, open **Directory Privacy**.
+2. Select the website document root where `install.php` is deployed.
+3. Enable password protection for that directory and create a temporary dedicated hosting username/password. Do not reuse the admin account password.
+4. In File Manager, copy `config/config.example.php` to `config/config.php` and set only the MySQL password in the private file.
+5. Open `https://madokmuktofoundation.com/install.php`. The browser should first show the hosting authentication prompt. Enter the temporary Directory Privacy credentials.
+6. Complete the first Super Admin form with a name, email and unique password of at least 12 characters.
+7. After success, immediately delete `install.php` and disable/remove the temporary Directory Privacy protection if it was applied to the whole website root. If possible, scope protection to a dedicated setup directory instead; do not leave the public website behind the temporary password prompt.
+8. Remove the temporary Directory Privacy user after setup.
+
+If the hosting authentication prompt does not appear, stop. Do not submit the admin form; the installer deliberately rejects requests without hosting-level authentication.
 
 ## Manual phpMyAdmin import (alternative)
 1. Open phpMyAdmin and select database `madokmukto-353037336988`.
@@ -56,7 +62,7 @@ The connection uses PDO exceptions, associative fetches and native prepared stat
 ## Important security notes
 - Never commit `config/config.php`, database passwords, API keys, or private exports.
 - Keep membership, volunteer and finance data restricted to authorized administrators.
-- Do not create the first administrator with a weak or shared password. The one-time installer creates the first administrator.
+- Do not create the first administrator with a weak or shared password. The one-time installer requires cPanel Directory Privacy authentication and creates the first administrator.
 - Back up the website and database before deployment or schema changes.
 - Confirm HTTPS and a currently supported PHP version before public launch.
 
@@ -70,7 +76,7 @@ The admin login URL is `https://madokmuktofoundation.com/admin/`. The first supe
 
 For a fresh installation, use the one-time installer described above; it creates the schema and first administrator. The base schema includes the gallery and login-rate-limit tables. For an existing production database, back up the database first and apply only missing migrations. Do not re-import the entire schema into a live database as a substitute for an upgrade.
 
-The application must have a private server-side `config/config.php` with the correct database password and setup key. This file is excluded from deployments and must never be committed or sent in chat.
+The application must have a private server-side `config/config.php` with the correct database password. This file is excluded from deployments and must never be committed or sent in chat.
 
 ## Verification status
 
