@@ -63,6 +63,8 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   }
  }catch(InvalidArgumentException $e){$error=$e->getMessage();}catch(Throwable $e){error_log('Gallery module: '.$e->getMessage());$error='ছবি সংরক্ষণ করা যায়নি। প্রয়োজনীয় ডাটাবেজ মাইগ্রেশন হয়েছে কি না যাচাই করুন।';}
 }
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $success !== '') { header('Location: gallery.php?saved=1'); exit; }
+if (isset($_GET['saved']) && $_GET['saved'] === '1') { $success = 'গ্যালারির পরিবর্তন সংরক্ষিত হয়েছে।'; }
 $rows=[];try{$rows=$pdo->query('SELECT id,title_bn,title_en,file_path,alt_text,status,created_at FROM media_gallery ORDER BY id DESC LIMIT 100')->fetchAll();}catch(Throwable $e){$error=$error?:'গ্যালারি টেবিল পাওয়া যায়নি। database/migrations/002_media_gallery.sql ইমপোর্ট করুন।';}
 function ge($v):string{return admin_escape((string)($v??''));}
 ?><!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>মিডিয়া গ্যালারি</title><style>
