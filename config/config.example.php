@@ -8,8 +8,6 @@ return [
     'app_name' => 'Madokmukto Foundation',
     'base_url' => 'https://madokmuktofoundation.com',
     'timezone' => 'Asia/Dhaka',
-    // Generate a random secret of at least 32 characters and set it only in config/config.php.
-    'setup_key' => 'REPLACE_WITH_A_LONG_RANDOM_SETUP_KEY',
     'database' => [
         // Hostnin MySQL details. Set the password privately on the hosting account.
         'host' => 'sdb-76.hosting.stackcp.net',
