@@ -38,7 +38,7 @@ check install.php 'super_admin' 'Initial account receives Super Admin role'
 check install.php 'installer\.lock' 'One-time installer lock file'
 check install.php 'session_regenerate_id\(true\)' 'Installer session rotation'
 
-check install.php "fopen\\(\\$lockFile, 'x'\\)" 'Atomic one-time installer lock'
+check install.php 'fopen\\(\\$lockFile, .x.\\)' 'Atomic one-time installer lock'
 check install.php 'beginTransaction\\(' 'Initial administrator transaction'
 check install.php 'commit\\(' 'Initial administrator transaction commit'
 check install.php 'rollBack\\(' 'Initial administrator transaction rollback'
