@@ -28,8 +28,9 @@ check admin/finance-report.php 'FILTER|createFromFormat' 'Finance report date va
 check admin/audit-logs.php "super_admin.*admin" 'Audit log access restriction'
 check includes/admin_auth.php 'admin_login_is_limited' 'Persistent login rate limiting helper'
 
-check install.php 'strlen\(\$setupKey\) < 32' 'One-time setup key minimum length'
-check install.php 'hash_equals\(\$setupKey' 'Constant-time setup key verification'
+check install.php 'PHP_AUTH_USER' 'Hosting-level HTTP Basic Authentication required'
+check install.php 'REMOTE_USER' 'Hosting authenticated user fallback'
+check install.php 'HTTPS' 'HTTPS-only installer access'
 check install.php 'csrf' 'Installer CSRF token'
 check install.php 'strlen\(\$password\) < 12' 'Initial Super Admin password minimum length'
 check install.php 'password_hash\(\$password, PASSWORD_DEFAULT\)' 'Initial administrator password hashing'
