@@ -21,6 +21,8 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   else{try{$q=$pdo->prepare('UPDATE contact_messages SET status=:status WHERE id=:id');$q->execute(['status'=>$status,'id'=>$id]);if($q->rowCount()>0){admin_audit($pdo,(int)$user['id'],'contact_message_status_changed','contact_message',(int)$id);$success='বার্তার অবস্থা আপডেট হয়েছে।';}else{$check=$pdo->prepare('SELECT id FROM contact_messages WHERE id=:id');$check->execute(['id'=>$id]);$success=$check->fetchColumn()?'অবস্থার কোনো পরিবর্তন প্রয়োজন হয়নি।':'বার্তাটি পাওয়া যায়নি।';}}catch(Throwable $e){error_log('Contact admin: '.$e->getMessage());$error='আপডেট করা যায়নি।';}}
  }
 }
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $success !== '') { header('Location: contact-messages.php?saved=1'); exit; }
+if (isset($_GET['saved']) && $_GET['saved'] === '1') { $success = 'বার্তার অবস্থা সংরক্ষণ করা হয়েছে।'; }
 $filter=(string)($_GET['status']??'');$where=isset($labels[$filter])?' WHERE status=:status':'';
 $q=$pdo->prepare('SELECT id,full_name,email,phone,subject,message,status,created_at FROM contact_messages'.$where.' ORDER BY id DESC LIMIT 250');
 $q->execute($where!==''?['status'=>$filter]:[]);$messages=$q->fetchAll();
