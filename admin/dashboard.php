@@ -8,12 +8,15 @@ $canContent = in_array($role, ['super_admin', 'admin', 'editor'], true);
 $canFinance = in_array($role, ['super_admin', 'admin', 'accounts'], true);
 $canAudit = in_array($role, ['super_admin', 'admin'], true);
 
-function dashboard_count(PDO $pdo, string $table): int
+function dashboard_count(PDO $pdo, string $table)
 {
     $allowed = ['members', 'volunteers', 'news_posts', 'activities', 'donations', 'contact_messages'];
-    if (!in_array($table, $allowed, true)) return 0;
+    if (!in_array($table, $allowed, true)) return null;
     try { return (int) $pdo->query('SELECT COUNT(*) FROM ' . $table)->fetchColumn(); }
-    catch (Throwable $error) { return 0; }
+    catch (Throwable $error) {
+        error_log('Dashboard count failed for ' . $table . ': ' . $error->getMessage());
+        return null;
+    }
 }
 
 $counts = [];
@@ -64,7 +67,7 @@ main{padding:32px 0 60px}.welcome{display:flex;justify-content:space-between;ali
 <main class="wrap">
 <div class="welcome"><div><h1>স্বাগতম, <?= admin_escape((string) $user['name']) ?></h1><p>ভূমিকা: <?= admin_escape((string) $user['role']) ?> · সর্বশেষ ড্যাশবোর্ড সারাংশ</p></div></div>
 <section class="grid" aria-label="সিস্টেমের সারাংশ">
-<?php foreach ($counts as $count): $label = $count[0]; $table = $count[1]; ?><article class="card"><small><?= admin_escape($label) ?></small><div class="num"><?= number_format(dashboard_count($pdo, $table)) ?></div></article><?php endforeach; ?>
+<?php foreach ($counts as $count): $label = $count[0]; $table = $count[1]; $countValue = dashboard_count($pdo, $table); ?><article class="card"><small><?= admin_escape($label) ?></small><div class="num"><?= $countValue === null ? '—' : number_format($countValue) ?></div></article><?php endforeach; ?>
 <?php if ($canFinance): ?><article class="card"><small>নিট আয়-ব্যয়ের হিসাব (BDT)</small><div class="num"><?= $balance === null ? '—' : number_format((float) $balance, 2) ?></div></article><?php endif; ?>
 </section>
 <section class="section"><h2>প্রশাসনিক বিভাগ</h2><div class="links">
