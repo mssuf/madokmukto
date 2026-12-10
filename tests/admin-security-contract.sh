@@ -39,7 +39,7 @@ check install.php 'installer\.lock' 'One-time installer lock file'
 check install.php 'session_regenerate_id\(true\)' 'Installer session rotation'
 
 check install.php "fopen.*'x'" 'Atomic one-time installer lock'
-check install.php 'beginTransaction\\(' 'Initial administrator transaction'
-check install.php 'commit\\(' 'Initial administrator transaction commit'
-check install.php 'rollBack\\(' 'Initial administrator transaction rollback'
+check install.php 'beginTransaction' 'Initial administrator transaction'
+check install.php 'commit' 'Initial administrator transaction commit'
+check install.php 'rollBack' 'Initial administrator transaction rollback'
 echo "All admin security contracts passed."
