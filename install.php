@@ -105,6 +105,14 @@ if (!is_file($schemaFile)) {
     exit;
 }
 
+// Atomically reserve the one-time installer to prevent simultaneous first-admin creation.
+$lockHandle = @fopen($lockFile, 'x');
+if ($lockHandle === false) {
+    http_response_code(409);
+    exit('ইনস্টলার ইতোমধ্যে চালু হয়েছে অথবা ব্যবহার করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।');
+}
+
+$pdo = null;
 try {
     // includes/db.php returns a PDO instance.
     $pdo = require __DIR__ . '/includes/db.php';
@@ -122,10 +130,14 @@ try {
 
     $existing = (int)$pdo->query('SELECT COUNT(*) FROM admin_users')->fetchColumn();
     if ($existing > 0) {
+        fclose($lockHandle);
+        @unlink($lockFile);
         renderPage('অ্যাডমিন অ্যাকাউন্ট আগে থেকেই আছে। নিরাপত্তার জন্য ইনস্টলার ব্যবহার করা যাবে না। install.php মুছে ফেলুন।');
         exit;
     }
 
+    // Keep administrator creation and its audit record atomic.
+    $pdo->beginTransaction();
     $hash = password_hash($password, PASSWORD_DEFAULT);
     $insert = $pdo->prepare("INSERT INTO admin_users (name, email, password_hash, role, status) VALUES (:name, :email, :hash, 'super_admin', 'active')");
     $insert->execute(['name' => $name, 'email' => $email, 'hash' => $hash]);
@@ -138,15 +150,24 @@ try {
         'ip' => substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45),
     ]);
 
-    if (file_put_contents($lockFile, 'installed ' . gmdate('c') . PHP_EOL, LOCK_EX) === false) {
+    if (fwrite($lockHandle, 'installed ' . gmdate('c') . PHP_EOL) === false) {
         throw new RuntimeException('Installer lock could not be written.');
     }
+    fclose($lockHandle);
+    $pdo->commit();
     session_regenerate_id(true);
     $_SESSION = [];
     session_destroy();
     http_response_code(200);
     echo '<!doctype html><html lang="bn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Setup complete</title><body style="font-family:system-ui;max-width:620px;margin:10vh auto;padding:24px;color:#173c2d"><h1>ইনস্টলেশন সফল হয়েছে</h1><p>ডেটাবেজের টেবিল তৈরি হয়েছে এবং প্রথম Super Admin অ্যাকাউন্ট প্রস্তুত। এখনই সার্ভার থেকে <strong>install.php</strong> মুছে ফেলুন। এরপর /admin/ ঠিকানায় গিয়ে তৈরি করা ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।</p></body></html>';
 } catch (Throwable $error) {
+    if ($pdo instanceof PDO && $pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    if (is_resource($lockHandle)) {
+        fclose($lockHandle);
+    }
+    @unlink($lockFile);
     error_log('Madokmukto installer failed: ' . $error->getMessage());
     renderPage('ইনস্টলেশন সম্পন্ন হয়নি। ডেটাবেজের নাম, ইউজার, পাসওয়ার্ড, PDO MySQL extension এবং schema.sql যাচাই করুন। সার্ভারের error log দেখুন।');
 }
