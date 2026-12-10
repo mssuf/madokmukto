@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+check() {
+  local file="$1" pattern="$2" label="$3"
+  if ! grep -Eq "$pattern" "$file"; then echo "FAIL: $label ($file)"; exit 1; fi
+  echo "PASS: $label"
+}
+for file in admin/contact-messages.php admin/gallery.php admin/finance.php admin/finance-adjustments.php admin/members.php admin/volunteers.php admin/news.php admin/activities.php admin/pages.php admin/users.php; do
+  check "$file" 'admin_verify_csrf\(' "CSRF validation: $file"
+  check "$file" 'REQUEST_METHOD.*POST' "POST handling: $file"
+  check "$file" 'header\(.+Location:' "Post/Redirect/Get: $file"
+done
+check includes/admin_auth.php 'password_fingerprint' 'Session password fingerprint'
+check includes/admin_auth.php 'hash_equals' 'Constant-time session fingerprint comparison'
+check includes/admin_auth.php 'status.*active' 'Active account status check'
+check admin/finance-adjustments.php 'beginTransaction\(' 'Finance correction transaction'
+check admin/finance-adjustments.php 'FOR UPDATE' 'Finance correction row locking'
+check admin/finance-adjustments.php 'reversal_transaction_id' 'Finance correction reversal fields'
+check admin/gallery.php '5\*1024\*1024' 'Gallery upload size limit'
+check admin/gallery.php 'finfo\(FILEINFO_MIME_TYPE\)' 'Gallery MIME inspection'
+check admin/gallery.php 'getimagesize' 'Gallery image-content validation'
+check admin/gallery.php 'random_bytes' 'Gallery randomized filename'
+echo "All admin security contracts passed."
