@@ -23,6 +23,8 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   }
  }catch(InvalidArgumentException $e){$error=$e->getMessage();}catch(Throwable $e){error_log('Activity module: '.$e->getMessage());$error='কার্যক্রম সংরক্ষণ করা যায়নি। ডাটাবেজ পরীক্ষা করুন।';}
 }
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $success !== '') { header('Location: activities.php?saved=1'); exit; }
+if (isset($_GET['saved']) && $_GET['saved'] === '1') { $success = 'কার্যক্রমের পরিবর্তন সংরক্ষণ করা হয়েছে।'; }
 $edit=null;$editId=(int)($_GET['edit']??0);if($editId>0){$q=$pdo->prepare('SELECT * FROM activities WHERE id=?');$q->execute([$editId]);$edit=$q->fetch()?:null;}
 $rows=$pdo->query('SELECT id,title_bn,event_date,location,status FROM activities ORDER BY event_date DESC,id DESC LIMIT 100')->fetchAll();
 function ae($v):string{return admin_escape((string)($v??''));}
