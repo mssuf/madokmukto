@@ -83,6 +83,7 @@ function admin_require_login(): array
         'name' => (string) $account['name'],
         'email' => (string) $account['email'],
         'role' => (string) $account['role'],
+        'password_fingerprint' => hash('sha256', (string) $account['password_hash']),
     ];
     $_SESSION['admin_user'] = $freshUser;
     return $freshUser;
