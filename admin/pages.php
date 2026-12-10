@@ -24,6 +24,8 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   }
  }catch(InvalidArgumentException $e){$error=$e->getMessage();}catch(Throwable $e){error_log('Pages module: '.$e->getMessage());$error='সংরক্ষণ করা যায়নি। একই স্লাগ আগে ব্যবহৃত হয়েছে কি না দেখুন।';}
 }
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $success !== '') { header('Location: pages.php?saved=1'); exit; }
+if (isset($_GET['saved']) && $_GET['saved'] === '1') { $success = 'পেজের পরিবর্তন সংরক্ষণ করা হয়েছে।'; }
 $edit=null;$editId=(int)($_GET['edit']??0);if($editId){$q=$pdo->prepare('SELECT * FROM pages WHERE id=?');$q->execute([$editId]);$edit=$q->fetch()?:null;}
 $rows=$pdo->query('SELECT id,slug,title_bn,title_en,status,updated_at FROM pages ORDER BY updated_at DESC LIMIT 100')->fetchAll();
 function pe($v):string{return admin_escape((string)($v??''));}
