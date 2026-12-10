@@ -61,6 +61,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } catch (InvalidArgumentException $e) { $error = $e->getMessage(); }
       catch (Throwable $e) { error_log('News module: '.$e->getMessage()); $error = 'সংবাদ সংরক্ষণ করা যায়নি। ডাটাবেজ পরীক্ষা করুন।'; }
 }
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $success !== '') { header('Location: news.php?saved=1'); exit; }
+if (isset($_GET['saved']) && $_GET['saved'] === '1') { $success = 'সংবাদের পরিবর্তন সংরক্ষণ করা হয়েছে।'; }
 $edit = null; $editId = (int)($_GET['edit'] ?? 0);
 if ($editId > 0) { $q=$pdo->prepare('SELECT * FROM news_posts WHERE id=?');$q->execute([$editId]);$edit=$q->fetch()?:null; }
 $rows = $pdo->query('SELECT id,title_bn,status,published_at,created_at FROM news_posts ORDER BY id DESC LIMIT 100')->fetchAll();
