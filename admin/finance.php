@@ -36,6 +36,13 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
  }catch(InvalidArgumentException $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e->getMessage();}
   catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();error_log('Finance module: '.$e->getMessage());$error='তথ্য সংরক্ষণ করা যায়নি। ডাটাবেজ পরীক্ষা করুন।';}
 }
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $success !== '') {
+ header('Location: finance.php?saved=1');
+ exit;
+}
+if (isset($_GET['saved']) && $_GET['saved'] === '1') {
+ $success = 'তথ্য সফলভাবে সংরক্ষণ করা হয়েছে।';
+}
 $totals=$pdo->query("SELECT COALESCE(SUM(CASE WHEN transaction_type='income' THEN amount ELSE 0 END),0) income_total,COALESCE(SUM(CASE WHEN transaction_type='expense' THEN amount ELSE 0 END),0) expense_total FROM finance_transactions")->fetch();
 $donations=$pdo->query('SELECT receipt_no,donor_name,amount,purpose,received_at FROM donations ORDER BY id DESC LIMIT 50')->fetchAll();
 $transactions=$pdo->query('SELECT transaction_type,category,amount,description,transaction_date,reference_no FROM finance_transactions ORDER BY id DESC LIMIT 100')->fetchAll();
