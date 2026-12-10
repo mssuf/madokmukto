@@ -98,6 +98,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $success !== '') { header('Location: members.php?saved=1'); exit; }
+if (isset($_GET['saved']) && $_GET['saved'] === '1') { $success = 'সদস্যের তথ্য সংরক্ষণ করা হয়েছে।'; }
 $filter = (string) ($_GET['status'] ?? '');
 $validFilters = ['pending', 'approved', 'rejected', 'inactive'];
 $where = in_array($filter, $validFilters, true) ? ' WHERE status = :status' : '';
