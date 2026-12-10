@@ -80,6 +80,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $success !== '') { header('Location: users.php?saved=1'); exit; }
+if (isset($_GET['saved']) && $_GET['saved'] === '1') { $success = 'অ্যাডমিন অ্যাকাউন্টের পরিবর্তন সংরক্ষিত হয়েছে।'; }
 $admins = $pdo->query('SELECT id,name,email,role,status,last_login_at,created_at FROM admin_users ORDER BY id ASC')->fetchAll();
 function admin_role_label(string $role): string {
     $labels = ['super_admin'=>'Super Admin','admin'=>'Admin','editor'=>'Editor','accounts'=>'Accounts','reviewer'=>'Reviewer'];
