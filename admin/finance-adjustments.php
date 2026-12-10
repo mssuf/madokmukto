@@ -126,6 +126,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   }
  }
 }
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $success !== '') { header('Location: finance-adjustments.php?saved=1'); exit; }
+if (isset($_GET['saved']) && $_GET['saved'] === '1') { $success = 'আর্থিক সংশোধনের কার্যক্রম সংরক্ষণ করা হয়েছে।'; }
 $transactions = [];
 if ($canRequest) {
  $transactions = $pdo->query("SELECT t.id,t.transaction_type,t.category,t.amount,t.transaction_date,t.description FROM finance_transactions t WHERE NOT EXISTS (SELECT 1 FROM donations d WHERE d.receipt_no=t.reference_no) ORDER BY t.id DESC LIMIT 200")->fetchAll(PDO::FETCH_ASSOC);
