@@ -39,6 +39,10 @@ jobs:
           done
 
 
+      - name: Verify admin security contracts
+        shell: bash
+        run: bash tests/admin-security-contract.sh
+
       - name: Verify public form database contracts
         shell: bash
         run: |
