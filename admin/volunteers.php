@@ -86,6 +86,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $success !== '') { header('Location: volunteers.php?saved=1'); exit; }
+if (isset($_GET['saved']) && $_GET['saved'] === '1') { $success = 'স্বেচ্ছাসেবকের তথ্য সংরক্ষণ করা হয়েছে।'; }
 $filter = (string) ($_GET['status'] ?? '');
 $where = in_array($filter, $statuses, true) ? ' WHERE status=:status' : '';
 $stmt = $pdo->prepare('SELECT id,full_name,phone,email,area,interests,status,created_at FROM volunteers' . $where . ' ORDER BY id DESC LIMIT 200');
