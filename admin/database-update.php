@@ -12,7 +12,7 @@ $error = '';
 $success = '';
 $baseTables = [
     'admin_users', 'audit_logs', 'site_settings', 'pages', 'news_posts',
-    'activities', 'members', 'volunteers', 'donations', 'finance_transactions', 'contact_messages', 'donation_payment_channels', 'donation_payment_submissions',
+    'activities', 'members', 'volunteers', 'donations', 'finance_transactions', 'contact_messages',
 ];
 $migrations = [
     '002' => '002_media_gallery.sql',
