@@ -75,6 +75,7 @@ main{padding:32px 0 60px}.welcome{display:flex;justify-content:space-between;ali
 <a class="link" href="account.php">আমার অ্যাকাউন্ট<span>নিজের পাসওয়ার্ড পরিবর্তন করুন</span></a>
 <?php if ($role === 'super_admin'): ?>
 <a class="link" href="users.php">অ্যাডমিন অ্যাকাউন্ট<span>নতুন অ্যাডমিন, দায়িত্ব ও অ্যাকাউন্ট নিয়ন্ত্রণ</span></a>
+<a class="link" href="database-update.php">ডেটাবেজ আপডেট<span>নিরাপদে প্রয়োজনীয় টেবিল ও সংস্করণ আপডেট করুন</span></a>
 <?php endif; ?>
 <?php if ($canContent): ?>
 <a class="link" href="members.php">সদস্য ব্যবস্থাপনা<span>নিবন্ধন, তালিকা ও অনুমোদন</span></a>
