@@ -20,6 +20,7 @@ $migrations = [
     '004' => '004_finance_adjustment_requests.sql',
     '005' => '005_semi_auto_donations.sql',
     '006' => '006_campaigns.sql',
+    '007' => '007_community_welfare.sql',
 ];
 
 function db_update_table_exists(PDO $pdo, string $table): bool
@@ -69,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!is_string($sql) || trim($sql) === '') {
                     throw new RuntimeException('A migration file is empty or unreadable.');
                 }
-                // Each allowlisted migration contains one idempotent CREATE TABLE statement.
+                // Allowlisted migrations contain idempotent CREATE TABLE statements only.
                 $pdo->exec($sql);
                 $stmt = $pdo->prepare('INSERT INTO schema_migrations (version, migration_name) VALUES (:version, :name)');
                 $stmt->execute(['version' => $version, 'name' => $filename]);
@@ -109,6 +110,7 @@ $requiredTables = [
     '004' => 'finance_adjustment_requests',
     '005' => 'donation_payment_channels',
     '006' => 'campaigns',
+    '007' => 'development_issues',
 ];
 $baseStatuses = [];
 foreach ($baseTables as $table) {
