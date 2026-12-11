@@ -10,7 +10,7 @@ $canAudit = in_array($role, ['super_admin', 'admin'], true);
 
 function dashboard_count(PDO $pdo, string $table)
 {
-    $allowed = ['members', 'volunteers', 'news_posts', 'activities', 'donations', 'contact_messages', 'campaigns'];
+    $allowed = ['members', 'volunteers', 'news_posts', 'activities', 'donations', 'contact_messages', 'campaigns', 'household_support_cases', 'development_issues'];
     if (!in_array($table, $allowed, true)) return null;
     try { return (int) $pdo->query('SELECT COUNT(*) FROM ' . $table)->fetchColumn(); }
     catch (Throwable $error) {
@@ -27,6 +27,8 @@ if ($canContent) {
         ['সংবাদ', 'news_posts', 'newspaper'],
         ['কার্যক্রম', 'activities', 'calendar'],
         ['তহবিল ও প্রকল্প', 'campaigns', 'folder-kanban'],
+        ['পরিবারের সহায়তা তথ্য', 'household_support_cases', 'hand-heart'],
+        ['উন্নয়ন সমস্যা', 'development_issues', 'map-pin'],
         ['যোগাযোগ বার্তা', 'contact_messages', 'mail'],
     ];
 }
@@ -85,6 +87,7 @@ main{padding:32px 0 60px}.welcome{display:flex;justify-content:space-between;ali
 <a class="link" href="news.php">সংবাদ ব্যবস্থাপনা<span>সংবাদ ও প্রেস রিলিজ তৈরি</span></a>
 <a class="link" href="activities.php">কার্যক্রম ব্যবস্থাপনা<span>ইভেন্ট ও সামাজিক কার্যক্রম যুক্ত করুন</span></a>
 <a class="link" href="campaigns.php">তহবিল ও প্রকল্প ব্যবস্থাপনা<span>তহবিল, প্রকল্প, লক্ষ্যমাত্রা ও প্রকাশের অবস্থা পরিচালনা করুন</span></a>
+<a class="link" href="community-data.php">জনকল্যাণ ও স্থানীয় উন্নয়ন<span>ইউনিয়ন, পৌরসভা, পরিবার, সরকারি সহায়তা ও উন্নয়ন সমস্যা পরিচালনা করুন</span></a>
 <a class="link" href="pages.php">পেজ ও কনটেন্ট<span>বাংলা ও ইংরেজি পেজ তৈরি ও সম্পাদনা</span></a>
 <a class="link" href="gallery.php">মিডিয়া গ্যালারি<span>নিরাপদ ছবি আপলোড ও প্রকাশনা</span></a>
 <?php endif; ?>
