@@ -24,6 +24,7 @@ $migrations = [
     '008' => '008_gouripur_locality_seed.sql',
     '009' => '009_gouripur_wards_villages.sql',
     '010' => '010_locality_provenance.sql',
+    '011' => '011_manual_ward_selection.sql',
 ];
 $requiredTables = [
     '002' => ['media_gallery'],
@@ -35,6 +36,7 @@ $requiredTables = [
     '008' => ['community_localities'],
     '009' => ['community_localities'],
     '010' => ['community_localities'],
+    '011' => ['household_support_cases', 'development_issues', 'community_localities'],
 ];
 
 function db_update_table_exists(PDO $pdo, string $table): bool
@@ -97,6 +99,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $columns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'community_localities'")->fetchAll(PDO::FETCH_COLUMN);
                     foreach (['source_title','source_url','relationship_status','source_checked_on'] as $requiredColumn) {
                         if (!in_array($requiredColumn, $columns, true)) $tablesReady = false;
+                    }
+                }
+                if ($version === '011' && $tablesReady) {
+                    foreach (['household_support_cases','development_issues'] as $tableName) {
+                        $columns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = '" . $tableName . "'")->fetchAll(PDO::FETCH_COLUMN);
+                        if (!in_array('ward_id', $columns, true)) $tablesReady = false;
                     }
                 }
                 // Re-run allowlisted idempotent migrations if tracking exists but required objects are missing.
@@ -176,6 +184,14 @@ foreach ($migrations as $version => $filename) {
         $objectsReady = !$missingColumns;
         $sourceCount = $objectsReady ? (int)$pdo->query("SELECT COUNT(*) FROM community_localities WHERE source_title IS NOT NULL AND relationship_status IS NOT NULL")->fetchColumn() : 0;
         $recordStatus = $objectsReady ? $sourceCount . 'টি এলাকার উৎস/যাচাই অবস্থা' : 'প্রয়োজনীয় উৎস কলাম অনুপস্থিত';
+        $recordReady = $objectsReady && in_array($version, $applied, true);
+    }
+    if ($version === '011' && $objectsReady) {
+        foreach (['household_support_cases','development_issues'] as $tableName) {
+            $columns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = '" . $tableName . "'")->fetchAll(PDO::FETCH_COLUMN);
+            if (!in_array('ward_id', $columns, true)) $objectsReady = false;
+        }
+        $recordStatus = $objectsReady ? 'পরিবার ও উন্নয়ন তথ্যে আলাদা ওয়ার্ড সংরক্ষণ কলাম প্রস্তুত' : 'ওয়ার্ড সংরক্ষণ কলাম অনুপস্থিত';
         $recordReady = $objectsReady && in_array($version, $applied, true);
     }
     $statuses[] = [
