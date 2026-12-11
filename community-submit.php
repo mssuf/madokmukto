@@ -18,9 +18,20 @@ try {
     $pdo = require __DIR__ . '/includes/db.php';
     $localityId = (int)($_POST['locality_id'] ?? 0);
     if ($localityId > 0) {
-        $check = $pdo->prepare("SELECT id FROM community_localities WHERE id=? AND is_active=1");
+        $check = $pdo->prepare("SELECT l.id,l.locality_type,l.parent_id,l.is_active,p.locality_type AS parent_type,p.parent_id AS grandparent_id,g.locality_type AS grandparent_type FROM community_localities l LEFT JOIN community_localities p ON p.id=l.parent_id LEFT JOIN community_localities g ON g.id=p.parent_id WHERE l.id=? LIMIT 1");
         $check->execute([$localityId]);
-        if (!$check->fetchColumn()) pc_fail('নির্বাচিত এলাকাটি পাওয়া যায়নি।');
+        $place = $check->fetch(PDO::FETCH_ASSOC);
+        $valid = false;
+        if ($place && (int)$place['is_active'] === 1) {
+            $type = (string)$place['locality_type'];
+            $parentType = (string)($place['parent_type'] ?? '');
+            $grandparentType = (string)($place['grandparent_type'] ?? '');
+            if (in_array($type, ['union','municipality'], true) && $place['parent_id'] === null) $valid = true;
+            if ($type === 'ward' && in_array($parentType, ['union','municipality'], true)) $valid = true;
+            if ($type === 'village' && (in_array($parentType, ['union','municipality'], true) || ($parentType === 'ward' && in_array($grandparentType, ['union','municipality'], true)))) $valid = true;
+            if ($type === 'neighbourhood' && in_array($parentType, ['ward','municipality'], true)) $valid = true;
+        }
+        if (!$valid) pc_fail('নির্বাচিত এলাকার প্রশাসনিক সম্পর্ক সঠিক নয়। আবার এলাকা নির্বাচন করুন।');
     }
     $ref = static function(string $prefix): string { return $prefix . '-' . strtoupper(bin2hex(random_bytes(5))); };
     if ($action === 'household') {
