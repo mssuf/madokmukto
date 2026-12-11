@@ -16,6 +16,7 @@ $purposeOptions=[
 ];
 try {
  $pdo=require __DIR__.'/includes/db.php';
+ try { $campaignRows=$pdo->query("SELECT slug,title_bn FROM campaigns WHERE campaign_type='fund' AND status='active' AND (starts_on IS NULL OR starts_on<=CURDATE()) AND (ends_on IS NULL OR ends_on>=CURDATE()) ORDER BY sort_order ASC,id DESC")->fetchAll(); foreach($campaignRows as $campaignRow){$purposeOptions['campaign-'.(string)$campaignRow['slug']]=(string)$campaignRow['title_bn'];} } catch(Throwable $ignored) {}
  $channels=$pdo->query("SELECT provider,account_type,account_number,instructions FROM donation_payment_channels WHERE enabled=1 ORDER BY provider")->fetchAll();
 } catch(Throwable $e) { error_log('Donation channel load: '.$e->getMessage()); }
 if($_SERVER['REQUEST_METHOD']==='POST'){
