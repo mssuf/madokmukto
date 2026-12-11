@@ -10,6 +10,10 @@ if ((string) $user['role'] !== 'super_admin') {
 $pdo = admin_pdo();
 $error = '';
 $success = '';
+$baseTables = [
+    'admin_users', 'audit_logs', 'site_settings', 'pages', 'news_posts',
+    'activities', 'members', 'volunteers', 'donations', 'finance_transactions', 'contact_messages',
+];
 $migrations = [
     '002' => '002_media_gallery.sql',
     '003' => '003_admin_login_limits.sql',
@@ -34,6 +38,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'সেশন যাচাই হয়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।';
     } else {
         try {
+            // Refuse to report a complete update when the initial schema is missing.
+            $missingBaseTables = array_values(array_filter($baseTables, static function (string $table) use ($pdo): bool {
+                return !db_update_table_exists($pdo, $table);
+            }));
+            if ($missingBaseTables) {
+                throw new InvalidArgumentException('প্রাথমিক ডেটাবেজ স্কিমার প্রয়োজনীয় টেবিল অনুপস্থিত: ' . implode(', ', $missingBaseTables) . '। আগে database/schema.sql phpMyAdmin দিয়ে সঠিক ডেটাবেজে Import করুন; বিদ্যমান টেবিলের তথ্য মুছবেন না।');
+            }
+
             $pdo->exec("CREATE TABLE IF NOT EXISTS schema_migrations (
                 version VARCHAR(20) NOT NULL PRIMARY KEY,
                 migration_name VARCHAR(190) NOT NULL,
@@ -66,6 +78,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $success = $completed
                 ? 'ডেটাবেজ আপডেট সম্পন্ন হয়েছে। Migration: ' . implode(', ', $completed)
                 : 'সব নির্ধারিত ডেটাবেজ আপডেট আগে থেকেই প্রয়োগ করা আছে।';
+        } catch (InvalidArgumentException $exception) {
+            $error = $exception->getMessage();
         } catch (Throwable $exception) {
             error_log('Madokmukto database update failed: ' . $exception->getMessage());
             $error = 'ডেটাবেজ আপডেট সম্পন্ন হয়নি। সার্ভার লগ পরীক্ষা করুন; বিদ্যমান তথ্য পরিবর্তন বা মুছে ফেলা হয়নি।';
@@ -92,6 +106,10 @@ $requiredTables = [
     '003' => 'admin_login_limits',
     '004' => 'finance_adjustment_requests',
 ];
+$baseStatuses = [];
+foreach ($baseTables as $table) {
+    $baseStatuses[] = ['table' => $table, 'table_exists' => db_update_table_exists($pdo, $table)];
+}
 $statuses = [];
 foreach ($migrations as $version => $filename) {
     $table = $requiredTables[$version];
@@ -114,6 +132,9 @@ foreach ($migrations as $version => $filename) {
 <?php if($success !== ''): ?><div class="msg"><?=admin_escape($success)?></div><?php endif; ?>
 <section class="panel"><h2>আপডেটের অবস্থা</h2><table><thead><tr><th>Migration</th><th>টেবিল</th><th>টেবিলের অবস্থা</th><th>রেকর্ড</th></tr></thead><tbody>
 <?php foreach($statuses as $status): ?><tr><td><?=admin_escape($status['version'] . ' · ' . $status['filename'])?></td><td><?=admin_escape($status['table'])?></td><td class="<?=$status['table_exists']?'ok':'pending'?>"><?=$status['table_exists']?'তৈরি আছে':'তৈরি হয়নি'?></td><td class="<?=$status['tracked']?'ok':'pending'?>"><?=$status['tracked']?'প্রয়োগ রেকর্ড আছে':'রেকর্ড নেই'?></td></tr><?php endforeach; ?>
+</tbody></table>
+<h3>প্রাথমিক ডেটাবেজ টেবিল</h3><p class="muted">নিচের সব টেবিল তৈরি না থাকলে প্রথমে মূল স্কিমা Import করতে হবে।</p><table><thead><tr><th>টেবিল</th><th>অবস্থা</th></tr></thead><tbody>
+<?php foreach($baseStatuses as $status): ?><tr><td><?=admin_escape($status['table'])?></td><td class="<?=$status['table_exists']?'ok':'pending'?>"><?=$status['table_exists']?'প্রস্তুত':'অনুপস্থিত'?></td></tr><?php endforeach; ?>
 </tbody></table>
 <form method="post"><input type="hidden" name="csrf" value="<?=admin_escape(admin_csrf_token())?>"><button type="submit">নিরাপদ ডেটাবেজ আপডেট চালান</button></form>
 <p class="warning">শুধুমাত্র Super Admin এই কাজ করতে পারবেন। HostNin MySQL ব্যবহারকারীর CREATE TABLE অনুমতি থাকতে হবে। আপডেট ব্যর্থ হলে কোনো গোপন তথ্য এখানে দেখানো হবে না।</p></section></main></body></html>
