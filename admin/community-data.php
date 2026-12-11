@@ -9,12 +9,12 @@ function cd_ref(string $prefix):string{return $prefix.'-'.strtoupper(bin2hex(ran
 
 function cd_location_root(PDO $pdo,int $localityId):int{
  if($localityId<1)return 0;
- $q=$pdo->prepare("SELECT l.id,l.parent_id,l.locality_type,p.id AS parent_id_value,p.parent_id AS parent_parent_id,g.id AS grand_id,g.parent_id AS grand_parent_id FROM community_localities l LEFT JOIN community_localities p ON p.id=l.parent_id LEFT JOIN community_localities g ON g.id=p.parent_id WHERE l.id=? AND l.is_active=1 LIMIT 1");
+ $q=$pdo->prepare("SELECT l.id,l.parent_id,l.locality_type,p.id AS parent_id_value,p.parent_id AS parent_parent_id,p.locality_type AS parent_type,g.id AS grand_id,g.parent_id AS grand_parent_id,g.locality_type AS grand_type FROM community_localities l LEFT JOIN community_localities p ON p.id=l.parent_id LEFT JOIN community_localities g ON g.id=p.parent_id WHERE l.id=? AND l.is_active=1 LIMIT 1");
  $q->execute([$localityId]);$r=$q->fetch(PDO::FETCH_ASSOC);
  if(!$r)return 0;
  if($r['parent_id']===null)return in_array($r['locality_type'],['union','municipality'],true)?(int)$r['id']:0;
- if($r['parent_parent_id']===null&&$r['parent_id_value'])return (int)$r['parent_id_value'];
- if($r['grand_parent_id']===null&&$r['grand_id'])return (int)$r['grand_id'];
+ if($r['parent_parent_id']===null&&$r['parent_id_value']&&in_array($r['parent_type'],['union','municipality'],true))return (int)$r['parent_id_value'];
+ if($r['grand_parent_id']===null&&$r['grand_id']&&in_array($r['grand_type'],['union','municipality'],true))return (int)$r['grand_id'];
  return 0;
 }
 function cd_validate_location(PDO $pdo,int $localityId,int $wardId):array{
