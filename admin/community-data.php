@@ -99,7 +99,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    $allowedStatuses=['identified','preparing','submitted','approved','received','not_eligible','closed'];
    if($id<1||!in_array($status,$allowedStatuses,true))throw new InvalidArgumentException('সহায়তার আবেদন-অবস্থা সঠিক নয়।');
    $receivedOn=trim((string)($_POST['received_on']??''));
-   if($receivedOn!==''&&!preg_match('/^\\d{4}-\\d{2}-\\d{2}$/',$receivedOn))throw new InvalidArgumentException('সহায়তা পাওয়ার তারিখ সঠিক নয়।');
+   if($receivedOn!==''){$date=DateTime::createFromFormat('!Y-m-d',$receivedOn);if(!$date||$date->format('Y-m-d')!==$receivedOn)throw new InvalidArgumentException('সহায়তা পাওয়ার তারিখ সঠিক নয়।');}
    if($status==='received'&&$receivedOn==='')$receivedOn=date('Y-m-d');
    $q=$pdo->prepare('UPDATE community_support_records SET application_status=?,received_on=? WHERE id=?');
    $q->execute([$status,$receivedOn!==''?$receivedOn:null,$id]);
