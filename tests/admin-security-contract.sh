@@ -55,3 +55,7 @@ check admin/database-update.php 'CREATE TABLE IF NOT EXISTS schema_migrations' '
 check admin/database-update.php 'database/migrations' 'Database updater uses allowlisted migration files'
 check admin/database-update.php 'admin_audit' 'Database updater audit logging'
 check admin/dashboard.php 'database-update.php' 'Super Admin dashboard database updater link'
+
+check admin/database-update.php '\$baseTables' 'Database updater checks initial schema tables'
+check admin/database-update.php 'missingBaseTables' 'Database updater blocks migrations when base schema is incomplete'
+check admin/database-update.php 'প্রাথমিক ডেটাবেজ টেবিল' 'Database updater displays base schema readiness'
