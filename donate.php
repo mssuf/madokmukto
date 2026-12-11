@@ -16,6 +16,7 @@ $purposeOptions=[
 ];
 try {
  $pdo=require __DIR__.'/includes/db.php';
+ require_once __DIR__.'/includes/public_rate_limit.php';
  try { $campaignRows=$pdo->query("SELECT slug,title_bn FROM campaigns WHERE campaign_type='fund' AND status='active' AND (starts_on IS NULL OR starts_on<=CURDATE()) AND (ends_on IS NULL OR ends_on>=CURDATE()) ORDER BY sort_order ASC,id DESC")->fetchAll(); foreach($campaignRows as $campaignRow){$purposeOptions['campaign-'.(string)$campaignRow['slug']]=(string)$campaignRow['title_bn'];} } catch(Throwable $ignored) {}
  $channels=$pdo->query("SELECT provider,account_type,account_number,instructions FROM donation_payment_channels WHERE enabled=1 ORDER BY provider")->fetchAll();
 } catch(Throwable $e) { error_log('Donation channel load: '.$e->getMessage()); }
@@ -26,6 +27,8 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
  elseif(!empty($_SESSION['donation_sent_at'])&&time()-(int)$_SESSION['donation_sent_at']<45) $error='নিরাপত্তার জন্য ৪৫ সেকেন্ড পর আবার চেষ্টা করুন।';
  else try {
   $pdo=require __DIR__.'/includes/db.php';
+  require_once __DIR__.'/includes/public_rate_limit.php';
+  if (!public_rate_limit_allow($pdo, 'donation', 15, 600)) throw new InvalidArgumentException('এই নেটওয়ার্ক থেকে সাময়িকভাবে অনেক অনুদান আবেদন জমা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।');
   $provider=(string)($_POST['provider']??'');$name=trim((string)($_POST['donor_name']??''));$phone=trim((string)($_POST['donor_phone']??''));$amount=filter_var($_POST['amount']??null,FILTER_VALIDATE_FLOAT);$purposeKey=trim((string)($_POST['purpose']??'general'));$purpose=$purposeOptions[$purposeKey]??'';$txid=trim((string)($_POST['transaction_id']??''));
   if(!in_array($provider,['bkash','nagad'],true)||$name===''||mb_strlen($name)>180||!preg_match('/^[0-9+ -]{8,20}$/',$phone)||$amount===false||$amount<1||$amount>9999999999.99||$txid===''||!preg_match('/^[A-Za-z0-9-]{5,100}$/',$txid)||$purpose==='') throw new InvalidArgumentException('নাম, মোবাইল, পেমেন্ট পদ্ধতি, পরিমাণ ও সঠিক Transaction ID দিন।');
   $q=$pdo->prepare("SELECT account_type FROM donation_payment_channels WHERE provider=:provider AND enabled=1 LIMIT 1");$q->execute(['provider'=>$provider]);$channel=$q->fetch();
