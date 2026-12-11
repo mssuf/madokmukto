@@ -12,12 +12,13 @@ $error = '';
 $success = '';
 $baseTables = [
     'admin_users', 'audit_logs', 'site_settings', 'pages', 'news_posts',
-    'activities', 'members', 'volunteers', 'donations', 'finance_transactions', 'contact_messages',
+    'activities', 'members', 'volunteers', 'donations', 'finance_transactions', 'contact_messages', 'donation_payment_channels', 'donation_payment_submissions',
 ];
 $migrations = [
     '002' => '002_media_gallery.sql',
     '003' => '003_admin_login_limits.sql',
     '004' => '004_finance_adjustment_requests.sql',
+    '005' => '005_semi_auto_donations.sql',
 ];
 
 function db_update_table_exists(PDO $pdo, string $table): bool
@@ -105,6 +106,7 @@ $requiredTables = [
     '002' => 'media_gallery',
     '003' => 'admin_login_limits',
     '004' => 'finance_adjustment_requests',
+    '005' => 'donation_payment_channels',
 ];
 $baseStatuses = [];
 foreach ($baseTables as $table) {
