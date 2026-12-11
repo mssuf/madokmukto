@@ -57,7 +57,7 @@ $rows=$pdo->query('SELECT id,campaign_type,slug,title_bn,target_amount,status,is
 <?php if($error):?><div class="msg err"><?=ce($error)?></div><?php endif;?><?php if($success):?><div class="msg"><?=ce($success)?></div><?php endif;?>
 <section class="panel"><h2><?=$edit?'তথ্য সম্পাদনা':'নতুন তহবিল/প্রকল্প যুক্ত করুন'?></h2><form method="post"><input type="hidden" name="csrf" value="<?=ce(admin_csrf_token())?>"><input type="hidden" name="id" value="<?=ce($edit['id']??0)?>"><div class="grid">
 <div><label>ধরন *</label><select name="campaign_type"><option value="project" <?=($edit['campaign_type']??'project')==='project'?'selected':''?>>সামাজিক প্রকল্প</option><option value="fund" <?=($edit['campaign_type']??'')==='fund'?'selected':''?>>অনুদান তহবিল</option></select></div>
-<div><label>URL slug *</label><input name="slug" maxlength="100" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value="<?=ce($edit['slug']??'')?> " placeholder="winter-relief-2026"></div>
+<div><label>URL slug *</label><input name="slug" maxlength="100" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value="<?=ce($edit['slug']??'')?>" placeholder="winter-relief-2026"></div>
 <div><label>বাংলা শিরোনাম *</label><input name="title_bn" maxlength="255" required value="<?=ce($edit['title_bn']??'')?>"></div>
 <div><label>English title</label><input name="title_en" maxlength="255" value="<?=ce($edit['title_en']??'')?>"></div>
 <div><label>লক্ষ্যমাত্রা (৳)</label><input name="target_amount" type="number" min="0" step="0.01" value="<?=ce($edit['target_amount']??'')?>"></div>
