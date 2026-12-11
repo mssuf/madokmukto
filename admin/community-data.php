@@ -21,8 +21,8 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    if(!in_array((string)$user['role'],['super_admin','admin','editor'],true))throw new RuntimeException('এলাকার নাম সংশোধনের অনুমতি নেই।');
    $id=(int)($_POST['locality_id']??0);$name=trim((string)($_POST['name_bn']??''));
    if($id<1||$name===''||mb_strlen($name)>180)throw new InvalidArgumentException('এলাকা নির্বাচন করে সঠিক বাংলা নাম লিখুন।');
+   $check=$pdo->prepare('SELECT id FROM community_localities WHERE id=? AND is_active=1');$check->execute([$id]);if(!$check->fetchColumn())throw new InvalidArgumentException('নির্বাচিত এলাকাটি পাওয়া যায়নি।');
    $q=$pdo->prepare('UPDATE community_localities SET name_bn=? WHERE id=? AND is_active=1');$q->execute([$name,$id]);
-   if(!$q->rowCount())throw new InvalidArgumentException('এলাকাটি পাওয়া যায়নি অথবা কোনো পরিবর্তন হয়নি।');
    admin_audit($pdo,(int)$user['id'],'community_locality_name_updated','community_locality',$id);$success='বাংলা নাম হালনাগাদ হয়েছে।';
   }elseif($action==='household'){
    if(!in_array((string)$user['role'],['super_admin','admin','editor'],true))throw new RuntimeException('পরিবারের তথ্য নিবন্ধনের অনুমতি নেই।');
@@ -73,7 +73,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'&&$success!==''){header('Location: communi
 if(isset($_GET['saved']))$success='পরিবর্তন সফলভাবে সংরক্ষিত হয়েছে।';
 $localities=$pdo->query("SELECT l.id,l.parent_id,l.locality_type,l.name_bn,l.name_en,COALESCE(NULLIF(l.name_bn,''),l.name_en) AS display_name,COALESCE(NULLIF(p.name_bn,''),p.name_en) AS parent_display FROM community_localities l LEFT JOIN community_localities p ON p.id=l.parent_id WHERE l.is_active=1 ORDER BY l.sort_order,COALESCE(NULLIF(l.name_bn,''),l.name_en)")->fetchAll();
 $cases=$pdo->query("SELECT h.id,h.case_ref,h.household_contact_name,h.household_contact_phone,h.household_size,h.support_categories,h.priority,h.verification_status,h.consent_public_stats,COALESCE(NULLIF(l.name_bn,''),l.name_en) AS locality_name FROM household_support_cases h LEFT JOIN community_localities l ON l.id=h.locality_id ORDER BY h.created_at DESC LIMIT 100")->fetchAll();
-$issues=$pdo->query("SELECT d.id,d.issue_ref,d.title_bn,d.issue_category,d.priority,d.status,d.public_summary,l.name_bn AS locality_name FROM development_issues d LEFT JOIN community_localities l ON l.id=d.locality_id ORDER BY d.created_at DESC LIMIT 100")->fetchAll();
+$issues=$pdo->query("SELECT d.id,d.issue_ref,d.title_bn,d.issue_category,d.priority,d.status,d.public_summary,COALESCE(NULLIF(l.name_bn,''),l.name_en) AS locality_name FROM development_issues d LEFT JOIN community_localities l ON l.id=d.locality_id ORDER BY d.created_at DESC LIMIT 100")->fetchAll();
 $supportRows=$pdo->query("SELECT r.id,r.support_source,r.support_program,r.application_status,r.amount,r.applied_on,r.received_on,h.case_ref,h.household_contact_name FROM community_support_records r INNER JOIN household_support_cases h ON h.id=r.household_case_id ORDER BY r.created_at DESC LIMIT 100")->fetchAll();
 
 ?><!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>জনকল্যাণ ও স্থানীয় উন্নয়ন তথ্য</title><link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261209"><style>
