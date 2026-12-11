@@ -30,24 +30,11 @@ check admin/finance-report.php 'FILTER|createFromFormat' 'Finance report date va
 check admin/audit-logs.php "super_admin.*admin" 'Audit log access restriction'
 check includes/admin_auth.php 'admin_login_is_limited' 'Persistent login rate limiting helper'
 
-check install.php 'PHP_AUTH_USER' 'Hosting-level HTTP Basic Authentication required'
-check install.php 'REMOTE_USER' 'Hosting authenticated user fallback'
-check install.php 'HTTPS' 'HTTPS-only installer access'
-check install.php 'csrf' 'Installer CSRF token'
-check install.php 'strlen\(\$password\) < 12' 'Initial Super Admin password minimum length'
-check install.php 'password_hash\(\$password, PASSWORD_DEFAULT\)' 'Initial administrator password hashing'
-check install.php 'SELECT COUNT\(\*\) FROM admin_users' 'Prevent duplicate initial administrator creation'
-check install.php 'super_admin' 'Initial account receives Super Admin role'
-check install.php 'installer\.lock' 'One-time installer lock file'
-check install.php 'session_regenerate_id\(true\)' 'Installer session rotation'
-
-check install.php "fopen.*'x'" 'Atomic one-time installer lock'
-check install.php 'beginTransaction' 'Initial administrator transaction'
-check install.php 'commit' 'Initial administrator transaction commit'
-check install.php 'rollBack' 'Initial administrator transaction rollback'
-check install.php 'glob\(' 'Installer discovers versioned database migrations'
-check install.php 'migrationStatements' 'Installer executes database migration statements'
-echo "All admin security contracts passed."
+if [ -e install.php ]; then
+  echo "FAIL: one-time installer must be removed after successful setup"
+  exit 1
+fi
+echo "PASS: one-time installer removed after successful setup"
 
 check database/schema.sql 'CREATE TABLE IF NOT EXISTS finance_adjustment_requests' 'Finance adjustment table in base schema'
 check database/migrations/004_finance_adjustment_requests.sql 'CREATE TABLE IF NOT EXISTS finance_adjustment_requests' 'Versioned finance adjustment migration'
