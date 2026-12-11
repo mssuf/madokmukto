@@ -13,6 +13,30 @@ if (admin_current_user()) {
 }
 
 $error = '';
+
+// Show a safe database readiness check on the login page. The public homepage
+// intentionally degrades gracefully when database content is unavailable, so
+// its HTTP 200 response alone cannot confirm that PDO and the schema are ready.
+$databaseStatusClass = 'error';
+$databaseStatusText = 'ডেটাবেজ সংযোগ পাওয়া যায়নি। হোস্টিং কনফিগারেশন পরীক্ষা করুন।';
+try {
+    $pdo = admin_pdo();
+    $requiredTables = (int) $pdo->query(
+        "SELECT COUNT(*) FROM information_schema.tables
+         WHERE table_schema = DATABASE()
+           AND table_name IN ('admin_users', 'admin_login_limits', 'audit_logs')"
+    )->fetchColumn();
+    if ($requiredTables === 3) {
+        $databaseStatusClass = 'ok';
+        $databaseStatusText = 'ডেটাবেজ সংযোগ সক্রিয় এবং প্রয়োজনীয় টেবিল প্রস্তুত।';
+    } else {
+        $databaseStatusClass = 'warn';
+        $databaseStatusText = 'ডেটাবেজ সংযুক্ত, তবে প্রয়োজনীয় টেবিল/ইনস্টলেশন সম্পূর্ণ হয়নি।';
+    }
+} catch (Throwable $exception) {
+    error_log('Madokmukto database readiness check failed: ' . $exception->getMessage());
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!admin_verify_csrf()) {
         $error = 'সেশন যাচাই করা যায়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।';
@@ -77,12 +101,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 h1{font-size:25px;margin:18px 0 4px}p{color:#718078;margin:0 0 24px;line-height:1.6}
 label{display:block;font-weight:650;margin:16px 0 7px}input{width:100%;padding:13px 14px;border:1px solid #d5e0d5;border-radius:10px;font:inherit}input:focus{outline:3px solid #c9e87966;border-color:#73984a}
 button{width:100%;border:0;border-radius:10px;background:#176344;color:#fff;padding:14px;font:inherit;font-weight:750;margin-top:22px;cursor:pointer}
-.error{background:#fff0ec;color:#943d2a;padding:12px;border-radius:9px;margin:16px 0}.foot{font-size:12px;margin-top:20px;color:#829087}
+.error{background:#fff0ec;color:#943d2a;padding:12px;border-radius:9px;margin:16px 0}.status{padding:10px 12px;border-radius:9px;margin:14px 0;font-size:13px;line-height:1.5}.status.ok{background:#eaf7ed;color:#205b32}.status.warn{background:#fff7df;color:#765514}.status.error{background:#fff0ec;color:#943d2a}.foot{font-size:12px;margin-top:20px;color:#829087}
 </style>
 <link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261209">
 </head>
 <body><main class="panel">
 <div class="mark">মু</div><h1>অ্যাডমিন লগইন</h1><p>মাদকমুক্ত ফাউন্ডেশন প্রশাসনিক প্যানেল</p>
+<div class="status <?= admin_escape($databaseStatusClass) ?>" role="status"><?= admin_escape($databaseStatusText) ?></div>
 <?php if ($error !== ''): ?><div class="error" role="alert"><?= admin_escape($error) ?></div><?php endif; ?>
 <form method="post" autocomplete="on">
 <input type="hidden" name="csrf" value="<?= admin_escape(admin_csrf_token()) ?>">
