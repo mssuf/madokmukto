@@ -52,3 +52,12 @@ echo "All admin security contracts passed."
 check database/schema.sql 'CREATE TABLE IF NOT EXISTS finance_adjustment_requests' 'Finance adjustment table in base schema'
 check database/migrations/004_finance_adjustment_requests.sql 'CREATE TABLE IF NOT EXISTS finance_adjustment_requests' 'Versioned finance adjustment migration'
 check admin/finance-adjustments.php 'CREATE TABLE IF NOT EXISTS finance_adjustment_requests' 'Existing-install finance adjustment table readiness'
+
+check admin/index.php 'finance_adjustment_requests' 'Full database readiness includes finance corrections'
+check admin/index.php 'media_gallery' 'Full database readiness includes gallery'
+check contact.php 'public_csrf' 'Public contact form CSRF protection'
+check contact.php 'contact_sent_at' 'Public contact form rate limiting'
+check contact.php 'website' 'Public contact form honeypot'
+check join.php 'public_csrf' 'Public membership form CSRF protection'
+check join.php 'join_sent_at' 'Public membership form rate limiting'
+check join.php 'website' 'Public membership form honeypot'
