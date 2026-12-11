@@ -22,6 +22,7 @@ $migrations = [
     '006' => '006_campaigns.sql',
     '007' => '007_community_welfare.sql',
     '008' => '008_gouripur_locality_seed.sql',
+    '009' => '009_gouripur_wards_villages.sql',
 ];
 $requiredTables = [
     '002' => ['media_gallery'],
@@ -31,6 +32,7 @@ $requiredTables = [
     '006' => ['campaigns'],
     '007' => ['community_localities', 'household_support_cases', 'community_support_records', 'development_issues'],
     '008' => ['community_localities'],
+    '009' => ['community_localities'],
 ];
 
 function db_update_table_exists(PDO $pdo, string $table): bool
@@ -82,6 +84,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($version === '008' && $tablesReady) {
                     $seedCount = (int) $pdo->query("SELECT COUNT(*) FROM community_localities WHERE code IN ('GPR-MUN-01','GPR-UN-01','GPR-UN-02','GPR-UN-03','GPR-UN-04','GPR-UN-05','GPR-UN-06','GPR-UN-07','GPR-UN-08','GPR-UN-09','GPR-UN-10')")->fetchColumn();
                     if ($seedCount < 11) $tablesReady = false;
+                }
+                // Migration 009 is complete only when all 99 numbered wards and 323 gazetteer place records exist.
+                if ($version === '009' && $tablesReady) {
+                    $wardCount = (int) $pdo->query("SELECT COUNT(*) FROM community_localities WHERE code LIKE '%-W__'")->fetchColumn();
+                    $villageCount = (int) $pdo->query("SELECT COUNT(*) FROM community_localities WHERE code LIKE 'GPR-VIL-%' OR code LIKE 'GPR-MUN-V%'")->fetchColumn();
+                    if ($wardCount < 99 || $villageCount < 323) $tablesReady = false;
                 }
                 // Re-run allowlisted idempotent migrations if tracking exists but required objects are missing.
                 if (in_array($version, $applied, true) && $tablesReady) continue;
@@ -144,6 +152,13 @@ foreach ($migrations as $version => $filename) {
         $seedCount = (int) $pdo->query("SELECT COUNT(*) FROM community_localities WHERE code IN ('GPR-MUN-01','GPR-UN-01','GPR-UN-02','GPR-UN-03','GPR-UN-04','GPR-UN-05','GPR-UN-06','GPR-UN-07','GPR-UN-08','GPR-UN-09','GPR-UN-10')")->fetchColumn();
         $recordStatus = $seedCount . '/11 এলাকা যুক্ত';
         $objectsReady = $seedCount >= 11;
+        $recordReady = $objectsReady && in_array($version, $applied, true);
+    }
+    if ($version === '009' && $objectsReady) {
+        $wardCount = (int) $pdo->query("SELECT COUNT(*) FROM community_localities WHERE code LIKE '%-W__'")->fetchColumn();
+        $villageCount = (int) $pdo->query("SELECT COUNT(*) FROM community_localities WHERE code LIKE 'GPR-VIL-%' OR code LIKE 'GPR-MUN-V%'")->fetchColumn();
+        $recordStatus = $wardCount . '/99 ওয়ার্ড · ' . $villageCount . '/323 গ্রাম/এলাকা';
+        $objectsReady = $wardCount >= 99 && $villageCount >= 323;
         $recordReady = $objectsReady && in_array($version, $applied, true);
     }
     $statuses[] = [
