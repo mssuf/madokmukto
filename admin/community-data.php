@@ -48,7 +48,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    if($id<1||!in_array($status,['reported','verified','submitted','in_progress','resolved','rejected'],true))throw new InvalidArgumentException('সমস্যার অবস্থা সঠিক নয়।');
    $q=$pdo->prepare('UPDATE development_issues SET status=?,reviewed_by=?,reviewed_at=NOW() WHERE id=?');$q->execute([$status,(int)$user['id'],$id]);admin_audit($pdo,(int)$user['id'],'development_issue_status_changed','development_issue',$id);$success='উন্নয়ন সমস্যার অবস্থা হালনাগাদ হয়েছে।';
   }else throw new InvalidArgumentException('অনুরোধটি সঠিক নয়।');
- }catch(InvalidArgumentException|RuntimeException $e){$error=$e->getMessage();}
+ }catch(InvalidArgumentException $e){$error=$e->getMessage();}catch(RuntimeException $e){$error=$e->getMessage();}
  catch(PDOException $e){error_log('Community data save: '.$e->getMessage());$error=(string)$e->getCode()==='23000'?'একই এলাকার নাম আগে যুক্ত আছে।':'তথ্য সংরক্ষণ করা যায়নি; ডেটাবেজ আপডেট হয়েছে কি না পরীক্ষা করুন।';}
  catch(Throwable $e){error_log('Community data error: '.$e->getMessage());$error='তথ্য সংরক্ষণ করা যায়নি।';}
 }
