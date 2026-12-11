@@ -1,8 +1,9 @@
 <?php
 declare(strict_types=1);
-$publicNews=[];$publicActivities=[];$publicGallery=[];$publicPages=[];
+$publicNews=[];$publicActivities=[];$publicGallery=[];$publicPages=[];$publicCampaigns=[];
 try {
  $pdo=require __DIR__.'/db.php';
+ try {$publicCampaigns=$pdo->query("SELECT id,campaign_type,slug,title_bn,title_en,description_bn,description_en,target_amount,starts_on,ends_on,status,is_featured,sort_order FROM campaigns WHERE status='active' AND (starts_on IS NULL OR starts_on<=CURDATE()) AND (ends_on IS NULL OR ends_on>=CURDATE()) ORDER BY is_featured DESC,sort_order ASC,id DESC LIMIT 12")->fetchAll();} catch (Throwable $ignored) {}
  $publicNews=$pdo->query("SELECT slug,title_bn,title_en,summary_bn,summary_en,published_at FROM news_posts WHERE status='published' AND published_at IS NOT NULL AND published_at<=NOW() ORDER BY published_at DESC LIMIT 3")->fetchAll();
  $publicActivities=$pdo->query("SELECT title_bn,title_en,description_bn,description_en,event_date,location FROM activities WHERE status IN ('planned','completed') ORDER BY event_date DESC,id DESC LIMIT 4")->fetchAll();
  try {$publicGallery=$pdo->query("SELECT title_bn,title_en,file_path,alt_text FROM media_gallery WHERE status='published' ORDER BY id DESC LIMIT 6")->fetchAll();} catch (Throwable $ignored) {}
@@ -22,6 +23,17 @@ $pickPublic=static function(array $row,string $bn,string $en,string $lang):strin
    <h2><?= $lang==='bn'?'আপনার ছোট্ট সহযোগিতায় বদলে যেতে পারে একটি জীবন':'Your contribution can change a life' ?></h2>
    <p><?= $lang==='bn'?'নির্দিষ্ট তহবিলে অনুদান দিয়ে মানুষের প্রয়োজনের সময়ে পাশে দাঁড়ান। প্রতিটি অনুদান যাচাই করে সংশ্লিষ্ট খাতে হিসাবভুক্ত করা হবে।':'Support a specific cause when people need it most. Every contribution is verified and recorded under its designated fund.' ?></p>
   </div>
+  <?php if($publicCampaigns): ?>
+  <?php $featuredCampaign=null; foreach($publicCampaigns as $campaign){if((int)$campaign['is_featured']===1){$featuredCampaign=$campaign;break;}} ?>
+  <?php if($featuredCampaign): ?>
+  <article class="fund-feature"><div class="fund-feature-copy"><span class="fund-status"><?= $lang==='bn'?'বিশেষভাবে নির্বাচিত':'Featured initiative' ?></span><h3><?= e($pickPublic($featuredCampaign,'title_bn','title_en',$lang)) ?></h3><p><?= e($pickPublic($featuredCampaign,'description_bn','description_en',$lang)) ?></p><a class="fund-feature-btn" href="donate.php?purpose=campaign-<?= rawurlencode((string)$featuredCampaign['slug']) ?>"><?= $lang==='bn'?'এই উদ্যোগে সহযোগিতা করুন':'Support this initiative' ?> ↗</a></div><div class="fund-feature-art" aria-hidden="true"><span>♡</span><span>✦</span></div></article>
+  <?php endif; ?>
+  <div class="fund-grid">
+  <?php foreach($publicCampaigns as $campaign): if($featuredCampaign && (int)$campaign['id']===(int)$featuredCampaign['id']) continue; ?>
+   <article class="fund-card"><span class="fund-icon"><?= $campaign['campaign_type']==='fund'?'♡':'✦' ?></span><h3><?= e($pickPublic($campaign,'title_bn','title_en',$lang)) ?></h3><p><?= e($pickPublic($campaign,'description_bn','description_en',$lang)) ?></p><?php if($campaign['target_amount']!==null): ?><p><strong><?= $lang==='bn'?'লক্ষ্যমাত্রা':'Target' ?>: ৳<?= number_format((float)$campaign['target_amount'],0) ?></strong></p><?php endif; ?><a href="donate.php?purpose=campaign-<?= rawurlencode((string)$campaign['slug']) ?>"><?= $lang==='bn'?'এই উদ্যোগে অনুদান দিন':'Donate to this initiative' ?> ↗</a></article>
+  <?php endforeach; ?>
+  </div>
+  <?php else: ?>
   <article class="fund-feature">
    <div class="fund-feature-copy">
     <span class="fund-status"><?= $lang==='bn'?'বিশেষ মৌসুমি উদ্যোগ':'Seasonal priority' ?></span>
@@ -40,6 +52,8 @@ $pickPublic=static function(array $row,string $bn,string $en,string $lang):strin
    <article class="fund-card"><span class="fund-icon">♻</span><h3><?= $lang==='bn'?'পরিচ্ছন্নতা তহবিল':'Clean community fund' ?></h3><p><?= $lang==='bn'?'পরিচ্ছন্ন পরিবেশ, বর্জ্য ব্যবস্থাপনা ও জনসচেতনতামূলক কার্যক্রম বাস্তবায়ন।':'Support clean-up drives, better waste practices and public awareness.' ?></p><a href="donate.php?purpose=cleanliness"><?= $lang==='bn'?'এই তহবিলে অনুদান দিন':'Donate to this fund' ?> ↗</a></article>
    <article class="fund-card fund-card-general"><span class="fund-icon">✦</span><h3><?= $lang==='bn'?'সাধারণ মানবিক তহবিল':'General humanitarian fund' ?></h3><p><?= $lang==='bn'?'ফাউন্ডেশনের অনুমোদিত সামাজিক উন্নয়ন ও জরুরি মানবিক উদ্যোগে সহায়তা।':'Support approved community development and urgent humanitarian initiatives.' ?></p><a href="donate.php?purpose=general"><?= $lang==='bn'?'সাধারণ অনুদান দিন':'Make a general donation' ?> ↗</a></article>
   </div>
+
+  <?php endif; ?>
   <div class="fund-transparency"><strong><?= $lang==='bn'?'অনুদানে স্বচ্ছতা আমাদের অঙ্গীকার':'Transparency is our commitment' ?></strong><p><?= $lang==='bn'?'প্রতিটি জমা অ্যাডমিন যাচাইয়ের পর অনুমোদিত হবে। তহবিলভিত্তিক আয়-ব্যয় ও বাস্তবায়িত কার্যক্রমের তথ্য পর্যায়ক্রমে প্রকাশ করা হবে।':'Each payment is approved only after manual verification. Fund-wise income, expenses and completed activities will be shared through reports.' ?></p><a href="donate.php"><?= $lang==='bn'?'অনুদান প্রক্রিয়া দেখুন':'See how to donate' ?> ↗</a></div>
  </div>
 </section>
