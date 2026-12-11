@@ -66,8 +66,8 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
  <link rel="preconnect" href="https://fonts.googleapis.com">
  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
- <link rel="stylesheet" href="assets/css/style.css?v=20261209">
-<link rel="stylesheet" href="assets/css/layout-fix.css?v=20261209">
+ <link rel="stylesheet" href="assets/css/style.css?v=20261212">
+<link rel="stylesheet" href="assets/css/layout-fix.css?v=20261212">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"NGO","name":"Madokmukto Foundation","alternateName":"মাদকমুক্ত ফাউন্ডেশন","url":"https://madokmuktofoundation.com/","foundingDate":"2015","email":"info@madokmuktofoundation.com","address":{"@type":"PostalAddress","streetAddress":"Bhutiyarkona Bazar, Mawha Union","addressLocality":"Gauripur","addressRegion":"Mymensingh","addressCountry":"BD"}}</script>
 </head>
 <body>
@@ -77,7 +77,7 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
 <a class="brand" href="#home" aria-label="Madokmukto Foundation home"><span class="brand-mark">মু</span><span class="brand-name">মাদকমুক্ত <small>FOUNDATION <i>·</i> EST. 2015</small></span></a>
 <button class="menu-toggle" type="button" aria-label="<?= e($lang === 'bn' ? 'মেনু খুলুন' : 'Open menu') ?>" aria-expanded="false">☰</button>
 <nav class="main-nav" aria-label="Main navigation">
-<a href="#home"><?= e($t['nav_home']) ?></a><a href="#about"><?= e($t['nav_about']) ?></a><a href="#work"><?= e($t['nav_work']) ?></a><a href="#news"><?= e($lang === 'bn' ? 'সংবাদ' : 'News') ?></a><a href="#activities"><?= e($lang === 'bn' ? 'কার্যক্রম' : 'Activities') ?></a><a href="#gallery"><?= e($lang === 'bn' ? 'গ্যালারি' : 'Gallery') ?></a><a href="#pages"><?= e($lang === 'bn' ? 'তথ্য' : 'Info') ?></a><a href="join.php">যুক্ত হোন</a><a href="donate.php">সহযোগিতা</a><a class="nav-cta" href="contact.php"><?= e($t['nav_contact']) ?> <span>↗</span></a><a class="lang-switch" href="?lang=<?= $lang === 'bn' ? 'en' : 'bn' ?>"><?= $lang === 'bn' ? 'EN' : 'বাংলা' ?></a>
+<a href="#home"><?= e($t['nav_home']) ?></a><a href="#about"><?= e($t['nav_about']) ?></a><a href="#work"><?= e($t['nav_work']) ?></a><a href="#news"><?= e($lang === 'bn' ? 'সংবাদ' : 'News') ?></a><a href="#activities"><?= e($lang === 'bn' ? 'কার্যক্রম' : 'Activities') ?></a><a href="#gallery"><?= e($lang === 'bn' ? 'গ্যালারি' : 'Gallery') ?></a><a href="#pages"><?= e($lang === 'bn' ? 'তথ্য' : 'Info') ?></a><a href="#community-submit"><?= e($lang === 'bn' ? 'জনকল্যাণ তথ্য' : 'Community data') ?></a><a href="join.php">যুক্ত হোন</a><a href="donate.php">সহযোগিতা</a><a class="nav-cta" href="contact.php"><?= e($t['nav_contact']) ?> <span>↗</span></a><a class="lang-switch" href="?lang=<?= $lang === 'bn' ? 'en' : 'bn' ?>"><?= $lang === 'bn' ? 'EN' : 'বাংলা' ?></a>
 </nav></div></header>
 <main id="main-content">
 <section class="hero" id="home">
