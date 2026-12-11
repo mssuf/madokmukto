@@ -1,0 +1,119 @@
+<?php
+declare(strict_types=1);
+require_once dirname(__DIR__) . '/includes/admin_auth.php';
+$user = admin_require_login();
+if ((string) $user['role'] !== 'super_admin') {
+    http_response_code(403);
+    exit('শুধুমাত্র Super Admin ডেটাবেজ আপডেট করতে পারবেন।');
+}
+
+$pdo = admin_pdo();
+$error = '';
+$success = '';
+$migrations = [
+    '002' => '002_media_gallery.sql',
+    '003' => '003_admin_login_limits.sql',
+    '004' => '004_finance_adjustment_requests.sql',
+];
+
+function db_update_table_exists(PDO $pdo, string $table): bool
+{
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = :name');
+    $stmt->execute(['name' => $table]);
+    return (int) $stmt->fetchColumn() > 0;
+}
+
+function db_update_applied(PDO $pdo): array
+{
+    if (!db_update_table_exists($pdo, 'schema_migrations')) return [];
+    return $pdo->query('SELECT version FROM schema_migrations')->fetchAll(PDO::FETCH_COLUMN);
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!admin_verify_csrf()) {
+        $error = 'সেশন যাচাই হয়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।';
+    } else {
+        try {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS schema_migrations (
+                version VARCHAR(20) NOT NULL PRIMARY KEY,
+                migration_name VARCHAR(190) NOT NULL,
+                applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+            $applied = db_update_applied($pdo);
+            $migrationDir = realpath(dirname(__DIR__) . '/database/migrations');
+            if ($migrationDir === false) throw new RuntimeException('Migration directory is unavailable.');
+
+            $completed = [];
+            foreach ($migrations as $version => $filename) {
+                if (in_array($version, $applied, true)) continue;
+                $path = realpath($migrationDir . DIRECTORY_SEPARATOR . $filename);
+                if ($path === false || strpos($path, $migrationDir . DIRECTORY_SEPARATOR) !== 0) {
+                    throw new RuntimeException('A required migration file is unavailable.');
+                }
+                $sql = file_get_contents($path);
+                if (!is_string($sql) || trim($sql) === '') {
+                    throw new RuntimeException('A migration file is empty or unreadable.');
+                }
+                // Each allowlisted migration contains one idempotent CREATE TABLE statement.
+                $pdo->exec($sql);
+                $stmt = $pdo->prepare('INSERT INTO schema_migrations (version, migration_name) VALUES (:version, :name)');
+                $stmt->execute(['version' => $version, 'name' => $filename]);
+                $completed[] = $version;
+            }
+
+            admin_audit($pdo, (int) $user['id'], 'database_migrations_applied', 'schema_migrations', null);
+            $success = $completed
+                ? 'ডেটাবেজ আপডেট সম্পন্ন হয়েছে। Migration: ' . implode(', ', $completed)
+                : 'সব নির্ধারিত ডেটাবেজ আপডেট আগে থেকেই প্রয়োগ করা আছে।';
+        } catch (Throwable $exception) {
+            error_log('Madokmukto database update failed: ' . $exception->getMessage());
+            $error = 'ডেটাবেজ আপডেট সম্পন্ন হয়নি। সার্ভার লগ পরীক্ষা করুন; বিদ্যমান তথ্য পরিবর্তন বা মুছে ফেলা হয়নি।';
+        }
+    }
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $success !== '') {
+    header('Location: database-update.php?saved=1');
+    exit;
+}
+if (isset($_GET['saved']) && $_GET['saved'] === '1') {
+    $success = 'ডেটাবেজ আপডেট প্রক্রিয়া সম্পন্ন হয়েছে। নিচে বর্তমান অবস্থা দেখুন।';
+}
+
+$applied = [];
+try {
+    $applied = db_update_applied($pdo);
+} catch (Throwable $exception) {
+    error_log('Madokmukto migration status failed: ' . $exception->getMessage());
+    $error = $error ?: 'ডেটাবেজ আপডেটের অবস্থা পড়া যায়নি।';
+}
+$requiredTables = [
+    '002' => 'media_gallery',
+    '003' => 'admin_login_limits',
+    '004' => 'finance_adjustment_requests',
+];
+$statuses = [];
+foreach ($migrations as $version => $filename) {
+    $table = $requiredTables[$version];
+    $statuses[] = [
+        'version' => $version,
+        'filename' => $filename,
+        'table' => $table,
+        'table_exists' => db_update_table_exists($pdo, $table),
+        'tracked' => in_array($version, $applied, true),
+    ];
+}
+?><!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>ডেটাবেজ আপডেট | মাদকমুক্ত ফাউন্ডেশন</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f2;color:#193a30;font-family:system-ui,"Noto Sans Bengali",sans-serif}.wrap{width:min(900px,calc(100% - 28px));margin:auto}header{background:#103b31;color:white;padding:16px}header a{float:right;color:white}main{padding:24px 0}.panel{background:white;border:1px solid #e1e9df;border-radius:14px;padding:20px;margin:16px 0}.muted{color:#718078;font-size:14px;line-height:1.7}.msg{padding:12px;border-radius:9px;background:#eaf7ed;margin:12px 0}.err{background:#fff0ec;color:#943d2a}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:11px;border-bottom:1px solid #edf1ec;font-size:14px}.ok{color:#176344;font-weight:700}.pending{color:#98630b;font-weight:700}button{border:0;border-radius:9px;background:#176344;color:white;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer}.warning{background:#fff7df;color:#765514;padding:12px;border-radius:9px;font-size:13px;line-height:1.7}
+</style><link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261209"></head><body>
+<header><div class="wrap"><strong>মাদকমুক্ত ফাউন্ডেশন · ডেটাবেজ আপডেট</strong><a href="index.php?page=dashboard">ড্যাশবোর্ড</a></div></header>
+<main class="wrap"><h1>নিরাপদ ডেটাবেজ আপডেট</h1><p class="muted">এই পেজ কেবল নির্দিষ্ট, সংস্করণ-নিয়ন্ত্রিত এবং পুনরায় চালানো-নিরাপদ টেবিল আপডেট প্রয়োগ করে। কোনো সদস্য, অনুদান, সংবাদ, অ্যাডমিন বা বিদ্যমান লেনদেন মুছে ফেলা বা পরিবর্তন করা হয় না।</p>
+<?php if($error !== ''): ?><div class="msg err"><?=admin_escape($error)?></div><?php endif; ?>
+<?php if($success !== ''): ?><div class="msg"><?=admin_escape($success)?></div><?php endif; ?>
+<section class="panel"><h2>আপডেটের অবস্থা</h2><table><thead><tr><th>Migration</th><th>টেবিল</th><th>টেবিলের অবস্থা</th><th>রেকর্ড</th></tr></thead><tbody>
+<?php foreach($statuses as $status): ?><tr><td><?=admin_escape($status['version'] . ' · ' . $status['filename'])?></td><td><?=admin_escape($status['table'])?></td><td class="<?=$status['table_exists']?'ok':'pending'?>"><?=$status['table_exists']?'তৈরি আছে':'তৈরি হয়নি'?></td><td class="<?=$status['tracked']?'ok':'pending'?>"><?=$status['tracked']?'প্রয়োগ রেকর্ড আছে':'রেকর্ড নেই'?></td></tr><?php endforeach; ?>
+</tbody></table>
+<form method="post"><input type="hidden" name="csrf" value="<?=admin_escape(admin_csrf_token())?>"><button type="submit">নিরাপদ ডেটাবেজ আপডেট চালান</button></form>
+<p class="warning">শুধুমাত্র Super Admin এই কাজ করতে পারবেন। HostNin MySQL ব্যবহারকারীর CREATE TABLE অনুমতি থাকতে হবে। আপডেট ব্যর্থ হলে কোনো গোপন তথ্য এখানে দেখানো হবে না।</p></section></main></body></html>
