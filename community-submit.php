@@ -35,9 +35,10 @@ try {
         if (!isset($_POST['consent_data'])) pc_fail('তথ্য সংগ্রহের সম্মতি নিশ্চিত করতে হবে।');
         $address = trim((string)($_POST['address_details'] ?? ''));
         if (mb_strlen($address) > 500) pc_fail('ঠিকানার বিবরণ ৫০০ অক্ষরের মধ্যে রাখুন।');
+        $caseRef = $ref('HH');
         $q = $pdo->prepare("INSERT INTO household_support_cases(case_ref,locality_id,household_contact_name,household_contact_phone,address_details,household_size,support_categories,priority,verification_status,consent_data,consent_public_stats,notes_private,collected_by) VALUES(?,?,?,?,?,?,?,'normal','pending',?,?,NULL,NULL)");
-        $q->execute([$ref('HH'), $localityId ?: null, $name, $phone ?: null, $address ?: null, (int)$size, implode(',', $categories), 1, isset($_POST['consent_public_stats']) ? 1 : 0]);
-        $reference = (string)$pdo->lastInsertId();
+        $q->execute([$caseRef, $localityId ?: null, $name, $phone ?: null, $address ?: null, (int)$size, implode(',', $categories), 1, isset($_POST['consent_public_stats']) ? 1 : 0]);
+        $reference = $caseRef;
         $_SESSION['community_form_success'] = 'আপনার তথ্য গ্রহণ করা হয়েছে। যাচাই শেষে প্রয়োজনীয় সহযোগিতার বিষয়ে যোগাযোগ করা হবে। রেফারেন্স: ' . $reference;
     } elseif ($action === 'issue') {
         $title = trim((string)($_POST['title_bn'] ?? ''));
@@ -50,9 +51,10 @@ try {
         $latitude = trim((string)($_POST['latitude'] ?? ''));
         $longitude = trim((string)($_POST['longitude'] ?? ''));
         if (($latitude !== '' && (!is_numeric($latitude) || (float)$latitude < -90 || (float)$latitude > 90)) || ($longitude !== '' && (!is_numeric($longitude) || (float)$longitude < -180 || (float)$longitude > 180)) || (($latitude === '') !== ($longitude === ''))) pc_fail('অবস্থানাঙ্ক সঠিকভাবে দিন; Latitude ও Longitude দুটিই দিতে হবে।');
+        $issueRef = $ref('DI');
         $q = $pdo->prepare("INSERT INTO development_issues(issue_ref,locality_id,title_bn,issue_category,description,location_details,latitude,longitude,priority,status,public_summary,reported_by) VALUES(?,?,?,?,?,?,?,?,?,'reported',?,NULL)");
-        $q->execute([$ref('DI'), $localityId ?: null, $title, $category, $description, $location ?: null, $latitude !== '' ? $latitude : null, $longitude !== '' ? $longitude : null, $priority, isset($_POST['public_summary']) ? 1 : 0]);
-        $reference = (string)$pdo->lastInsertId();
+        $q->execute([$issueRef, $localityId ?: null, $title, $category, $description, $location ?: null, $latitude !== '' ? $latitude : null, $longitude !== '' ? $longitude : null, $priority, isset($_POST['public_summary']) ? 1 : 0]);
+        $reference = $issueRef;
         $_SESSION['community_form_success'] = 'আপনার এলাকার সমস্যার তথ্য গ্রহণ করা হয়েছে। যাচাই শেষে অগ্রগতি হালনাগাদ করা হবে। রেফারেন্স: ' . $reference;
     } else {
         pc_fail('ফরমের ধরন সঠিক নয়।');
