@@ -2,7 +2,7 @@
 declare(strict_types=1);
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 function pc_e(string $v): string { return htmlspecialchars($v, ENT_QUOTES, 'UTF-8'); }
-function pc_fail(string $message): never {
+function pc_fail(string $message) {
     $_SESSION['community_form_error'] = $message;
     header('Location: /#community-submit');
     exit;
@@ -22,7 +22,7 @@ try {
         $check->execute([$localityId]);
         if (!$check->fetchColumn()) pc_fail('নির্বাচিত এলাকাটি পাওয়া যায়নি।');
     }
-    $ref = static fn(string $prefix): string => $prefix . '-' . strtoupper(bin2hex(random_bytes(5)));
+    $ref = static function(string $prefix): string { return $prefix . '-' . strtoupper(bin2hex(random_bytes(5))); };
     if ($action === 'household') {
         $name = trim((string)($_POST['contact_name'] ?? ''));
         $phone = trim((string)($_POST['contact_phone'] ?? ''));
