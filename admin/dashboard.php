@@ -87,6 +87,7 @@ main{padding:32px 0 60px}.welcome{display:flex;justify-content:space-between;ali
 <a class="link" href="gallery.php">মিডিয়া গ্যালারি<span>নিরাপদ ছবি আপলোড ও প্রকাশনা</span></a>
 <?php endif; ?>
 <?php if ($canFinance): ?>
+<a class="link" href="donation-payments.php">বিকাশ / নগদ পেমেন্ট যাচাই<span>পেমেন্ট নম্বর সেটিংস, জমা যাচাই ও অনুমোদন</span></a>
 <a class="link" href="finance.php">আর্থিক ব্যবস্থাপনা<span>অনুদান, রসিদ ও আয়-ব্যয়ের হিসাব</span></a>
 <a class="link" href="finance-report.php">আর্থিক রিপোর্ট<span>মাসিক/বার্ষিক সময়সীমা অনুযায়ী রিপোর্ট</span></a>
 <a class="link" href="finance-adjustments.php">হিসাব সংশোধন ও অনুমোদন<span>সংশোধনের আবেদন, পর্যালোচনা ও হিসাবের ইতিহাস</span></a>
