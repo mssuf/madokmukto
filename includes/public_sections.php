@@ -1,8 +1,14 @@
 <?php
 declare(strict_types=1);
 $publicNews=[];$publicActivities=[];$publicGallery=[];$publicPages=[];$publicCampaigns=[];$communityDashboard=null;
+$communityLocalities=[];$communityFormReady=false;
 try {
  $pdo=require __DIR__.'/db.php';
+ try {
+  $communityLocalities=$pdo->query("SELECT l.id,l.locality_type,COALESCE(NULLIF(l.name_bn,''),l.name_en) AS display_name,COALESCE(NULLIF(p.name_bn,''),p.name_en) AS parent_display FROM community_localities l LEFT JOIN community_localities p ON p.id=l.parent_id WHERE l.is_active=1 ORDER BY FIELD(l.locality_type,'municipality','union','ward','village','neighbourhood'),l.sort_order,display_name")->fetchAll();
+  $communityFormReady=true;
+ } catch (Throwable $ignored) {$communityLocalities=[];}
+
  try {$publicCampaigns=$pdo->query("SELECT id,campaign_type,slug,title_bn,title_en,description_bn,description_en,target_amount,starts_on,ends_on,status,is_featured,sort_order FROM campaigns WHERE status='active' AND (starts_on IS NULL OR starts_on<=CURDATE()) AND (ends_on IS NULL OR ends_on>=CURDATE()) ORDER BY is_featured DESC,sort_order ASC,id DESC LIMIT 12")->fetchAll();} catch (Throwable $ignored) {}
  $publicNews=$pdo->query("SELECT slug,title_bn,title_en,summary_bn,summary_en,published_at FROM news_posts WHERE status='published' AND published_at IS NOT NULL AND published_at<=NOW() ORDER BY published_at DESC LIMIT 3")->fetchAll();
  $publicActivities=$pdo->query("SELECT title_bn,title_en,description_bn,description_en,event_date,location FROM activities WHERE status IN ('planned','completed') ORDER BY event_date DESC,id DESC LIMIT 4")->fetchAll();
@@ -56,6 +62,60 @@ $pickPublic=static function(array $row,string $bn,string $en,string $lang):strin
 .community-dashboard{background:#f4f7f2}.community-locality-list{background:#fff;border:1px solid #e1e9df;border-radius:14px;padding:20px;margin-top:22px}.community-locality-list h3{margin:0 0 16px;font-size:19px}.community-locality-row{margin:13px 0}.community-locality-heading{display:flex;justify-content:space-between;gap:10px;font-size:14px}.community-locality-heading span{color:#68776e;text-align:right}.community-locality-track{height:8px;background:#edf2ed;border-radius:20px;overflow:hidden;margin-top:7px}.community-locality-track span{display:block;height:100%;background:#287457;border-radius:20px}@media(max-width:520px){.community-locality-list{padding:14px}.community-locality-heading{display:block}.community-locality-heading span{display:block;text-align:left;margin-top:3px}}.community-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px}.community-stat-grid article{background:#fff;border:1px solid #e1e9df;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:7px}.community-stat-grid article span{color:#287457;font-size:23px}.community-stat-grid strong{font:800 30px/1.2 Manrope,system-ui;color:#173f32}.community-stat-grid small{color:#63746a;font-size:14px}.community-dashboard-note{text-align:center;color:#68776e;font-size:13px;line-height:1.7;margin:18px auto 0;max-width:850px}@media(max-width:700px){.community-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.community-stat-grid article{padding:15px}.community-stat-grid strong{font-size:25px}}@media(max-width:390px){.community-stat-grid{grid-template-columns:1fr}}
 </style>
 <?php endif; ?>
+
+<?php
+if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+if (empty($_SESSION['community_csrf'])) $_SESSION['community_csrf']=bin2hex(random_bytes(32));
+$communityFormError=(string)($_SESSION['community_form_error']??'');unset($_SESSION['community_form_error']);
+$communityFormSuccess=(string)($_SESSION['community_form_success']??'');unset($_SESSION['community_form_success']);
+$communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়ন','ward'=>'ওয়ার্ড','village'=>'গ্রাম','neighbourhood'=>'মহল্লা'];
+?>
+<section class="section public-community-submit" id="community-submit">
+ <div class="container">
+  <div class="section-heading centered"><span class="kicker"><?= $lang==='bn'?'জনকল্যাণ ও স্থানীয় উন্নয়ন তথ্যকেন্দ্র':'Community welfare & local development' ?></span><h2><?= $lang==='bn'?'আপনার এলাকার তথ্য ও প্রয়োজন জানান':'Share community needs and local information' ?></h2><p><?= $lang==='bn'?'গৌরীপুর উপজেলার ইউনিয়ন ও পৌরসভা এলাকার জনকল্যাণ, সহায়তার প্রয়োজন এবং উন্নয়ন সমস্যার তথ্য দিন। জমা দেওয়া তথ্য প্রশাসনিকভাবে যাচাই করা হবে।':'Submit community welfare needs and local development issues. Every submission is reviewed before action or publication.' ?></p></div>
+  <?php if($communityFormError!==''): ?><div class="community-form-alert error" role="alert"><?=e($communityFormError)?></div><?php endif; ?>
+  <?php if($communityFormSuccess!==''): ?><div class="community-form-alert success" role="status"><?=e($communityFormSuccess)?></div><?php endif; ?>
+  <?php if(!$communityFormReady): ?><div class="community-form-alert"><?= $lang==='bn'?'তথ্য সংগ্রহ ফরম চালু করতে ডেটাবেজের সামাজিক তথ্য মডিউল আপডেট প্রয়োজন।':'The community data module must be enabled in the database before submissions can be accepted.' ?></div>
+  <?php else: ?>
+  <div class="community-form-grid">
+   <article class="community-form-card"><span class="community-form-icon">♡</span><h3><?= $lang==='bn'?'অসহায় ও সহায়তা-প্রয়োজনীয় পরিবার':'Household support request' ?></h3><p><?= $lang==='bn'?'নিজের বা সম্মতিপ্রাপ্ত পরিবারের সহায়তার প্রয়োজন জানান।':'Share a support need for yourself or a household that has consented.' ?></p>
+    <form method="post" action="community-submit.php" class="community-public-form">
+     <input type="hidden" name="csrf" value="<?=e((string)$_SESSION['community_csrf'])?>"><input type="hidden" name="form_type" value="household">
+     <div class="community-honeypot" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+     <label>যোগাযোগকারীর নাম *<input name="contact_name" maxlength="180" required autocomplete="name"></label>
+     <label>ফোন নম্বর (ঐচ্ছিক)<input name="contact_phone" maxlength="30" inputmode="tel" autocomplete="tel"></label>
+     <label>ইউনিয়ন / ওয়ার্ড / গ্রাম / পৌর এলাকা<select name="locality_id"><option value="0">এলাকা নির্বাচন করুন</option><?php foreach($communityLocalities as $loc): ?><option value="<?=(int)$loc['id']?>"><?=e(($communityTypes[$loc['locality_type']]??$loc['locality_type']).' · '.(($loc['parent_display']??'')!==''?$loc['parent_display'].' · ':'').$loc['display_name'])?></option><?php endforeach; ?></select></label>
+     <label>পরিবারের সদস্যসংখ্যা *<input type="number" name="household_size" min="1" max="50" value="1" required></label>
+     <fieldset><legend>কী ধরনের সহায়তা প্রয়োজন? *</legend><div class="community-checks"><?php foreach(['extreme_poverty'=>'হতদরিদ্র','poverty'=>'দরিদ্র','elderly'=>'বয়স্ক','widow'=>'বিধবা','disability'=>'প্রতিবন্ধিতা','orphan'=>'এতিম','education'=>'শিক্ষা','medical'=>'চিকিৎসা','food'=>'খাদ্য','housing'=>'বাসস্থান','disaster'=>'দুর্যোগ','other'=>'অন্যান্য'] as $key=>$label): ?><label><input type="checkbox" name="categories[]" value="<?=$key?>"> <?=$label?></label><?php endforeach; ?></div></fieldset>
+     <label>ঠিকানা / সংক্ষিপ্ত বিবরণ (ঐচ্ছিক)<textarea name="address_details" maxlength="500" rows="2"></textarea></label>
+     <label class="community-consent"><input type="checkbox" name="consent_data" value="1" required> আমি সংশ্লিষ্ট ব্যক্তি/পরিবারের সম্মতি নিয়ে তথ্য জমা দিচ্ছি। তথ্যটি সহায়তা সমন্বয় ও যাচাইয়ের জন্য ব্যবহার করা যাবে। *</label>
+     <label class="community-consent"><input type="checkbox" name="consent_public_stats" value="1"> পরিচয়বিহীন সমষ্টিগত পরিসংখ্যানে অন্তর্ভুক্তির সম্মতি দিচ্ছি।</label>
+     <button type="submit" class="community-submit-btn">তথ্য জমা দিন</button>
+    </form>
+   </article>
+   <article class="community-form-card"><span class="community-form-icon">⚒</span><h3><?= $lang==='bn'?'এলাকার সমস্যা ও উন্নয়ন প্রস্তাব':'Report a local issue' ?></h3><p><?= $lang==='bn'?'রাস্তা, সেতু, কালভার্ট, পানি, শিক্ষা, স্বাস্থ্যসহ এলাকার সমস্যা জানান।':'Report roads, bridges, drainage, water, education, health and other local needs.' ?></p>
+    <form method="post" action="community-submit.php" class="community-public-form">
+     <input type="hidden" name="csrf" value="<?=e((string)$_SESSION['community_csrf'])?>"><input type="hidden" name="form_type" value="issue">
+     <div class="community-honeypot" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+     <label>সমস্যার শিরোনাম *<input name="title_bn" maxlength="220" required placeholder="যেমন: গ্রামের রাস্তা সংস্কার প্রয়োজন"></label>
+     <label>এলাকা<select name="locality_id"><option value="0">এলাকা নির্বাচন করুন</option><?php foreach($communityLocalities as $loc): ?><option value="<?=(int)$loc['id']?>"><?=e(($communityTypes[$loc['locality_type']]??$loc['locality_type']).' · '.(($loc['parent_display']??'')!==''?$loc['parent_display'].' · ':'').$loc['display_name'])?></option><?php endforeach; ?></select></label>
+     <label>সমস্যার ধরন<select name="issue_category"><?php foreach(['road'=>'রাস্তা','bridge'=>'সেতু','culvert'=>'কালভার্ট','drainage'=>'ড্রেনেজ','water'=>'বিশুদ্ধ পানি','sanitation'=>'স্যানিটেশন','education'=>'শিক্ষা','health'=>'স্বাস্থ্য','electricity'=>'বিদ্যুৎ','playground'=>'খেলার মাঠ','river_erosion'=>'নদীভাঙন','disaster'=>'দুর্যোগ','other'=>'অন্যান্য'] as $key=>$label): ?><option value="<?=$key?>"><?=$label?></option><?php endforeach; ?></select></label>
+     <label>অগ্রাধিকার<select name="priority"><option value="normal">সাধারণ</option><option value="high">উচ্চ</option><option value="urgent">জরুরি</option><option value="low">কম</option></select></label>
+     <label>সমস্যার বিস্তারিত *<textarea name="description" maxlength="10000" rows="4" required></textarea></label>
+     <label>অবস্থান / নিকটস্থ পরিচিত স্থান<input name="location_details" maxlength="500"></label>
+     <div class="community-coordinate-grid"><label>Latitude (ঐচ্ছিক)<input name="latitude" type="number" step="0.0000001" min="-90" max="90"></label><label>Longitude (ঐচ্ছিক)<input name="longitude" type="number" step="0.0000001" min="-180" max="180"></label></div>
+     <label class="community-consent"><input type="checkbox" name="public_summary" value="1"> যাচাইয়ের পর পরিচয়বিহীন সারাংশ জনসাধারণকে দেখানো যাবে।</label>
+     <button type="submit" class="community-submit-btn">সমস্যা জমা দিন</button>
+    </form>
+   </article>
+  </div>
+  <p class="community-privacy-note">গোপনীয়তা: ব্যক্তিগত তথ্য প্রকাশ করা হবে না। যাচাইয়ের আগে কোনো আবেদন বা সমস্যা নিশ্চিত তথ্য হিসেবে গণ্য হবে না। সরকারি সহায়তা পাওয়ার নিশ্চয়তা দেওয়া হয় না। জাতীয় পরিচয়পত্র, ব্যাংক তথ্য বা পাসওয়ার্ড জমা দেবেন না।</p>
+  <?php endif; ?>
+ </div>
+</section>
+<style>
+.public-community-submit{background:#f4f7f2}.public-community-submit .section-heading>p{max-width:760px;margin:12px auto;color:#687a72;line-height:1.8}.community-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:30px}.community-form-card{background:#fff;border:1px solid #e1e9df;border-radius:17px;padding:25px;box-shadow:0 10px 28px rgba(16,59,49,.04)}.community-form-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:#edf4e2;color:#527d36;font-size:23px}.community-form-card h3{font-size:22px;margin:15px 0 5px}.community-form-card>p{color:#687a72;font-size:14px;margin:0 0 17px}.community-public-form{display:grid;gap:12px}.community-public-form label{display:grid;gap:5px;font-size:14px;font-weight:650;color:#24483a}.community-public-form input:not([type=checkbox]),.community-public-form select,.community-public-form textarea{width:100%;padding:11px 12px;border:1px solid #d9e3d7;border-radius:9px;background:#fff;color:#193a30;font:inherit;font-weight:400}.community-public-form fieldset{border:1px solid #e1e9df;border-radius:10px;padding:12px}.community-public-form legend{font-size:14px;font-weight:700;padding:0 5px}.community-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.community-checks label,.community-public-form label.community-consent{display:flex;align-items:flex-start;gap:8px;font-weight:400;font-size:13px;line-height:1.6}.community-public-form input[type=checkbox]{margin-top:4px;accent-color:#176344}.community-coordinate-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.community-submit-btn{border:0;border-radius:9px;background:#176344;color:white;padding:12px 16px;font:inherit;font-weight:700;cursor:pointer}.community-submit-btn:hover{background:#104c37}.community-form-alert{padding:13px 16px;border-radius:10px;background:#fff4dc;color:#75521c;margin:15px 0}.community-form-alert.success{background:#eaf7ed;color:#205b37}.community-form-alert.error{background:#fff0ec;color:#943d2a}.community-privacy-note{max-width:900px;margin:20px auto 0;text-align:center;color:#687a72;font-size:13px;line-height:1.8}.community-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}@media(max-width:760px){.community-form-grid{grid-template-columns:1fr}.community-form-card{padding:19px}.community-coordinate-grid{grid-template-columns:1fr 1fr}}
+</style>
 
 <section class="funds-home section" id="funds">
  <div class="container">
