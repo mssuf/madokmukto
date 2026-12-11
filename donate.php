@@ -5,6 +5,15 @@ if (empty($_SESSION['public_csrf'])) $_SESSION['public_csrf'] = bin2hex(random_b
 function de(string $v): string { return htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 $error=''; $success='';
 $channels=[];
+$purposeOptions=[
+ 'general'=>'সাধারণ মানবিক অনুদান',
+ 'winter_relief'=>'শীতার্ত সহায়তা তহবিল',
+ 'medical'=>'চিকিৎসা সহায়তা তহবিল',
+ 'education'=>'শিক্ষা সহায়তা তহবিল',
+ 'poor_relief'=>'হতদরিদ্র সহায়তা তহবিল',
+ 'festival'=>'উৎসব সহায়তা তহবিল',
+ 'cleanliness'=>'পরিচ্ছন্নতা তহবিল'
+];
 try {
  $pdo=require __DIR__.'/includes/db.php';
  $channels=$pdo->query("SELECT provider,account_type,account_number,instructions FROM donation_payment_channels WHERE enabled=1 ORDER BY provider")->fetchAll();
@@ -29,15 +38,6 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
  catch(Throwable $e){error_log('Donation submission: '.$e->getMessage());$error='তথ্য জমা করা যায়নি। পরে আবার চেষ্টা করুন।';}
 }
 $providerNames=['bkash'=>'বিকাশ','nagad'=>'নগদ'];
-$purposeOptions=[
- 'general'=>'সাধারণ মানবিক অনুদান',
- 'winter_relief'=>'শীতার্ত সহায়তা তহবিল',
- 'medical'=>'চিকিৎসা সহায়তা তহবিল',
- 'education'=>'শিক্ষা সহায়তা তহবিল',
- 'poor_relief'=>'হতদরিদ্র সহায়তা তহবিল',
- 'festival'=>'উৎসব সহায়তা তহবিল',
- 'cleanliness'=>'পরিচ্ছন্নতা তহবিল'
-];
 $requestedPurpose=(string)($_POST['purpose']??$_GET['purpose']??'general');
 $selectedPurpose=array_key_exists($requestedPurpose,$purposeOptions)?$requestedPurpose:'general';
 ?><!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow"><title>অনুদান | মাদকমুক্ত ফাউন্ডেশন</title><link rel="stylesheet" href="assets/css/style.css?v=20261209"><link rel="stylesheet" href="assets/css/layout-fix.css?v=20261209"><style>
