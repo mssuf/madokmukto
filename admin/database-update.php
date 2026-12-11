@@ -21,6 +21,7 @@ $migrations = [
     '005' => '005_semi_auto_donations.sql',
     '006' => '006_campaigns.sql',
     '007' => '007_community_welfare.sql',
+    '008' => '008_gouripur_locality_seed.sql',
 ];
 
 function db_update_table_exists(PDO $pdo, string $table): bool
@@ -111,6 +112,7 @@ $requiredTables = [
     '005' => 'donation_payment_channels',
     '006' => 'campaigns',
     '007' => 'development_issues',
+    '008' => 'community_localities',
 ];
 $baseStatuses = [];
 foreach ($baseTables as $table) {
