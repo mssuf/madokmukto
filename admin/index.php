@@ -34,7 +34,7 @@ try {
              'admin_users', 'admin_login_limits', 'audit_logs', 'site_settings',
              'pages', 'news_posts', 'activities', 'members', 'volunteers',
              'donations', 'finance_transactions', 'contact_messages',
-             'media_gallery', 'finance_adjustment_requests', 'donation_payment_channels', 'donation_payment_submissions', 'campaigns'
+             'media_gallery', 'finance_adjustment_requests', 'donation_payment_channels', 'donation_payment_submissions', 'campaigns', 'public_rate_limits'
            )"
     );
     $tableCheck->execute();
