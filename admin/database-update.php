@@ -85,11 +85,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $seedCount = (int) $pdo->query("SELECT COUNT(*) FROM community_localities WHERE code IN ('GPR-MUN-01','GPR-UN-01','GPR-UN-02','GPR-UN-03','GPR-UN-04','GPR-UN-05','GPR-UN-06','GPR-UN-07','GPR-UN-08','GPR-UN-09','GPR-UN-10')")->fetchColumn();
                     if ($seedCount < 11) $tablesReady = false;
                 }
-                // Migration 009 is complete only when all 99 numbered wards and 323 gazetteer place records exist.
+                // Migration 009 is complete only when all 99 numbered wards and 335 gazetteer place records exist.
                 if ($version === '009' && $tablesReady) {
                     $wardCount = (int) $pdo->query("SELECT COUNT(*) FROM community_localities WHERE code LIKE '%-W__'")->fetchColumn();
                     $villageCount = (int) $pdo->query("SELECT COUNT(*) FROM community_localities WHERE code LIKE 'GPR-VIL-%' OR code LIKE 'GPR-MUN-V%'")->fetchColumn();
-                    if ($wardCount < 99 || $villageCount < 323) $tablesReady = false;
+                    if ($wardCount < 99 || $villageCount < 335) $tablesReady = false;
                 }
                 // Re-run allowlisted idempotent migrations if tracking exists but required objects are missing.
                 if (in_array($version, $applied, true) && $tablesReady) continue;
@@ -157,8 +157,8 @@ foreach ($migrations as $version => $filename) {
     if ($version === '009' && $objectsReady) {
         $wardCount = (int) $pdo->query("SELECT COUNT(*) FROM community_localities WHERE code LIKE '%-W__'")->fetchColumn();
         $villageCount = (int) $pdo->query("SELECT COUNT(*) FROM community_localities WHERE code LIKE 'GPR-VIL-%' OR code LIKE 'GPR-MUN-V%'")->fetchColumn();
-        $recordStatus = $wardCount . '/99 ওয়ার্ড · ' . $villageCount . '/323 গ্রাম/এলাকা';
-        $objectsReady = $wardCount >= 99 && $villageCount >= 323;
+        $recordStatus = $wardCount . '/99 ওয়ার্ড · ' . $villageCount . '/335 গ্রাম/এলাকা';
+        $objectsReady = $wardCount >= 99 && $villageCount >= 335;
         $recordReady = $objectsReady && in_array($version, $applied, true);
     }
     $statuses[] = [
