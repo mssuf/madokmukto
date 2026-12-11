@@ -14,8 +14,12 @@ if (trim((string)($_POST['website'] ?? '')) !== '') pc_fail('অনুরোধ�
 $now = time();
 if (!empty($_SESSION['community_last_submit']) && $now - (int)$_SESSION['community_last_submit'] < 25) pc_fail('নিরাপত্তার জন্য অল্প সময় বিরতি দিয়ে আবার জমা দিন।');
 $action = (string)($_POST['form_type'] ?? '');
+if (!in_array($action, ['household', 'issue'], true)) pc_fail('ফরমের ধরন সঠিক নয়।');
 try {
     $pdo = require __DIR__ . '/includes/db.php';
+    require_once __DIR__ . '/includes/public_rate_limit.php';
+    $rateAction = $action === 'household' ? 'community_household' : 'community_issue';
+    if (!public_rate_limit_allow($pdo, $rateAction, 15, 900)) pc_fail('নিরাপত্তার জন্য অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।');
     $localityId = (int)($_POST['locality_id'] ?? 0);
     $rootId = (int)($_POST['root_id'] ?? 0);
     $wardId = (int)($_POST['ward_id'] ?? 0);
