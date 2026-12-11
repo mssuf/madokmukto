@@ -19,6 +19,7 @@ $migrations = [
     '003' => '003_admin_login_limits.sql',
     '004' => '004_finance_adjustment_requests.sql',
     '005' => '005_semi_auto_donations.sql',
+    '006' => '006_campaigns.sql',
 ];
 
 function db_update_table_exists(PDO $pdo, string $table): bool
@@ -107,6 +108,7 @@ $requiredTables = [
     '003' => 'admin_login_limits',
     '004' => 'finance_adjustment_requests',
     '005' => 'donation_payment_channels',
+    '006' => 'campaigns',
 ];
 $baseStatuses = [];
 foreach ($baseTables as $table) {
