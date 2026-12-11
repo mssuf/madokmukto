@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-$publicNews=[];$publicActivities=[];$publicGallery=[];$publicPages=[];$publicCampaigns=[];
+$publicNews=[];$publicActivities=[];$publicGallery=[];$publicPages=[];$publicCampaigns=[];$communityDashboard=null;
 try {
  $pdo=require __DIR__.'/db.php';
  try {$publicCampaigns=$pdo->query("SELECT id,campaign_type,slug,title_bn,title_en,description_bn,description_en,target_amount,starts_on,ends_on,status,is_featured,sort_order FROM campaigns WHERE status='active' AND (starts_on IS NULL OR starts_on<=CURDATE()) AND (ends_on IS NULL OR ends_on>=CURDATE()) ORDER BY is_featured DESC,sort_order ASC,id DESC LIMIT 12")->fetchAll();} catch (Throwable $ignored) {}
@@ -8,6 +8,17 @@ try {
  $publicActivities=$pdo->query("SELECT title_bn,title_en,description_bn,description_en,event_date,location FROM activities WHERE status IN ('planned','completed') ORDER BY event_date DESC,id DESC LIMIT 4")->fetchAll();
  try {$publicGallery=$pdo->query("SELECT title_bn,title_en,file_path,alt_text FROM media_gallery WHERE status='published' ORDER BY id DESC LIMIT 6")->fetchAll();} catch (Throwable $ignored) {}
  try {$publicPages=$pdo->query("SELECT slug,title_bn,title_en FROM pages WHERE status='published' AND published_at IS NOT NULL AND published_at<=NOW() ORDER BY title_bn LIMIT 12")->fetchAll();} catch (Throwable $ignored) {}
+ try {
+  $communityDashboard=[
+   'localities'=>(int)$pdo->query("SELECT COUNT(*) FROM community_localities WHERE is_active=1")->fetchColumn(),
+   'households'=>(int)$pdo->query("SELECT COUNT(*) FROM household_support_cases WHERE verification_status='verified' AND consent_data=1 AND consent_public_stats=1")->fetchColumn(),
+   'people'=>(int)$pdo->query("SELECT COALESCE(SUM(household_size),0) FROM household_support_cases WHERE verification_status='verified' AND consent_data=1 AND consent_public_stats=1")->fetchColumn(),
+   'government_help'=>(int)$pdo->query("SELECT COUNT(*) FROM community_support_records r INNER JOIN household_support_cases h ON h.id=r.household_case_id WHERE r.support_source='government' AND r.application_status IN ('submitted','approved','received') AND h.verification_status='verified' AND h.consent_data=1 AND h.consent_public_stats=1")->fetchColumn(),
+   'issues_open'=>(int)$pdo->query("SELECT COUNT(*) FROM development_issues WHERE public_summary=1 AND status IN ('verified','submitted','in_progress')")->fetchColumn(),
+   'issues_resolved'=>(int)$pdo->query("SELECT COUNT(*) FROM development_issues WHERE public_summary=1 AND status='resolved'")->fetchColumn()
+  ];
+ } catch (Throwable $ignored) {$communityDashboard=null;}
+
 } catch (Throwable $ignored) {}
 $pickPublic=static function(array $row,string $bn,string $en,string $lang):string { return (string)($lang==='bn'?($row[$bn]??''):(($row[$en]??'')?:($row[$bn]??''))); };
 ?>
@@ -16,6 +27,27 @@ $pickPublic=static function(array $row,string $bn,string $en,string $lang):strin
 <section class="section public-activities" id="activities"><div class="container"><div class="section-heading"><span class="kicker"><?= $lang==='bn'?'মাঠপর্যায়ের উদ্যোগ':'Community initiatives' ?></span><h2><?= $lang==='bn'?'আমাদের কার্যক্রম':'Our activities' ?></h2></div>
 <?php if($publicActivities): ?><div class="public-grid"><?php foreach($publicActivities as $activity): ?><article class="public-card"><small><?= e((string)($activity['event_date']??'')) ?><?= !empty($activity['location'])?' · '.e((string)$activity['location']):'' ?></small><h3><?= e($pickPublic($activity,'title_bn','title_en',$lang)) ?></h3><p><?= e($pickPublic($activity,'description_bn','description_en',$lang)) ?></p></article><?php endforeach; ?></div><?php else: ?><div class="public-empty"><p><?= $lang==='bn'?'নতুন কার্যক্রম যুক্ত হলে এখানে প্রকাশ করা হবে।':'New community activities will be listed here.' ?></p></div><?php endif; ?></div></section>
 <?php if($publicPages): ?><section class="section public-pages" id="pages"><div class="container"><div class="section-heading"><span class="kicker"><?= $lang==='bn'?'প্রয়োজনীয় তথ্য':'Useful information' ?></span><h2><?= $lang==='bn'?'আরও জানুন':'Explore more' ?></h2></div><div class="public-page-links"><?php foreach($publicPages as $publicPage): ?><a href="page.php?slug=<?= rawurlencode((string)$publicPage['slug']) ?>"><?= e($pickPublic($publicPage,'title_bn','title_en',$lang)) ?> <span>↗</span></a><?php endforeach; ?></div></div></section><?php endif; ?>
+
+<?php if($communityDashboard!==null): ?>
+<section class="section community-dashboard" id="community-impact">
+ <div class="container">
+  <div class="section-heading centered"><span class="kicker"><?= $lang==='bn'?'জনকল্যাণ ও স্থানীয় উন্নয়ন':'Community welfare & local development' ?></span><h2><?= $lang==='bn'?'তথ্যভিত্তিক জনকল্যাণ চিত্র':'Community impact at a glance' ?></h2><p><?= $lang==='bn'?'যাচাইকৃত ও পরিসংখ্যান প্রকাশে সম্মত তথ্যের সমষ্টিগত চিত্র। ব্যক্তিগত পরিচয় বা সংবেদনশীল তথ্য এখানে প্রকাশ করা হয় না।':'Aggregated figures from verified records with consent for public statistics. Personal and sensitive details are never shown.' ?></p></div>
+  <div class="community-stat-grid">
+   <article><span>⌂</span><strong><?=number_format($communityDashboard['localities'])?></strong><small><?= $lang==='bn'?'নিবন্ধিত এলাকা':'Registered localities' ?></small></article>
+   <article><span>♡</span><strong><?=number_format($communityDashboard['households'])?></strong><small><?= $lang==='bn'?'যাচাইকৃত সহায়তা-প্রয়োজনীয় পরিবার':'Verified households' ?></small></article>
+   <article><span>◎</span><strong><?=number_format($communityDashboard['people'])?></strong><small><?= $lang==='bn'?'পরিবারের সদস্য':'Household members' ?></small></article>
+   <article><span>↗</span><strong><?=number_format($communityDashboard['government_help'])?></strong><small><?= $lang==='bn'?'সরকারি সহায়তার আবেদন/প্রাপ্তি':'Government support applications/received' ?></small></article>
+   <article><span>⚒</span><strong><?=number_format($communityDashboard['issues_open'])?></strong><small><?= $lang==='bn'?'চলমান উন্নয়ন সমস্যা':'Open development issues' ?></small></article>
+   <article><span>✓</span><strong><?=number_format($communityDashboard['issues_resolved'])?></strong><small><?= $lang==='bn'?'সমাধান হওয়া সমস্যা':'Resolved issues' ?></small></article>
+  </div>
+  <p class="community-dashboard-note"><?= $lang==='bn'?'এগুলো নিবন্ধিত ও যাচাইকৃত তথ্যের হিসাব; তথ্য সংগ্রহ সম্পূর্ণ না হওয়া পর্যন্ত এগুলোকে উপজেলার মোট জনসংখ্যা বা মোট দরিদ্র পরিবারের সংখ্যা হিসেবে বিবেচনা করা যাবে না।':'These are registered records, not estimates of the entire upazila population or all households in need.' ?></p>
+ </div>
+</section>
+<style>
+.community-dashboard{background:#f4f7f2}.community-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px}.community-stat-grid article{background:#fff;border:1px solid #e1e9df;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:7px}.community-stat-grid article span{color:#287457;font-size:23px}.community-stat-grid strong{font:800 30px/1.2 Manrope,system-ui;color:#173f32}.community-stat-grid small{color:#63746a;font-size:14px}.community-dashboard-note{text-align:center;color:#68776e;font-size:13px;line-height:1.7;margin:18px auto 0;max-width:850px}@media(max-width:700px){.community-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.community-stat-grid article{padding:15px}.community-stat-grid strong{font-size:25px}}@media(max-width:390px){.community-stat-grid{grid-template-columns:1fr}}
+</style>
+<?php endif; ?>
+
 <section class="funds-home section" id="funds">
  <div class="container">
   <div class="section-heading funds-heading">
