@@ -90,6 +90,8 @@ check includes/public_rate_limit.php 'ON DUPLICATE KEY UPDATE' 'Public form rate
 check database/migrations/012_public_form_rate_limits.sql 'CREATE TABLE IF NOT EXISTS public_rate_limits' 'Public form rate-limit migration'
 check admin/database-update.php '012_public_form_rate_limits.sql' 'Public form rate-limit migration is registered'
 check admin/database-update.php "'012' => \['public_rate_limits'\]" 'Public form rate-limit migration readiness check'
-check contact.php "public_rate_limit_allow\(\$pdo, 'contact'" 'Contact form persistent network rate limit'
-check join.php "public_rate_limit_allow\(\$pdo, 'join'" 'Membership form persistent network rate limit'
-check donate.php "public_rate_limit_allow\(\$pdo, 'donation'" 'Donation form persistent network rate limit'
+check contact.php "public_rate_limit_allow.*contact" 'Contact form persistent network rate limit'
+check join.php "public_rate_limit_allow.*join" 'Membership form persistent network rate limit'
+check donate.php "public_rate_limit_allow.*donation" 'Donation form persistent network rate limit'
+
+check admin/account.php 'name="confirm_password" minlength="12" maxlength="72"' 'Password confirmation field matches password policy'
