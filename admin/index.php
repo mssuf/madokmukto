@@ -21,17 +21,21 @@ $databaseStatusClass = 'error';
 $databaseStatusText = 'ডেটাবেজ সংযোগ পাওয়া যায়নি। হোস্টিং কনফিগারেশন পরীক্ষা করুন।';
 try {
     $pdo = admin_pdo();
-    $requiredTables = (int) $pdo->query(
-        "SELECT COUNT(*) FROM information_schema.tables
+    $requiredTableNames = ['admin_users', 'admin_login_limits', 'audit_logs'];
+    $tableCheck = $pdo->prepare(
+        "SELECT table_name FROM information_schema.tables
          WHERE table_schema = DATABASE()
            AND table_name IN ('admin_users', 'admin_login_limits', 'audit_logs')"
-    )->fetchColumn();
-    if ($requiredTables === 3) {
+    );
+    $tableCheck->execute();
+    $existingTableNames = $tableCheck->fetchAll(PDO::FETCH_COLUMN);
+    $missingTableNames = array_values(array_diff($requiredTableNames, $existingTableNames));
+    if (!$missingTableNames) {
         $databaseStatusClass = 'ok';
         $databaseStatusText = 'ডেটাবেজ সংযোগ সক্রিয় এবং প্রয়োজনীয় টেবিল প্রস্তুত।';
     } else {
         $databaseStatusClass = 'warn';
-        $databaseStatusText = 'ডেটাবেজ সংযুক্ত, তবে প্রয়োজনীয় টেবিল/ইনস্টলেশন সম্পূর্ণ হয়নি।';
+        $databaseStatusText = 'ডেটাবেজ সংযুক্ত। তবে এই টেবিলগুলো তৈরি হয়নি: ' . implode(', ', $missingTableNames) . '। নিরাপদ ইনস্টলেশন/স্কিমা আপডেট প্রয়োজন।';
     }
 } catch (Throwable $exception) {
     error_log('Madokmukto database readiness check failed: ' . $exception->getMessage());
