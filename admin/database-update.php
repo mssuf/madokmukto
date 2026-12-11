@@ -23,6 +23,7 @@ $migrations = [
     '007' => '007_community_welfare.sql',
     '008' => '008_gouripur_locality_seed.sql',
     '009' => '009_gouripur_wards_villages.sql',
+    '010' => '010_locality_provenance.sql',
 ];
 $requiredTables = [
     '002' => ['media_gallery'],
@@ -33,6 +34,7 @@ $requiredTables = [
     '007' => ['community_localities', 'household_support_cases', 'community_support_records', 'development_issues'],
     '008' => ['community_localities'],
     '009' => ['community_localities'],
+    '010' => ['community_localities'],
 ];
 
 function db_update_table_exists(PDO $pdo, string $table): bool
@@ -90,6 +92,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $wardCount = (int) $pdo->query("SELECT COUNT(*) FROM community_localities WHERE code LIKE '%-W__'")->fetchColumn();
                     $villageCount = (int) $pdo->query("SELECT COUNT(*) FROM community_localities WHERE code LIKE 'GPR-VIL-%' OR code LIKE 'GPR-MUN-V%'")->fetchColumn();
                     if ($wardCount < 99 || $villageCount < 335) $tablesReady = false;
+                }
+                if ($version === '010' && $tablesReady) {
+                    $columns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'community_localities'")->fetchAll(PDO::FETCH_COLUMN);
+                    foreach (['source_title','source_url','relationship_status','source_checked_on'] as $requiredColumn) {
+                        if (!in_array($requiredColumn, $columns, true)) $tablesReady = false;
+                    }
                 }
                 // Re-run allowlisted idempotent migrations if tracking exists but required objects are missing.
                 if (in_array($version, $applied, true) && $tablesReady) continue;
@@ -159,6 +167,15 @@ foreach ($migrations as $version => $filename) {
         $villageCount = (int) $pdo->query("SELECT COUNT(*) FROM community_localities WHERE code LIKE 'GPR-VIL-%' OR code LIKE 'GPR-MUN-V%'")->fetchColumn();
         $recordStatus = $wardCount . '/99 ওয়ার্ড · ' . $villageCount . '/335 গ্রাম/এলাকা';
         $objectsReady = $wardCount >= 99 && $villageCount >= 335;
+        $recordReady = $objectsReady && in_array($version, $applied, true);
+    }
+    if ($version === '010' && $objectsReady) {
+        $columns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'community_localities'")->fetchAll(PDO::FETCH_COLUMN);
+        $requiredColumns = ['source_title','source_url','relationship_status','source_checked_on'];
+        $missingColumns = array_diff($requiredColumns, $columns);
+        $objectsReady = !$missingColumns;
+        $sourceCount = $objectsReady ? (int)$pdo->query("SELECT COUNT(*) FROM community_localities WHERE source_title IS NOT NULL AND relationship_status IS NOT NULL")->fetchColumn() : 0;
+        $recordStatus = $objectsReady ? $sourceCount . 'টি এলাকার উৎস/যাচাই অবস্থা' : 'প্রয়োজনীয় উৎস কলাম অনুপস্থিত';
         $recordReady = $objectsReady && in_array($version, $applied, true);
     }
     $statuses[] = [
