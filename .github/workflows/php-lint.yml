@@ -43,6 +43,11 @@ jobs:
         shell: bash
         run: bash tests/admin-security-contract.sh
 
+      - name: Verify community locality and ward contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash tests/admin-security-contract.sh
       - name: Verify public form database contracts
         shell: bash
         run: |
