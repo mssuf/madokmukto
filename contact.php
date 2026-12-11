@@ -6,6 +6,7 @@ function ce(string $v): string { return htmlspecialchars($v, ENT_QUOTES | ENT_SU
 $error = ''; $success = '';
 try {
     $pdo = require __DIR__ . '/includes/db.php';
+    require_once __DIR__ . '/includes/public_rate_limit.php';
     $pdo->exec("CREATE TABLE IF NOT EXISTS contact_messages (
         id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
         full_name VARCHAR(150) NOT NULL,
@@ -25,6 +26,7 @@ try {
             throw new InvalidArgumentException('নিরাপত্তা যাচাই ব্যর্থ হয়েছে। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।');
         }
         if (trim((string)($_POST['website'] ?? '')) !== '') throw new InvalidArgumentException('অনুরোধটি গ্রহণ করা যায়নি।');
+        if (!public_rate_limit_allow($pdo, 'contact', 30, 600)) throw new InvalidArgumentException('এই নেটওয়ার্ক থেকে সাময়িকভাবে অনেক বার্তা পাঠানো হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।');
         if (!empty($_SESSION['contact_sent_at']) && time() - (int)$_SESSION['contact_sent_at'] < 30) {
             throw new InvalidArgumentException('অনুগ্রহ করে ৩০ সেকেন্ড পর আবার বার্তা পাঠান।');
         }
