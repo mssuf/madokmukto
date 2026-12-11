@@ -27,8 +27,8 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
     $purpose=trim((string)($s['purpose']??''));$method=$labels[$s['provider']].' '.($s['account_type']==='agent'?'Agent':'Personal');
     $q=$pdo->prepare('INSERT INTO donations(receipt_no,donor_name,amount,currency,purpose,payment_method,payment_reference,received_at,recorded_by) VALUES(:receipt,:name,:amount,"BDT",:purpose,:method,:reference,NOW(),:admin)');
     $q->execute(['receipt'=>$receipt,'name'=>$s['donor_name'],'amount'=>$s['amount'],'purpose'=>$purpose?:'অনলাইন অনুদান','method'=>$method,'reference'=>$s['transaction_id'],'admin'=>(int)$user['id']]);$donationId=(int)$pdo->lastInsertId();
-    $q=$pdo->prepare('INSERT INTO finance_transactions(transaction_type,category,amount,description,transaction_date,reference_no,recorded_by) VALUES("income","অনলাইন অনুদান",:amount,:description,CURDATE(),:reference,:admin)');
-    $q->execute(['amount'=>$s['amount'],'description'=>'দাতা: '.$s['donor_name'].'; মাধ্যম: '.$method,'reference'=>$receipt,'admin'=>(int)$user['id']]);
+    $q=$pdo->prepare('INSERT INTO finance_transactions(transaction_type,category,amount,description,transaction_date,reference_no,recorded_by) VALUES("income",:category,:amount,:description,CURDATE(),:reference,:admin)');
+    $q->execute(['category'=>$purpose?:'সাধারণ মানবিক অনুদান','amount'=>$s['amount'],'description'=>'দাতা: '.$s['donor_name'].'; মাধ্যম: '.$method,'reference'=>$receipt,'admin'=>(int)$user['id']]);
     $q=$pdo->prepare("UPDATE donation_payment_submissions SET status='approved',admin_note=:note,reviewed_by=:admin,reviewed_at=NOW(),donation_id=:donation WHERE id=:id");
     $q->execute(['note'=>$note?:null,'admin'=>(int)$user['id'],'donation'=>$donationId,'id'=>$id]);
     $success='পেমেন্ট যাচাই করে অনুমোদন করা হয়েছে। রসিদ: '.$receipt;
