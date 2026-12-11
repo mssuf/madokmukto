@@ -15,7 +15,8 @@ try {
    'people'=>(int)$pdo->query("SELECT COALESCE(SUM(household_size),0) FROM household_support_cases WHERE verification_status='verified' AND consent_data=1 AND consent_public_stats=1")->fetchColumn(),
    'government_help'=>(int)$pdo->query("SELECT COUNT(*) FROM community_support_records r INNER JOIN household_support_cases h ON h.id=r.household_case_id WHERE r.support_source='government' AND r.application_status IN ('submitted','approved','received') AND h.verification_status='verified' AND h.consent_data=1 AND h.consent_public_stats=1")->fetchColumn(),
    'issues_open'=>(int)$pdo->query("SELECT COUNT(*) FROM development_issues WHERE public_summary=1 AND status IN ('verified','submitted','in_progress')")->fetchColumn(),
-   'issues_resolved'=>(int)$pdo->query("SELECT COUNT(*) FROM development_issues WHERE public_summary=1 AND status='resolved'")->fetchColumn()
+   'issues_resolved'=>(int)$pdo->query("SELECT COUNT(*) FROM development_issues WHERE public_summary=1 AND status='resolved'")->fetchColumn(),
+   'locality_breakdown'=>$pdo->query("SELECT l.id,l.name_bn,l.locality_type,COUNT(DISTINCT h.id) AS households,COUNT(DISTINCT d.id) AS issues_open FROM community_localities l LEFT JOIN household_support_cases h ON h.locality_id=l.id AND h.verification_status='verified' AND h.consent_data=1 AND h.consent_public_stats=1 LEFT JOIN development_issues d ON d.locality_id=l.id AND d.public_summary=1 AND d.status IN ('verified','submitted','in_progress') WHERE l.is_active=1 AND l.locality_type IN ('municipality','union') GROUP BY l.id,l.name_bn,l.locality_type ORDER BY l.sort_order,l.name_bn")->fetchAll()
   ];
  } catch (Throwable $ignored) {$communityDashboard=null;}
 
@@ -40,11 +41,19 @@ $pickPublic=static function(array $row,string $bn,string $en,string $lang):strin
    <article><span>⚒</span><strong><?=number_format($communityDashboard['issues_open'])?></strong><small><?= $lang==='bn'?'চলমান উন্নয়ন সমস্যা':'Open development issues' ?></small></article>
    <article><span>✓</span><strong><?=number_format($communityDashboard['issues_resolved'])?></strong><small><?= $lang==='bn'?'সমাধান হওয়া সমস্যা':'Resolved issues' ?></small></article>
   </div>
+  <?php if(!empty($communityDashboard['locality_breakdown'])): ?>
+  <div class="community-locality-list"><h3><?= $lang==='bn'?'ইউনিয়ন ও পৌরসভাভিত্তিক চিত্র':'Union & municipality overview' ?></h3>
+   <?php $maxLocalityHouseholds=1; foreach($communityDashboard['locality_breakdown'] as $localityMetric){$maxLocalityHouseholds=max($maxLocalityHouseholds,(int)$localityMetric['households']);} ?>
+   <?php foreach($communityDashboard['locality_breakdown'] as $localityMetric): $localityCount=(int)$localityMetric['households']; ?>
+    <div class="community-locality-row"><div class="community-locality-heading"><strong><?=e((string)$localityMetric['name_bn'])?></strong><span><?=number_format($localityCount)?> <?= $lang==='bn'?'পরিবার':'households' ?> · <?=number_format((int)$localityMetric['issues_open'])?> <?= $lang==='bn'?'চলমান সমস্যা':'open issues' ?></span></div><div class="community-locality-track"><span style="width:<?= (int)round(($localityCount/$maxLocalityHouseholds)*100) ?>%"></span></div></div>
+   <?php endforeach; ?>
+  </div>
+  <?php endif; ?>
   <p class="community-dashboard-note"><?= $lang==='bn'?'এগুলো নিবন্ধিত ও যাচাইকৃত তথ্যের হিসাব; তথ্য সংগ্রহ সম্পূর্ণ না হওয়া পর্যন্ত এগুলোকে উপজেলার মোট জনসংখ্যা বা মোট দরিদ্র পরিবারের সংখ্যা হিসেবে বিবেচনা করা যাবে না।':'These are registered records, not estimates of the entire upazila population or all households in need.' ?></p>
  </div>
 </section>
 <style>
-.community-dashboard{background:#f4f7f2}.community-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px}.community-stat-grid article{background:#fff;border:1px solid #e1e9df;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:7px}.community-stat-grid article span{color:#287457;font-size:23px}.community-stat-grid strong{font:800 30px/1.2 Manrope,system-ui;color:#173f32}.community-stat-grid small{color:#63746a;font-size:14px}.community-dashboard-note{text-align:center;color:#68776e;font-size:13px;line-height:1.7;margin:18px auto 0;max-width:850px}@media(max-width:700px){.community-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.community-stat-grid article{padding:15px}.community-stat-grid strong{font-size:25px}}@media(max-width:390px){.community-stat-grid{grid-template-columns:1fr}}
+.community-dashboard{background:#f4f7f2}.community-locality-list{background:#fff;border:1px solid #e1e9df;border-radius:14px;padding:20px;margin-top:22px}.community-locality-list h3{margin:0 0 16px;font-size:19px}.community-locality-row{margin:13px 0}.community-locality-heading{display:flex;justify-content:space-between;gap:10px;font-size:14px}.community-locality-heading span{color:#68776e;text-align:right}.community-locality-track{height:8px;background:#edf2ed;border-radius:20px;overflow:hidden;margin-top:7px}.community-locality-track span{display:block;height:100%;background:#287457;border-radius:20px}@media(max-width:520px){.community-locality-list{padding:14px}.community-locality-heading{display:block}.community-locality-heading span{display:block;text-align:left;margin-top:3px}}.community-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px}.community-stat-grid article{background:#fff;border:1px solid #e1e9df;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:7px}.community-stat-grid article span{color:#287457;font-size:23px}.community-stat-grid strong{font:800 30px/1.2 Manrope,system-ui;color:#173f32}.community-stat-grid small{color:#63746a;font-size:14px}.community-dashboard-note{text-align:center;color:#68776e;font-size:13px;line-height:1.7;margin:18px auto 0;max-width:850px}@media(max-width:700px){.community-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.community-stat-grid article{padding:15px}.community-stat-grid strong{font-size:25px}}@media(max-width:390px){.community-stat-grid{grid-template-columns:1fr}}
 </style>
 <?php endif; ?>
 
