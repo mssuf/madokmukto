@@ -79,3 +79,8 @@ check admin/community-data.php 'name="ward_id"' 'Admin forms expose manual ward 
 check community-submit.php 'household_support_cases\(case_ref,locality_id,ward_id' 'Public household form persists selected ward'
 check community-submit.php 'development_issues\(issue_ref,locality_id,ward_id' 'Public issue form persists selected ward'
 check database/migrations/011_manual_ward_selection.sql 'ward_id' 'Ward selection migration contains ward fields'
+
+check admin/users.php 'strlen\(\$password\) < 12 \|\| strlen\(\$password\) > 72' 'New administrator passwords enforce a 12–72 byte policy'
+check admin/account.php 'strlen\(\$new\) < 12 \|\| strlen\(\$new\) > 72' 'Password changes enforce a 12–72 byte policy'
+check admin/users.php 'minlength="12" maxlength="72"' 'Admin creation form communicates password policy'
+check admin/account.php 'minlength="12" maxlength="72"' 'Password change form communicates password policy'
