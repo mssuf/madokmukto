@@ -12,6 +12,8 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     else {
         try {
             $pdo=require __DIR__.'/includes/db.php';
+            require_once __DIR__.'/includes/public_rate_limit.php';
+            if (!public_rate_limit_allow($pdo, 'join', 15, 900)) throw new InvalidArgumentException('এই নেটওয়ার্ক থেকে সাময়িকভাবে অনেক আবেদন পাঠানো হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।');
             $type=(string)($_POST['application_type']??'volunteer');
             $name=trim((string)($_POST['full_name']??''));$phone=trim((string)($_POST['phone']??''));$email=strtolower(trim((string)($_POST['email']??'')));$area=trim((string)($_POST['area']??''));$interests=trim((string)($_POST['interests']??''));
             if(!in_array($type,['member','volunteer'],true)||$name===''||mb_strlen($name)>180||mb_strlen($phone)>30||mb_strlen($area)>180||mb_strlen($interests)>500) throw new InvalidArgumentException('প্রয়োজনীয় তথ্য সঠিকভাবে পূরণ করুন।');
