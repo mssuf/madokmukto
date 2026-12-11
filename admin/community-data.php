@@ -6,7 +6,7 @@ if(!in_array((string)$user['role'],['super_admin','admin','editor','reviewer'],t
 $pdo=admin_pdo();$error='';$success='';
 function cd_e($v):string{return admin_escape((string)($v??''));}
 function cd_ref(string $prefix):string{return $prefix.'-'.strtoupper(bin2hex(random_bytes(5)));}
-function cd_optional_date(string $value,string $label):?string{
+function cd_optional_date(string $value,string $label){
  $value=trim($value);if($value==='')return null;
  $date=DateTime::createFromFormat('!Y-m-d',$value);
  if(!$date||$date->format('Y-m-d')!==$value)throw new InvalidArgumentException($label.' সঠিক নয়।');
