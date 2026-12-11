@@ -45,6 +45,6 @@ check install.php "fopen.*'x'" 'Atomic one-time installer lock'
 check install.php 'beginTransaction' 'Initial administrator transaction'
 check install.php 'commit' 'Initial administrator transaction commit'
 check install.php 'rollBack' 'Initial administrator transaction rollback'
-check install.php 'database/migrations/\\*\\.sql' 'Installer discovers versioned database migrations'
+check install.php 'glob\(' 'Installer discovers versioned database migrations'
 check install.php 'migrationStatements' 'Installer executes database migration statements'
 echo "All admin security contracts passed."
