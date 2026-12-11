@@ -17,7 +17,7 @@ SET
     ELSE 'Locality registry'
   END,
   l.source_url = CASE
-    WHEN l.locality_type='village' THEN 'https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dphe/2024/12/94642041f2e8415da4f09cf3455d7c98.pdf'
+    WHEN l.locality_type IN ('union','municipality','village') THEN 'https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dphe/2024/12/94642041f2e8415da4f09cf3455d7c98.pdf'
     ELSE NULL
   END,
   l.relationship_status = CASE
@@ -27,6 +27,6 @@ SET
     WHEN l.locality_type IN ('union','municipality') THEN 'not_applicable'
     ELSE 'pending'
   END,
-  l.source_checked_on = CASE WHEN l.locality_type='village' THEN '2018-06-01' ELSE NULL END;
+  l.source_checked_on = NULL;
 
 -- Keep source spellings intact; Bangla names are added only after documentary/local verification.
