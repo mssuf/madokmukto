@@ -5,7 +5,7 @@ $communityLocalities=[];$communityFormReady=false;
 try {
  $pdo=require __DIR__.'/db.php';
  try {
-  $communityLocalities=$pdo->query("SELECT l.id,l.locality_type,COALESCE(NULLIF(l.name_bn,''),l.name_en) AS display_name,COALESCE(NULLIF(p.name_bn,''),p.name_en) AS parent_display FROM community_localities l LEFT JOIN community_localities p ON p.id=l.parent_id WHERE l.is_active=1 ORDER BY FIELD(l.locality_type,'municipality','union','ward','village','neighbourhood'),l.sort_order,display_name")->fetchAll();
+  $communityLocalities=$pdo->query("SELECT l.id,l.parent_id,l.locality_type,COALESCE(NULLIF(l.name_bn,''),l.name_en) AS display_name,l.name_en,l.code FROM community_localities l WHERE l.is_active=1 ORDER BY FIELD(l.locality_type,'municipality','union','ward','village','neighbourhood'),l.sort_order,display_name")->fetchAll();
   $communityFormReady=true;
  } catch (Throwable $ignored) {$communityLocalities=[];}
 
@@ -84,7 +84,7 @@ $communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়�
      <div class="community-honeypot" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
      <label>যোগাযোগকারীর নাম *<input name="contact_name" maxlength="180" required autocomplete="name"></label>
      <label>ফোন নম্বর (ঐচ্ছিক)<input name="contact_phone" maxlength="30" inputmode="tel" autocomplete="tel"></label>
-     <label>ইউনিয়ন / ওয়ার্ড / গ্রাম / পৌর এলাকা<select name="locality_id"><option value="0">এলাকা নির্বাচন করুন</option><?php foreach($communityLocalities as $loc): ?><option value="<?=(int)$loc['id']?>"><?=e(($communityTypes[$loc['locality_type']]??$loc['locality_type']).' · '.(($loc['parent_display']??'')!==''?$loc['parent_display'].' · ':'').$loc['display_name'])?></option><?php endforeach; ?></select></label>
+     <div class="community-location-picker" data-community-location><label>ইউনিয়ন / পৌরসভা<select class="community-root"><option value="">প্রথমে ইউনিয়ন বা পৌরসভা নির্বাচন করুন</option></select></label><label>ওয়ার্ড নম্বর<select class="community-ward" disabled><option value="">প্রথমে ইউনিয়ন নির্বাচন করুন</option></select></label><label>গ্রাম / মহল্লা<select class="community-village" disabled><option value="">প্রথমে ওয়ার্ড নির্বাচন করুন</option></select></label><input type="hidden" name="locality_id" value="0"><small class="community-location-help">ওয়ার্ড-গ্রাম সম্পর্ক সরকারি নথিতে নিশ্চিত থাকলেই সংশ্লিষ্ট গ্রামের নাম দেখানো হবে।</small></div>
      <label>পরিবারের সদস্যসংখ্যা *<input type="number" name="household_size" min="1" max="50" value="1" required></label>
      <fieldset><legend>কী ধরনের সহায়তা প্রয়োজন? *</legend><div class="community-checks"><?php foreach(['extreme_poverty'=>'হতদরিদ্র','poverty'=>'দরিদ্র','elderly'=>'বয়স্ক','widow'=>'বিধবা','disability'=>'প্রতিবন্ধিতা','orphan'=>'এতিম','education'=>'শিক্ষা','medical'=>'চিকিৎসা','food'=>'খাদ্য','housing'=>'বাসস্থান','disaster'=>'দুর্যোগ','other'=>'অন্যান্য'] as $key=>$label): ?><label><input type="checkbox" name="categories[]" value="<?=$key?>"> <?=$label?></label><?php endforeach; ?></div></fieldset>
      <label>ঠিকানা / সংক্ষিপ্ত বিবরণ (ঐচ্ছিক)<textarea name="address_details" maxlength="500" rows="2"></textarea></label>
@@ -98,7 +98,7 @@ $communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়�
      <input type="hidden" name="csrf" value="<?=e((string)$_SESSION['community_csrf'])?>"><input type="hidden" name="form_type" value="issue">
      <div class="community-honeypot" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
      <label>সমস্যার শিরোনাম *<input name="title_bn" maxlength="220" required placeholder="যেমন: গ্রামের রাস্তা সংস্কার প্রয়োজন"></label>
-     <label>এলাকা<select name="locality_id"><option value="0">এলাকা নির্বাচন করুন</option><?php foreach($communityLocalities as $loc): ?><option value="<?=(int)$loc['id']?>"><?=e(($communityTypes[$loc['locality_type']]??$loc['locality_type']).' · '.(($loc['parent_display']??'')!==''?$loc['parent_display'].' · ':'').$loc['display_name'])?></option><?php endforeach; ?></select></label>
+     <div class="community-location-picker" data-community-location><label>ইউনিয়ন / পৌরসভা<select class="community-root"><option value="">প্রথমে ইউনিয়ন বা পৌরসভা নির্বাচন করুন</option></select></label><label>ওয়ার্ড নম্বর<select class="community-ward" disabled><option value="">প্রথমে ইউনিয়ন নির্বাচন করুন</option></select></label><label>গ্রাম / মহল্লা<select class="community-village" disabled><option value="">প্রথমে ওয়ার্ড নির্বাচন করুন</option></select></label><input type="hidden" name="locality_id" value="0"><small class="community-location-help">ওয়ার্ড-গ্রাম সম্পর্ক সরকারি নথিতে নিশ্চিত থাকলেই সংশ্লিষ্ট গ্রামের নাম দেখানো হবে।</small></div>
      <label>সমস্যার ধরন<select name="issue_category"><?php foreach(['road'=>'রাস্তা','bridge'=>'সেতু','culvert'=>'কালভার্ট','drainage'=>'ড্রেনেজ','water'=>'বিশুদ্ধ পানি','sanitation'=>'স্যানিটেশন','education'=>'শিক্ষা','health'=>'স্বাস্থ্য','electricity'=>'বিদ্যুৎ','playground'=>'খেলার মাঠ','river_erosion'=>'নদীভাঙন','disaster'=>'দুর্যোগ','other'=>'অন্যান্য'] as $key=>$label): ?><option value="<?=$key?>"><?=$label?></option><?php endforeach; ?></select></label>
      <label>অগ্রাধিকার<select name="priority"><option value="normal">সাধারণ</option><option value="high">উচ্চ</option><option value="urgent">জরুরি</option><option value="low">কম</option></select></label>
      <label>সমস্যার বিস্তারিত *<textarea name="description" maxlength="10000" rows="4" required></textarea></label>
@@ -109,12 +109,46 @@ $communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়�
     </form>
    </article>
   </div>
+  <script type="application/json" id="community-locality-data"><?=json_encode(array_map(static function($row){return ['id'=>(int)$row['id'],'parent_id'=>$row['parent_id']===null?null:(int)$row['parent_id'],'type'=>(string)$row['locality_type'],'name'=>(string)$row['display_name']];},$communityLocalities),JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_AMP|JSON_HEX_QUOT)?></script>
+  <script>
+  (function(){
+    var dataNode=document.getElementById('community-locality-data');if(!dataNode)return;
+    var rows=[];try{rows=JSON.parse(dataNode.textContent||'[]');}catch(e){return;}
+    function makeOption(select,value,label){var o=document.createElement('option');o.value=value;o.textContent=label;select.appendChild(o);}
+    document.querySelectorAll('[data-community-location]').forEach(function(box){
+      var root=box.querySelector('.community-root'),ward=box.querySelector('.community-ward'),village=box.querySelector('.community-village'),hidden=box.querySelector('input[name="locality_id"]'),help=box.querySelector('.community-location-help');
+      var roots=rows.filter(function(x){return x.type==='union'||x.type==='municipality';});
+      roots.forEach(function(x){makeOption(root,String(x.id),x.name+(x.type==='municipality'?' (পৌরসভা)':''));});
+      function reset(select,label){select.innerHTML='';makeOption(select,'',label);select.disabled=true;}
+      function sync(){var selectedVillage=Number(village.value||0),selectedWard=Number(ward.value||0),selectedRoot=Number(root.value||0);hidden.value=String(selectedVillage||selectedWard||selectedRoot||0);}
+      root.addEventListener('change',function(){
+        reset(ward,'ওয়ার্ড নির্বাচন করুন');reset(village,'গ্রাম / মহল্লা নির্বাচন করুন');var id=Number(root.value||0);if(!id){sync();return;}
+        rows.filter(function(x){return x.parent_id===id&&x.type==='ward';}).forEach(function(x){makeOption(ward,String(x.id),x.name);});
+        var unassigned=rows.some(function(x){return x.parent_id===id&&x.type==='village';});
+        if(unassigned)makeOption(ward,'unverified','ওয়ার্ড-সম্পর্ক যাচাইাধীন (গ্রাম তালিকা)');
+        ward.disabled=false;sync();
+      });
+      ward.addEventListener('change',function(){
+        reset(village,'গ্রাম / মহল্লা নির্বাচন করুন');var wid=ward.value,rootId=Number(root.value||0);
+        if(!wid){sync();return;}
+        var parent=wid==='unverified'?rootId:Number(wid);
+        rows.filter(function(x){return x.parent_id===parent&&x.type==='village';}).forEach(function(x){makeOption(village,String(x.id),x.name);});
+        if(wid==='unverified'&&village.options.length===1){makeOption(village,'','এখানে গ্রামের তালিকা নেই');}
+        village.disabled=false;
+        if(wid==='unverified'&&help)help.textContent='এই গ্রামের ওয়ার্ড নম্বর সরকারি নথিতে নিশ্চিত নয়; তাই ওয়ার্ড-নির্দিষ্ট হিসেবে দেখানো হচ্ছে না।';
+        else if(help)help.textContent='নির্বাচিত ওয়ার্ডের সঙ্গে সরকারি নথিতে যুক্ত গ্রাম/মহল্লা দেখানো হচ্ছে।';
+        sync();
+      });
+      village.addEventListener('change',sync);
+    });
+  })();
+  </script>
   <p class="community-privacy-note">গোপনীয়তা: ব্যক্তিগত তথ্য প্রকাশ করা হবে না। যাচাইয়ের আগে কোনো আবেদন বা সমস্যা নিশ্চিত তথ্য হিসেবে গণ্য হবে না। সরকারি সহায়তা পাওয়ার নিশ্চয়তা দেওয়া হয় না। জাতীয় পরিচয়পত্র, ব্যাংক তথ্য বা পাসওয়ার্ড জমা দেবেন না।</p>
   <?php endif; ?>
  </div>
 </section>
 <style>
-.public-community-submit{background:#f4f7f2}.public-community-submit .section-heading>p{max-width:760px;margin:12px auto;color:#687a72;line-height:1.8}.community-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:30px}.community-form-card{background:#fff;border:1px solid #e1e9df;border-radius:17px;padding:25px;box-shadow:0 10px 28px rgba(16,59,49,.04)}.community-form-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:#edf4e2;color:#527d36;font-size:23px}.community-form-card h3{font-size:22px;margin:15px 0 5px}.community-form-card>p{color:#687a72;font-size:14px;margin:0 0 17px}.community-public-form{display:grid;gap:12px}.community-public-form label{display:grid;gap:5px;font-size:14px;font-weight:650;color:#24483a}.community-public-form input:not([type=checkbox]),.community-public-form select,.community-public-form textarea{width:100%;padding:11px 12px;border:1px solid #d9e3d7;border-radius:9px;background:#fff;color:#193a30;font:inherit;font-weight:400}.community-public-form fieldset{border:1px solid #e1e9df;border-radius:10px;padding:12px}.community-public-form legend{font-size:14px;font-weight:700;padding:0 5px}.community-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.community-checks label,.community-public-form label.community-consent{display:flex;align-items:flex-start;gap:8px;font-weight:400;font-size:13px;line-height:1.6}.community-public-form input[type=checkbox]{margin-top:4px;accent-color:#176344}.community-coordinate-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.community-submit-btn{border:0;border-radius:9px;background:#176344;color:white;padding:12px 16px;font:inherit;font-weight:700;cursor:pointer}.community-submit-btn:hover{background:#104c37}.community-form-alert{padding:13px 16px;border-radius:10px;background:#fff4dc;color:#75521c;margin:15px 0}.community-form-alert.success{background:#eaf7ed;color:#205b37}.community-form-alert.error{background:#fff0ec;color:#943d2a}.community-privacy-note{max-width:900px;margin:20px auto 0;text-align:center;color:#687a72;font-size:13px;line-height:1.8}.community-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}@media(max-width:760px){.community-form-grid{grid-template-columns:1fr}.community-form-card{padding:19px}.community-coordinate-grid{grid-template-columns:1fr 1fr}}
+.public-community-submit{background:#f4f7f2}.public-community-submit .section-heading>p{max-width:760px;margin:12px auto;color:#687a72;line-height:1.8}.community-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:30px}.community-form-card{background:#fff;border:1px solid #e1e9df;border-radius:17px;padding:25px;box-shadow:0 10px 28px rgba(16,59,49,.04)}.community-form-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:#edf4e2;color:#527d36;font-size:23px}.community-form-card h3{font-size:22px;margin:15px 0 5px}.community-form-card>p{color:#687a72;font-size:14px;margin:0 0 17px}.community-public-form{display:grid;gap:12px}.community-location-picker{display:grid;gap:10px;padding:12px;border:1px solid #e1e9df;border-radius:10px;background:#fbfdf9}.community-location-help{font-size:12px;color:#65766d;line-height:1.6}.community-public-form label{display:grid;gap:5px;font-size:14px;font-weight:650;color:#24483a}.community-public-form input:not([type=checkbox]),.community-public-form select,.community-public-form textarea{width:100%;padding:11px 12px;border:1px solid #d9e3d7;border-radius:9px;background:#fff;color:#193a30;font:inherit;font-weight:400}.community-public-form fieldset{border:1px solid #e1e9df;border-radius:10px;padding:12px}.community-public-form legend{font-size:14px;font-weight:700;padding:0 5px}.community-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.community-checks label,.community-public-form label.community-consent{display:flex;align-items:flex-start;gap:8px;font-weight:400;font-size:13px;line-height:1.6}.community-public-form input[type=checkbox]{margin-top:4px;accent-color:#176344}.community-coordinate-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.community-submit-btn{border:0;border-radius:9px;background:#176344;color:white;padding:12px 16px;font:inherit;font-weight:700;cursor:pointer}.community-submit-btn:hover{background:#104c37}.community-form-alert{padding:13px 16px;border-radius:10px;background:#fff4dc;color:#75521c;margin:15px 0}.community-form-alert.success{background:#eaf7ed;color:#205b37}.community-form-alert.error{background:#fff0ec;color:#943d2a}.community-privacy-note{max-width:900px;margin:20px auto 0;text-align:center;color:#687a72;font-size:13px;line-height:1.8}.community-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}@media(max-width:760px){.community-form-grid{grid-template-columns:1fr}.community-form-card{padding:19px}.community-coordinate-grid{grid-template-columns:1fr 1fr}}
 </style>
 
 <section class="funds-home section" id="funds">
