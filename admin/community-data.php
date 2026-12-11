@@ -6,6 +6,12 @@ if(!in_array((string)$user['role'],['super_admin','admin','editor','reviewer'],t
 $pdo=admin_pdo();$error='';$success='';
 function cd_e($v):string{return admin_escape((string)($v??''));}
 function cd_ref(string $prefix):string{return $prefix.'-'.strtoupper(bin2hex(random_bytes(5)));}
+function cd_optional_date(string $value,string $label):?string{
+ $value=trim($value);if($value==='')return null;
+ $date=DateTime::createFromFormat('!Y-m-d',$value);
+ if(!$date||$date->format('Y-m-d')!==$value)throw new InvalidArgumentException($label.' সঠিক নয়।');
+ return $value;
+}
 
 function cd_location_root(PDO $pdo,int $localityId):int{
  if($localityId<1)return 0;
@@ -90,19 +96,30 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    if($caseId<1||$program===''||mb_strlen($program)>180||!in_array($source,$sources,true)||!in_array($status,$statuses,true))throw new InvalidArgumentException('পরিবার, সহায়তার কর্মসূচি, উৎস ও আবেদন-অবস্থা সঠিকভাবে দিন।');
    $check=$pdo->prepare("SELECT id FROM household_support_cases WHERE id=? AND verification_status='verified' AND consent_data=1");$check->execute([$caseId]);if(!$check->fetch())throw new InvalidArgumentException('সহায়তার রেকর্ডের জন্য যাচাইকৃত ও সম্মতিপ্রাপ্ত পরিবারের তথ্য নির্বাচন করুন।');
    $amount=trim((string)($_POST['support_amount']??''));if($amount!==''&&(!is_numeric($amount)||(float)$amount<0))throw new InvalidArgumentException('সহায়তার পরিমাণ সঠিক নয়।');
+   $appliedOn=cd_optional_date((string)($_POST['applied_on']??''),'আবেদনের তারিখ');
+   $receivedOn=cd_optional_date((string)($_POST['received_on']??''),'সহায়তা পাওয়ার তারিখ');
+   if($appliedOn!==null&&$receivedOn!==null&&$receivedOn<$appliedOn)throw new InvalidArgumentException('সহায়তা পাওয়ার তারিখ আবেদনের তারিখের আগে হতে পারে না।');
+   if($status==='received'&&$receivedOn===null)$receivedOn=date('Y-m-d');
+   if($status!=='received'&&$receivedOn!==null)throw new InvalidArgumentException('আবেদন প্রাপ্তির অবস্থায় না থাকলে সহায়তা পাওয়ার তারিখ দেওয়া যাবে না।');
    $q=$pdo->prepare('INSERT INTO community_support_records(household_case_id,support_source,support_program,support_type,amount,application_status,applied_on,received_on,reference_note,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)');
-   $q->execute([$caseId,$source,$program,trim((string)($_POST['support_type']??''))?:null,$amount!==''?$amount:null,$status,trim((string)($_POST['applied_on']??''))?:null,trim((string)($_POST['received_on']??''))?:null,trim((string)($_POST['reference_note']??''))?:null,(int)$user['id']]);
+   $q->execute([$caseId,$source,$program,trim((string)($_POST['support_type']??''))?:null,$amount!==''?$amount:null,$status,$appliedOn,$receivedOn,trim((string)($_POST['reference_note']??''))?:null,(int)$user['id']]);
    $id=(int)$pdo->lastInsertId();admin_audit($pdo,(int)$user['id'],'community_support_record_created','community_support_record',$id);$success='সরকারি/অন্যান্য সহায়তার অগ্রগতি সংরক্ষণ হয়েছে।';
   }elseif($action==='support_status'){
    if(!in_array((string)$user['role'],['super_admin','admin','reviewer'],true))throw new RuntimeException('সহায়তার আবেদন-অবস্থা পরিবর্তনের অনুমতি নেই।');
    $id=(int)($_POST['id']??0);$status=(string)($_POST['application_status']??'');
    $allowedStatuses=['identified','preparing','submitted','approved','received','not_eligible','closed'];
    if($id<1||!in_array($status,$allowedStatuses,true))throw new InvalidArgumentException('সহায়তার আবেদন-অবস্থা সঠিক নয়।');
-   $receivedOn=trim((string)($_POST['received_on']??''));
-   if($receivedOn!==''){$date=DateTime::createFromFormat('!Y-m-d',$receivedOn);if(!$date||$date->format('Y-m-d')!==$receivedOn)throw new InvalidArgumentException('সহায়তা পাওয়ার তারিখ সঠিক নয়।');}
-   if($status==='received'&&$receivedOn==='')$receivedOn=date('Y-m-d');
+   $receivedOn=cd_optional_date((string)($_POST['received_on']??''),'সহায়তা পাওয়ার তারিখ');
+   $current=$pdo->prepare("SELECT r.applied_on,h.verification_status,h.consent_data FROM community_support_records r INNER JOIN household_support_cases h ON h.id=r.household_case_id WHERE r.id=? LIMIT 1");
+   $current->execute([$id]);$record=$current->fetch(PDO::FETCH_ASSOC);
+   if(!$record)throw new InvalidArgumentException('সহায়তার আবেদনটি পাওয়া যায়নি।');
+   if($record['verification_status']!=='verified'||(int)$record['consent_data']!==1)throw new InvalidArgumentException('পরিবারের যাচাই বা সম্মতির অবস্থা পরিবর্তিত হয়েছে; আবেদন হালনাগাদ করা যাবে না।');
+   $appliedOn=$record['applied_on']!==null?(string)$record['applied_on']:null;
+   if($status==='received'&&$receivedOn===null)$receivedOn=date('Y-m-d');
+   if($status!=='received')$receivedOn=null;
+   if($appliedOn!==null&&$receivedOn!==null&&$receivedOn<$appliedOn)throw new InvalidArgumentException('সহায়তা পাওয়ার তারিখ আবেদনের তারিখের আগে হতে পারে না।');
    $q=$pdo->prepare('UPDATE community_support_records SET application_status=?,received_on=? WHERE id=?');
-   $q->execute([$status,$receivedOn!==''?$receivedOn:null,$id]);
+   $q->execute([$status,$receivedOn,$id]);
    admin_audit($pdo,(int)$user['id'],'community_support_record_status_changed','community_support_record',$id);$success='সহায়তা আবেদনের অবস্থা হালনাগাদ হয়েছে।';
   }elseif($action==='issue'){
    if(!in_array((string)$user['role'],['super_admin','admin','editor'],true))throw new RuntimeException('উন্নয়ন সমস্যা যুক্ত করার অনুমতি নেই।');
