@@ -38,7 +38,8 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    }
    $pdo->commit();admin_audit($pdo,(int)$user['id'],'donation_submission_'.$decision,'donation_payment_submission',(int)$id);
   }else throw new InvalidArgumentException('অনুরোধটি সঠিক নয়।');
- }catch(InvalidArgumentException|RuntimeException $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e->getMessage();}
+ }catch(InvalidArgumentException $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e->getMessage();}
+ catch(RuntimeException $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e->getMessage();}
  catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();error_log('Donation admin: '.$e->getMessage());$error='কাজটি সম্পন্ন হয়নি। ডেটাবেজ/লেনদেন যাচাই করুন।';}
 }
 $channels=$pdo->query('SELECT * FROM donation_payment_channels ORDER BY provider')->fetchAll();
