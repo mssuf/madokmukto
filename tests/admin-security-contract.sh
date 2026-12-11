@@ -48,3 +48,7 @@ check install.php 'rollBack' 'Initial administrator transaction rollback'
 check install.php 'glob\(' 'Installer discovers versioned database migrations'
 check install.php 'migrationStatements' 'Installer executes database migration statements'
 echo "All admin security contracts passed."
+
+check database/schema.sql 'CREATE TABLE IF NOT EXISTS finance_adjustment_requests' 'Finance adjustment table in base schema'
+check database/migrations/004_finance_adjustment_requests.sql 'CREATE TABLE IF NOT EXISTS finance_adjustment_requests' 'Versioned finance adjustment migration'
+check admin/finance-adjustments.php 'CREATE TABLE IF NOT EXISTS finance_adjustment_requests' 'Existing-install finance adjustment table readiness'
