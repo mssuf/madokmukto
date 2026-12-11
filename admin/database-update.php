@@ -78,7 +78,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         break;
                     }
                 }
-                // Re-run allowlisted idempotent migrations if tracking exists but a required table is missing.
+                // Migration 008 is complete only when all 11 official locality seed records exist.
+                if ($version === '008' && $tablesReady) {
+                    $seedCount = (int) $pdo->query("SELECT COUNT(*) FROM community_localities WHERE code IN ('GPR-MUN-01','GPR-UN-01','GPR-UN-02','GPR-UN-03','GPR-UN-04','GPR-UN-05','GPR-UN-06','GPR-UN-07','GPR-UN-08','GPR-UN-09','GPR-UN-10')")->fetchColumn();
+                    if ($seedCount < 11) $tablesReady = false;
+                }
+                // Re-run allowlisted idempotent migrations if tracking exists but required objects are missing.
                 if (in_array($version, $applied, true) && $tablesReady) continue;
                 $path = realpath($migrationDir . DIRECTORY_SEPARATOR . $filename);
                 if ($path === false || strpos($path, $migrationDir . DIRECTORY_SEPARATOR) !== 0) {
@@ -132,12 +137,20 @@ foreach ($migrations as $version => $filename) {
     $missingTables = array_values(array_filter($tables, static function (string $table) use ($pdo): bool {
         return !db_update_table_exists($pdo, $table);
     }));
+    $objectsReady = !$missingTables;
+    $recordStatus = in_array($version, $applied, true) ? 'প্রয়োগ রেকর্ড আছে' : 'রেকর্ড নেই';
+    if ($version === '008' && $objectsReady) {
+        $seedCount = (int) $pdo->query("SELECT COUNT(*) FROM community_localities WHERE code IN ('GPR-MUN-01','GPR-UN-01','GPR-UN-02','GPR-UN-03','GPR-UN-04','GPR-UN-05','GPR-UN-06','GPR-UN-07','GPR-UN-08','GPR-UN-09','GPR-UN-10')")->fetchColumn();
+        $recordStatus = $seedCount . '/11 এলাকা যুক্ত';
+        $objectsReady = $seedCount >= 11;
+    }
     $statuses[] = [
         'version' => $version,
         'filename' => $filename,
         'table' => implode(', ', $tables),
-        'table_exists' => !$missingTables,
+        'table_exists' => $objectsReady,
         'tracked' => in_array($version, $applied, true),
+        'record_status' => $recordStatus,
     ];
 }
 ?><!doctype html>
@@ -149,8 +162,8 @@ foreach ($migrations as $version => $filename) {
 <main class="wrap"><h1>নিরাপদ ডেটাবেজ আপডেট</h1><p class="muted">এই পেজ কেবল নির্দিষ্ট, সংস্করণ-নিয়ন্ত্রিত এবং পুনরায় চালানো-নিরাপদ টেবিল আপডেট প্রয়োগ করে। কোনো সদস্য, অনুদান, সংবাদ, অ্যাডমিন বা বিদ্যমান লেনদেন মুছে ফেলা বা পরিবর্তন করা হয় না।</p>
 <?php if($error !== ''): ?><div class="msg err"><?=admin_escape($error)?></div><?php endif; ?>
 <?php if($success !== ''): ?><div class="msg"><?=admin_escape($success)?></div><?php endif; ?>
-<section class="panel"><h2>আপডেটের অবস্থা</h2><table><thead><tr><th>Migration</th><th>টেবিল</th><th>টেবিলের অবস্থা</th><th>রেকর্ড</th></tr></thead><tbody>
-<?php foreach($statuses as $status): ?><tr><td><?=admin_escape($status['version'] . ' · ' . $status['filename'])?></td><td><?=admin_escape($status['table'])?></td><td class="<?=$status['table_exists']?'ok':'pending'?>"><?=$status['table_exists']?'তৈরি আছে':'তৈরি হয়নি'?></td><td class="<?=$status['tracked']?'ok':'pending'?>"><?=$status['tracked']?'প্রয়োগ রেকর্ড আছে':'রেকর্ড নেই'?></td></tr><?php endforeach; ?>
+<section class="panel"><h2>আপডেটের অবস্থা</h2><table><thead><tr><th>Migration</th><th>টেবিল</th><th>অবস্থা</th><th>রেকর্ড</th></tr></thead><tbody>
+<?php foreach($statuses as $status): ?><tr><td><?=admin_escape($status['version'] . ' · ' . $status['filename'])?></td><td><?=admin_escape($status['table'])?></td><td class="<?=$status['table_exists']?'ok':'pending'?>"><?=$status['table_exists']?'তৈরি আছে':'তৈরি হয়নি'?></td><td class="<?=$status['tracked']?'ok':'pending'?>"><?=admin_escape($status['record_status'])?></td></tr><?php endforeach; ?>
 </tbody></table>
 <h3>প্রাথমিক ডেটাবেজ টেবিল</h3><p class="muted">নিচের সব টেবিল তৈরি না থাকলে প্রথমে মূল স্কিমা Import করতে হবে।</p><table><thead><tr><th>টেবিল</th><th>অবস্থা</th></tr></thead><tbody>
 <?php foreach($baseStatuses as $status): ?><tr><td><?=admin_escape($status['table'])?></td><td class="<?=$status['table_exists']?'ok':'pending'?>"><?=$status['table_exists']?'প্রস্তুত':'অনুপস্থিত'?></td></tr><?php endforeach; ?>
