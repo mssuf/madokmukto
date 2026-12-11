@@ -95,3 +95,5 @@ check join.php "public_rate_limit_allow.*join" 'Membership form persistent netwo
 check donate.php "public_rate_limit_allow.*donation" 'Donation form persistent network rate limit'
 
 check admin/account.php 'name="confirm_password" minlength="12" maxlength="72"' 'Password confirmation field matches password policy'
+
+check admin/index.php 'public_rate_limits' 'Admin login readiness includes public form rate limiting'
