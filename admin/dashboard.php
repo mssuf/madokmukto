@@ -10,7 +10,7 @@ $canAudit = in_array($role, ['super_admin', 'admin'], true);
 
 function dashboard_count(PDO $pdo, string $table)
 {
-    $allowed = ['members', 'volunteers', 'news_posts', 'activities', 'donations', 'contact_messages'];
+    $allowed = ['members', 'volunteers', 'news_posts', 'activities', 'donations', 'contact_messages', 'campaigns'];
     if (!in_array($table, $allowed, true)) return null;
     try { return (int) $pdo->query('SELECT COUNT(*) FROM ' . $table)->fetchColumn(); }
     catch (Throwable $error) {
@@ -26,6 +26,7 @@ if ($canContent) {
         ['স্বেচ্ছাসেবক', 'volunteers', 'hand-heart'],
         ['সংবাদ', 'news_posts', 'newspaper'],
         ['কার্যক্রম', 'activities', 'calendar'],
+        ['তহবিল ও প্রকল্প', 'campaigns', 'folder-kanban'],
         ['যোগাযোগ বার্তা', 'contact_messages', 'mail'],
     ];
 }
@@ -83,6 +84,7 @@ main{padding:32px 0 60px}.welcome{display:flex;justify-content:space-between;ali
 <a class="link" href="contact-messages.php">যোগাযোগ বার্তা<span>ওয়েবসাইট থেকে পাওয়া বার্তা দেখুন ও অবস্থা হালনাগাদ করুন</span></a>
 <a class="link" href="news.php">সংবাদ ব্যবস্থাপনা<span>সংবাদ ও প্রেস রিলিজ তৈরি</span></a>
 <a class="link" href="activities.php">কার্যক্রম ব্যবস্থাপনা<span>ইভেন্ট ও সামাজিক কার্যক্রম যুক্ত করুন</span></a>
+<a class="link" href="campaigns.php">তহবিল ও প্রকল্প ব্যবস্থাপনা<span>তহবিল, প্রকল্প, লক্ষ্যমাত্রা ও প্রকাশের অবস্থা পরিচালনা করুন</span></a>
 <a class="link" href="pages.php">পেজ ও কনটেন্ট<span>বাংলা ও ইংরেজি পেজ তৈরি ও সম্পাদনা</span></a>
 <a class="link" href="gallery.php">মিডিয়া গ্যালারি<span>নিরাপদ ছবি আপলোড ও প্রকাশনা</span></a>
 <?php endif; ?>
