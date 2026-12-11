@@ -23,6 +23,15 @@ $migrations = [
     '007' => '007_community_welfare.sql',
     '008' => '008_gouripur_locality_seed.sql',
 ];
+$requiredTables = [
+    '002' => ['media_gallery'],
+    '003' => ['admin_login_limits'],
+    '004' => ['finance_adjustment_requests'],
+    '005' => ['donation_payment_channels'],
+    '006' => ['campaigns'],
+    '007' => ['community_localities', 'household_support_cases', 'community_support_records', 'development_issues'],
+    '008' => ['community_localities'],
+];
 
 function db_update_table_exists(PDO $pdo, string $table): bool
 {
@@ -62,7 +71,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $completed = [];
             foreach ($migrations as $version => $filename) {
-                if (in_array($version, $applied, true)) continue;
+                $tablesReady = true;
+                foreach ($requiredTables[$version] as $requiredTable) {
+                    if (!db_update_table_exists($pdo, $requiredTable)) {
+                        $tablesReady = false;
+                        break;
+                    }
+                }
+                // Re-run allowlisted idempotent migrations if tracking exists but a required table is missing.
+                if (in_array($version, $applied, true) && $tablesReady) continue;
                 $path = realpath($migrationDir . DIRECTORY_SEPARATOR . $filename);
                 if ($path === false || strpos($path, $migrationDir . DIRECTORY_SEPARATOR) !== 0) {
                     throw new RuntimeException('A required migration file is unavailable.');
@@ -73,7 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 // Allowlisted migrations contain idempotent CREATE TABLE statements only.
                 $pdo->exec($sql);
-                $stmt = $pdo->prepare('INSERT INTO schema_migrations (version, migration_name) VALUES (:version, :name)');
+                $stmt = $pdo->prepare('INSERT INTO schema_migrations (version, migration_name) VALUES (:version, :name) ON DUPLICATE KEY UPDATE migration_name = VALUES(migration_name)');
                 $stmt->execute(['version' => $version, 'name' => $filename]);
                 $completed[] = $version;
             }
@@ -105,27 +122,21 @@ try {
     error_log('Madokmukto migration status failed: ' . $exception->getMessage());
     $error = $error ?: 'ডেটাবেজ আপডেটের অবস্থা পড়া যায়নি।';
 }
-$requiredTables = [
-    '002' => 'media_gallery',
-    '003' => 'admin_login_limits',
-    '004' => 'finance_adjustment_requests',
-    '005' => 'donation_payment_channels',
-    '006' => 'campaigns',
-    '007' => 'development_issues',
-    '008' => 'community_localities',
-];
 $baseStatuses = [];
 foreach ($baseTables as $table) {
     $baseStatuses[] = ['table' => $table, 'table_exists' => db_update_table_exists($pdo, $table)];
 }
 $statuses = [];
 foreach ($migrations as $version => $filename) {
-    $table = $requiredTables[$version];
+    $tables = $requiredTables[$version];
+    $missingTables = array_values(array_filter($tables, static function (string $table) use ($pdo): bool {
+        return !db_update_table_exists($pdo, $table);
+    }));
     $statuses[] = [
         'version' => $version,
         'filename' => $filename,
-        'table' => $table,
-        'table_exists' => db_update_table_exists($pdo, $table),
+        'table' => implode(', ', $tables),
+        'table_exists' => !$missingTables,
         'tracked' => in_array($version, $applied, true),
     ];
 }
