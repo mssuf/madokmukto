@@ -125,7 +125,7 @@ jobs:
 
 
           # Protected modules must redirect unauthenticated visitors to the login page.
-          for page in dashboard.php account.php users.php members.php volunteers.php news.php activities.php finance.php finance-report.php finance-adjustments.php receipt.php pages.php gallery.php audit-logs.php contact-messages.php; do
+          for page in dashboard.php account.php users.php members.php volunteers.php news.php activities.php finance.php finance-report.php finance-adjustments.php receipt.php pages.php gallery.php audit-logs.php contact-messages.php donation-payments.php; do
             response_file="$(mktemp)"
             status="$(curl --fail --silent --show-error --location --max-time 30 --retry 5 --retry-all-errors --retry-delay 3 --retry-max-time 45 \
               --output "$response_file" --write-out '%{http_code}' \
