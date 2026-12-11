@@ -17,22 +17,19 @@ $action = (string)($_POST['form_type'] ?? '');
 try {
     $pdo = require __DIR__ . '/includes/db.php';
     $localityId = (int)($_POST['locality_id'] ?? 0);
-    if ($localityId > 0) {
-        $check = $pdo->prepare("SELECT l.id,l.locality_type,l.parent_id,l.is_active,p.locality_type AS parent_type,p.parent_id AS grandparent_id,g.locality_type AS grandparent_type FROM community_localities l LEFT JOIN community_localities p ON p.id=l.parent_id LEFT JOIN community_localities g ON g.id=p.parent_id WHERE l.id=? LIMIT 1");
-        $check->execute([$localityId]);
-        $place = $check->fetch(PDO::FETCH_ASSOC);
-        $valid = false;
-        if ($place && (int)$place['is_active'] === 1) {
-            $type = (string)$place['locality_type'];
-            $parentType = (string)($place['parent_type'] ?? '');
-            $grandparentType = (string)($place['grandparent_type'] ?? '');
-            if (in_array($type, ['union','municipality'], true) && $place['parent_id'] === null) $valid = true;
-            if ($type === 'ward' && in_array($parentType, ['union','municipality'], true)) $valid = true;
-            if ($type === 'village' && (in_array($parentType, ['union','municipality'], true) || ($parentType === 'ward' && in_array($grandparentType, ['union','municipality'], true)))) $valid = true;
-            if ($type === 'neighbourhood' && in_array($parentType, ['ward','municipality'], true)) $valid = true;
-        }
-        if (!$valid) pc_fail('নির্বাচিত এলাকার প্রশাসনিক সম্পর্ক সঠিক নয়। আবার এলাকা নির্বাচন করুন।');
-    }
+    $rootId = (int)($_POST['root_id'] ?? 0);
+    $wardId = (int)($_POST['ward_id'] ?? 0);
+    if ($localityId < 1 || $rootId < 1 || $wardId < 1) pc_fail('ইউনিয়ন/পৌরসভা, গ্রাম/মহল্লা ও ওয়ার্ড নম্বর—তিনটিই নির্বাচন করুন।');
+    $rootCheck = $pdo->prepare("SELECT id,locality_type FROM community_localities WHERE id=? AND is_active=1 AND parent_id IS NULL");
+    $rootCheck->execute([$rootId]);
+    $rootRow = $rootCheck->fetch(PDO::FETCH_ASSOC);
+    if (!$rootRow || !in_array((string)$rootRow['locality_type'], ['union','municipality'], true)) pc_fail('ইউনিয়ন/পৌরসভার নির্বাচন সঠিক নয়।');
+    $wardCheck = $pdo->prepare("SELECT id FROM community_localities WHERE id=? AND parent_id=? AND locality_type='ward' AND is_active=1");
+    $wardCheck->execute([$wardId,$rootId]);
+    if (!$wardCheck->fetchColumn()) pc_fail('নির্বাচিত ওয়ার্ডটি এই ইউনিয়ন/পৌরসভার অন্তর্ভুক্ত নয়।');
+    $villageCheck = $pdo->prepare("SELECT l.id FROM community_localities l LEFT JOIN community_localities p ON p.id=l.parent_id LEFT JOIN community_localities g ON g.id=p.parent_id WHERE l.id=? AND l.is_active=1 AND l.locality_type IN ('village','neighbourhood') AND ((l.parent_id=? AND p.locality_type IN ('union','municipality')) OR (p.locality_type='ward' AND p.parent_id=? AND g.locality_type IN ('union','municipality'))) LIMIT 1");
+    $villageCheck->execute([$localityId,$rootId,$rootId]);
+    if (!$villageCheck->fetchColumn()) pc_fail('নির্বাচিত গ্রাম/মহল্লা এই ইউনিয়ন/পৌরসভার তালিকায় নেই।');
     $ref = static function(string $prefix): string { return $prefix . '-' . strtoupper(bin2hex(random_bytes(5))); };
     if ($action === 'household') {
         $name = trim((string)($_POST['contact_name'] ?? ''));
@@ -47,8 +44,8 @@ try {
         $address = trim((string)($_POST['address_details'] ?? ''));
         if (mb_strlen($address) > 500) pc_fail('ঠিকানার বিবরণ ৫০০ অক্ষরের মধ্যে রাখুন।');
         $caseRef = $ref('HH');
-        $q = $pdo->prepare("INSERT INTO household_support_cases(case_ref,locality_id,household_contact_name,household_contact_phone,address_details,household_size,support_categories,priority,verification_status,consent_data,consent_public_stats,notes_private,collected_by) VALUES(?,?,?,?,?,?,?,'normal','pending',?,?,NULL,NULL)");
-        $q->execute([$caseRef, $localityId ?: null, $name, $phone ?: null, $address ?: null, (int)$size, implode(',', $categories), 1, isset($_POST['consent_public_stats']) ? 1 : 0]);
+        $q = $pdo->prepare("INSERT INTO household_support_cases(case_ref,locality_id,ward_id,household_contact_name,household_contact_phone,address_details,household_size,support_categories,priority,verification_status,consent_data,consent_public_stats,notes_private,collected_by) VALUES(?,?,?,?,?,?,?,?,'normal','pending',?,?,NULL,NULL)");
+        $q->execute([$caseRef, $localityId, $wardId, $name, $phone ?: null, $address ?: null, (int)$size, implode(',', $categories), 1, isset($_POST['consent_public_stats']) ? 1 : 0]);
         $reference = $caseRef;
         $_SESSION['community_form_success'] = 'আপনার তথ্য গ্রহণ করা হয়েছে। যাচাই শেষে প্রয়োজনীয় সহযোগিতার বিষয়ে যোগাযোগ করা হবে। রেফারেন্স: ' . $reference;
     } elseif ($action === 'issue') {
@@ -63,8 +60,8 @@ try {
         $longitude = trim((string)($_POST['longitude'] ?? ''));
         if (($latitude !== '' && (!is_numeric($latitude) || (float)$latitude < -90 || (float)$latitude > 90)) || ($longitude !== '' && (!is_numeric($longitude) || (float)$longitude < -180 || (float)$longitude > 180)) || (($latitude === '') !== ($longitude === ''))) pc_fail('অবস্থানাঙ্ক সঠিকভাবে দিন; Latitude ও Longitude দুটিই দিতে হবে।');
         $issueRef = $ref('DI');
-        $q = $pdo->prepare("INSERT INTO development_issues(issue_ref,locality_id,title_bn,issue_category,description,location_details,latitude,longitude,priority,status,public_summary,reported_by) VALUES(?,?,?,?,?,?,?,?,?,'reported',?,NULL)");
-        $q->execute([$issueRef, $localityId ?: null, $title, $category, $description, $location ?: null, $latitude !== '' ? $latitude : null, $longitude !== '' ? $longitude : null, $priority, isset($_POST['public_summary']) ? 1 : 0]);
+        $q = $pdo->prepare("INSERT INTO development_issues(issue_ref,locality_id,ward_id,title_bn,issue_category,description,location_details,latitude,longitude,priority,status,public_summary,reported_by) VALUES(?,?,?,?,?,?,?,?,?,?,'reported',?,NULL)");
+        $q->execute([$issueRef, $localityId, $wardId, $title, $category, $description, $location ?: null, $latitude !== '' ? $latitude : null, $longitude !== '' ? $longitude : null, $priority, isset($_POST['public_summary']) ? 1 : 0]);
         $reference = $issueRef;
         $_SESSION['community_form_success'] = 'আপনার এলাকার সমস্যার তথ্য গ্রহণ করা হয়েছে। যাচাই শেষে অগ্রগতি হালনাগাদ করা হবে। রেফারেন্স: ' . $reference;
     } else {
