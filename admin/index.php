@@ -21,11 +21,21 @@ $databaseStatusClass = 'error';
 $databaseStatusText = 'ডেটাবেজ সংযোগ পাওয়া যায়নি। হোস্টিং কনফিগারেশন পরীক্ষা করুন।';
 try {
     $pdo = admin_pdo();
-    $requiredTableNames = ['admin_users', 'admin_login_limits', 'audit_logs'];
+    $requiredTableNames = [
+        'admin_users', 'admin_login_limits', 'audit_logs', 'site_settings',
+        'pages', 'news_posts', 'activities', 'members', 'volunteers',
+        'donations', 'finance_transactions', 'contact_messages',
+        'media_gallery', 'finance_adjustment_requests',
+    ];
     $tableCheck = $pdo->prepare(
         "SELECT table_name FROM information_schema.tables
          WHERE table_schema = DATABASE()
-           AND table_name IN ('admin_users', 'admin_login_limits', 'audit_logs')"
+           AND table_name IN (
+             'admin_users', 'admin_login_limits', 'audit_logs', 'site_settings',
+             'pages', 'news_posts', 'activities', 'members', 'volunteers',
+             'donations', 'finance_transactions', 'contact_messages',
+             'media_gallery', 'finance_adjustment_requests'
+           )"
     );
     $tableCheck->execute();
     $existingTableNames = $tableCheck->fetchAll(PDO::FETCH_COLUMN);
