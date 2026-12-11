@@ -129,6 +129,22 @@ try {
         $pdo->exec($statement);
     }
 
+    // Apply every versioned, idempotent migration after the base schema so a
+    // fresh installation also receives security and feature tables.
+    $migrationFiles = glob(__DIR__ . '/database/migrations/*.sql') ?: [];
+    sort($migrationFiles, SORT_STRING);
+    foreach ($migrationFiles as $migrationFile) {
+        $migrationSql = file_get_contents($migrationFile);
+        if ($migrationSql === false) {
+            throw new RuntimeException('A database migration could not be read.');
+        }
+        $migrationSql = preg_replace('/^\\s*--.*$/m', '', $migrationSql);
+        $migrationStatements = array_filter(array_map('trim', explode(';', (string) $migrationSql)));
+        foreach ($migrationStatements as $migrationStatement) {
+            $pdo->exec($migrationStatement);
+        }
+    }
+
     $existing = (int)$pdo->query('SELECT COUNT(*) FROM admin_users')->fetchColumn();
     if ($existing > 0) {
         fclose($lockHandle);
