@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/admin_auth.php';
+require_once dirname(__DIR__) . '/includes/admin_layout.php';
 $user = admin_require_login();
 
 admin_require_permission($user, 'audit.view');
@@ -65,10 +66,10 @@ header a{color:#fff;text-decoration:none;float:right}main{padding:26px 0 50px}h1
 code{font-size:12px;color:#526b5e}
 @media(max-width:600px){.panel{padding:12px}h1{font-size:22px}}
 </style>
-<link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-admin-unified2">
+<link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-admin-shell1">
 </head>
-<body>
-<header><div class="wrap"><strong>মাদকমুক্ত ফাউন্ডেশন · নিরাপত্তা অডিট লগ</strong><a href="audit-integrity.php">অখণ্ডতা যাচাই</a> · <a href="dashboard.php">ড্যাশবোর্ড</a></div></header>
+<body class="admin-module-page">
+<?php admin_render_header($user, 'নিরাপত্তা অডিট লগ', 'audit'); ?>
 <main class="wrap">
 <h1>প্রশাসনিক কার্যক্রমের রেকর্ড</h1>
 <p class="muted">মোট <?= number_format($total) ?>টি রেকর্ড; প্রতি পৃষ্ঠায় সর্বোচ্চ ৫০টি। শুধু Super Admin ও Admin দেখতে পারবেন।</p>
