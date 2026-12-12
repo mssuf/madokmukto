@@ -107,7 +107,6 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    $caseId=(int)($_POST['household_case_id']??0);$source=(string)($_POST['support_source']??'other');$program=trim((string)($_POST['support_program']??''));$status=(string)($_POST['application_status']??'identified');
    $sources=['government','foundation','private_donor','other'];$statuses=['identified','preparing','submitted','approved','received','not_eligible','closed'];
    if($caseId<1||$program===''||mb_strlen($program)>180||!in_array($source,$sources,true)||!in_array($status,$statuses,true))throw new InvalidArgumentException('পরিবার, সহায়তার কর্মসূচি, উৎস ও আবেদন-অবস্থা সঠিকভাবে দিন।');
-   $check=$pdo->prepare("SELECT id FROM household_support_cases WHERE id=? AND verification_status='verified' AND consent_data=1");$check->execute([$caseId]);if(!$check->fetch())throw new InvalidArgumentException('সহায়তার রেকর্ডের জন্য যাচাইকৃত ও সম্মতিপ্রাপ্ত পরিবারের তথ্য নির্বাচন করুন।');
    $amount=trim((string)($_POST['support_amount']??''));if($amount!==''&&(!is_numeric($amount)||(float)$amount<0))throw new InvalidArgumentException('সহায়তার পরিমাণ সঠিক নয়।');
    $appliedOn=cd_optional_date((string)($_POST['applied_on']??''),'আবেদনের তারিখ');
    $receivedOn=cd_optional_date((string)($_POST['received_on']??''),'সহায়তা পাওয়ার তারিখ');
@@ -116,6 +115,9 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    if($status!=='received'&&$receivedOn!==null)throw new InvalidArgumentException('আবেদন প্রাপ্তির অবস্থায় না থাকলে সহায়তা পাওয়ার তারিখ দেওয়া যাবে না।');
    $pdo->beginTransaction();
    try{
+    $check=$pdo->prepare("SELECT id FROM household_support_cases WHERE id=? AND verification_status='verified' AND consent_data=1 FOR UPDATE");
+    $check->execute([$caseId]);
+    if(!$check->fetchColumn())throw new InvalidArgumentException('সহায়তার রেকর্ডের জন্য যাচাইকৃত ও সম্মতিপ্রাপ্ত পরিবারের তথ্য নির্বাচন করুন।');
     $q=$pdo->prepare('INSERT INTO community_support_records(household_case_id,support_source,support_program,support_type,amount,application_status,applied_on,received_on,reference_note,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)');
     $q->execute([$caseId,$source,$program,trim((string)($_POST['support_type']??''))?:null,$amount!==''?$amount:null,$status,$appliedOn,$receivedOn,trim((string)($_POST['reference_note']??''))?:null,(int)$user['id']]);
     $id=(int)$pdo->lastInsertId();
