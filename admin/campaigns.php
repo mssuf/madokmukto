@@ -36,12 +36,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $q=$pdo->prepare('UPDATE campaigns SET campaign_type=?,slug=?,title_bn=?,title_en=?,description_bn=?,description_en=?,target_amount=?,starts_on=?,ends_on=?,status=?,is_featured=?,sort_order=?,updated_by=? WHERE id=?');
                 $q->execute($values);
                 $check=$pdo->prepare('SELECT id FROM campaigns WHERE id=?');$check->execute([$id]);if(!$check->fetch())throw new InvalidArgumentException('সম্পাদনার প্রকল্পটি পাওয়া যায়নি।');
-                admin_audit($pdo,(int)$user['id'],'campaign_updated','campaign',$id);$success='প্রকল্প/তহবিল আপডেট হয়েছে।';
+                admin_audit_required($pdo,(int)$user['id'],'campaign_updated','campaign',$id);$success='প্রকল্প/তহবিল আপডেট হয়েছে।';
             } else {
                 $values[]=(int)$user['id'];
                 $q=$pdo->prepare('INSERT INTO campaigns(campaign_type,slug,title_bn,title_en,description_bn,description_en,target_amount,starts_on,ends_on,status,is_featured,sort_order,updated_by,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
                 $q->execute($values);$id=(int)$pdo->lastInsertId();
-                admin_audit($pdo,(int)$user['id'],'campaign_created','campaign',$id);$success='নতুন প্রকল্প/তহবিল সংরক্ষণ হয়েছে।';
+                admin_audit_required($pdo,(int)$user['id'],'campaign_created','campaign',$id);$success='নতুন প্রকল্প/তহবিল সংরক্ষণ হয়েছে।';
             }
         }
         $pdo->commit();
