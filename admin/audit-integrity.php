@@ -93,7 +93,7 @@ function audit_integrity_e($value): string
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>অডিট অখণ্ডতা যাচাই | মাদকমুক্ত ফাউন্ডেশন</title>
-<link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-ui1">
+<link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-ui2">
 <style>
 body{margin:0;background:#f4f7f2;color:#193a30;font-family:system-ui,"Noto Sans Bengali",sans-serif}
 .wrap{width:min(900px,calc(100% - 30px));margin:28px auto}
