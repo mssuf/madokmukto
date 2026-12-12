@@ -7,7 +7,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !admin_verify_csrf()) {
 }
 $user = admin_current_user();
 if ($user) {
-    try { admin_audit(admin_pdo(), (int) $user['id'], 'admin_logout', 'admin_user', (int) $user['id']); }
+    try { admin_audit_required(admin_pdo(), (int) $user['id'], 'admin_logout', 'admin_user', (int) $user['id']); }
     catch (Throwable $error) { error_log('Madokmukto logout audit error: ' . $error->getMessage()); }
 }
 $_SESSION = [];
