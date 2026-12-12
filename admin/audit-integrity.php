@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/admin_auth.php';
+require_once dirname(__DIR__) . '/includes/admin_layout.php';
 $user = admin_require_login();
 admin_require_permission($user, 'audit.view');
 
@@ -90,7 +91,7 @@ function audit_integrity_e($value): string
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>অডিট অখণ্ডতা যাচাই | মাদকমুক্ত ফাউন্ডেশন</title>
-<link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-admin-unified2">
+<link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-admin-shell1">
 <style>
 body{margin:0;background:#f4f7f2;color:#193a30;font-family:system-ui,"Noto Sans Bengali",sans-serif}
 .wrap{width:min(900px,calc(100% - 30px));margin:28px auto}
@@ -101,7 +102,7 @@ h1{font-size:24px;margin:0 0 10px}.muted{color:#68796f;line-height:1.7}
 a{color:#176344;font-weight:700}
 </style>
 </head>
-<body><main class="wrap"><section class="panel">
+<body class="admin-module-page"><?php admin_render_header($user, 'অডিট অখণ্ডতা যাচাই', 'audit'); ?><main class="wrap"><section class="panel">
 <h1>অডিট লগের অখণ্ডতা যাচাই</h1>
 <p class="muted">এই পরীক্ষা সংরক্ষিত অডিট রেকর্ডের SHA-256 hash chain, আগের রেকর্ডের hash এবং chain state মিলিয়ে দেখে। এটি কোনো রেকর্ড পরিবর্তন করে না।</p>
 <?php if (!$ready): ?>

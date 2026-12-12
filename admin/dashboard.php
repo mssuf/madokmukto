@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/admin_auth.php';
+require_once dirname(__DIR__) . '/includes/admin_layout.php';
 $user = admin_require_login();
 $pdo = admin_pdo();
 $role = (string) $user['role'];
@@ -51,12 +52,11 @@ if ($canFinance) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>অ্যাডমিন ড্যাশবোর্ড | মাদকমুক্ত ফাউন্ডেশন</title>
-<link rel="stylesheet" href="../assets/css/admin-dashboard.css?v=20261213-dashboard2">
-<link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-admin-unified2">
+<link rel="stylesheet" href="../assets/css/admin-dashboard.css?v=20261213-dashboard3">
+<link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-admin-shell1">
 </head>
-<body class="dashboard-page">
-<header><div class="wrap top"><div><div class="brand">মাদকমুক্ত ফাউন্ডেশন</div><div class="sub">প্রশাসনিক ড্যাশবোর্ড</div></div>
-<form class="logout" method="post" action="logout.php"><input type="hidden" name="csrf" value="<?= admin_escape(admin_csrf_token()) ?>"><button type="submit">লগআউট</button></form></div></header>
+<body class="dashboard-page admin-module-page">
+<?php admin_render_header($user, 'প্রশাসনিক ড্যাশবোর্ড', 'dashboard'); ?>
 <main class="wrap">
 <section class="welcome dashboard-hero" aria-labelledby="dashboard-title">
 <div class="hero-copy">

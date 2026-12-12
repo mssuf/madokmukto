@@ -57,3 +57,14 @@ body.dashboard-page:before{display:none!important}
 @media(max-width:380px){.dashboard-page .dashboard-stats{grid-template-columns:1fr!important}.dashboard-page .welcome-mark{display:none}}
 @media(prefers-reduced-motion:reduce){.dashboard-page *{scroll-behavior:auto!important;transition:none!important}}
 @media print{.dashboard-page>header,.dashboard-page .module-tools{display:none!important}.dashboard-page main.wrap{width:100%!important}}
+
+/* Shared admin header integration on the dashboard */
+.dashboard-page .admin-shell-header .admin-header-top{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:18px!important}
+.dashboard-page .admin-shell-header .admin-header-context{flex:1;min-width:0;padding-left:18px;border-left:1px solid rgba(255,255,255,.16)}
+.dashboard-page .admin-shell-header .admin-header-context span{color:#b8d0c1;font-size:10px}
+.dashboard-page .admin-shell-header .admin-header-context strong{color:#fff;font-size:13px}
+.dashboard-page .admin-shell-header .admin-header-actions{display:flex;align-items:center;gap:7px}
+.dashboard-page .admin-shell-header .admin-account-link{display:inline-flex;align-items:center;min-height:39px;padding:7px 11px;border:1px solid rgba(255,255,255,.24);border-radius:9px;background:rgba(255,255,255,.08);color:#f2f8f3;text-decoration:none;font-size:12px}
+.dashboard-page .admin-shell-header .admin-nav-inner{display:flex!important;align-items:stretch!important;justify-content:flex-start!important;gap:0!important;overflow-x:auto}
+@media(max-width:850px){.dashboard-page .admin-shell-header .admin-header-top{flex-wrap:wrap!important}.dashboard-page .admin-shell-header .admin-header-context{flex:1 0 100%;padding-left:0;border-left:0}.dashboard-page .admin-shell-header .admin-header-actions{margin-left:auto}}
+@media(max-width:560px){.dashboard-page .admin-shell-header .admin-header-top{gap:8px!important}.dashboard-page .admin-shell-header .admin-header-context{display:none}.dashboard-page .admin-shell-header .admin-account-link{min-height:34px;padding:6px 8px;font-size:10px}}
