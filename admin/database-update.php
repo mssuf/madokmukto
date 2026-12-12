@@ -28,6 +28,7 @@ $migrations = [
     '012' => '012_public_form_rate_limits.sql',
     '013' => '013_development_issue_status_history.sql',
     '014' => '014_development_issue_progress_updates.sql',
+    '015' => '015_development_issue_inspections.sql',
 ];
 $requiredTables = [
     '002' => ['media_gallery'],
@@ -43,6 +44,7 @@ $requiredTables = [
     '012' => ['public_rate_limits'],
     '013' => ['development_issue_status_history'],
     '014' => ['development_issue_progress_updates'],
+    '015' => ['development_issue_inspections'],
 ];
 
 function db_update_table_exists(PDO $pdo, string $table): bool
