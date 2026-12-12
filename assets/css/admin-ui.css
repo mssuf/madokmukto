@@ -56,6 +56,16 @@ code{background:#f0f4ed;padding:3px 6px;border-radius:5px}
 @media print{body{background:#fff!important}body:before,header,.actions{display:none!important}.receipt{box-shadow:none!important;border:0!important}}
 
 
+
+/* Red Team phase 2 — persistent admin navigation and compact mobile header */
+body>header{position:sticky!important;top:0!important;z-index:100!important;backdrop-filter:saturate(150%) blur(14px);-webkit-backdrop-filter:saturate(150%) blur(14px)}
+body>header .top{min-height:42px}
+body>header .brand{display:flex;align-items:center;gap:9px}
+body>header .brand:before{content:"";display:inline-block;width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:var(--admin-accent);box-shadow:0 0 0 5px rgba(204,233,130,.14)}
+body>header .sub{letter-spacing:.15px}
+body>header .logout button{min-height:42px}
+@media(max-width:520px){body>header{padding:11px 14px!important}body>header .top{gap:10px;align-items:center}body>header .brand{font-size:16px}body>header .sub{font-size:11px}body>header .logout button{padding:8px 10px!important;min-height:40px}}
+
 /* Red Team UI/UX modernization — accessible controls and resilient admin layouts */
 :root{
  --admin-focus:#9acb55;
