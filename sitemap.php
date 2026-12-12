@@ -55,6 +55,9 @@ try {
     }
 } catch (Throwable $error) {
     error_log('Madokmukto sitemap generation failed: ' . $error->getMessage());
+    http_response_code(503);
+    header('Retry-After: 300');
+    exit;
 }
 
 echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
