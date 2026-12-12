@@ -258,7 +258,7 @@ check includes/admin_auth.php 'function admin_audit_hash_payload' 'Audit records
 check includes/admin_auth.php 'SELECT last_audit_log_id, last_hash FROM audit_chain_state WHERE id = 1 FOR UPDATE' 'Audit chain writes are serialized with row locking'
 check includes/admin_auth.php 'INSERT INTO audit_log_chain' 'Required audit writes persist hash-chain entries'
 check includes/admin_auth.php "hash\('sha256'" 'Audit chain uses SHA-256 digests'
-check admin/audit-integrity.php 'admin_require_login\\(' 'Audit integrity verification requires authenticated admin'
+check admin/audit-integrity.php 'admin_require_login' 'Audit integrity verification requires authenticated admin'
 check admin/audit-integrity.php "super_admin.*admin" 'Audit integrity verification is restricted to privileged roles'
 check admin/audit-integrity.php 'hash_equals' 'Audit integrity page verifies previous and current hashes'
 check admin/audit-integrity.php 'Cache-Control: private, no-store' 'Audit integrity report prevents private data caching'
