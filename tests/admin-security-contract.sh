@@ -39,6 +39,7 @@ check admin/account.php 'inTransaction\(\).*rollBack' 'Admin password failures r
 check admin/community-data.php 'admin_audit_required' 'Community data changes require audit logging'
 check admin/community-data.php 'beginTransaction' 'Community data writes use transactions'
 check admin/evidence-download.php 'admin_audit_required' 'Private evidence downloads require audit logging'
+check admin/database-update.php 'admin_audit_required' 'Database migration runs require audit logging'
 check includes/admin_auth.php 'function admin_audit_required' 'Required audit helper propagates database failures'
 check admin/users.php 'admin_audit_required.*admin_user_created' 'Admin creation uses required audit helper'
 check admin/users.php 'admin_audit_required.*admin_user_updated' 'Admin update uses required audit helper'
