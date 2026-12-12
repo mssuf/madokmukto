@@ -16,6 +16,8 @@ check admin/members.php 'admin_audit_required' 'Member changes require audit log
 check admin/members.php 'beginTransaction' 'Member changes use database transactions'
 check admin/volunteers.php 'admin_audit_required' 'Volunteer changes require audit logging'
 check admin/volunteers.php 'beginTransaction' 'Volunteer changes use database transactions'
+check admin/members.php 'inTransaction\(\).*rollBack' 'Member validation failures roll back safely'
+check admin/volunteers.php 'inTransaction\(\).*rollBack' 'Volunteer validation failures roll back safely'
 check admin/news.php 'admin_audit_required' 'News changes require audit logging'
 check admin/news.php 'beginTransaction' 'News changes use database transactions'
 check admin/activities.php 'admin_audit_required' 'Activity changes require audit logging'
