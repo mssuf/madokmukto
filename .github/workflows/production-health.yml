@@ -58,6 +58,28 @@ jobs:
             echo "PASS: $page HTTP 200 and baseline security headers"
           done
 
+      - name: Verify deployed sticky header assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://madokmuktofoundation.com"
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+
+          curl --fail --silent --show-error --location --max-time 25 "$base/" -o "$tmp/home.html"
+          grep -Fq 'ui-modernization.css?v=20261213-sticky1' "$tmp/home.html"
+          grep -Fq 'layout-fix.css?v=20261213-sticky1' "$tmp/home.html"
+          curl --fail --silent --show-error --location --max-time 25 "$base/assets/css/ui-modernization.css?v=20261213-sticky1" -o "$tmp/public.css"
+          curl --fail --silent --show-error --location --max-time 25 "$base/assets/css/layout-fix.css?v=20261213-sticky1" -o "$tmp/layout.css"
+          grep -Fq 'position:sticky!important' "$tmp/public.css"
+          grep -Fq 'overflow-x:clip' "$tmp/layout.css"
+
+          curl --fail --silent --show-error --location --max-time 25 "$base/admin/index.php" -o "$tmp/admin-login.html"
+          grep -Fq 'admin-ui.css?v=20261213-sticky1' "$tmp/admin-login.html"
+          curl --fail --silent --show-error --location --max-time 25 "$base/assets/css/admin-ui.css?v=20261213-sticky1" -o "$tmp/admin.css"
+          grep -Fq 'body>header{position:sticky!important' "$tmp/admin.css"
+          echo "PASS: deployed public and admin sticky-header stylesheets are present and current"
+
       - name: Validate live sitemap and robots directives
         shell: bash
         run: |
