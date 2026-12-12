@@ -13,7 +13,7 @@ done
 
 grep -Fq 'Sitemap: https://madokmuktofoundation.com/sitemap.php' robots.txt
 grep -Fq 'Disallow: /admin/' robots.txt
-grep -Fq 'header(\'Content-Type: application/xml; charset=UTF-8\')' sitemap.php
+grep -Fq "header('Content-Type: application/xml; charset=UTF-8')" sitemap.php
 grep -Fq 'https://madokmuktofoundation.com' sitemap.php
 grep -Fq 'rel="canonical"' index.php
 grep -Fq '"@type":"NGO"' index.php
