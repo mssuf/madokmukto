@@ -1,0 +1,56 @@
+# Production Backup and Restore Runbook
+
+This runbook is for the production Madokmukto Foundation site hosted on HostNin shared hosting.
+
+## Scope
+
+A recoverable backup must include all of the following:
+
+- The MySQL database used by the live site.
+- The deployed application files.
+- The server-only `config/config.php` file (never commit or upload it to GitHub).
+- Public uploads and media files.
+- Private development-issue evidence stored outside the public document root (the `madokmukto-private/evidence` directory).
+- Any other server-side files that contain user-generated data.
+
+A GitHub repository checkout or FTP deployment is **not** a complete backup.
+
+## Before a backup
+
+1. Sign in to the hosting control panel using the account owner's normal secure login.
+2. Identify the live document root and the exact MySQL database used by the site. Do not guess database names.
+3. Confirm that the private evidence directory is outside the public document root.
+4. Use the hosting provider's account backup feature, if available, to create a full account backup. If full-account backups are unavailable, separately export the database and copy every file listed in the scope above.
+5. Store a second copy in a separate, access-controlled location. Encrypt backup archives before moving them off the hosting account.
+6. Record the backup date, covered database/site, archive size, and whether the export completed. Never place passwords, database credentials, or backup download links in Git.
+
+## Database export
+
+1. Open the hosting control panel's database administration tool (phpMyAdmin on the current hosting setup).
+2. Select the exact live database identified from the server-side configuration.
+3. Use Export and choose SQL. Prefer the tool's quick export only when it includes the complete database structure and data; otherwise use the custom export with all tables and routines supported by the host.
+4. Download the SQL file to a trusted device and protect it as confidential data.
+5. Confirm that the export file is non-empty and has a plausible size. This is only a basic integrity check, not proof that the backup can be restored.
+
+## Restore procedure
+
+**Do not restore over production as a first test.**
+
+1. Create an isolated staging site and a separate empty MySQL database.
+2. Restore the application files, including server-only configuration, uploads and private evidence. Keep private evidence outside the staging document root.
+3. Import the SQL backup into the staging database.
+4. Configure staging to use only the staging database and staging storage paths. Do not reuse production credentials or point staging at production.
+5. Verify administrator login, public pages, database-backed admin pages, uploads, private evidence authorization/download, and a sample finance/community report.
+6. Check PHP error logs and confirm that no production data was changed.
+7. Only after a successful staging restore should an authorized site operator plan a production recovery window. Take a fresh pre-restore backup first.
+
+## Recovery safety checks
+
+- Never publish SQL dumps, configuration files, private evidence, or backup archives under the public web root.
+- Never send database credentials or backup archives through public chat or commit them to GitHub.
+- Do not delete the existing production database or files until the restored copy has been verified.
+- A backup is not considered restore-tested until an isolated restore has completed and the key checks above have passed.
+
+## Current verification status
+
+This document is an operational procedure, not evidence that HostNin backups are enabled or that a restore has been performed. The hosting account's backup schedule, retention, off-site copy, and restore capability must be confirmed in the hosting control panel by an authorized account operator.
