@@ -118,8 +118,15 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
     $check=$pdo->prepare("SELECT id FROM household_support_cases WHERE id=? AND verification_status='verified' AND consent_data=1 FOR UPDATE");
     $check->execute([$caseId]);
     if(!$check->fetchColumn())throw new InvalidArgumentException('সহায়তার রেকর্ডের জন্য যাচাইকৃত ও সম্মতিপ্রাপ্ত পরিবারের তথ্য নির্বাচন করুন।');
+    $supportType=trim((string)($_POST['support_type']??''));
+    if(mb_strlen($supportType)>180)throw new InvalidArgumentException('সহায়তার ধরন ১৮০ অক্ষরের মধ্যে লিখুন।');
+    // The household row lock serializes concurrent submissions for this case.
+    // Null-safe comparisons make missing dates/types part of the duplicate key.
+    $duplicate=$pdo->prepare('SELECT id FROM community_support_records WHERE household_case_id=? AND support_source=? AND support_program=? AND support_type <=> ? AND applied_on <=> ? LIMIT 1');
+    $duplicate->execute([$caseId,$source,$program,$supportType!==''?$supportType:null,$appliedOn]);
+    if($duplicate->fetchColumn())throw new InvalidArgumentException('একই পরিবার, উৎস, কর্মসূচি, সহায়তার ধরন ও আবেদনের তারিখে একটি রেকর্ড আগে থেকেই আছে। পুনরায় যুক্ত না করে বিদ্যমান রেকর্ড হালনাগাদ করুন।');
     $q=$pdo->prepare('INSERT INTO community_support_records(household_case_id,support_source,support_program,support_type,amount,application_status,applied_on,received_on,reference_note,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)');
-    $q->execute([$caseId,$source,$program,trim((string)($_POST['support_type']??''))?:null,$amount!==''?$amount:null,$status,$appliedOn,$receivedOn,trim((string)($_POST['reference_note']??''))?:null,(int)$user['id']]);
+    $q->execute([$caseId,$source,$program,$supportType!==''?$supportType:null,$amount!==''?$amount:null,$status,$appliedOn,$receivedOn,trim((string)($_POST['reference_note']??''))?:null,(int)$user['id']]);
     $id=(int)$pdo->lastInsertId();
     $history=$pdo->prepare('INSERT INTO community_support_status_history(support_record_id,from_status,to_status,change_note,changed_by) VALUES(?,NULL,?,?,?)');
     $history->execute([$id,$status,'প্রাথমিক আবেদন/সহায়তার রেকর্ড তৈরি',(int)$user['id']]);
