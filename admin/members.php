@@ -36,6 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new InvalidArgumentException('এলাকার নাম সর্বোচ্চ ১৮০ অক্ষরের হতে পারবে।');
                 }
                 $code = 'MMF-' . date('ym') . '-' . strtoupper(bin2hex(random_bytes(3)));
+                $pdo->beginTransaction();
                 $stmt = $pdo->prepare(
                     "INSERT INTO members (member_code, full_name, phone, email, area, status)
                      VALUES (:code, :name, :phone, :email, :area, 'pending')"
@@ -47,7 +48,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'email' => $email !== '' ? $email : null,
                     'area' => $area !== '' ? $area : null,
                 ]);
-                admin_audit($pdo, (int) $user['id'], 'member_created', 'member', (int) $pdo->lastInsertId());
+                admin_audit_required($pdo, (int) $user['id'], 'member_created', 'member', (int) $pdo->lastInsertId());
+                $pdo->commit();
                 $success = 'নতুন সদস্যের তথ্য সংরক্ষণ করা হয়েছে। অনুমোদনের আগে অবস্থা অপেক্ষমাণ থাকবে।';
             } elseif ($action === 'edit') {
                 $id = filter_var($_POST['member_id'] ?? null, FILTER_VALIDATE_INT);
@@ -61,9 +63,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 190)) {
                     throw new InvalidArgumentException('ইমেইল ঠিকানা সঠিক নয়।');
                 }
+                $pdo->beginTransaction();
                 $stmt = $pdo->prepare('UPDATE members SET full_name=:name, phone=:phone, email=:email, area=:area WHERE id=:id');
                 $stmt->execute(['name'=>$name,'phone'=>$phone !== '' ? $phone : null,'email'=>$email !== '' ? $email : null,'area'=>$area !== '' ? $area : null,'id'=>$id]);
-                admin_audit($pdo, (int)$user['id'], 'member_updated', 'member', (int)$id);
+                admin_audit_required($pdo, (int)$user['id'], 'member_updated', 'member', (int)$id);
+                $pdo->commit();
                 $success = 'সদস্যের তথ্য সংশোধন করা হয়েছে।';
             } elseif ($action === 'status') {
                 $id = filter_var($_POST['member_id'] ?? null, FILTER_VALIDATE_INT);
@@ -72,6 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!$id || !in_array($status, $validStatuses, true)) {
                     throw new InvalidArgumentException('সদস্য বা অবস্থা সঠিক নয়।');
                 }
+                $pdo->beginTransaction();
                 $stmt = $pdo->prepare(
                     "UPDATE members SET status = :status,
                      approved_at = CASE WHEN :approved = 'approved' THEN COALESCE(approved_at, NOW()) ELSE NULL END
@@ -79,9 +84,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
                 $stmt->execute(['status' => $status, 'approved' => $status, 'id' => $id]);
                 if ($stmt->rowCount() > 0) {
-                    admin_audit($pdo, (int) $user['id'], 'member_status_changed', 'member', (int) $id);
+                    admin_audit_required($pdo, (int) $user['id'], 'member_status_changed', 'member', (int) $id);
+                    $pdo->commit();
                     $success = 'সদস্যের অবস্থা আপডেট হয়েছে।';
                 } else {
+                    $pdo->rollBack();
                     $check = $pdo->prepare('SELECT id FROM members WHERE id = :id');
                     $check->execute(['id' => $id]);
                     $success = $check->fetchColumn() ? 'অবস্থার কোনো পরিবর্তন প্রয়োজন হয়নি।' : 'সদস্যটি পাওয়া যায়নি।';
@@ -92,6 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } catch (InvalidArgumentException $exception) {
             $error = $exception->getMessage();
         } catch (Throwable $exception) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
             error_log('Madokmukto member module error: ' . $exception->getMessage());
             $error = 'তথ্য সংরক্ষণ করা যায়নি। ইনপুট ও ডাটাবেজ সংযোগ পরীক্ষা করুন।';
         }
