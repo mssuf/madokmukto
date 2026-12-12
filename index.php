@@ -51,7 +51,7 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
 <!doctype html>
 <html lang="<?= e($lang) ?>">
 <head>
- <meta charset="utf-8">
+ <meta charset="utf-8"><meta name="google-site-verification" content="rx4LIlgBPd-w63LjS8rxWBBNyrdNfCbG85Rs-XadW7E">
  <meta name="viewport" content="width=device-width, initial-scale=1">
  <meta name="description" content="<?= e($lang === 'bn' ? 'মাদকমুক্ত ফাউন্ডেশন—যুব উন্নয়ন, শিক্ষা, ক্রীড়া ও সামাজিক সচেতনতায় স্বেচ্ছাসেবী উদ্যোগ।' : 'Madokmukto Foundation — a voluntary initiative for youth development, education, sports and community awareness.') ?>">
  <meta name="theme-color" content="#103b31">
