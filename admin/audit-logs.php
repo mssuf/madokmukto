@@ -71,7 +71,7 @@ code{font-size:12px;color:#526b5e}
 <link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261209">
 </head>
 <body>
-<header><div class="wrap"><strong>মাদকমুক্ত ফাউন্ডেশন · নিরাপত্তা অডিট লগ</strong><a href="dashboard.php">ড্যাশবোর্ড</a></div></header>
+<header><div class="wrap"><strong>মাদকমুক্ত ফাউন্ডেশন · নিরাপত্তা অডিট লগ</strong><a href="audit-integrity.php">অখণ্ডতা যাচাই</a> · <a href="dashboard.php">ড্যাশবোর্ড</a></div></header>
 <main class="wrap">
 <h1>প্রশাসনিক কার্যক্রমের রেকর্ড</h1>
 <p class="muted">মোট <?= number_format($total) ?>টি রেকর্ড; প্রতি পৃষ্ঠায় সর্বোচ্চ ৫০টি। শুধু Super Admin ও Admin দেখতে পারবেন।</p>
