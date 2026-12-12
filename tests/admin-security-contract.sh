@@ -26,6 +26,11 @@ check admin/index.php 'databaseStatusText' 'Safe database readiness status on lo
 check admin/users.php 'strlen\(\$password\) < 12' 'Minimum admin password length'
 check admin/users.php 'super_admin' 'Super Admin account-management gate'
 check admin/finance.php "super_admin.*admin.*accounts" 'Finance role allowlist'
+check admin/finance.php 'function finance_audit_required' 'Finance writes require audit logging'
+check admin/finance.php 'finance_audit_required\(\$pdo.*donation_recorded' 'Donation audit is part of its transaction'
+check admin/finance.php 'finance_audit_required\(\$pdo.*finance_transaction_recorded' 'Ledger audit is part of its transaction'
+check admin/finance.php 'beginTransaction\(' 'Finance ledger write uses a database transaction'
+
 check admin/finance-report.php 'FILTER|createFromFormat' 'Finance report date validation'
 check admin/finance-report.php "user\['role'\].*super_admin.*admin.*accounts" 'Finance CSV report retains finance role restriction'
 check admin/finance-report.php 'isset.*export.*csv' 'Finance report CSV export is explicit'
