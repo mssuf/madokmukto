@@ -282,3 +282,5 @@ check includes/admin_auth.php "session.use_strict_mode" "Admin sessions reject u
 check includes/admin_auth.php "session.use_only_cookies" "Admin sessions accept IDs only through cookies"
 check includes/admin_auth.php "session.use_trans_sid" "Admin sessions disable URL session propagation"
 check .htaccess 'RewriteRule.*database.*docs.*tests.*github' 'Internal project directories are blocked from public HTTP access'
+
+check .github/workflows/hostnin-auto-pull.yml 'audit-integrity.php' 'Production deployment verifies unauthenticated audit integrity route protection'
