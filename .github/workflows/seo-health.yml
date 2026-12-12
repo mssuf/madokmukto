@@ -24,3 +24,24 @@ jobs:
       - name: Run live technical SEO audit
         shell: bash
         run: bash tests/seo-live-audit.sh
+
+  lighthouse-mobile:
+    name: Lighthouse mobile performance and SEO report
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Run Lighthouse mobile audit
+        run: |
+          mkdir -p lighthouse-report
+          npx --yes lighthouse https://madokmuktofoundation.com/ \
+            --only-categories=performance,accessibility,best-practices,seo \
+            --form-factor=mobile \
+            --output=json \
+            --output-path=./lighthouse-report/mobile-homepage.json \
+            --chrome-flags="--headless --no-sandbox"
+      - name: Upload Lighthouse report
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-mobile-seo-report
+          path: lighthouse-report/mobile-homepage.json
+          retention-days: 14
