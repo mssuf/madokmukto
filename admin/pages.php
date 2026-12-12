@@ -22,7 +22,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   if($id>0){$q=$pdo->prepare('UPDATE pages SET slug=?,title_bn=?,title_en=?,body_bn=?,body_en=?,status=?,published_at=COALESCE(?,published_at) WHERE id=?');$q->execute([$slug,$title,$en?:null,$bn,$bodyEn,$status,$published,$id]);admin_audit_required($pdo,(int)$user['id'],'page_updated','page',$id);$success='পেজ আপডেট হয়েছে।';}
   else{$q=$pdo->prepare('INSERT INTO pages(slug,title_bn,title_en,body_bn,body_en,status,published_at) VALUES(?,?,?,?,?,?,?)');$q->execute([$slug,$title,$en?:null,$bn,$bodyEn,$status,$published]);$id=(int)$pdo->lastInsertId();admin_audit_required($pdo,(int)$user['id'],'page_created','page',$id);$success='নতুন পেজ তৈরি হয়েছে।';}
   }
- $pdo->commit();}catch(InvalidArgumentException $e){$error=$e->getMessage();}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();error_log('Pages module: '.$e->getMessage());$error='সংরক্ষণ করা যায়নি। একই স্লাগ আগে ব্যবহৃত হয়েছে কি না দেখুন।';}
+ $pdo->commit();}catch(InvalidArgumentException $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e->getMessage();}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();error_log('Pages module: '.$e->getMessage());$error='সংরক্ষণ করা যায়নি। একই স্লাগ আগে ব্যবহৃত হয়েছে কি না দেখুন।';}
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $success !== '') { header('Location: pages.php?saved=1'); exit; }
 if (isset($_GET['saved']) && $_GET['saved'] === '1') { $success = 'পেজের পরিবর্তন সংরক্ষণ করা হয়েছে।'; }
