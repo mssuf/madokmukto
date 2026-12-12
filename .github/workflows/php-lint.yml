@@ -43,6 +43,10 @@ jobs:
         shell: bash
         run: bash tests/admin-security-contract.sh
 
+      - name: Verify SEO verification and sitemap contracts
+        shell: bash
+        run: bash tests/seo-contract.sh
+
       - name: Verify public form database contracts
         shell: bash
         run: |
