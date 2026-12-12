@@ -148,3 +148,4 @@ check admin/community-data.php 'community_support_status_history' 'Support appli
 check admin/community-data.php 'FOR UPDATE' 'Support application update uses row locking'
 check admin/community-data.php 'supportHistory' 'Support application status history is displayed to administrators'
 check admin/community-data.php 'name="status_note"' 'Support application status change reason field is available'
+check admin/community-data.php "verification_status='verified' AND consent_data=1 FOR UPDATE" 'Support record creation locks and rechecks household eligibility'
