@@ -47,7 +47,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    if(strpos($relative,'uploads/gallery/')===0&&$relativeFile!==''&&substr($relative,strlen('uploads/gallery/'))===$relativeFile) {
     $target=$uploadDir.'/'.$relativeFile;if(is_file($target))$deleteAfterCommit=$target;
    }
-   admin_audit($pdo,(int)$user['id'],'gallery_image_deleted','media_gallery',$id);$success='ছবি মুছে ফেলা হয়েছে।';
+   admin_audit_required($pdo,(int)$user['id'],'gallery_image_deleted','media_gallery',$id);$success='ছবি মুছে ফেলা হয়েছে।';
   }else{
   $title=trim((string)($_POST['title_bn']??''));$en=trim((string)($_POST['title_en']??''));$alt=trim((string)($_POST['alt_text']??''));$status=(string)($_POST['status']??'draft');
   if($title===''||mb_strlen($title)>255||mb_strlen($en)>255||mb_strlen($alt)>255||!in_array($status,['draft','published','archived'],true))throw new InvalidArgumentException('শিরোনাম বা অবস্থা সঠিক নয়।');
@@ -59,7 +59,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   $name=bin2hex(random_bytes(18)).'.'.$allowed[$mime];$dest=$uploadDir.'/'.$name;
   if(!move_uploaded_file($file['tmp_name'],$dest))throw new RuntimeException('ছবি আপলোড করা যায়নি。');$uploadedFilePath=$dest;
   $path='uploads/gallery/'.$name;
-  try{$q=$pdo->prepare('INSERT INTO media_gallery(title_bn,title_en,file_path,alt_text,status,uploaded_by) VALUES(?,?,?,?,?,?)');$q->execute([$title,$en?:null,$path,$alt?:$title,$status,(int)$user['id']]);$id=(int)$pdo->lastInsertId();admin_audit($pdo,(int)$user['id'],'gallery_image_uploaded','media_gallery',$id);$success='ছবি গ্যালারিতে যুক্ত হয়েছে।';}
+  try{$q=$pdo->prepare('INSERT INTO media_gallery(title_bn,title_en,file_path,alt_text,status,uploaded_by) VALUES(?,?,?,?,?,?)');$q->execute([$title,$en?:null,$path,$alt?:$title,$status,(int)$user['id']]);$id=(int)$pdo->lastInsertId();admin_audit_required($pdo,(int)$user['id'],'gallery_image_uploaded','media_gallery',$id);$success='ছবি গ্যালারিতে যুক্ত হয়েছে।';}
   catch(Throwable $e){@unlink($dest);throw $e;}
   }
   $pdo->commit();$uploadedFilePath=null;if($deleteAfterCommit!==null&&is_file($deleteAfterCommit))@unlink($deleteAfterCommit);
