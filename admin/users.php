@@ -27,10 +27,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     || strlen($password) < 12 || strlen($password) > 72) {
                     throw new InvalidArgumentException('নাম, ইমেইল, দায়িত্ব এবং কমপক্ষে ১২ অক্ষর ও সর্বোচ্চ ৭২ বাইটের পাসওয়ার্ড সঠিকভাবে দিন।');
                 }
+                $pdo->beginTransaction();
                 $stmt = $pdo->prepare('INSERT INTO admin_users (name,email,password_hash,role,status) VALUES (:name,:email,:hash,:role,"active")');
                 $stmt->execute(['name' => $name, 'email' => $email, 'hash' => password_hash($password, PASSWORD_DEFAULT), 'role' => $role]);
                 $id = (int) $pdo->lastInsertId();
-                admin_audit($pdo, (int) $user['id'], 'admin_user_created', 'admin_user', $id);
+                admin_audit_required($pdo, (int) $user['id'], 'admin_user_created', 'admin_user', $id);
+                $pdo->commit();
                 $success = 'নতুন অ্যাডমিন অ্যাকাউন্ট তৈরি হয়েছে।';
             } elseif ($action === 'update') {
                 $id = (int) ($_POST['id'] ?? 0);
@@ -64,8 +66,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 $update = $pdo->prepare('UPDATE admin_users SET role=:role, status=:status WHERE id=:id');
                 $update->execute(['role' => $role, 'status' => $status, 'id' => $id]);
+                admin_audit_required($pdo, (int) $user['id'], 'admin_user_updated', 'admin_user', $id);
                 $pdo->commit();
-                admin_audit($pdo, (int) $user['id'], 'admin_user_updated', 'admin_user', $id);
                 $success = 'অ্যাডমিনের দায়িত্ব ও অ্যাকাউন্টের অবস্থা আপডেট হয়েছে।';
             } else {
                 throw new InvalidArgumentException('অনুরোধটি সঠিক নয়।');
