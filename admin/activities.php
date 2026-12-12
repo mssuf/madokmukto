@@ -21,7 +21,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    if($id>0){$q=$pdo->prepare('UPDATE activities SET title_bn=?,title_en=?,description_bn=?,description_en=?,event_date=?,location=?,status=? WHERE id=?');$q->execute([$title,$titleEn?:null,$desc?:null,$descEn?:null,$date?:null,$location?:null,$status,$id]);$check=$pdo->prepare('SELECT id FROM activities WHERE id=?');$check->execute([$id]);if(!$check->fetch())throw new InvalidArgumentException('সম্পাদনার কার্যক্রমটি পাওয়া যায়নি.');admin_audit_required($pdo,(int)$user['id'],'activity_updated','activity',$id);$success='কার্যক্রম আপডেট হয়েছে।';}
    else{$q=$pdo->prepare('INSERT INTO activities(title_bn,title_en,description_bn,description_en,event_date,location,status) VALUES(?,?,?,?,?,?,?)');$q->execute([$title,$titleEn?:null,$desc?:null,$descEn?:null,$date?:null,$location?:null,$status]);$id=(int)$pdo->lastInsertId();admin_audit_required($pdo,(int)$user['id'],'activity_created','activity',$id);$success='নতুন কার্যক্রম সংরক্ষণ করা হয়েছে।';}
   }
- $pdo->commit();}catch(InvalidArgumentException $e){$error=$e->getMessage();}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();error_log('Activity module: '.$e->getMessage());$error='কার্যক্রম সংরক্ষণ করা যায়নি। ডাটাবেজ পরীক্ষা করুন।';}
+ $pdo->commit();}catch(InvalidArgumentException $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e->getMessage();}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();error_log('Activity module: '.$e->getMessage());$error='কার্যক্রম সংরক্ষণ করা যায়নি। ডাটাবেজ পরীক্ষা করুন।';}
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $success !== '') { header('Location: activities.php?saved=1'); exit; }
 if (isset($_GET['saved']) && $_GET['saved'] === '1') { $success = 'কার্যক্রমের পরিবর্তন সংরক্ষণ করা হয়েছে।'; }
