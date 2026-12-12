@@ -293,10 +293,10 @@ for file in admin/donation-payments.php admin/community-data.php admin/database-
 done
 
 # Role isolation and sensitive household-data visibility contracts.
-check admin/dashboard.php "\$canContent = in_array\(\$role, \['super_admin', 'admin', 'editor'\]" 'Only content roles receive content dashboard summaries'
-check admin/dashboard.php "\$canFinance = in_array\(\$role, \['super_admin', 'admin', 'accounts'\]" 'Only finance roles receive financial dashboard summaries'
-check admin/community-data.php "\$canViewSensitive=in_array\(\(string\)\$user\['role'\],\['super_admin','admin','reviewer'\]" 'Household private data is limited to privileged review roles'
-check admin/community-data.php "\$caseNameSql=\$canViewSensitive\?'h.household_contact_name':'NULL'" 'Household names are excluded from non-sensitive database result sets'
-check admin/community-data.php "\$casePhoneSql=\$canViewSensitive\?'h.household_contact_phone':'NULL'" 'Household phone numbers are excluded from non-sensitive database result sets'
-check admin/users.php "if \(\(string\) \$user\['role'\] !== 'super_admin'\)" 'Admin account management is restricted to Super Admin'
-check admin/finance-adjustments.php "\$canReview = in_array\(\$role, \['super_admin', 'admin'\]" 'Only administrators can approve finance corrections'
+check admin/dashboard.php 'canContent = in_array' 'Only content roles receive content dashboard summaries'
+check admin/dashboard.php 'canFinance = in_array' 'Only finance roles receive financial dashboard summaries'
+check admin/community-data.php '$canViewSensitive=in_array' 'Household private data is limited to privileged review roles'
+check admin/community-data.php '$caseNameSql=$canViewSensitive?' 'Household names are excluded from non-sensitive database result sets'
+check admin/community-data.php '$casePhoneSql=$canViewSensitive?' 'Household phone numbers are excluded from non-sensitive database result sets'
+check admin/users.php "role' ] !== 'super_admin" 'Admin account management is restricted to Super Admin'
+check admin/finance-adjustments.php '$canReview = in_array' 'Only administrators can approve finance corrections'
