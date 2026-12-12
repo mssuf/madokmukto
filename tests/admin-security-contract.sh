@@ -118,3 +118,6 @@ check admin/community-data.php 'issue_evidence' 'Development issue evidence uplo
 check admin/community-data.php 'enctype="multipart/form-data"' 'Evidence upload form uses multipart encoding'
 check database/migrations/016_development_issue_evidence.sql 'CREATE TABLE IF NOT EXISTS development_issue_evidence' 'Development issue evidence migration exists'
 check admin/database-update.php '016_development_issue_evidence.sql' 'Development issue evidence migration is registered'
+
+check admin/evidence-download.php 'hash_file\(.sha256.' 'Evidence download verifies stored SHA-256 integrity'
+check admin/evidence-download.php 'hash_equals' 'Evidence download uses constant-time hash comparison'
