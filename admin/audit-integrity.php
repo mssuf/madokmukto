@@ -62,8 +62,9 @@ if ($ready) {
         $logCount = (int) $pdo->query('SELECT COUNT(*) FROM audit_logs')->fetchColumn();
         if ($firstMismatch !== null || $chainCount !== $logCount
             || $storedLastId !== $actualLastId
-            || ($storedLastHash !== null && $actualLastHash !== null && !hash_equals($storedLastHash, $actualLastHash))
-            || ($storedLastHash === null && $actualLastHash !== null)) {
+            || (($storedLastHash === null) !== ($actualLastHash === null))
+            || ($storedLastHash !== null && $actualLastHash !== null
+                && !hash_equals($storedLastHash, $actualLastHash))) {
             $status = 'mismatch';
             if ($firstMismatch !== null) {
                 $integrityIssue = 'Hash mismatch at audit record ID ' . $firstMismatch . '.';
