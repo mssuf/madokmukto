@@ -10,6 +10,10 @@ for file in admin/contact-messages.php admin/gallery.php admin/finance.php admin
   check "$file" 'REQUEST_METHOD.*POST' "POST handling: $file"
   check "$file" 'header\(.+Location:' "Post/Redirect/Get: $file"
 done
+check includes/admin_auth.php 'function admin_audit_required' 'Required audit helper propagates database failures'
+check admin/users.php 'admin_audit_required.*admin_user_created' 'Admin creation audit is required before transaction commit'
+check admin/users.php 'admin_audit_required.*admin_user_updated' 'Admin update audit is required before transaction commit'
+check admin/users.php 'beginTransaction\(' 'Admin account changes use database transactions'
 check includes/admin_auth.php 'password_fingerprint' 'Session password fingerprint'
 check includes/admin_auth.php 'hash_equals' 'Constant-time session fingerprint comparison'
 check includes/admin_auth.php 'status.*active' 'Active account status check'
