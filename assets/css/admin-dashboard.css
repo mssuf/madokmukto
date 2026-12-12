@@ -1,0 +1,34 @@
+/* Foundation Admin Dashboard — modern management workspace */
+:root{--dash-ink:#183c30;--dash-muted:#6c8175;--dash-line:#e2ebe0;--dash-green:#176447;--dash-soft:#f3f8f0}
+body{background:radial-gradient(ellipse at 90% 0%,#e8f2df 0,transparent 38%),#f4f7f2!important}
+body>header{position:sticky!important;top:0!important;z-index:1000!important;background:rgba(13,55,43,.96)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 8px 28px #102f241f}
+body>header .wrap{width:min(1240px,calc(100% - 36px));margin:auto}
+main.wrap{width:min(1240px,calc(100% - 36px))!important}
+.welcome{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;min-height:176px;padding:30px 34px!important;border:1px solid #dbe8d5;border-radius:22px;background:linear-gradient(118deg,#fff 0%,#f5faef 62%,#e8f3df 100%);box-shadow:0 14px 36px #193e2b0b}
+.welcome:after{content:"";position:absolute;width:280px;height:280px;border:1px solid #b7d3a955;border-radius:50%;right:75px;top:-170px;box-shadow:0 0 0 28px #b7d3a922,0 0 0 58px #b7d3a911}
+.eyebrow{margin-bottom:8px;color:#64856c;font-size:11px;font-weight:850;letter-spacing:1.7px}
+.welcome h1{font-size:clamp(24px,3vw,34px)!important;letter-spacing:-.7px;color:#163f30}
+.welcome p{color:#6b7e72;font-size:14px}
+.dashboard-date{margin-top:12px;color:#66806e;font-size:13px}
+.welcome-mark{position:relative;z-index:1;display:grid;place-items:center;width:88px;height:88px;border:1px solid #c5dcb8;border-radius:26px;background:#ffffffa8;color:#276544;font-size:22px;font-weight:900;box-shadow:0 10px 28px #17452b13}
+.grid[aria-label="সিস্টেমের সারাংশ"]{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}
+.grid[aria-label="সিস্টেমের সারাংশ"] .card{position:relative;overflow:hidden;min-height:124px;padding:20px 22px;border:1px solid var(--dash-line);border-radius:18px;background:linear-gradient(145deg,#fff,#fbfdf9);box-shadow:0 8px 26px #193e2b08;transition:transform .2s,box-shadow .2s}
+.grid[aria-label="সিস্টেমের সারাংশ"] .card:after{content:"";position:absolute;right:-24px;bottom:-42px;width:100px;height:100px;border-radius:50%;background:#eaf4e4}
+.grid[aria-label="সিস্টেমের সারাংশ"] .card small{position:relative;z-index:1;color:#6c8175;font-size:13px;font-weight:700}
+.grid[aria-label="সিস্টেমের সারাংশ"] .num{position:relative;z-index:1;margin-top:10px;font-size:clamp(25px,3vw,34px);letter-spacing:-.7px;color:#176447}
+.section{margin-top:32px}
+.section h2{display:flex;align-items:center;gap:10px;font-size:20px;color:#193e30}
+.section h2:before{content:"";width:5px;height:22px;border-radius:8px;background:#84ad62}
+.admin-tools{padding:12px;border:1px solid var(--dash-line);border-radius:15px;background:#ffffffb8}
+.admin-tools input{min-height:46px;border:1px solid #dce7d8;border-radius:11px;background:#fff}
+.admin-tools button{min-height:46px;border-radius:11px;background:linear-gradient(120deg,#fff,#f4f8f0)}
+.links{grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:13px}
+.links .link{position:relative;min-height:90px;padding:18px 20px 18px 22px!important;border-radius:15px!important}
+.links .link:before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:4px;background:#8eb76d;opacity:.8}
+.links .link:after{content:"↗";position:absolute;right:16px;top:15px;color:#91a994;font-size:15px}
+.links .link span{padding-right:14px;line-height:1.55}
+.note{border:1px solid #dce9d5;background:linear-gradient(110deg,#eef6e9,#f8fbf5);border-radius:14px}
+.empty-filter{margin-top:12px}
+@media(max-width:650px){.welcome{min-height:150px;padding:22px!important;border-radius:17px}.welcome-mark{width:62px;height:62px;border-radius:18px;font-size:17px}.welcome:after{right:-90px}.links{grid-template-columns:1fr}.grid[aria-label="সিস্টেমের সারাংশ"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}.grid[aria-label="সিস্টেমের সারাংশ"] .card{min-height:110px;padding:16px}.admin-tools{align-items:stretch}.admin-tools input{max-width:none;min-width:100%}}
+@media(max-width:390px){.grid[aria-label="সিস্টেমের সারাংশ"]{grid-template-columns:1fr!important}.welcome-mark{display:none}}
+@media(prefers-reduced-motion:reduce){.grid .card,.link{transition:none!important}}
