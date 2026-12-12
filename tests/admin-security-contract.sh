@@ -43,6 +43,11 @@ check admin/community-data.php 'beginTransaction' 'Community data writes use tra
 check admin/evidence-download.php 'admin_audit_required' 'Private evidence downloads require audit logging'
 check admin/database-update.php 'admin_audit_required' 'Database migration runs require audit logging'
 check includes/admin_auth.php 'function admin_audit_required' 'Required audit helper propagates database failures'
+if grep -R -nE '\\badmin_audit[[:space:]]*\\(' admin includes --include='*.php'; then
+  echo "FAIL: obsolete best-effort audit helper/call remains"
+  exit 1
+fi
+echo "PASS: all application audit writes use explicit required helpers"
 check admin/users.php 'admin_audit_required.*admin_user_created' 'Admin creation uses required audit helper'
 check admin/users.php 'admin_audit_required.*admin_user_updated' 'Admin update uses required audit helper'
 check admin/users.php 'beginTransaction\(' 'Admin account changes use database transactions'
