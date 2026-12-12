@@ -65,7 +65,7 @@ if [ -e install.php ]; then
 fi
 echo "PASS: one-time installer removed after successful setup"
 check admin/finance-reconciliation.php "Cache-Control: private, no-store" 'Reconciliation report prevents private financial data caching'
-check admin/finance-reconciliation.php "diff\\(\\$toDate\\)->days>366" 'Reconciliation report limits date range to 366 days'
+check admin/finance-reconciliation.php 'diff\\(\\$toDate\\)->days>366' 'Reconciliation report limits date range to 366 days'
 check admin/audit-logs.php "Cache-Control: private, no-store" 'Audit log page prevents private audit data caching'
 
 
