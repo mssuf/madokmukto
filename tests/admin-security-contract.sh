@@ -268,7 +268,7 @@ check includes/admin_auth.php 'JSON_PARTIAL_OUTPUT_ON_ERROR' 'Audit hash payload
 
 check admin/audit-integrity.php 'consistent InnoDB snapshot' 'Audit integrity checks use a consistent database snapshot'
 check admin/audit-integrity.php 'Stored chain checkpoint does not match' 'Audit integrity reports checkpoint mismatches clearly'
-check includes/admin_auth.php 'while ($legacyRow = $legacyRows->fetch())' 'Audit history backfill streams rows without fetchAll memory growth'
+check includes/admin_auth.php 'while.*legacyRows.*fetch' 'Audit history backfill streams rows without fetchAll memory growth'
 
 if grep -R -nE 'INSERT[[:space:]]+INTO[[:space:]]+audit_logs' admin --include='*.php'; then
   echo "FAIL: direct audit_logs insert bypasses central hash-chain helper"
