@@ -249,3 +249,17 @@ check admin/community-data.php '\$issueProgressHistory=\$canViewSensitive\?' 'De
 check admin/community-data.php '\$issueEvidence=\$canViewSensitive\?' 'Evidence metadata query is role restricted'
 check admin/community-data.php '\$issueInspectionHistory=\$canViewSensitive\?' 'Inspection report query is role restricted'
 
+
+check database/migrations/019_audit_log_hash_chain.sql 'CREATE TABLE IF NOT EXISTS audit_log_chain' 'Audit hash-chain migration exists'
+check database/migrations/019_audit_log_hash_chain.sql 'CREATE TABLE IF NOT EXISTS audit_chain_state' 'Audit chain state table exists'
+check admin/database-update.php '019_audit_log_hash_chain.sql' 'Audit hash-chain migration is registered'
+check admin/database-update.php "'019'.*audit_log_chain.*audit_chain_state" 'Audit hash-chain migration readiness is registered'
+check includes/admin_auth.php 'function admin_audit_hash_payload' 'Audit records use a canonical hash payload'
+check includes/admin_auth.php 'SELECT last_audit_log_id, last_hash FROM audit_chain_state WHERE id = 1 FOR UPDATE' 'Audit chain writes are serialized with row locking'
+check includes/admin_auth.php 'INSERT INTO audit_log_chain' 'Required audit writes persist hash-chain entries'
+check includes/admin_auth.php "hash\('sha256'" 'Audit chain uses SHA-256 digests'
+check admin/audit-integrity.php 'function admin_require_login' 'Audit integrity verification requires authenticated admin'
+check admin/audit-integrity.php "super_admin.*admin" 'Audit integrity verification is restricted to privileged roles'
+check admin/audit-integrity.php 'hash_equals' 'Audit integrity page verifies previous and current hashes'
+check admin/audit-integrity.php 'Cache-Control: private, no-store' 'Audit integrity report prevents private data caching'
+check admin/audit-logs.php 'audit-integrity.php' 'Audit log page links to integrity verification'
