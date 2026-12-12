@@ -48,6 +48,8 @@ jobs:
     steps:
       - name: Request Google PageSpeed Insights report
         shell: bash
+        env:
+          PAGESPEED_API_KEY: ${{ secrets.PAGESPEED_API_KEY }}
         run: |
           mkdir -p pagespeed-report
           python3 - <<'PY'
@@ -55,7 +57,7 @@ jobs:
           url = 'https://madokmuktofoundation.com/'
           params = [('url', url), ('strategy', 'mobile')]
           params += [('category', c) for c in ('PERFORMANCE', 'ACCESSIBILITY', 'BEST_PRACTICES', 'SEO')]
-          endpoint = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed?' + urllib.parse.urlencode(params)
+          api_key = __import__('os').environ.get('PAGESPEED_API_KEY', '').strip()\n          if api_key:\n              params.append(('key', api_key))\n          endpoint = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed?' + urllib.parse.urlencode(params)
           report = {}
           for attempt in range(3):
               try:
