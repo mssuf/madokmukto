@@ -138,7 +138,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $completed[] = $version;
             }
 
-            admin_audit($pdo, (int) $user['id'], 'database_migrations_applied', 'schema_migrations', null);
+            admin_audit_required($pdo, (int) $user['id'], 'database_migrations_applied', 'schema_migrations', null);
             $success = $completed
                 ? 'ডেটাবেজ আপডেট সম্পন্ন হয়েছে। Migration: ' . implode(', ', $completed)
                 : 'সব নির্ধারিত ডেটাবেজ আপডেট আগে থেকেই প্রয়োগ করা আছে।';
