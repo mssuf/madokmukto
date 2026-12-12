@@ -46,6 +46,7 @@ $copy = [
  ]
 ];
 $t = $copy[$lang];
+$homeCanonical = $lang === 'en' ? 'https://madokmuktofoundation.com/?lang=en' : 'https://madokmuktofoundation.com/';
 function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
 ?>
 <!doctype html>
@@ -60,8 +61,11 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
  <meta property="og:site_name" content="Madokmukto Foundation">
  <meta property="og:title" content="<?= e($lang === 'bn' ? 'মাদকমুক্ত ফাউন্ডেশন | মাদকমুক্ত সমাজ গড়ার অঙ্গীকার' : 'Madokmukto Foundation | Building a drug-free society') ?>">
  <meta property="og:description" content="<?= e($lang === 'bn' ? 'যুব উন্নয়ন, শিক্ষা, ক্রীড়া ও সামাজিক সচেতনতায় ২০১৫ সাল থেকে স্বেচ্ছাসেবী উদ্যোগ।' : 'A volunteer-led initiative for youth development, education, sports and community awareness since 2015.') ?>">
- <meta property="og:url" content="https://madokmuktofoundation.com/">
- <link rel="canonical" href="https://madokmuktofoundation.com/">
+ <meta property="og:url" content="<?= e($homeCanonical) ?>">
+ <link rel="canonical" href="<?= e($homeCanonical) ?>">
+ <link rel="alternate" hreflang="bn-BD" href="https://madokmuktofoundation.com/">
+ <link rel="alternate" hreflang="en" href="https://madokmuktofoundation.com/?lang=en">
+ <link rel="alternate" hreflang="x-default" href="https://madokmuktofoundation.com/">
  <title><?= e($lang === 'bn' ? 'মাদকমুক্ত ফাউন্ডেশন | Madokmukto Foundation' : 'Madokmukto Foundation | Building a brighter future') ?></title>
  <link rel="preconnect" href="https://fonts.googleapis.com">
  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
