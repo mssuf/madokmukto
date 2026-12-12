@@ -3,6 +3,11 @@ declare(strict_types=1);
 
 /** Shared authentication and security helpers for the administration area. */
 if (session_status() !== PHP_SESSION_ACTIVE) {
+    // Reject attacker-supplied uninitialized session IDs and prevent URL-based
+    // session propagation. These directives are available on PHP 7.0.
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    ini_set('session.use_trans_sid', '0');
     session_name('madokmukto_admin');
     $secureCookie = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
     // The options-array signature requires PHP 7.3+. Keep the login page
