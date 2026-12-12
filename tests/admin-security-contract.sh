@@ -10,6 +10,12 @@ for file in admin/contact-messages.php admin/gallery.php admin/finance.php admin
   check "$file" 'REQUEST_METHOD.*POST' "POST handling: $file"
   check "$file" 'header\(.+Location:' "Post/Redirect/Get: $file"
 done
+check admin/contact-messages.php 'admin_audit_required' 'Contact message status changes require audit logging'
+check admin/contact-messages.php 'beginTransaction' 'Contact message status and audit are atomic'
+check admin/members.php 'admin_audit_required' 'Member changes require audit logging'
+check admin/members.php 'beginTransaction' 'Member changes use database transactions'
+check admin/volunteers.php 'admin_audit_required' 'Volunteer changes require audit logging'
+check admin/volunteers.php 'beginTransaction' 'Volunteer changes use database transactions'
 check includes/admin_auth.php 'function admin_audit_required' 'Required audit helper propagates database failures'
 check admin/users.php 'admin_audit_required.*admin_user_created' 'Admin creation uses required audit helper'
 check admin/users.php 'admin_audit_required.*admin_user_updated' 'Admin update uses required audit helper'
