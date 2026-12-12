@@ -57,6 +57,32 @@ code{background:#f0f4ed;padding:3px 6px;border-radius:5px}
 
 
 
+/* Red Team phase 3 — consistent module toolbar, filters, tables and status controls */
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header .wrap>a{float:none!important;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 13px;border:1px solid rgba(226,241,228,.24);border-radius:10px;background:rgba(255,255,255,.07);white-space:nowrap}
+header .wrap>a:hover{background:rgba(255,255,255,.15);text-decoration:none!important}
+header .top{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header .top>a{float:none!important}
+.filters,.filter-row,.toolbar,.actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.filters a,.filter-row a{display:inline-flex;align-items:center;min-height:38px;padding:7px 12px;border:1px solid var(--admin-line);border-radius:999px;background:#fff;text-decoration:none;font-weight:650}
+.filters a:hover,.filter-row a:hover{border-color:#a9c88d;background:#f5f9f0}
+.table-wrap thead th,.table-responsive thead th,.table thead th{position:sticky;top:0;z-index:2}
+.table-wrap,.table-responsive,.table{scrollbar-width:thin;scrollbar-color:#b6c9ad #f0f4ed}
+input[type=search]{padding-left:40px!important;background-image:radial-gradient(circle at 17px 17px,transparent 5px,#6e8676 5.5px,#6e8676 6.5px,transparent 7px),linear-gradient(45deg,transparent 45%,#6e8676 46%,#6e8676 55%,transparent 56%);background-size:34px 34px,8px 8px;background-position:0 0,25px 25px;background-repeat:no-repeat}
+.status,.badge,.pill{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:5px 10px;border-radius:999px;background:#eef5e9;color:#3d6942;font-size:12px;font-weight:750;line-height:1.5}
+.status.pending,.badge.pending,.pill.pending{background:#fff6df;color:#805e19}
+.status.danger,.badge.danger,.pill.danger{background:#fff0ec;color:#963e34}
+.empty-state{padding:24px;text-align:center;border:1px dashed #cbdac5;border-radius:13px;color:var(--admin-muted);background:#fbfdf9}
+button:focus-visible,.btn:focus-visible,a:focus-visible{outline-offset:3px}
+@media(max-width:700px){
+ header .wrap,header .top{align-items:flex-start;flex-direction:column}
+ header .wrap>a{align-self:flex-start}
+ header .wrap strong{font-size:15px;line-height:1.5}
+ .filters,.filter-row,.toolbar{align-items:stretch}
+ .filters a,.filter-row a{justify-content:center}
+ input[type=search]{min-width:0}
+}
+
 /* Red Team phase 2 — persistent admin navigation and compact mobile header */
 body>header{position:sticky!important;top:0!important;z-index:100!important;backdrop-filter:saturate(150%) blur(14px);-webkit-backdrop-filter:saturate(150%) blur(14px)}
 body>header .top{min-height:42px}
