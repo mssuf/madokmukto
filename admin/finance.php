@@ -5,6 +5,10 @@ $user=admin_require_login();
 if(!in_array((string)$user['role'],['super_admin','admin','accounts'],true)){http_response_code(403);exit('এই বিভাগের জন্য হিসাব বিভাগের অনুমতি প্রয়োজন।');}
 $pdo=admin_pdo();$error='';$success='';
 function finance_money($value): string { return number_format((float)$value,2); }
+function finance_audit_required(PDO $pdo, int $adminId, string $action, string $entity, int $entityId): void {
+ $q=$pdo->prepare('INSERT INTO audit_logs (admin_user_id,action,entity_type,entity_id,ip_address) VALUES (:admin,:action,:entity,:entity_id,:ip)');
+ $q->execute(['admin'=>$adminId,'action'=>$action,'entity'=>$entity,'entity_id'=>$entityId,'ip'=>substr((string)($_SERVER['REMOTE_ADDR']??''),0,45)]);
+}
 if($_SERVER['REQUEST_METHOD']==='POST'){
  if(!admin_verify_csrf()) $error='সেশন যাচাই হয়নি। পেজ রিফ্রেশ করে চেষ্টা করুন।';
  else try{
@@ -23,15 +27,21 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    $q->execute(['receipt'=>$receipt,'donor'=>$donor?:null,'amount'=>$amount,'purpose'=>$purpose?:null,'method'=>$method?:null,'received'=>$date.' 12:00:00','admin'=>(int)$user['id']]);
    $q=$pdo->prepare('INSERT INTO finance_transactions(transaction_type,category,amount,description,transaction_date,reference_no,recorded_by) VALUES("income","অনুদান",:amount,:description,:date,:reference,:admin)');
    $q->execute(['amount'=>$amount,'description'=>$purpose?:'অনুদান গ্রহণ','date'=>$date,'reference'=>$receipt,'admin'=>(int)$user['id']]);
-   $id=(int)$pdo->lastInsertId();$pdo->commit();
-   admin_audit($pdo,(int)$user['id'],'donation_recorded','donation',$id);
+   $id=(int)$pdo->lastInsertId();
+   // Keep the donation, ledger entry and audit event atomic.
+   finance_audit_required($pdo,(int)$user['id'],'donation_recorded','donation',$id);
+   $pdo->commit();
    $success='অনুদান সংরক্ষিত হয়েছে। রসিদ নম্বর: '.$receipt;
   }elseif($action==='transaction'){
    $type=(string)($_POST['transaction_type']??'');$category=trim((string)($_POST['category']??''));$description=trim((string)($_POST['description']??''));$reference=trim((string)($_POST['reference_no']??''));
    if(!in_array($type,['income','expense'],true)||$category===''||mb_strlen($category)>120||mb_strlen($description)>5000||mb_strlen($reference)>100)throw new InvalidArgumentException('লেনদেনের তথ্য সঠিকভাবে পূরণ করুন।');
+   $pdo->beginTransaction();
    $q=$pdo->prepare('INSERT INTO finance_transactions(transaction_type,category,amount,description,transaction_date,reference_no,recorded_by) VALUES(:type,:category,:amount,:description,:date,:reference,:admin)');
    $q->execute(['type'=>$type,'category'=>$category,'amount'=>$amount,'description'=>$description?:null,'date'=>$date,'reference'=>$reference?:null,'admin'=>(int)$user['id']]);
-   $id=(int)$pdo->lastInsertId();admin_audit($pdo,(int)$user['id'],'finance_transaction_recorded','finance_transaction',$id);$success='আয়/ব্যয়ের তথ্য সংরক্ষণ করা হয়েছে।';
+   $id=(int)$pdo->lastInsertId();
+   finance_audit_required($pdo,(int)$user['id'],'finance_transaction_recorded','finance_transaction',$id);
+   $pdo->commit();
+   $success='আয়/ব্যয়ের তথ্য সংরক্ষণ করা হয়েছে।';
   }else throw new InvalidArgumentException('অনুরোধটি সঠিক নয়।');
  }catch(InvalidArgumentException $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e->getMessage();}
   catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();error_log('Finance module: '.$e->getMessage());$error='তথ্য সংরক্ষণ করা যায়নি। ডাটাবেজ পরীক্ষা করুন।';}
