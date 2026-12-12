@@ -169,8 +169,8 @@ function admin_audit_required(PDO $pdo, int $adminId, string $action, $entity = 
                  LEFT JOIN audit_log_chain c ON c.audit_log_id = l.id
                  WHERE c.audit_log_id IS NULL
                  ORDER BY l.id ASC'
-            )->fetchAll();
-            foreach ($legacyRows as $legacyRow) {
+            );
+            while ($legacyRow = $legacyRows->fetch()) {
                 $entryHash = hash('sha256', $previousHash . "\n" . admin_audit_hash_payload($legacyRow));
                 $chainInsert = $pdo->prepare(
                     'INSERT INTO audit_log_chain (audit_log_id, previous_hash, entry_hash)
