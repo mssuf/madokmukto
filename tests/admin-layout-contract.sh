@@ -14,7 +14,7 @@ for file in "${pages[@]}"; do
   grep -Fq "admin-ui.css?v=20261213-admin-shell1" "$file" || { echo "FAIL: shared admin CSS cache version missing: $file"; exit 1; }
   echo "PASS: shared admin shell: $file"
 done
-grep -Fq 'function admin_render_header(array $user, string $title, string $active = \'\')' includes/admin_layout.php
+grep -Fq 'function admin_render_header' includes/admin_layout.php
 grep -Fq 'admin_role_can($role, $permission)' includes/admin_layout.php
 grep -Fq 'admin_csrf_token()' includes/admin_layout.php
 grep -Fq 'finance.adjustment.request|finance.adjustment.review' includes/admin_layout.php

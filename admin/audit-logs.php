@@ -70,6 +70,7 @@ code{font-size:12px;color:#526b5e}
 </head>
 <body class="admin-module-page">
 <?php admin_render_header($user, 'নিরাপত্তা অডিট লগ', 'audit'); ?>
+<div class="wrap audit-integrity-shortcut"><a href="audit-integrity.php">অডিট অখণ্ডতা যাচাই করুন →</a></div>
 <main class="wrap">
 <h1>প্রশাসনিক কার্যক্রমের রেকর্ড</h1>
 <p class="muted">মোট <?= number_format($total) ?>টি রেকর্ড; প্রতি পৃষ্ঠায় সর্বোচ্চ ৫০টি। শুধু Super Admin ও Admin দেখতে পারবেন।</p>
