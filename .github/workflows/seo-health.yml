@@ -1,0 +1,26 @@
+name: Scheduled SEO health audit
+
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  seo-live-audit:
+    name: Check live SEO endpoints and sitemap
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run static SEO contracts
+        shell: bash
+        run: bash tests/seo-contract.sh
+
+      - name: Run live technical SEO audit
+        shell: bash
+        run: bash tests/seo-live-audit.sh
