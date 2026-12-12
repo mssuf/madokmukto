@@ -98,6 +98,21 @@ function admin_pdo(): PDO
     return $pdo;
 }
 
+function admin_audit_required(PDO $pdo, int $adminId, string $action, $entity = null, $entityId = null)
+{
+    $stmt = $pdo->prepare(
+        'INSERT INTO audit_logs (admin_user_id, action, entity_type, entity_id, ip_address)
+         VALUES (:admin_id, :action, :entity, :entity_id, :ip)'
+    );
+    $stmt->execute([
+        'admin_id' => $adminId,
+        'action' => $action,
+        'entity' => $entity,
+        'entity_id' => $entityId,
+        'ip' => substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45),
+    ]);
+}
+
 function admin_audit(PDO $pdo, int $adminId, string $action, $entity = null, $entityId = null)
 {
     try {
