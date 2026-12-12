@@ -33,6 +33,8 @@ check admin/campaigns.php 'inTransaction\(\).*rollBack' 'Campaign failures roll 
 check admin/gallery.php 'admin_audit_required' 'Gallery changes require audit logging'
 check admin/gallery.php 'beginTransaction' 'Gallery database changes use transactions'
 check admin/gallery.php 'uploadedFilePath' 'Gallery upload files are cleaned up after transaction failure'
+check admin/index.php 'admin_audit_required' 'Admin login requires a persisted audit record'
+check admin/index.php 'beginTransaction' 'Admin login audit and last-login update are transactional'
 check admin/account.php 'admin_audit_required' 'Admin password changes require audit logging'
 check admin/account.php 'beginTransaction' 'Admin password changes use transactions'
 check admin/account.php 'inTransaction\(\).*rollBack' 'Admin password failures roll back safely'
