@@ -211,3 +211,14 @@ summary{cursor:pointer;font-weight:700;color:#245b40}
 @media(max-width:850px){.admin-shell-header .admin-header-top{grid-template-columns:minmax(0,1fr) auto!important;gap:10px!important}.admin-shell-header .admin-header-context{grid-column:1/-1;grid-row:2;padding:0;border:0}.admin-shell-header .admin-header-actions{grid-column:2;grid-row:1}.admin-shell-header .admin-brand-copy .brand{font-size:13px}.admin-shell-header .admin-nav-inner{width:calc(100% - 28px)!important}}
 @media(max-width:560px){.admin-shell-header .admin-header-top{width:calc(100% - 26px)!important;min-height:0;padding:10px 0!important}.admin-shell-header .admin-brand-mark{width:36px;height:36px;flex-basis:36px;border-radius:10px;font-size:12px}.admin-shell-header .admin-brand-copy .brand{font-size:12px}.admin-shell-header .admin-brand-copy .sub{font-size:8px}.admin-shell-header .admin-header-actions{gap:5px}.admin-shell-header .admin-account-link,.admin-shell-header .admin-logout button{min-height:34px;padding:6px 8px!important;font-size:10px!important}.admin-shell-header .admin-header-context strong{font-size:12px}.admin-shell-header .admin-nav-inner{padding:5px 0 7px!important}.admin-shell-header .admin-nav-group{padding:0 7px}.admin-shell-header .admin-nav-label{display:none}.admin-shell-header .admin-nav-group a{min-height:29px;padding:5px 8px;font-size:10px}.admin-module-page main.wrap{width:calc(100% - 26px)!important;padding-top:20px!important}.admin-module-page table{min-width:600px}}
 @media(prefers-reduced-motion:reduce){.admin-shell-header *{transition:none!important}}
+
+/* Progressive enhancement controls for long Admin data tables */
+.admin-table-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px;padding:10px 12px;border:1px solid #e3ebe4;border-radius:11px;background:#f9fbf9}
+.admin-table-toolbar .admin-table-search{width:min(100%,320px);min-height:38px;padding:8px 12px!important;font-size:12px!important}
+.admin-table-count{color:#718277;font-size:11px;font-weight:700}
+.admin-table-pagination{display:flex;align-items:center;gap:7px;margin-left:auto}
+.admin-table-pagination[hidden]{display:none!important}
+.admin-table-pagination button{min-height:32px;padding:5px 10px!important;border:1px solid #dce7de!important;border-radius:8px!important;background:#edf4ee!important;color:#2b5b40!important;box-shadow:none!important;font-size:11px!important}
+.admin-table-pagination button:disabled{opacity:.45!important;cursor:not-allowed}
+.admin-table-page-label{min-width:75px;color:#718277;font-size:10px;text-align:center}
+@media(max-width:560px){.admin-table-toolbar{gap:7px;padding:9px}.admin-table-toolbar .admin-table-search{width:100%;max-width:none}.admin-table-pagination{margin-left:0}.admin-table-count{margin-right:auto}}

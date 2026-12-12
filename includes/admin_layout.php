@@ -65,5 +65,6 @@ if (!function_exists('admin_render_header')) {
             echo '</div>';
         }
         echo '</div></nav></header>';
+        echo '<script defer src="../assets/js/admin-ui.js?v=20261213-admin-js1"></script>';
     }
 }

@@ -1,0 +1,89 @@
+(function () {
+  'use strict';
+
+  function enhanceTable(table) {
+    if (!table || table.getAttribute('data-admin-enhanced') === '1') return;
+    if (!table.querySelector('thead') || !table.tBodies || !table.tBodies.length) return;
+    if (table.closest && table.closest('.receipt')) return;
+
+    var tbody = table.tBodies[0];
+    var rows = Array.prototype.filter.call(tbody.children, function (node) {
+      return node && node.tagName === 'TR';
+    });
+    if (rows.length < 13) return;
+
+    table.setAttribute('data-admin-enhanced', '1');
+    var wrapper = table.closest ? table.closest('.table-wrap,.table-responsive,.table') : null;
+    wrapper = wrapper || table.parentNode;
+
+    var toolbar = document.createElement('div');
+    toolbar.className = 'admin-table-toolbar';
+    var search = document.createElement('input');
+    search.type = 'search';
+    search.className = 'admin-table-search';
+    search.placeholder = 'এই তালিকায় খুঁজুন…';
+    search.setAttribute('aria-label', 'বর্তমান তালিকার রেকর্ড খুঁজুন');
+    search.autocomplete = 'off';
+
+    var count = document.createElement('span');
+    count.className = 'admin-table-count';
+    count.setAttribute('aria-live', 'polite');
+
+    var pager = document.createElement('div');
+    pager.className = 'admin-table-pagination';
+    var previous = document.createElement('button');
+    previous.type = 'button';
+    previous.textContent = 'আগের';
+    previous.disabled = true;
+    var pageLabel = document.createElement('span');
+    pageLabel.className = 'admin-table-page-label';
+    var next = document.createElement('button');
+    next.type = 'button';
+    next.textContent = 'পরের';
+    next.disabled = rows.length <= 20;
+    pager.appendChild(previous);
+    pager.appendChild(pageLabel);
+    pager.appendChild(next);
+    toolbar.appendChild(search);
+    toolbar.appendChild(count);
+    toolbar.appendChild(pager);
+    wrapper.parentNode.insertBefore(toolbar, wrapper);
+
+    var page = 1;
+    var pageSize = 20;
+    var filtered = rows.slice();
+
+    function render() {
+      var query = search.value.trim().toLocaleLowerCase();
+      filtered = rows.filter(function (row) {
+        return !query || row.textContent.toLocaleLowerCase().indexOf(query) !== -1;
+      });
+      var pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+      page = Math.min(Math.max(1, page), pages);
+      var start = (page - 1) * pageSize;
+      var end = start + pageSize;
+      rows.forEach(function (row) { row.hidden = true; });
+      filtered.slice(start, end).forEach(function (row) { row.hidden = false; });
+      count.textContent = filtered.length + ' / ' + rows.length + 'টি রেকর্ড';
+      pageLabel.textContent = 'পৃষ্ঠা ' + page + ' / ' + pages;
+      previous.disabled = page <= 1;
+      next.disabled = page >= pages;
+      pager.hidden = filtered.length <= pageSize;
+    }
+
+    search.addEventListener('input', function () { page = 1; render(); });
+    previous.addEventListener('click', function () { page -= 1; render(); });
+    next.addEventListener('click', function () { page += 1; render(); });
+    render();
+  }
+
+  function init() {
+    Array.prototype.forEach.call(document.querySelectorAll('table'), enhanceTable);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
