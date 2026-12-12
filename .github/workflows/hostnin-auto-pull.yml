@@ -22,6 +22,51 @@ jobs:
       - name: Get latest GitHub files
         uses: actions/checkout@v6
 
+      - name: Set up PHP 7.0 for deployment gate
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '7.0'
+          coverage: none
+
+      - name: Block deployment on PHP syntax errors
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' files < <(find . -type f -name '*.php' -not -path './.git/*' -print0)
+          [[ "${#files[@]}" -gt 0 ]]
+          for file in "${files[@]}"; do
+            php -l "$file"
+          done
+
+      - name: Block deployment on admin security regressions
+        shell: bash
+        run: bash tests/admin-security-contract.sh
+
+      - name: Block deployment on SEO regressions
+        shell: bash
+        run: bash tests/seo-contract.sh
+
+      - name: Block deployment on public form schema regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          schema="database/schema.sql"
+          for table in members volunteers contact_messages; do
+            grep -Eiq "CREATE TABLE IF NOT EXISTS \`?${table}\`?[[:space:]]*\\(" "$schema"
+          done
+          for column in member_code full_name phone email area status; do
+            grep -Eiq "^[[:space:]]*${column}[[:space:]]" "$schema"
+          done
+          for column in full_name phone email area interests status; do
+            grep -Eiq "^[[:space:]]*${column}[[:space:]]" "$schema"
+          done
+          for column in full_name email phone subject message status ip_hash; do
+            grep -Eiq "^[[:space:]]*${column}[[:space:]]" "$schema"
+          done
+          grep -Fq 'INSERT INTO members(member_code,full_name,phone,email,area,status)' join.php
+          grep -Fq 'INSERT INTO volunteers(full_name,phone,email,area,interests,status)' join.php
+          grep -Fq 'INSERT INTO contact_messages' contact.php
+          echo "Deployment preflight contracts passed."
       - name: Check required FTP secrets
         shell: bash
         env:
