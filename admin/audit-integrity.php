@@ -27,7 +27,9 @@ $actualLastHash = null;
 
 if ($ready) {
     $state = $pdo->query('SELECT last_audit_log_id, last_hash FROM audit_chain_state WHERE id = 1')->fetch();
-    if ($state) {
+    if (!$state) {
+        $status = 'mismatch';
+    } else {
         $storedLastId = $state['last_audit_log_id'] === null ? null : (int) $state['last_audit_log_id'];
         $storedLastHash = $state['last_hash'] === null ? null : (string) $state['last_hash'];
         $previousHash = str_repeat('0', 64);
