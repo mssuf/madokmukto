@@ -4,10 +4,16 @@ require_once dirname(__DIR__).'/includes/admin_auth.php';
 $user=admin_require_login();
 if(!in_array((string)$user['role'],['super_admin','admin','accounts'],true)){http_response_code(403);exit('আর্থিক হিসাব মিলানোর অনুমতি নেই।');}
 $pdo=admin_pdo();
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
 $from=(string)($_GET['from']??date('Y-m-01'));
 $to=(string)($_GET['to']??date('Y-m-d'));
 $valid=function($d){if(!is_string($d)||!preg_match('/^\\d{4}-\\d{2}-\\d{2}$/',$d))return false;$x=DateTime::createFromFormat('!Y-m-d',$d);return $x instanceof DateTime&&$x->format('Y-m-d')===$d;};
 if(!$valid($from)||!$valid($to)||$from>$to){http_response_code(400);exit('তারিখের পরিসর সঠিক নয়।');}
+$fromDate=new DateTimeImmutable($from);
+$toDate=new DateTimeImmutable($to);
+if($fromDate->diff($toDate)->days>366){http_response_code(400);exit('একবারে সর্বোচ্চ ৩৬৬ দিনের রিপোর্ট তৈরি করা যাবে।');}
 $q=$pdo->prepare("SELECT COUNT(*) donation_count,COALESCE(SUM(d.amount),0) donation_total,
  SUM(CASE WHEN x.ledger_count=1 AND x.match_count=1 THEN 1 ELSE 0 END) matched_count,
  SUM(CASE WHEN x.ledger_count<>1 OR x.match_count<>1 THEN 1 ELSE 0 END) exception_count
