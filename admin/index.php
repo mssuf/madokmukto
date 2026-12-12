@@ -84,6 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         if ($pdo->inTransaction()) $pdo->rollBack();
                         throw $auditError;
                     }
+                    admin_login_clear_limits($pdo, $buckets);
                     session_regenerate_id(true);
                     $_SESSION['admin_user'] = [
                         'id' => (int) $account['id'],
@@ -93,7 +94,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'password_fingerprint' => hash('sha256', (string) $account['password_hash']),
                     ];
                     $_SESSION['admin_csrf'] = bin2hex(random_bytes(32));
-                    admin_login_clear_limits($pdo, $buckets);
                     header('Location: index.php?page=dashboard');
                     exit;
                 }
