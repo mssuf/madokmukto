@@ -123,7 +123,7 @@ check admin/database-update.php 'role.*super_admin' 'Database updater Super Admi
 check admin/database-update.php 'admin_verify_csrf' 'Database updater CSRF protection'
 check admin/database-update.php 'CREATE TABLE IF NOT EXISTS schema_migrations' 'Database updater migration tracking'
 check admin/database-update.php 'database/migrations' 'Database updater uses allowlisted migration files'
-check admin/database-update.php 'admin_audit' 'Database updater audit logging'
+check admin/database-update.php 'admin_audit_required' 'Database updater requires persisted audit logging'
 check admin/dashboard.php 'database-update.php' 'Super Admin dashboard database updater link'
 
 check admin/database-update.php '\$baseTables' 'Database updater checks initial schema tables'
