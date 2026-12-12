@@ -150,3 +150,26 @@ a{overflow-wrap:anywhere}
 /* Sticky header fix — shared by all authenticated admin modules and dashboard. */
 body>header{position:sticky!important;top:0!important;left:auto!important;right:auto!important;z-index:1000!important;display:block!important;align-self:start;isolation:isolate}
 @media print{body>header{position:static!important}}
+
+
+/* Red Team unified module shell — consistent rhythm across all management pages. */
+:root{--admin-content-width:1180px}
+body>header{min-height:68px}
+body>header .wrap{max-width:var(--admin-content-width)!important}
+main.wrap{max-width:var(--admin-content-width)!important}
+main>h1{margin-bottom:22px!important}
+main>p:first-of-type{margin-top:-8px;margin-bottom:20px}
+.panel,.stat,.card{overflow-wrap:anywhere}
+.panel>h2:first-child{padding-bottom:11px;border-bottom:1px solid var(--admin-line)}
+.panel form button[type=submit],form button[type=submit]{margin-top:14px}
+details{border:1px solid var(--admin-line);border-radius:10px;padding:8px 11px;background:#fbfdf9}
+summary{cursor:pointer;font-weight:700;color:#245b40}
+.status-form{align-items:center;flex-wrap:wrap}
+.status-form select{min-width:120px}
+@media(max-width:700px){
+ body>header{min-height:0}
+ main.wrap{padding-top:22px!important}
+ main>h1{font-size:23px!important}
+ .panel{margin-bottom:15px!important}
+ .panel>h2:first-child{font-size:18px!important}
+}
