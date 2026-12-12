@@ -132,3 +132,11 @@ check includes/private_evidence.php 'is_uploaded_file' 'Evidence upload accepts 
 check includes/private_evidence.php 'getimagesize' 'Evidence image content is validated'
 check admin/community-data.php 'chmod\(\$storedPath,0600\)' 'Evidence files receive restrictive file permissions'
 check .htaccess 'uploads/.*php' 'Public uploads block executable script extensions'
+
+check database/migrations/017_household_verification_history.sql 'CREATE TABLE IF NOT EXISTS household_verification_history' 'Household verification history migration exists'
+check admin/database-update.php '017_household_verification_history.sql' 'Household verification history migration is registered'
+check admin/database-update.php "'017' => \\['household_verification_history'\\]" 'Household verification migration readiness is registered'
+check admin/community-data.php 'SELECT verification_status FROM household_support_cases WHERE id=\\? FOR UPDATE' 'Household review locks the case before changing status'
+check admin/community-data.php 'INSERT INTO household_verification_history' 'Household review decisions are persisted in history'
+check admin/community-data.php "status==='rejected'.*note===''" 'Household rejection requires a reason'
+check admin/community-data.php 'householdHistory' 'Household verification history is displayed to administrators'
