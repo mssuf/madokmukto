@@ -265,3 +265,7 @@ check admin/audit-integrity.php 'Cache-Control: private, no-store' 'Audit integr
 check admin/audit-logs.php 'audit-integrity.php' 'Audit log page links to integrity verification'
 
 check includes/admin_auth.php 'JSON_PARTIAL_OUTPUT_ON_ERROR' 'Audit hash payload remains serializable when a legacy field contains invalid UTF-8'
+
+check admin/audit-integrity.php 'consistent InnoDB snapshot' 'Audit integrity checks use a consistent database snapshot'
+check admin/audit-integrity.php 'Stored chain checkpoint does not match' 'Audit integrity reports checkpoint mismatches clearly'
+check includes/admin_auth.php 'while ($legacyRow = $legacyRows->fetch())' 'Audit history backfill streams rows without fetchAll memory growth'
