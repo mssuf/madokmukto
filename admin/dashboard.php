@@ -63,7 +63,7 @@ main{padding:32px 0 60px}.welcome{display:flex;justify-content:space-between;ali
 .admin-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px}.admin-tools input{flex:1;min-width:220px;max-width:460px}.admin-tools button{min-height:44px;border:1px solid #d8e4d4;border-radius:10px;padding:9px 15px;background:#fff;color:#24563e;font:inherit;font-weight:700;cursor:pointer}.admin-tools .result-count{font-size:13px;color:#718078}.link[hidden]{display:none!important}.empty-filter{display:none;padding:18px;border:1px dashed #cbdac5;border-radius:12px;color:#718078;background:#fff}.empty-filter.show{display:block}.top{position:relative}.brand:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#cce982;margin-right:9px;box-shadow:0 0 0 5px #cce98222}
 @media(max-width:600px){.welcome{align-items:flex-start;flex-direction:column}.welcome h1{font-size:24px}}
 </style>
-<link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-ui2">
+<link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-sticky1">
 </head>
 <body>
 <header><div class="wrap top"><div><div class="brand">মাদকমুক্ত ফাউন্ডেশন</div><div class="sub">প্রশাসনিক ড্যাশবোর্ড</div></div>
