@@ -1,7 +1,7 @@
 /* Consolidated responsive layout correction — 2026-12-09 */
 :root{--layout-green:#123d32;--layout-accent:#c9e879;--layout-border:#e5ebe3}
-html{overflow-x:hidden}
-body{overflow-x:hidden}
+html{overflow-x:clip}
+body{overflow-x:clip}
 .container{width:min(1160px,calc(100% - 40px));margin-inline:auto}
 .utility-bar{min-height:34px}
 .utility-inner{min-height:34px;align-items:center;flex-wrap:wrap}
@@ -63,3 +63,6 @@ img{max-width:100%;height:auto}
  .quick-links-inner{grid-template-columns:1fr}
  .brand-name small{font-size:8px;letter-spacing:.12em}
 }
+
+/* Sticky header compatibility: avoid creating an overflow scroll container on the page root. */
+@supports not (overflow:clip){html,body{overflow-x:visible}}
