@@ -46,18 +46,30 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Check public homepage access for browser audit
+        run: |
+          set -euo pipefail
+          mkdir -p lighthouse-report
+          curl --fail --silent --show-error --location --max-time 30 --retry 2 --retry-all-errors \
+            --user-agent "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" \
+            --output lighthouse-report/browser-preflight.html \
+            --write-out "Homepage HTTP status: %{http_code}\n" \
+            https://madokmuktofoundation.com/
+
       - name: Run Lighthouse mobile audit
         run: |
-          mkdir -p lighthouse-report
           npx --yes lighthouse https://madokmuktofoundation.com/ \
             --only-categories=performance,accessibility,best-practices,seo \
             --form-factor=mobile \
             --output=json \
             --output-path=./lighthouse-report/mobile-homepage.json \
-            --chrome-flags="--headless --no-sandbox"
+            --chrome-flags="--headless --no-sandbox --user-agent=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
       - name: Upload Lighthouse report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: lighthouse-mobile-seo-report
-          path: lighthouse-report/mobile-homepage.json
+          path: lighthouse-report/
+          if-no-files-found: warn
           retention-days: 14
