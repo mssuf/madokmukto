@@ -57,8 +57,8 @@ check includes/admin_auth.php 'status.*active' 'Active account status check'
 check admin/finance-adjustments.php 'beginTransaction\(' 'Finance correction transaction'
 check admin/finance-adjustments.php 'FOR UPDATE' 'Finance correction row locking'
 check admin/finance-adjustments.php 'reversal_transaction_id' 'Finance correction reversal fields'
-check admin/finance-adjustments.php 'function adjustment_audit_required' 'Finance correction requires audit logging'
-check admin/finance-adjustments.php 'adjustment_audit_required\(' 'Finance correction audit is called inside transaction flow'
+check admin/finance-adjustments.php 'admin_audit_required' 'Finance correction uses the central hash-chain audit helper'
+check admin/finance-adjustments.php 'admin_audit_required.*finance_adjustment_requested' 'Finance correction audit is called inside transaction flow'
 
 check admin/gallery.php '5\*1024\*1024' 'Gallery upload size limit'
 check admin/gallery.php 'finfo\(FILEINFO_MIME_TYPE\)' 'Gallery MIME inspection'
@@ -70,14 +70,14 @@ check admin/index.php 'databaseStatusText' 'Safe database readiness status on lo
 check admin/users.php 'strlen\(\$password\) < 12' 'Minimum admin password length'
 check admin/users.php 'super_admin' 'Super Admin account-management gate'
 check admin/finance.php "super_admin.*admin.*accounts" 'Finance role allowlist'
-check admin/finance.php 'function finance_audit_required' 'Finance writes require audit logging'
-check admin/finance.php 'finance_audit_required\(\$pdo.*donation_recorded' 'Donation audit is part of its transaction'
-check admin/finance.php 'finance_audit_required\(\$pdo.*finance_transaction_recorded' 'Ledger audit is part of its transaction'
+check admin/finance.php 'admin_audit_required' 'Finance writes use the central hash-chain audit helper'
+check admin/finance.php 'admin_audit_required\(\$pdo.*donation_recorded' 'Donation audit is part of its transaction'
+check admin/finance.php 'admin_audit_required\(\$pdo.*finance_transaction_recorded' 'Ledger audit is part of its transaction'
 check admin/finance.php 'beginTransaction\(' 'Finance ledger write uses a database transaction'
 
 check database/migrations/005_semi_auto_donations.sql 'UNIQUE KEY uq_donation_submission_txid' 'Donation Transaction ID duplicate protection'
-check admin/donation-payments.php 'function donation_audit_required' 'Donation review requires audit logging'
-check admin/donation-payments.php 'donation_audit_required' 'Donation review audit is part of transaction flow'
+check admin/donation-payments.php 'admin_audit_required' 'Donation review uses the central hash-chain audit helper'
+check admin/donation-payments.php 'admin_audit_required.*donation_submission_' 'Donation review audit is part of transaction flow'
 check admin/donation-payments.php 'rowCount' 'Donation review verifies state transition update'
 check admin/donation-payments.php 'beginTransaction' 'Donation channel and review updates use transactions'
 
@@ -269,3 +269,11 @@ check includes/admin_auth.php 'JSON_PARTIAL_OUTPUT_ON_ERROR' 'Audit hash payload
 check admin/audit-integrity.php 'consistent InnoDB snapshot' 'Audit integrity checks use a consistent database snapshot'
 check admin/audit-integrity.php 'Stored chain checkpoint does not match' 'Audit integrity reports checkpoint mismatches clearly'
 check includes/admin_auth.php 'while ($legacyRow = $legacyRows->fetch())' 'Audit history backfill streams rows without fetchAll memory growth'
+
+if grep -R -nE 'INSERT[[:space:]]+INTO[[:space:]]+audit_logs' admin --include='*.php'; then
+  echo "FAIL: direct audit_logs insert bypasses central hash-chain helper"
+  exit 1
+fi
+echo "PASS: all admin audit writes route through central hash-chain helper"
+check admin/finance-adjustments.php 'admin_audit_required.*finance_adjustment_approved' 'Finance adjustment approvals use the central hash-chain helper'
+check admin/donation-payments.php 'admin_audit_required.*donation_channel_updated' 'Donation channel changes use the central hash-chain helper'
