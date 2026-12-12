@@ -11,7 +11,7 @@ function news_slug(string $title): string {
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!admin_verify_csrf()) $error = 'সেশন যাচাই হয়নি। পেজ রিফ্রেশ করুন।';
-    else try {
+    else try { $pdo->beginTransaction();
         $action = (string)($_POST['action'] ?? 'save');
         $id = filter_var($_POST['id'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
         if ($action === 'delete') {
@@ -19,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $q = $pdo->prepare('DELETE FROM news_posts WHERE id = ?');
             $q->execute([$id]);
             if (!$q->rowCount()) throw new InvalidArgumentException('সংবাদটি পাওয়া যায়নি।');
-            admin_audit($pdo, (int)$user['id'], 'news_deleted', 'news_post', $id);
+            admin_audit_required($pdo, (int)$user['id'], 'news_deleted', 'news_post', $id);
             $success = 'সংবাদ মুছে ফেলা হয়েছে।';
         } else {
             $title = trim((string)($_POST['title_bn'] ?? ''));
@@ -48,18 +48,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $check=$pdo->prepare('SELECT id FROM news_posts WHERE id=?');$check->execute([$id]);
                     if (!$check->fetch()) throw new InvalidArgumentException('সম্পাদনার সংবাদটি পাওয়া যায়নি।');
                 }
-                admin_audit($pdo,(int)$user['id'],'news_updated','news_post',$id);
+                admin_audit_required($pdo,(int)$user['id'],'news_updated','news_post',$id);
                 $success = 'সংবাদ আপডেট হয়েছে।';
             } else {
                 $q = $pdo->prepare('INSERT INTO news_posts (slug,title_bn,title_en,summary_bn,summary_en,body_bn,body_en,author_admin_id,status,published_at) VALUES (?,?,?,?,?,?,?,?,?,?)');
                 $q->execute([$slug,$title,$titleEn?:null,$summary?:null,$summaryEn?:null,$body?:null,$bodyEn?:null,(int)$user['id'],$status,$published]);
                 $id = (int)$pdo->lastInsertId();
-                admin_audit($pdo,(int)$user['id'],'news_created','news_post',$id);
+                admin_audit_required($pdo,(int)$user['id'],'news_created','news_post',$id);
                 $success = 'নতুন সংবাদ সংরক্ষণ করা হয়েছে।';
             }
         }
-    } catch (InvalidArgumentException $e) { $error = $e->getMessage(); }
-      catch (Throwable $e) { error_log('News module: '.$e->getMessage()); $error = 'সংবাদ সংরক্ষণ করা যায়নি। ডাটাবেজ পরীক্ষা করুন।'; }
+    $pdo->commit();} catch (InvalidArgumentException $e) { if ($pdo->inTransaction()) $pdo->rollBack(); $error = $e->getMessage(); }
+      catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); error_log('News module: '.$e->getMessage()); $error = 'সংবাদ সংরক্ষণ করা যায়নি। ডাটাবেজ পরীক্ষা করুন।'; }
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $success !== '') { header('Location: news.php?saved=1'); exit; }
 if (isset($_GET['saved']) && $_GET['saved'] === '1') { $success = 'সংবাদের পরিবর্তন সংরক্ষণ করা হয়েছে।'; }
