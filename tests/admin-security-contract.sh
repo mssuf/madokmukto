@@ -288,6 +288,6 @@ check .github/workflows/hostnin-auto-pull.yml 'audit-integrity.php' 'Production 
 
 # Sensitive routes added after the original admin CSRF baseline.
 for file in admin/donation-payments.php admin/community-data.php admin/database-update.php admin/logout.php; do
-  check "$file" 'admin_verify_csrf\\(' "CSRF validation: $file"
+  check "$file" 'admin_verify_csrf' "CSRF validation: $file"
   check "$file" 'REQUEST_METHOD.*POST' "POST-only mutation handling: $file"
 done
