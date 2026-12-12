@@ -52,8 +52,7 @@ if ($canFinance) {
 <meta name="robots" content="noindex,nofollow">
 <title>অ্যাডমিন ড্যাশবোর্ড | মাদকমুক্ত ফাউন্ডেশন</title>
 <link rel="stylesheet" href="../assets/css/admin-dashboard.css?v=20261213-dashboard1">
-<link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-dashboard1">
-<link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-sticky1">
+<link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-admin-unified1">
 </head>
 <body>
 <header><div class="wrap top"><div><div class="brand">মাদকমুক্ত ফাউন্ডেশন</div><div class="sub">প্রশাসনিক ড্যাশবোর্ড</div></div>
@@ -95,6 +94,18 @@ if ($canFinance) {
 <div class="note">আপনার নির্ধারিত দায়িত্ব অনুযায়ী প্রশাসনিক বিভাগ ও সারাংশ দেখানো হচ্ছে। প্রয়োজনীয় কোনো বিভাগের অনুমতি না থাকলে Super Admin-এর সঙ্গে যোগাযোগ করুন।</div>
 </main><script>
 (function(){
- var search=document.getElementById("module-search");\n var list=document.getElementById("admin-module-links");\n var count=document.getElementById("module-result-count");\n var empty=document.getElementById("module-empty");\n var refresh=document.getElementById("refresh-dashboard");\n if(!search||!list)return;\n var links=Array.prototype.slice.call(list.querySelectorAll(".link"));\n function filter(){var q=search.value.trim().toLocaleLowerCase();var shown=0;links.forEach(function(link){var match=!q||link.textContent.toLocaleLowerCase().indexOf(q)!==-1;link.hidden=!match;if(match)shown++;});if(count)count.textContent=q?(shown+"টি বিভাগ পাওয়া গেছে"):(links.length+"টি বিভাগ");if(empty)empty.classList.toggle("show",shown===0);}\n search.addEventListener("input",filter);\n if(refresh)refresh.addEventListener("click",function(){window.location.reload();});\n document.addEventListener("keydown",function(event){if(event.key==="/"&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&document.activeElement!==search){event.preventDefault();search.focus();}});
- var dateNode=document.getElementById("dashboard-date");if(dateNode){dateNode.textContent=new Intl.DateTimeFormat("bn-BD",{dateStyle:"full"}).format(new Date());}\n filter();\n})();
+ var search=document.getElementById("module-search");
+var list=document.getElementById("admin-module-links");
+var count=document.getElementById("module-result-count");
+var empty=document.getElementById("module-empty");
+var refresh=document.getElementById("refresh-dashboard");
+if(!search||!list)return;
+var links=Array.prototype.slice.call(list.querySelectorAll(".link"));
+function filter(){var q=search.value.trim().toLocaleLowerCase();var shown=0;links.forEach(function(link){var match=!q||link.textContent.toLocaleLowerCase().indexOf(q)!==-1;link.hidden=!match;if(match)shown++;});if(count)count.textContent=q?(shown+"টি বিভাগ পাওয়া গেছে"):(links.length+"টি বিভাগ");if(empty)empty.classList.toggle("show",shown===0);}
+search.addEventListener("input",filter);
+if(refresh)refresh.addEventListener("click",function(){window.location.reload();});
+document.addEventListener("keydown",function(event){if(event.key==="/"&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&document.activeElement!==search){event.preventDefault();search.focus();}});
+ var dateNode=document.getElementById("dashboard-date");if(dateNode){dateNode.textContent=new Intl.DateTimeFormat("bn-BD",{dateStyle:"full"}).format(new Date());}
+filter();
+})();
 </script></body></html>
