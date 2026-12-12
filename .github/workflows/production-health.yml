@@ -1,0 +1,88 @@
+name: Production availability and security smoke test
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: madokmukto-production-health
+  cancel-in-progress: true
+
+jobs:
+  production-smoke:
+    name: Check live production endpoints
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check public routes and baseline security headers
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://madokmuktofoundation.com"
+          pages=(/ /contact.php /join.php /donate.php /privacy.php /terms.php /sitemap.php)
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+
+          for page in "${pages[@]}"; do
+            headers="$tmp/headers"
+            body="$tmp/body"
+            status="$(curl --silent --show-error --location --max-time 25 --retry 2 --retry-all-errors --retry-delay 2 \
+              --dump-header "$headers" --output "$body" --write-out '%{http_code}' "$base$page")"
+            if [[ "$status" != "200" ]]; then
+              echo "::error::Production route $page returned HTTP $status"
+              head -c 600 "$body" || true
+              exit 1
+            fi
+            if ! grep -Eiq '^x-content-type-options:[[:space:]]*nosniff' "$headers"; then
+              echo "::error::Missing X-Content-Type-Options on $page"
+              exit 1
+            fi
+            if ! grep -Eiq '^referrer-policy:[[:space:]]*strict-origin-when-cross-origin' "$headers"; then
+              echo "::error::Missing Referrer-Policy on $page"
+              exit 1
+            fi
+            if ! grep -Eiq '^x-frame-options:[[:space:]]*sameorigin' "$headers"; then
+              echo "::error::Missing X-Frame-Options on $page"
+              exit 1
+            fi
+            echo "PASS: $page HTTP 200 and baseline security headers"
+          done
+
+      - name: Validate live sitemap and robots directives
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://madokmuktofoundation.com"
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          curl --fail --silent --show-error --location --max-time 25 "$base/robots.txt" -o "$tmp/robots.txt"
+          grep -Fq "Sitemap: $base/sitemap.php" "$tmp/robots.txt"
+          grep -Fq 'Disallow: /admin/' "$tmp/robots.txt"
+          curl --fail --silent --show-error --location --max-time 25 "$base/sitemap.php" -o "$tmp/sitemap.xml"
+          python3 - "$tmp/sitemap.xml" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from urllib.parse import urlparse
+
+          root = ET.parse(sys.argv[1]).getroot()
+          ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+          if root.tag != "{%s}urlset" % ns["sm"]:
+              raise SystemExit("FAIL: invalid sitemap root")
+          entries = root.findall("sm:url", ns)
+          if not entries:
+              raise SystemExit("FAIL: sitemap has no URLs")
+          seen = set()
+          for entry in entries:
+              loc = entry.findtext("sm:loc", default="", namespaces=ns).strip()
+              parsed = urlparse(loc)
+              if parsed.scheme != "https" or parsed.netloc != "madokmuktofoundation.com":
+                  raise SystemExit("FAIL: unexpected sitemap URL: " + loc)
+              if loc in seen:
+                  raise SystemExit("FAIL: duplicate sitemap URL: " + loc)
+              seen.add(loc)
+          print("PASS: robots directives and %d unique sitemap URLs" % len(seen))
+          PY
