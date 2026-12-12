@@ -52,7 +52,7 @@ if ($canFinance) {
 <meta name="robots" content="noindex,nofollow">
 <title>অ্যাডমিন ড্যাশবোর্ড | মাদকমুক্ত ফাউন্ডেশন</title>
 <link rel="stylesheet" href="../assets/css/admin-dashboard.css?v=20261213-dashboard1">
-<link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-admin-unified1">
+<link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-admin-unified2">
 </head>
 <body>
 <header><div class="wrap top"><div><div class="brand">মাদকমুক্ত ফাউন্ডেশন</div><div class="sub">প্রশাসনিক ড্যাশবোর্ড</div></div>

@@ -75,7 +75,7 @@ jobs:
           grep -Fq 'overflow-x:clip' "$tmp/layout.css"
 
           curl --fail --silent --show-error --location --max-time 25 "$base/admin/index.php" -o "$tmp/admin-login.html"
-          grep -Fq 'admin-ui.css?v=20261213-sticky1' "$tmp/admin-login.html"
+          grep -Fq 'admin-ui.css?v=20261213-admin-unified2' "$tmp/admin-login.html"
           curl --fail --silent --show-error --location --max-time 25 "$base/assets/css/admin-ui.css?v=20261213-sticky1" -o "$tmp/admin.css"
           grep -Fq 'body>header{position:sticky!important' "$tmp/admin.css"
           echo "PASS: deployed public and admin sticky-header stylesheets are present and current"
