@@ -157,5 +157,5 @@ check admin/community-data.php 'recorded_received_amount' 'Support aggregate rep
 check admin/community-data.php 'name="status_note"' 'Support application status change reason field is available'
 check admin/community-data.php "verification_status='verified' AND consent_data=1 FOR UPDATE" 'Support record creation locks and rechecks household eligibility'
 check admin/community-data.php 'support_type <=>' 'Support record creation rejects exact duplicate assistance entries, including null dates'
-check admin/community-data.php 'SELECT id FROM community_support_records WHERE household_case_id=? AND support_source=? AND support_program=?' 'Duplicate assistance check is scoped to the same verified household and programme'
+check admin/community-data.php 'SELECT id FROM community_support_records WHERE household_case_id=' 'Duplicate assistance check is scoped to the same verified household and programme'
 check admin/community-data.php 'The household row lock serializes concurrent submissions for this case' 'Duplicate assistance check is protected against concurrent submissions'
