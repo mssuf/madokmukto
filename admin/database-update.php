@@ -31,6 +31,7 @@ $migrations = [
     '015' => '015_development_issue_inspections.sql',
     '016' => '016_development_issue_evidence.sql',
     '017' => '017_household_verification_history.sql',
+    '018' => '018_community_support_status_history.sql',
 ];
 $requiredTables = [
     '002' => ['media_gallery'],
@@ -49,6 +50,7 @@ $requiredTables = [
     '015' => ['development_issue_inspections'],
     '016' => ['development_issue_evidence'],
     '017' => ['household_verification_history'],
+    '018' => ['community_support_status_history'],
 ];
 
 function db_update_table_exists(PDO $pdo, string $table): bool
