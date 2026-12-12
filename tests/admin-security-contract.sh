@@ -141,3 +141,10 @@ check admin/community-data.php 'FOR UPDATE' 'Household review uses row-level loc
 check admin/community-data.php 'INSERT INTO household_verification_history' 'Household review decisions are persisted in history'
 check admin/community-data.php "status==='rejected'.*note===''" 'Household rejection requires a reason'
 check admin/community-data.php 'householdHistory' 'Household verification history is displayed to administrators'
+
+check database/migrations/018_community_support_status_history.sql 'CREATE TABLE IF NOT EXISTS community_support_status_history' 'Support application status history migration exists'
+check admin/database-update.php '018_community_support_status_history.sql' 'Support application history migration is registered'
+check admin/community-data.php 'community_support_status_history' 'Support application status changes are persisted'
+check admin/community-data.php 'FOR UPDATE' 'Support application update uses row locking'
+check admin/community-data.php 'supportHistory' 'Support application status history is displayed to administrators'
+check admin/community-data.php 'name="status_note"' 'Support application status change reason field is available'
