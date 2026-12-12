@@ -159,3 +159,9 @@ check admin/community-data.php "verification_status='verified' AND consent_data=
 check admin/community-data.php 'support_type <=>' 'Support record creation rejects exact duplicate assistance entries, including null dates'
 check admin/community-data.php 'SELECT id FROM community_support_records WHERE household_case_id=' 'Duplicate assistance check is scoped to the same verified household and programme'
 check admin/community-data.php 'The household row lock serializes concurrent submissions for this case' 'Duplicate assistance check is protected against concurrent submissions'
+check admin/community-data.php '$canViewSensitive\)\{\$historyTable' 'Household verification history query is restricted to sensitive-data roles'
+check admin/community-data.php '\$issueHistory=\$canViewSensitive\?' 'Development status history query is role restricted'
+check admin/community-data.php '\$issueProgressHistory=\$canViewSensitive\?' 'Development progress history query is role restricted'
+check admin/community-data.php '\$issueEvidence=\$canViewSensitive\?' 'Evidence metadata query is role restricted'
+check admin/community-data.php '\$issueInspectionHistory=\$canViewSensitive\?' 'Inspection report query is role restricted'
+
