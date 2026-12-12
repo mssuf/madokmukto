@@ -118,7 +118,8 @@ var count=document.getElementById("module-result-count");
 var empty=document.getElementById("module-empty");
 var refresh=document.getElementById("refresh-dashboard");
 if(!search||!list)return;
-var links=Array.prototype.slice.call(list.querySelectorAll(".link"));\nvar groups=Array.prototype.slice.call(list.querySelectorAll(".module-group"));
+var links=Array.prototype.slice.call(list.querySelectorAll(".link"));
+var groups=Array.prototype.slice.call(list.querySelectorAll(".module-group"));
 function filter(){var q=search.value.trim().toLocaleLowerCase();var shown=0;links.forEach(function(link){var match=!q||link.textContent.toLocaleLowerCase().indexOf(q)!==-1;link.hidden=!match;if(match)shown++;});groups.forEach(function(group){group.hidden=!group.querySelector(".link:not([hidden])");});if(count)count.textContent=q?(shown+"টি বিভাগ পাওয়া গেছে"):(links.length+"টি বিভাগ");if(empty)empty.classList.toggle("show",shown===0);}
 search.addEventListener("input",filter);
 if(refresh)refresh.addEventListener("click",function(){window.location.reload();});
