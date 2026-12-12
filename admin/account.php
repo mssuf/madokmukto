@@ -23,16 +23,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new InvalidArgumentException('নতুন পাসওয়ার্ড ১২–৭২ বাইটের হতে হবে, নিশ্চিতকরণের সঙ্গে মিলতে হবে এবং আগের পাসওয়ার্ডের মতো হওয়া যাবে না।');
             }
             $newHash = password_hash($new, PASSWORD_DEFAULT);
+            $pdo->beginTransaction();
             $update = $pdo->prepare('UPDATE admin_users SET password_hash=:hash WHERE id=:id');
             $update->execute(['hash' => $newHash, 'id' => (int) $user['id']]);
+            admin_audit_required($pdo, (int) $user['id'], 'admin_password_changed', 'admin_user', (int) $user['id']);
+            $pdo->commit();
             $_SESSION['admin_user']['password_fingerprint'] = hash('sha256', $newHash);
             session_regenerate_id(true);
             $_SESSION['admin_csrf'] = bin2hex(random_bytes(32));
-            admin_audit($pdo, (int) $user['id'], 'admin_password_changed', 'admin_user', (int) $user['id']);
             $success = 'আপনার পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে।';
         } catch (InvalidArgumentException $exception) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
             $error = $exception->getMessage();
         } catch (Throwable $exception) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
             error_log('Admin password change: ' . $exception->getMessage());
             $error = 'পাসওয়ার্ড পরিবর্তন করা যায়নি। পরে আবার চেষ্টা করুন।';
         }
