@@ -70,9 +70,20 @@ jobs:
         run: |
           set -euo pipefail
           curl --fail --silent --show-error --location --max-time 30 --retry 5 --retry-all-errors --retry-delay 3 --retry-max-time 45 \
-            --output /dev/null \
+            --output /tmp/homepage-response.html \
             --write-out 'Homepage HTTP status: %{http_code}\n' \
             https://madokmuktofoundation.com/
+          grep -Fq 'name="google-site-verification" content="rx4LIlgBPd-w63LjS8rxWBBNyrdNfCbG85Rs-XadW7E"' /tmp/homepage-response.html || {
+            echo "::error::Google Search Console verification meta tag missing from live homepage HTML."
+            exit 1
+          }
+          echo "Google verification meta tag found in live homepage HTML."
+          curl --fail --silent --show-error --location --max-time 30 \
+            https://madokmuktofoundation.com/robots.txt | grep -Fq 'Sitemap: https://madokmuktofoundation.com/sitemap.php' || {
+              echo "::error::robots.txt does not advertise the expected sitemap."
+              exit 1
+            }
+          echo "robots.txt sitemap declaration verified."
 
           admin_status="$(curl --silent --show-error --location --max-time 30 --retry 5 --retry-all-errors --retry-delay 3 --retry-max-time 45 \
             --output /tmp/admin-login-response.txt \
@@ -102,6 +113,11 @@ jobs:
             if [[ "$status" != "200" ]]; then
               echo "::error::Public page check failed: /$page (HTTP $status)"
               head -c 500 "$response_file" || true
+              rm -f "$response_file"
+              exit 1
+            fi
+            if [[ "$page" != "sitemap.php" ]] && ! grep -Fq 'name="google-site-verification" content="rx4LIlgBPd-w63LjS8rxWBBNyrdNfCbG85Rs-XadW7E"' "$response_file"; then
+              echo "::error::Google verification meta tag missing from /$page"
               rm -f "$response_file"
               exit 1
             fi
