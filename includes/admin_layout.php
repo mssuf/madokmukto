@@ -1,0 +1,63 @@
+<?php
+declare(strict_types=1);
+
+/** Shared permission-aware navigation shell for authenticated Admin pages. */
+if (!function_exists('admin_render_header')) {
+    function admin_render_header(array $user, string $title, string $active = ''): void
+    {
+        $role = (string) ($user['role'] ?? '');
+        $groups = [
+            ['label' => 'সার্বিক', 'items' => [
+                ['ড্যাশবোর্ড', 'dashboard.php', 'dashboard.view', 'dashboard'],
+            ]],
+            ['label' => 'প্রতিষ্ঠান', 'items' => [
+                ['সদস্য', 'members.php', 'content.manage', 'members'],
+                ['স্বেচ্ছাসেবক', 'volunteers.php', 'content.manage', 'volunteers'],
+                ['জনকল্যাণ', 'community-data.php', 'community.view', 'community'],
+            ]],
+            ['label' => 'কনটেন্ট', 'items' => [
+                ['সংবাদ', 'news.php', 'content.manage', 'news'],
+                ['কার্যক্রম', 'activities.php', 'content.manage', 'activities'],
+                ['প্রকল্প ও তহবিল', 'campaigns.php', 'content.manage', 'campaigns'],
+                ['ওয়েব পেজ', 'pages.php', 'content.manage', 'pages'],
+                ['মিডিয়া', 'gallery.php', 'content.manage', 'gallery'],
+            ]],
+            ['label' => 'অর্থ ও হিসাব', 'items' => [
+                ['আর্থিক ব্যবস্থাপনা', 'finance.php', 'finance.view', 'finance'],
+                ['পেমেন্ট যাচাই', 'donation-payments.php', 'donation.review', 'donations'],
+                ['আর্থিক রিপোর্ট', 'finance-report.php', 'finance.view', 'finance-report'],
+                ['হিসাব মিল', 'finance-reconciliation.php', 'finance.view', 'reconciliation'],
+            ]],
+            ['label' => 'নিয়ন্ত্রণ', 'items' => [
+                ['যোগাযোগ বার্তা', 'contact-messages.php', 'contact.manage', 'contacts'],
+                ['অডিট লগ', 'audit-logs.php', 'audit.view', 'audit'],
+                ['অ্যাডমিন অ্যাকাউন্ট', 'users.php', 'admin_users.manage', 'users'],
+            ]],
+        ];
+
+        echo '<header class="admin-shell-header"><div class="wrap admin-header-top top">';
+        echo '<a class="admin-brand" href="dashboard.php" aria-label="মাদকমুক্ত ফাউন্ডেশন ড্যাশবোর্ড">';
+        echo '<span class="admin-brand-mark" aria-hidden="true">মা.সু</span>';
+        echo '<span class="admin-brand-copy"><strong class="brand">মাদকমুক্ত ফাউন্ডেশন</strong><small class="sub">ADMIN WORKSPACE</small></span></a>';
+        echo '<div class="admin-header-context"><span>বর্তমান বিভাগ</span><strong>' . admin_escape($title) . '</strong></div>';
+        echo '<div class="admin-header-actions"><a class="admin-account-link" href="account.php">আমার অ্যাকাউন্ট</a>';
+        echo '<form class="logout admin-logout" method="post" action="logout.php">';
+        echo '<input type="hidden" name="csrf" value="' . admin_escape(admin_csrf_token()) . '">';
+        echo '<button type="submit">লগআউট</button></form></div></div>';
+        echo '<nav class="admin-module-nav" aria-label="প্রশাসনিক মডিউল"><div class="wrap admin-nav-inner">';
+        foreach ($groups as $group) {
+            $visible = [];
+            foreach ($group['items'] as $item) {
+                if (admin_role_can($role, $item[2])) $visible[] = $item;
+            }
+            if (!$visible) continue;
+            echo '<div class="admin-nav-group"><span class="admin-nav-label">' . admin_escape($group['label']) . '</span>';
+            foreach ($visible as $item) {
+                $isActive = $active === $item[3];
+                echo '<a href="' . admin_escape($item[1]) . '"' . ($isActive ? ' aria-current="page" class="is-active"' : '') . '>' . admin_escape($item[0]) . '</a>';
+            }
+            echo '</div>';
+        }
+        echo '</div></nav></header>';
+    }
+}
