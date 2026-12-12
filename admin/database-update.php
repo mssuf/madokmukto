@@ -27,6 +27,7 @@ $migrations = [
     '011' => '011_manual_ward_selection.sql',
     '012' => '012_public_form_rate_limits.sql',
     '013' => '013_development_issue_status_history.sql',
+    '014' => '014_development_issue_progress_updates.sql',
 ];
 $requiredTables = [
     '002' => ['media_gallery'],
@@ -41,6 +42,7 @@ $requiredTables = [
     '011' => ['household_support_cases', 'development_issues', 'community_localities'],
     '012' => ['public_rate_limits'],
     '013' => ['development_issue_status_history'],
+    '014' => ['development_issue_progress_updates'],
 ];
 
 function db_update_table_exists(PDO $pdo, string $table): bool
