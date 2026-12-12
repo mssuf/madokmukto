@@ -114,7 +114,7 @@ function admin_audit_hash_payload(array $row): string
         'ip_address' => $row['ip_address'] === null ? null : (string) $row['ip_address'],
         'created_at' => (string) $row['created_at'],
     ];
-    return json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    return json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR);
 }
 
 /**
