@@ -285,3 +285,9 @@ check includes/admin_auth.php "session.use_trans_sid" "Admin sessions disable UR
 check .htaccess 'RewriteRule.*database.*docs.*tests.*github' 'Internal project directories are blocked from public HTTP access'
 
 check .github/workflows/hostnin-auto-pull.yml 'audit-integrity.php' 'Production deployment verifies unauthenticated audit integrity route protection'
+
+# Sensitive routes added after the original admin CSRF baseline.
+for file in admin/donation-payments.php admin/community-data.php admin/database-update.php admin/logout.php; do
+  check "$file" 'admin_verify_csrf\\(' "CSRF validation: $file"
+  check "$file" 'REQUEST_METHOD.*POST' "POST-only mutation handling: $file"
+done
