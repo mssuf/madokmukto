@@ -17,5 +17,12 @@ grep -Fq "header('Content-Type: application/xml; charset=UTF-8')" sitemap.php
 grep -Fq 'https://madokmuktofoundation.com' sitemap.php
 grep -Fq 'rel="canonical"' index.php
 grep -Fq '"@type":"NGO"' index.php
+grep -Fq 'hreflang="bn-BD"' index.php
+grep -Fq 'hreflang="en"' news.php
+grep -Fq 'hreflang="en"' page.php
+grep -Fq "'@type'=>'NewsArticle'" news.php
+grep -Fq "'@type'=>'WebPage'" page.php
+grep -Fq 'xmlns:xhtml="http://www.w3.org/1999/xhtml"' sitemap.php
+grep -Fq "published_at IS NOT NULL AND published_at <= NOW()" sitemap.php
 
 echo "SEO static contracts verified. This does not prove Google Search Console verification or indexing.";
