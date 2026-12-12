@@ -68,7 +68,7 @@ header a{color:#fff;text-decoration:none;float:right}main{padding:26px 0 50px}h1
 code{font-size:12px;color:#526b5e}
 @media(max-width:600px){.panel{padding:12px}h1{font-size:22px}}
 </style>
-<link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261209">
+<link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-ui1">
 </head>
 <body>
 <header><div class="wrap"><strong>মাদকমুক্ত ফাউন্ডেশন · নিরাপত্তা অডিট লগ</strong><a href="audit-integrity.php">অখণ্ডতা যাচাই</a> · <a href="dashboard.php">ড্যাশবোর্ড</a></div></header>
