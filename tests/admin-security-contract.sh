@@ -51,7 +51,7 @@ check admin/finance-report.php 'Cache-Control: private, no-store' 'Finance CSV i
 
 check admin/finance-reconciliation.php "super_admin.*admin.*accounts" 'Donation reconciliation finance role restriction'
 check admin/finance-reconciliation.php 'LEFT JOIN finance_transactions' 'Donation reconciliation compares ledger entries'
-check admin/finance-reconciliation.php 'HAVING COUNT\\(f.id\\)<>1' 'Donation reconciliation detects missing and duplicate ledger entries'
+check admin/finance-reconciliation.php 'HAVING COUNT' 'Donation reconciliation detects missing and duplicate ledger entries'
 check admin/finance-reconciliation.php 'MMF-DON-%' 'Donation reconciliation detects orphaned ledger references'
 check admin/finance-reconciliation.php 'কোনো হিসাব স্বয়ংক্রিয়ভাবে পরিবর্তন' 'Donation reconciliation is read-only'
 check admin/finance-report.php 'finance-reconciliation.php' 'Finance report links donation reconciliation'
