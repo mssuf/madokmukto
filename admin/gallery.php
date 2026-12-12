@@ -3,7 +3,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__).'/includes/admin_auth.php';
 $user=admin_require_login();
 if(!in_array((string)$user['role'],['super_admin','admin','editor'],true)){http_response_code(403);exit('এই বিভাগের অনুমতি নেই।');}
-$pdo=admin_pdo();$error='';$success='';
+$pdo=admin_pdo();$error='';$success='';$deleteAfterCommit=null;
 // Self-heal older installations: create the gallery table if the base schema
 // or migration 002 has not yet been applied. This is safe on existing tables.
 try {
@@ -31,12 +31,13 @@ if(!file_exists($uploadDir.'/.htaccess')){@file_put_contents($uploadDir.'/.htacc
 if($_SERVER['REQUEST_METHOD']==='POST'){
  if(!admin_verify_csrf())$error='সেশন যাচাই হয়নি।';
  else try{
+  $pdo->beginTransaction();
   $action=(string)($_POST['action']??'upload');$id=(int)($_POST['id']??0);
   if($action==='status'){
    $status=(string)($_POST['status']??'');
    if($id<1||!in_array($status,['draft','published','archived'],true))throw new InvalidArgumentException('ছবি বা অবস্থা সঠিক নয়।');
    $q=$pdo->prepare('UPDATE media_gallery SET status=? WHERE id=?');$q->execute([$status,$id]);
-   admin_audit($pdo,(int)$user['id'],'gallery_status_changed','media_gallery',$id);$success='গ্যালারির অবস্থা আপডেট হয়েছে।';
+   admin_audit_required($pdo,(int)$user['id'],'gallery_status_changed','media_gallery',$id);$success='গ্যালারির অবস্থা আপডেট হয়েছে।';
   }elseif($action==='delete'){
    if($id<1)throw new InvalidArgumentException('ছবি নির্বাচন সঠিক নয়।');
    $q=$pdo->prepare('SELECT file_path FROM media_gallery WHERE id=?');$q->execute([$id]);$photo=$q->fetch();
@@ -44,7 +45,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    $q=$pdo->prepare('DELETE FROM media_gallery WHERE id=?');$q->execute([$id]);
    $relative=(string)$photo['file_path'];$relativeFile=basename($relative);
    if(strpos($relative,'uploads/gallery/')===0&&$relativeFile!==''&&substr($relative,strlen('uploads/gallery/'))===$relativeFile) {
-    $target=$uploadDir.'/'.$relativeFile;if(is_file($target))@unlink($target);
+    $target=$uploadDir.'/'.$relativeFile;if(is_file($target))$deleteAfterCommit=$target;
    }
    admin_audit($pdo,(int)$user['id'],'gallery_image_deleted','media_gallery',$id);$success='ছবি মুছে ফেলা হয়েছে।';
   }else{
@@ -61,7 +62,8 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   try{$q=$pdo->prepare('INSERT INTO media_gallery(title_bn,title_en,file_path,alt_text,status,uploaded_by) VALUES(?,?,?,?,?,?)');$q->execute([$title,$en?:null,$path,$alt?:$title,$status,(int)$user['id']]);$id=(int)$pdo->lastInsertId();admin_audit($pdo,(int)$user['id'],'gallery_image_uploaded','media_gallery',$id);$success='ছবি গ্যালারিতে যুক্ত হয়েছে।';}
   catch(Throwable $e){@unlink($dest);throw $e;}
   }
- }catch(InvalidArgumentException $e){$error=$e->getMessage();}catch(Throwable $e){error_log('Gallery module: '.$e->getMessage());$error='ছবি সংরক্ষণ করা যায়নি। প্রয়োজনীয় ডাটাবেজ মাইগ্রেশন হয়েছে কি না যাচাই করুন।';}
+  $pdo->commit();if($deleteAfterCommit!==null&&is_file($deleteAfterCommit))@unlink($deleteAfterCommit);
+ }catch(InvalidArgumentException $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e->getMessage();}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();error_log('Gallery module: '.$e->getMessage());$error='ছবি সংরক্ষণ করা যায়নি। প্রয়োজনীয় ডাটাবেজ মাইগ্রেশন হয়েছে কি না যাচাই করুন।';}
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $success !== '') { header('Location: gallery.php?saved=1'); exit; }
 if (isset($_GET['saved']) && $_GET['saved'] === '1') { $success = 'গ্যালারির পরিবর্তন সংরক্ষিত হয়েছে।'; }
