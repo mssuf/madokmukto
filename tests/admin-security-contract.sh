@@ -268,6 +268,7 @@ check includes/admin_auth.php 'JSON_PARTIAL_OUTPUT_ON_ERROR' 'Audit hash payload
 
 check admin/audit-integrity.php 'consistent InnoDB snapshot' 'Audit integrity checks use a consistent database snapshot'
 check admin/audit-integrity.php 'Stored chain checkpoint does not match' 'Audit integrity reports checkpoint mismatches clearly'
+check admin/audit-integrity.php '\(\(\$storedLastHash === null\).*\$actualLastHash === null' 'Audit integrity detects a non-empty checkpoint hash when the audit chain is empty'
 check includes/admin_auth.php 'while.*legacyRows.*fetch' 'Audit history backfill streams rows without fetchAll memory growth'
 
 if grep -R -nE 'INSERT[[:space:]]+INTO[[:space:]]+audit_logs' admin --include='*.php'; then
