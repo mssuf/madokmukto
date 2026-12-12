@@ -23,6 +23,8 @@ grep -Fq '<meta name="description"' page.php
 grep -Fq 'Sitemap: https://madokmuktofoundation.com/sitemap.php' robots.txt
 grep -Fq 'Disallow: /admin/' robots.txt
 grep -Fq "header('Content-Type: application/xml; charset=UTF-8')" sitemap.php
+grep -Fq "http_response_code(503)" sitemap.php || { echo "FAIL: sitemap must fail closed when its database query fails"; exit 1; }
+grep -Fq "header('Retry-After: 300')" sitemap.php || { echo "FAIL: sitemap database outage must advertise retry guidance"; exit 1; }
 grep -Fq 'https://madokmuktofoundation.com' sitemap.php
 grep -Fq 'rel="canonical"' index.php
 grep -Fq '"@type":"NGO"' index.php
