@@ -11,6 +11,15 @@ for file in index.php news.php page.php contact.php join.php donate.php privacy.
   echo "PASS: Google verification token in $file"
 done
 
+for file in contact.php join.php donate.php privacy.php terms.php; do
+  grep -Fq '<meta name="description"' "$file" || { echo "FAIL: missing unique meta description in $file"; exit 1; }
+  grep -Fq '<link rel="canonical"' "$file" || { echo "FAIL: missing canonical URL in $file"; exit 1; }
+done
+grep -Fq '<meta name="description"' index.php
+grep -Fq '<meta name="description"' news.php
+grep -Fq '<meta name="description"' page.php
+
+
 grep -Fq 'Sitemap: https://madokmuktofoundation.com/sitemap.php' robots.txt
 grep -Fq 'Disallow: /admin/' robots.txt
 grep -Fq "header('Content-Type: application/xml; charset=UTF-8')" sitemap.php
