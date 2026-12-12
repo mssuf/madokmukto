@@ -147,5 +147,8 @@ check admin/database-update.php '018_community_support_status_history.sql' 'Supp
 check admin/community-data.php 'community_support_status_history' 'Support application status changes are persisted'
 check admin/community-data.php 'FOR UPDATE' 'Support application update uses row locking'
 check admin/community-data.php 'supportHistory' 'Support application status history is displayed to administrators'
+check admin/community-data.php 'supportProgramSummary' 'Support programme aggregate report is available to authorized administrators'
+check admin/community-data.php "h.verification_status='verified' AND h.consent_data=1" 'Support aggregate report excludes unverified or unconsented household records'
+check admin/community-data.php 'recorded_received_amount' 'Support aggregate report separates recorded received amounts'
 check admin/community-data.php 'name="status_note"' 'Support application status change reason field is available'
 check admin/community-data.php "verification_status='verified' AND consent_data=1 FOR UPDATE" 'Support record creation locks and rechecks household eligibility'
