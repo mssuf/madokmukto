@@ -34,6 +34,7 @@ if (!function_exists('admin_render_header')) {
                 ['অডিট লগ', 'audit-logs.php', 'audit.view', 'audit'],
                 ['অডিট যাচাই', 'audit-integrity.php', 'audit.view', 'audit-integrity'],
                 ['অ্যাডমিন অ্যাকাউন্ট', 'users.php', 'admin_users.manage', 'users'],
+                ['ডেটাবেজ আপডেট', 'database-update.php', 'database.manage', 'database'],
             ]],
         ];
 
