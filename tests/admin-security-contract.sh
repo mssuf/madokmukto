@@ -277,3 +277,8 @@ fi
 echo "PASS: all admin audit writes route through central hash-chain helper"
 check admin/finance-adjustments.php 'admin_audit_required.*finance_adjustment_approved' 'Finance adjustment approvals use the central hash-chain helper'
 check admin/donation-payments.php 'admin_audit_required.*donation_channel_updated' 'Donation channel changes use the central hash-chain helper'
+
+check includes/admin_auth.php "session.use_strict_mode" "Admin sessions reject uninitialized attacker-supplied session IDs"
+check includes/admin_auth.php "session.use_only_cookies" "Admin sessions accept IDs only through cookies"
+check includes/admin_auth.php "session.use_trans_sid" "Admin sessions disable URL session propagation"
+check .htaccess "RewriteRule \^\(database\|docs\|tests\|\\\\.github\)" "Internal project directories are blocked from public HTTP access"
