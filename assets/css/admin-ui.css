@@ -146,3 +146,7 @@ a{overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){
  *,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
+
+/* Sticky header fix — shared by all authenticated admin modules and dashboard. */
+body>header{position:sticky!important;top:0!important;left:auto!important;right:auto!important;z-index:1000!important;display:block!important;align-self:start;isolation:isolate}
+@media print{body>header{position:static!important}}
