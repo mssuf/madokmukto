@@ -62,9 +62,37 @@ PY
 
 while IFS= read -r url; do
   [[ -n "$url" ]] || continue
-  curl --fail --silent --show-error --location --max-time 30 --retry 2 --retry-all-errors --retry-delay 2 \
-    "$url" -o /dev/null
-  echo "PASS: sitemap URL responds: $url"
+  page_file="$TMP_DIR/page-$(printf '%s' "$url" | sha256sum | cut -c1-16).html"
+  status="$(curl --silent --show-error --location --max-time 30 --retry 2 --retry-all-errors --retry-delay 2 \
+    --output "$page_file" --write-out '%{http_code}' "$url")"
+  [[ "$status" == "200" ]] || { echo "FAIL: sitemap URL returned HTTP $status: $url"; exit 1; }
+  python3 - "$page_file" "$url" <<'PY'
+import sys
+from html.parser import HTMLParser
+from html import unescape
+
+class CanonicalParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.canonical = []
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() != "link":
+            return
+        values = dict(attrs)
+        if "canonical" in values.get("rel", "").lower().split():
+            self.canonical.append(values.get("href", ""))
+
+path, expected = sys.argv[1:3]
+parser = CanonicalParser()
+with open(path, encoding="utf-8", errors="replace") as page:
+    parser.feed(page.read())
+if len(parser.canonical) != 1:
+    raise SystemExit("FAIL: expected exactly one canonical link for " + expected)
+actual = unescape(parser.canonical[0]).strip()
+if actual != expected:
+    raise SystemExit("FAIL: canonical mismatch for %s (got %s)" % (expected, actual))
+PY
+  echo "PASS: sitemap URL returns HTTP 200 with matching canonical: $url"
 done < "$TMP_DIR/sitemap-urls.txt"
 
-echo "SEO live audit completed. This checks technical availability only; it does not prove Google indexing, ranking or Search Console ownership verification."
+echo "SEO live audit completed. This checks technical availability and canonical consistency only; it does not prove Google indexing, ranking or Search Console ownership verification."
