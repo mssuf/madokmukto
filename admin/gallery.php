@@ -3,7 +3,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__).'/includes/admin_auth.php';
 $user=admin_require_login();
 if(!in_array((string)$user['role'],['super_admin','admin','editor'],true)){http_response_code(403);exit('এই বিভাগের অনুমতি নেই।');}
-$pdo=admin_pdo();$error='';$success='';$deleteAfterCommit=null;
+$pdo=admin_pdo();$error='';$success='';$deleteAfterCommit=null;$uploadedFilePath=null;
 // Self-heal older installations: create the gallery table if the base schema
 // or migration 002 has not yet been applied. This is safe on existing tables.
 try {
@@ -57,13 +57,13 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   $allowed=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'];
   if(!isset($allowed[$mime])||@getimagesize($file['tmp_name'])===false)throw new InvalidArgumentException('শুধু JPG, PNG অথবা WebP ছবি গ্রহণযোগ্য।');
   $name=bin2hex(random_bytes(18)).'.'.$allowed[$mime];$dest=$uploadDir.'/'.$name;
-  if(!move_uploaded_file($file['tmp_name'],$dest))throw new RuntimeException('ছবি আপলোড করা যায়নি।');
+  if(!move_uploaded_file($file['tmp_name'],$dest))throw new RuntimeException('ছবি আপলোড করা যায়নি。');$uploadedFilePath=$dest;
   $path='uploads/gallery/'.$name;
   try{$q=$pdo->prepare('INSERT INTO media_gallery(title_bn,title_en,file_path,alt_text,status,uploaded_by) VALUES(?,?,?,?,?,?)');$q->execute([$title,$en?:null,$path,$alt?:$title,$status,(int)$user['id']]);$id=(int)$pdo->lastInsertId();admin_audit($pdo,(int)$user['id'],'gallery_image_uploaded','media_gallery',$id);$success='ছবি গ্যালারিতে যুক্ত হয়েছে।';}
   catch(Throwable $e){@unlink($dest);throw $e;}
   }
-  $pdo->commit();if($deleteAfterCommit!==null&&is_file($deleteAfterCommit))@unlink($deleteAfterCommit);
- }catch(InvalidArgumentException $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e->getMessage();}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();error_log('Gallery module: '.$e->getMessage());$error='ছবি সংরক্ষণ করা যায়নি। প্রয়োজনীয় ডাটাবেজ মাইগ্রেশন হয়েছে কি না যাচাই করুন।';}
+  $pdo->commit();$uploadedFilePath=null;if($deleteAfterCommit!==null&&is_file($deleteAfterCommit))@unlink($deleteAfterCommit);
+ }catch(InvalidArgumentException $e){if($pdo->inTransaction())$pdo->rollBack();if($uploadedFilePath!==null&&is_file($uploadedFilePath))@unlink($uploadedFilePath);$error=$e->getMessage();}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();if($uploadedFilePath!==null&&is_file($uploadedFilePath))@unlink($uploadedFilePath);error_log('Gallery module: '.$e->getMessage());$error='ছবি সংরক্ষণ করা যায়নি। প্রয়োজনীয় ডাটাবেজ মাইগ্রেশন হয়েছে কি না যাচাই করুন।';}
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $success !== '') { header('Location: gallery.php?saved=1'); exit; }
 if (isset($_GET['saved']) && $_GET['saved'] === '1') { $success = 'গ্যালারির পরিবর্তন সংরক্ষিত হয়েছে।'; }
