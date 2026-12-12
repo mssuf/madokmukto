@@ -94,6 +94,15 @@ check admin/finance-reconciliation.php 'কোনো হিসাব স্ব�
 check admin/finance-report.php 'finance-reconciliation.php' 'Finance report links donation reconciliation'
 
 check admin/audit-logs.php "super_admin.*admin" 'Audit log access restriction'
+check admin/logout.php 'admin_audit_required' 'Administrator logout attempts persisted audit logging'
+check admin/logout.php 'admin_verify_csrf' 'Administrator logout requires CSRF validation'
+check admin/receipt.php "super_admin.*admin.*accounts" 'Receipt access is restricted to finance roles'
+check admin/dashboard.php "super_admin.*admin.*editor" 'Dashboard content summary is restricted by role'
+check admin/dashboard.php "super_admin.*admin.*accounts" 'Dashboard finance summary is restricted by role'
+check admin/dashboard.php "super_admin.*admin.*canAudit" 'Dashboard audit navigation is role-gated'
+check admin/account.php 'admin_require_login' 'Personal account page requires an authenticated administrator'
+check admin/finance-adjustments.php '\$canRequest.*super_admin.*admin.*accounts' 'Finance adjustment requests are role-gated'
+check admin/finance-adjustments.php '\$canReview.*super_admin.*admin' 'Finance adjustment approvals are restricted to finance administrators'
 check includes/admin_auth.php 'admin_login_is_limited' 'Persistent login rate limiting helper'
 
 if [ -e install.php ]; then
