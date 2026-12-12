@@ -36,7 +36,7 @@ try {
         error_log('Private evidence integrity check failed for evidence ID ' . (int) $row['id']);
         http_response_code(404); exit('ফাইলের অখণ্ডতা যাচাই করা যায়নি।');
     }
-    admin_audit($pdo, (int) $user['id'], 'development_issue_evidence_downloaded', 'development_issue_evidence', (int) $row['id']);
+    admin_audit_required($pdo, (int) $user['id'], 'development_issue_evidence_downloaded', 'development_issue_evidence', (int) $row['id']);
     $name = preg_replace('/[^A-Za-z0-9._ -]/', '_', (string) $row['original_name']);
     header('Content-Type: ' . $row['mime_type']);
     header('Content-Length: ' . (string) $actualSize);
