@@ -2,7 +2,7 @@ CREATE TABLE IF NOT EXISTS development_issue_evidence (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     development_issue_id BIGINT UNSIGNED NOT NULL,
     original_name VARCHAR(180) NOT NULL,
-    storage_name CHAR(68) NOT NULL,
+    storage_name VARCHAR(70) NOT NULL,
     mime_type VARCHAR(80) NOT NULL,
     file_size BIGINT UNSIGNED NOT NULL,
     sha256 CHAR(64) NOT NULL,
