@@ -40,6 +40,7 @@ check admin/donation-payments.php 'donation_audit_required' 'Donation review aud
 check admin/donation-payments.php 'rowCount' 'Donation review verifies state transition update'
 check admin/donation-payments.php 'beginTransaction' 'Donation channel and review updates use transactions'
 
+check .github/workflows/hostnin-auto-pull.yml 'finance-reconciliation.php' 'Production deploy verifies protected finance reconciliation route'
 check admin/finance-report.php 'FILTER|createFromFormat' 'Finance report date validation'
 check admin/finance-report.php "user\['role'\].*super_admin.*admin.*accounts" 'Finance CSV report retains finance role restriction'
 check admin/finance-report.php 'isset.*export.*csv' 'Finance report CSV export is explicit'
