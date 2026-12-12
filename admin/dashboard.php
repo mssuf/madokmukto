@@ -54,41 +54,59 @@ if ($canFinance) {
 <link rel="stylesheet" href="../assets/css/admin-dashboard.css?v=20261213-dashboard1">
 <link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-admin-unified2">
 </head>
-<body>
+<body class="dashboard-page">
 <header><div class="wrap top"><div><div class="brand">মাদকমুক্ত ফাউন্ডেশন</div><div class="sub">প্রশাসনিক ড্যাশবোর্ড</div></div>
 <form class="logout" method="post" action="logout.php"><input type="hidden" name="csrf" value="<?= admin_escape(admin_csrf_token()) ?>"><button type="submit">লগআউট</button></form></div></header>
 <main class="wrap">
-<div class="welcome"><div><div class="eyebrow">FOUNDATION MANAGEMENT CENTER</div><h1>স্বাগতম, <?= admin_escape((string) $user['name']) ?></h1><p>ভূমিকা: <?= admin_escape((string) $user['role']) ?> · সর্বশেষ ড্যাশবোর্ড সারাংশ</p><div id="dashboard-date" class="dashboard-date"></div></div><div class="welcome-mark" aria-hidden="true">মা.সু</div></div>
-<section class="grid" aria-label="সিস্টেমের সারাংশ">
-<?php foreach ($counts as $count): $label = $count[0]; $table = $count[1]; $countValue = dashboard_count($pdo, $table); ?><article class="card"><small><?= admin_escape($label) ?></small><div class="num"><?= $countValue === null ? '—' : number_format($countValue) ?></div></article><?php endforeach; ?>
-<?php if ($canFinance): ?><article class="card"><small>নিট আয়-ব্যয়ের হিসাব (BDT)</small><div class="num"><?= $balance === null ? '—' : number_format((float) $balance, 2) ?></div></article><?php endif; ?>
+<section class="welcome dashboard-hero" aria-labelledby="dashboard-title">
+<div class="hero-copy">
+<div class="eyebrow">MADOKMUKTO FOUNDATION · ADMIN WORKSPACE</div>
+<h1 id="dashboard-title">স্বাগতম, <?= admin_escape((string) $user['name']) ?></h1>
+<p>আপনার দায়িত্ব ও অনুমতি অনুযায়ী প্রয়োজনীয় তথ্য এবং ব্যবস্থাপনা বিভাগ এখানে সাজানো হয়েছে।</p>
+<div class="hero-meta"><span class="role-chip">ভূমিকা: <?= admin_escape((string) $user['role']) ?></span><span id="dashboard-date" class="dashboard-date"></span></div>
+</div><div class="welcome-mark" aria-hidden="true"><span>মা.সু</span><small>২০১৫ থেকে</small></div>
 </section>
-<section class="section"><h2>প্রশাসনিক বিভাগ</h2><div class="admin-tools"><input id="module-search" type="search" placeholder="বিভাগ খুঁজুন… ( / )" aria-label="প্রশাসনিক বিভাগ খুঁজুন" autocomplete="off"><span class="result-count" id="module-result-count" aria-live="polite">সব বিভাগ</span><button type="button" id="refresh-dashboard">↻ রিফ্রেশ</button></div><div class="links" id="admin-module-links">
-<a class="link" href="../index.php">মূল ওয়েবসাইট<span>পাবলিক হোমপেজ দেখুন</span></a>
-<a class="link" href="account.php">আমার অ্যাকাউন্ট<span>নিজের পাসওয়ার্ড পরিবর্তন করুন</span></a>
-<?php if ($role === 'super_admin'): ?>
-<a class="link" href="users.php">অ্যাডমিন অ্যাকাউন্ট<span>নতুন অ্যাডমিন, দায়িত্ব ও অ্যাকাউন্ট নিয়ন্ত্রণ</span></a>
-<a class="link" href="database-update.php">ডেটাবেজ আপডেট<span>নিরাপদে প্রয়োজনীয় টেবিল ও সংস্করণ আপডেট করুন</span></a>
-<?php endif; ?>
+<section class="grid dashboard-stats" aria-label="সিস্টেমের সারাংশ">
+<?php foreach ($counts as $count): $label = $count[0]; $table = $count[1]; $countValue = dashboard_count($pdo, $table); ?><article class="card dashboard-stat"><small><?= admin_escape($label) ?></small><div class="num"><?= $countValue === null ? '—' : number_format($countValue) ?></div><span class="stat-caption">সিস্টেমে সংরক্ষিত</span></article><?php endforeach; ?>
+<?php if ($canFinance): ?><article class="card dashboard-stat finance-stat"><small>নিট আয়-ব্যয়ের হিসাব (BDT)</small><div class="num"><?= $balance === null ? '—' : number_format((float) $balance, 2) ?></div><span class="stat-caption">আর্থিক লেনদেনের সারাংশ</span></article><?php endif; ?>
+</section>
+<section class="section dashboard-section" aria-labelledby="module-heading">
+<div class="section-heading"><div><div class="eyebrow">WORK AREAS</div><h2 id="module-heading">প্রশাসনিক বিভাগ</h2><p>কাজের ধরন অনুযায়ী বিভাগগুলো আলাদা করে সাজানো হয়েছে।</p></div>
+<div class="module-tools"><label class="sr-only" for="module-search">বিভাগ খুঁজুন</label><input id="module-search" type="search" placeholder="বিভাগ খুঁজুন…" aria-label="প্রশাসনিক বিভাগ খুঁজুন" autocomplete="off"><span class="result-count" id="module-result-count" aria-live="polite">সব বিভাগ</span><button type="button" id="refresh-dashboard" class="refresh-button">রিফ্রেশ</button></div></div>
+<div class="module-groups" id="admin-module-links">
+<section class="module-group"><div class="group-heading"><span class="group-index">01</span><div><h3>শর্টকাট ও অ্যাকাউন্ট</h3><p>ওয়েবসাইট দেখা এবং নিজের অ্যাকাউন্ট পরিচালনা</p></div></div><div class="links">
+<a class="link" href="../index.php"><strong>মূল ওয়েবসাইট</strong><span>পাবলিক হোমপেজ দেখুন</span></a>
+<a class="link" href="account.php"><strong>আমার অ্যাকাউন্ট</strong><span>নিজের পাসওয়ার্ড পরিবর্তন করুন</span></a>
+</div></section>
 <?php if ($canContent): ?>
-<a class="link" href="members.php">সদস্য ব্যবস্থাপনা<span>নিবন্ধন, তালিকা ও অনুমোদন</span></a>
-<a class="link" href="volunteers.php">স্বেচ্ছাসেবক ব্যবস্থাপনা<span>নিবন্ধন, তালিকা ও অনুমোদন</span></a>
-<a class="link" href="contact-messages.php">যোগাযোগ বার্তা<span>ওয়েবসাইট থেকে পাওয়া বার্তা দেখুন ও অবস্থা হালনাগাদ করুন</span></a>
-<a class="link" href="news.php">সংবাদ ব্যবস্থাপনা<span>সংবাদ ও প্রেস রিলিজ তৈরি</span></a>
-<a class="link" href="activities.php">কার্যক্রম ব্যবস্থাপনা<span>ইভেন্ট ও সামাজিক কার্যক্রম যুক্ত করুন</span></a>
-<a class="link" href="campaigns.php">তহবিল ও প্রকল্প ব্যবস্থাপনা<span>তহবিল, প্রকল্প, লক্ষ্যমাত্রা ও প্রকাশের অবস্থা পরিচালনা করুন</span></a>
-<a class="link" href="community-data.php">জনকল্যাণ ও স্থানীয় উন্নয়ন<span>ইউনিয়ন, পৌরসভা, পরিবার, সরকারি সহায়তা ও উন্নয়ন সমস্যা পরিচালনা করুন</span></a>
-<a class="link" href="pages.php">পেজ ও কনটেন্ট<span>বাংলা ও ইংরেজি পেজ তৈরি ও সম্পাদনা</span></a>
-<a class="link" href="gallery.php">মিডিয়া গ্যালারি<span>নিরাপদ ছবি আপলোড ও প্রকাশনা</span></a>
+<section class="module-group"><div class="group-heading"><span class="group-index">02</span><div><h3>প্রতিষ্ঠান ও জনকল্যাণ</h3><p>সদস্য, স্বেচ্ছাসেবক, সংবাদ ও সামাজিক কার্যক্রম</p></div></div><div class="links">
+<a class="link" href="members.php"><strong>সদস্য ব্যবস্থাপনা</strong><span>নিবন্ধন, তালিকা ও অনুমোদন</span></a>
+<a class="link" href="volunteers.php"><strong>স্বেচ্ছাসেবক ব্যবস্থাপনা</strong><span>নিবন্ধন, তালিকা ও অনুমোদন</span></a>
+<a class="link" href="contact-messages.php"><strong>যোগাযোগ বার্তা</strong><span>ওয়েবসাইট থেকে পাওয়া বার্তা দেখুন ও অবস্থা হালনাগাদ করুন</span></a>
+<a class="link" href="news.php"><strong>সংবাদ ব্যবস্থাপনা</strong><span>সংবাদ ও প্রেস রিলিজ তৈরি</span></a>
+<a class="link" href="activities.php"><strong>কার্যক্রম ব্যবস্থাপনা</strong><span>ইভেন্ট ও সামাজিক কার্যক্রম যুক্ত করুন</span></a>
+<a class="link" href="campaigns.php"><strong>তহবিল ও প্রকল্প ব্যবস্থাপনা</strong><span>তহবিল, প্রকল্প, লক্ষ্যমাত্রা ও প্রকাশের অবস্থা পরিচালনা করুন</span></a>
+<a class="link" href="community-data.php"><strong>জনকল্যাণ ও স্থানীয় উন্নয়ন</strong><span>ইউনিয়ন, পৌরসভা, পরিবার, সরকারি সহায়তা ও উন্নয়ন সমস্যা পরিচালনা করুন</span></a>
+<a class="link" href="pages.php"><strong>পেজ ও কনটেন্ট</strong><span>বাংলা ও ইংরেজি পেজ তৈরি ও সম্পাদনা</span></a>
+<a class="link" href="gallery.php"><strong>মিডিয়া গ্যালারি</strong><span>নিরাপদ ছবি আপলোড ও প্রকাশনা</span></a>
+</div></section>
 <?php endif; ?>
 <?php if ($canFinance): ?>
-<a class="link" href="donation-payments.php">বিকাশ / নগদ পেমেন্ট যাচাই<span>পেমেন্ট নম্বর সেটিংস, জমা যাচাই ও অনুমোদন</span></a>
-<a class="link" href="finance.php">আর্থিক ব্যবস্থাপনা<span>অনুদান, রসিদ ও আয়-ব্যয়ের হিসাব</span></a>
-<a class="link" href="finance-report.php">আর্থিক রিপোর্ট<span>মাসিক/বার্ষিক সময়সীমা অনুযায়ী রিপোর্ট</span></a>
-<a class="link" href="finance-adjustments.php">হিসাব সংশোধন ও অনুমোদন<span>সংশোধনের আবেদন, পর্যালোচনা ও হিসাবের ইতিহাস</span></a>
+<section class="module-group"><div class="group-heading"><span class="group-index">03</span><div><h3>অর্থ, অনুদান ও হিসাব</h3><p>পেমেন্ট যাচাই, আর্থিক রেকর্ড এবং প্রতিবেদন</p></div></div><div class="links">
+<a class="link" href="donation-payments.php"><strong>পেমেন্ট যাচাই</strong><span>বিকাশ / নগদ জমা যাচাই ও অনুমোদন</span></a>
+<a class="link" href="finance.php"><strong>আর্থিক ব্যবস্থাপনা</strong><span>অনুদান, রসিদ ও আয়-ব্যয়ের হিসাব</span></a>
+<a class="link" href="finance-report.php"><strong>আর্থিক রিপোর্ট</strong><span>মাসিক ও বার্ষিক রিপোর্ট</span></a>
+<a class="link" href="finance-adjustments.php"><strong>হিসাব সংশোধন ও অনুমোদন</strong><span>সংশোধনের আবেদন, পর্যালোচনা ও হিসাবের ইতিহাস</span></a>
+</div></section>
 <?php endif; ?>
-<?php if ($canAudit): ?>
-<a class="link" href="audit-logs.php">নিরাপত্তা অডিট লগ<span>প্রশাসনিক লগইন ও গুরুত্বপূর্ণ পরিবর্তনের রেকর্ড</span></a>
+<?php if ($canAudit || $role === 'super_admin'): ?>
+<section class="module-group"><div class="group-heading"><span class="group-index">04</span><div><h3>নিরাপত্তা ও সিস্টেম</h3><p>অ্যাক্সেস, ডেটাবেজ ও প্রশাসনিক কার্যক্রমের নজরদারি</p></div></div><div class="links">
+<?php if ($canAudit): ?><a class="link" href="audit-logs.php"><strong>নিরাপত্তা অডিট লগ</strong><span>প্রশাসনিক লগইন ও গুরুত্বপূর্ণ পরিবর্তনের রেকর্ড</span></a><?php endif; ?>
+<?php if ($role === 'super_admin'): ?>
+<a class="link" href="users.php"><strong>অ্যাডমিন অ্যাকাউন্ট</strong><span>অ্যাডমিন অ্যাকাউন্ট ও দায়িত্ব নিয়ন্ত্রণ</span></a>
+<a class="link" href="database-update.php"><strong>ডেটাবেজ আপডেট</strong><span>প্রয়োজনীয় টেবিল ও সংস্করণ আপডেট</span></a>
+<?php endif; ?>
+</div></section>
 <?php endif; ?>
 </div><div class="empty-filter" id="module-empty" role="status">কোনো বিভাগ পাওয়া যায়নি। অন্য শব্দ দিয়ে খুঁজুন।</div></section>
 <div class="note">আপনার নির্ধারিত দায়িত্ব অনুযায়ী প্রশাসনিক বিভাগ ও সারাংশ দেখানো হচ্ছে। প্রয়োজনীয় কোনো বিভাগের অনুমতি না থাকলে Super Admin-এর সঙ্গে যোগাযোগ করুন।</div>
@@ -100,8 +118,8 @@ var count=document.getElementById("module-result-count");
 var empty=document.getElementById("module-empty");
 var refresh=document.getElementById("refresh-dashboard");
 if(!search||!list)return;
-var links=Array.prototype.slice.call(list.querySelectorAll(".link"));
-function filter(){var q=search.value.trim().toLocaleLowerCase();var shown=0;links.forEach(function(link){var match=!q||link.textContent.toLocaleLowerCase().indexOf(q)!==-1;link.hidden=!match;if(match)shown++;});if(count)count.textContent=q?(shown+"টি বিভাগ পাওয়া গেছে"):(links.length+"টি বিভাগ");if(empty)empty.classList.toggle("show",shown===0);}
+var links=Array.prototype.slice.call(list.querySelectorAll(".link"));\nvar groups=Array.prototype.slice.call(list.querySelectorAll(".module-group"));
+function filter(){var q=search.value.trim().toLocaleLowerCase();var shown=0;links.forEach(function(link){var match=!q||link.textContent.toLocaleLowerCase().indexOf(q)!==-1;link.hidden=!match;if(match)shown++;});groups.forEach(function(group){group.hidden=!group.querySelector(".link:not([hidden])");});if(count)count.textContent=q?(shown+"টি বিভাগ পাওয়া গেছে"):(links.length+"টি বিভাগ");if(empty)empty.classList.toggle("show",shown===0);}
 search.addEventListener("input",filter);
 if(refresh)refresh.addEventListener("click",function(){window.location.reload();});
 document.addEventListener("keydown",function(event){if(event.key==="/"&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&document.activeElement!==search){event.preventDefault();search.focus();}});
