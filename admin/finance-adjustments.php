@@ -7,6 +7,10 @@ $canRequest = in_array($role, ['super_admin', 'admin', 'accounts'], true);
 $canReview = in_array($role, ['super_admin', 'admin'], true);
 if (!$canRequest && !$canReview) { http_response_code(403); exit('এই বিভাগ ব্যবহারের অনুমতি নেই।'); }
 $pdo = admin_pdo();
+function adjustment_audit_required(PDO $pdo, int $adminId, string $action, int $entityId): void {
+ $q=$pdo->prepare('INSERT INTO audit_logs (admin_user_id,action,entity_type,entity_id,ip_address) VALUES (:admin,:action,:entity,:entity_id,:ip)');
+ $q->execute(['admin'=>$adminId,'action'=>$action,'entity'=>'finance_adjustment_request','entity_id'=>$entityId,'ip'=>substr((string)($_SERVER['REMOTE_ADDR']??''),0,45)]);
+}
 $pdo->exec("CREATE TABLE IF NOT EXISTS finance_adjustment_requests (
  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
  transaction_id BIGINT UNSIGNED NOT NULL,
@@ -73,8 +77,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
      'pdate' => $date, 'reason' => $reason
     ]);
     $requestId = (int) $pdo->lastInsertId();
+    adjustment_audit_required($pdo, (int) $user['id'], 'finance_adjustment_requested', $requestId);
     $pdo->commit();
-    admin_audit($pdo, (int) $user['id'], 'finance_adjustment_requested', 'finance_adjustment_request', $requestId);
     $success = 'সংশোধনের আবেদন জমা হয়েছে। অনুমোদনের আগে মূল হিসাব অপরিবর্তিত থাকবে।';
    } elseif (($action === 'approve' || $action === 'reject') && $canReview) {
     $requestId = filter_var($_POST['request_id'] ?? null, FILTER_VALIDATE_INT);
@@ -110,8 +114,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
      $q->execute(['uid' => (int) $user['id'], 'note' => $note ?: null, 'id' => $requestId]);
      if ($q->rowCount() !== 1) throw new RuntimeException('আবেদনের অবস্থা হালনাগাদ করা যায়নি।');
     }
+    adjustment_audit_required($pdo, (int) $user['id'], $action === 'approve' ? 'finance_adjustment_approved' : 'finance_adjustment_rejected', $requestId);
     $pdo->commit();
-    admin_audit($pdo, (int) $user['id'], $action === 'approve' ? 'finance_adjustment_approved' : 'finance_adjustment_rejected', 'finance_adjustment_request', $requestId);
     $success = $action === 'approve' ? 'সংশোধন অনুমোদিত হয়েছে। মূল এন্ট্রি অক্ষত রেখে বিপরীত ও নতুন এন্ট্রি তৈরি হয়েছে।' : 'সংশোধনের আবেদন বাতিল করা হয়েছে।';
    } else {
     throw new InvalidArgumentException('এই কাজের অনুমতি নেই।');
