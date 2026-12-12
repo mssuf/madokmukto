@@ -4,7 +4,7 @@ session_start();
 if(isset($_GET['lang'])&&in_array($_GET['lang'],['bn','en'],true))$_SESSION['site_lang']=$_GET['lang'];
 $lang=$_SESSION['site_lang']??'bn';
 function ne(string $v):string{return htmlspecialchars($v,ENT_QUOTES,'UTF-8');}
-$slug=trim((string)($_GET['slug']??''));if($slug===''||strlen($slug)>180){http_response_code(404);exit('সংবাদ পাওয়া যায়নি।');}
+$slug=trim((string)($_GET['slug']??''));if($slug===''){header('Location: /#news',true,301);exit;}if(strlen($slug)>180){http_response_code(404);exit('সংবাদ পাওয়া যায়নি।');}
 try{$pdo=require __DIR__.'/includes/db.php';$q=$pdo->prepare("SELECT title_bn,title_en,summary_bn,summary_en,body_bn,body_en,published_at FROM news_posts WHERE slug=? AND status='published' AND published_at IS NOT NULL AND published_at<=NOW() LIMIT 1");$q->execute([$slug]);$post=$q->fetch();}catch(Throwable $e){http_response_code(503);exit('এই মুহূর্তে সংবাদ লোড করা যাচ্ছে না।');}
 if(!$post){http_response_code(404);exit('সংবাদ পাওয়া যায়নি।');}
 $title=$lang==='bn'?$post['title_bn']:($post['title_en']?:$post['title_bn']);$body=$lang==='bn'?$post['body_bn']:($post['body_en']?:$post['body_bn']);$summary=$lang==='bn'?$post['summary_bn']:($post['summary_en']?:$post['summary_bn']);
