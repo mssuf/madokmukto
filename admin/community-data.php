@@ -64,16 +64,16 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    $type=(string)($_POST['locality_type']??'');$name=trim((string)($_POST['name_bn']??''));$parent=(int)($_POST['parent_id']??0);
    if(!in_array($type,['municipality','union','ward','village','neighbourhood'],true)||$name===''||mb_strlen($name)>180)throw new InvalidArgumentException('এলাকার ধরন ও বাংলা নাম সঠিকভাবে দিন।');
    cd_validate_locality_parent($pdo,$type,$parent);
-   $q=$pdo->prepare('INSERT INTO community_localities(parent_id,locality_type,name_bn,name_en,code,sort_order) VALUES(?,?,?,?,?,?)');
+   $pdo->beginTransaction();try{$q=$pdo->prepare('INSERT INTO community_localities(parent_id,locality_type,name_bn,name_en,code,sort_order) VALUES(?,?,?,?,?,?)');
    $q->execute([$parent?:null,$type,$name,trim((string)($_POST['name_en']??''))?:null,trim((string)($_POST['code']??''))?:null,(int)($_POST['sort_order']??0)]);
-   $id=(int)$pdo->lastInsertId();admin_audit($pdo,(int)$user['id'],'community_locality_created','community_locality',$id);$success='এলাকার তথ্য সংরক্ষণ হয়েছে।';
+   $id=(int)$pdo->lastInsertId();admin_audit_required($pdo,(int)$user['id'],'community_locality_created','community_locality',$id);$pdo->commit();$success='এলাকার তথ্য সংরক্ষণ হয়েছে।';}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
   }elseif($action==='locality_name_update'){
    if(!in_array((string)$user['role'],['super_admin','admin','editor'],true))throw new RuntimeException('এলাকার নাম সংশোধনের অনুমতি নেই।');
    $id=(int)($_POST['locality_id']??0);$name=trim((string)($_POST['name_bn']??''));
    if($id<1||$name===''||mb_strlen($name)>180)throw new InvalidArgumentException('এলাকা নির্বাচন করে সঠিক বাংলা নাম লিখুন।');
    $check=$pdo->prepare('SELECT id FROM community_localities WHERE id=? AND is_active=1');$check->execute([$id]);if(!$check->fetchColumn())throw new InvalidArgumentException('নির্বাচিত এলাকাটি পাওয়া যায়নি।');
-   $q=$pdo->prepare('UPDATE community_localities SET name_bn=? WHERE id=? AND is_active=1');$q->execute([$name,$id]);
-   admin_audit($pdo,(int)$user['id'],'community_locality_name_updated','community_locality',$id);$success='বাংলা নাম হালনাগাদ হয়েছে।';
+   $pdo->beginTransaction();try{$q=$pdo->prepare('UPDATE community_localities SET name_bn=? WHERE id=? AND is_active=1');$q->execute([$name,$id]);
+   admin_audit_required($pdo,(int)$user['id'],'community_locality_name_updated','community_locality',$id);$pdo->commit();$success='বাংলা নাম হালনাগাদ হয়েছে।';}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
   }elseif($action==='household'){
    if(!in_array((string)$user['role'],['super_admin','admin','editor'],true))throw new RuntimeException('পরিবারের তথ্য নিবন্ধনের অনুমতি নেই।');
    $name=trim((string)($_POST['contact_name']??''));$phone=trim((string)($_POST['contact_phone']??''));$size=filter_var($_POST['household_size']??1,FILTER_VALIDATE_INT);$locality=(int)($_POST['locality_id']??0);$ward=(int)($_POST['ward_id']??0);
@@ -82,9 +82,9 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    $allowed=['extreme_poverty','poverty','elderly','widow','disability','orphan','education','medical','food','housing','disaster','other'];$categories=array_values(array_intersect($allowed,$categories));
    if($name===''||mb_strlen($name)>180||($phone!==''&&!preg_match('/^[0-9+() -]{7,30}$/',$phone))||$size===false||$size<1||$size>50||!$categories)throw new InvalidArgumentException('যোগাযোগের নাম, পরিবারের সদস্যসংখ্যা ও অন্তত একটি সহায়তার ধরন সঠিকভাবে দিন।');
    $consent=isset($_POST['consent_data'])?1:0;if(!$consent)throw new InvalidArgumentException('তথ্য সংগ্রহের সম্মতি নিশ্চিত করতে হবে।');
-   $q=$pdo->prepare("INSERT INTO household_support_cases(case_ref,locality_id,ward_id,household_contact_name,household_contact_phone,address_details,household_size,support_categories,monthly_income,priority,verification_status,consent_data,consent_public_stats,notes_private,collected_by) VALUES(?,?,?,?,?,?,?,?,?,?,'pending',?,?,?,?)");
+   $pdo->beginTransaction();try{$q=$pdo->prepare("INSERT INTO household_support_cases(case_ref,locality_id,ward_id,household_contact_name,household_contact_phone,address_details,household_size,support_categories,monthly_income,priority,verification_status,consent_data,consent_public_stats,notes_private,collected_by) VALUES(?,?,?,?,?,?,?,?,?,?,'pending',?,?,?,?)");
    $q->execute([cd_ref('HH'),$locality,$ward,$name,$phone?:null,trim((string)($_POST['address_details']??''))?:null,(int)$size,implode(',',$categories),($_POST['monthly_income']??'')!==''?(float)$_POST['monthly_income']:null,(string)($_POST['priority']??'normal'),1,isset($_POST['consent_public_stats'])?1:0,trim((string)($_POST['notes_private']??''))?:null,(int)$user['id']]);
-   $id=(int)$pdo->lastInsertId();admin_audit($pdo,(int)$user['id'],'household_case_created','household_support_case',$id);$success='পরিবারের তথ্য গোপনীয়ভাবে সংরক্ষিত হয়েছে; যাচাই না হওয়া পর্যন্ত পরিসংখ্যানে যুক্ত হবে না।';
+   $id=(int)$pdo->lastInsertId();admin_audit_required($pdo,(int)$user['id'],'household_case_created','household_support_case',$id);$pdo->commit();$success='পরিবারের তথ্য গোপনীয়ভাবে সংরক্ষিত হয়েছে; যাচাই না হওয়া পর্যন্ত পরিসংখ্যানে যুক্ত হবে না।';}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
   }elseif($action==='verify_household'){
    if(!in_array((string)$user['role'],['super_admin','admin','reviewer'],true))throw new RuntimeException('যাচাইয়ের অনুমতি নেই।');
    $id=(int)($_POST['id']??0);$status=(string)($_POST['verification_status']??'');$note=trim((string)($_POST['status_note']??''));
@@ -98,7 +98,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
     $history=$pdo->prepare('INSERT INTO household_verification_history(household_case_id,from_status,to_status,review_note,reviewed_by) VALUES(?,?,?,?,?)');
     $history->execute([$id,(string)$previous,$status,$note!==''?$note:null,(int)$user['id']]);
     $q=$pdo->prepare('UPDATE household_support_cases SET verification_status=?,reviewed_by=?,reviewed_at=NOW() WHERE id=?');$q->execute([$status,(int)$user['id'],$id]);
-    admin_audit($pdo,(int)$user['id'],'household_case_reviewed','household_support_case',$id);
+    admin_audit_required($pdo,(int)$user['id'],'household_case_reviewed','household_support_case',$id);
     $pdo->commit();
    }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
    $success='পরিবারের যাচাই-অবস্থা ও সিদ্ধান্তের ইতিহাস সংরক্ষিত হয়েছে।';
@@ -130,7 +130,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
     $id=(int)$pdo->lastInsertId();
     $history=$pdo->prepare('INSERT INTO community_support_status_history(support_record_id,from_status,to_status,change_note,changed_by) VALUES(?,NULL,?,?,?)');
     $history->execute([$id,$status,'প্রাথমিক আবেদন/সহায়তার রেকর্ড তৈরি',(int)$user['id']]);
-    admin_audit($pdo,(int)$user['id'],'community_support_record_created','community_support_record',$id);
+    admin_audit_required($pdo,(int)$user['id'],'community_support_record_created','community_support_record',$id);
     $pdo->commit();
    }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
    $success='সরকারি/অন্যান্য সহায়তার অগ্রগতি ও প্রাথমিক ইতিহাস সংরক্ষণ হয়েছে।';
@@ -158,7 +158,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
     $q->execute([$status,$receivedOn,$id]);
     $history=$pdo->prepare('INSERT INTO community_support_status_history(support_record_id,from_status,to_status,change_note,changed_by) VALUES(?,?,?,?,?)');
     $history->execute([$id,$previous,$status,$changeNote!==''?$changeNote:null,(int)$user['id']]);
-    admin_audit($pdo,(int)$user['id'],'community_support_record_status_changed','community_support_record',$id);
+    admin_audit_required($pdo,(int)$user['id'],'community_support_record_status_changed','community_support_record',$id);
     $pdo->commit();
    }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
    $success='সহায়তা আবেদনের অবস্থা ও পরিবর্তনের ইতিহাস হালনাগাদ হয়েছে।';
@@ -170,9 +170,9 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    $cats=['road','bridge','culvert','drainage','water','sanitation','education','health','electricity','playground','river_erosion','disaster','other'];
    if(!in_array($category,$cats,true)||!in_array($priority,['low','normal','high','urgent'],true))throw new InvalidArgumentException('সমস্যার ধরন বা অগ্রাধিকার সঠিক নয়।');
    if(($lat!==''&&(!is_numeric($lat)||(float)$lat < -90||(float)$lat>90))||($lng!==''&&(!is_numeric($lng)||(float)$lng < -180||(float)$lng>180)))throw new InvalidArgumentException('অবস্থানাঙ্ক সঠিক নয়।');
-   $q=$pdo->prepare("INSERT INTO development_issues(issue_ref,locality_id,ward_id,title_bn,issue_category,description,location_details,latitude,longitude,priority,status,public_summary,reported_by) VALUES(?,?,?,?,?,?,?,?,?,?,'reported',?,?)");
+   $pdo->beginTransaction();try{$q=$pdo->prepare("INSERT INTO development_issues(issue_ref,locality_id,ward_id,title_bn,issue_category,description,location_details,latitude,longitude,priority,status,public_summary,reported_by) VALUES(?,?,?,?,?,?,?,?,?,?,'reported',?,?)");
    $q->execute([cd_ref('DI'),$locality,$ward,$title,$category,$desc,trim((string)($_POST['location_details']??''))?:null,$lat!==''?(float)$lat:null,$lng!==''?(float)$lng:null,$priority,isset($_POST['public_summary'])?1:0,(int)$user['id']]);
-   $id=(int)$pdo->lastInsertId();admin_audit($pdo,(int)$user['id'],'development_issue_created','development_issue',$id);$success='এলাকার সমস্যা সংরক্ষণ হয়েছে। যাচাইয়ের পর পাবলিক ড্যাশবোর্ডে দেখানো যাবে।';
+   $id=(int)$pdo->lastInsertId();admin_audit_required($pdo,(int)$user['id'],'development_issue_created','development_issue',$id);$pdo->commit();$success='এলাকার সমস্যা সংরক্ষণ হয়েছে। যাচাইয়ের পর পাবলিক ড্যাশবোর্ডে দেখানো যাবে।';}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
   }elseif($action==='issue_status'){
    if(!in_array((string)$user['role'],['super_admin','admin','reviewer'],true))throw new RuntimeException('অবস্থা হালনাগাদের অনুমতি নেই।');
    $id=(int)($_POST['id']??0);$status=(string)($_POST['status']??'');$note=trim((string)($_POST['status_note']??''));
@@ -188,7 +188,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
     $history->execute([$id,(string)$previous,$status,$note!==''?$note:null,(int)$user['id']]);
     $q=$pdo->prepare('UPDATE development_issues SET status=?,reviewed_by=?,reviewed_at=NOW() WHERE id=?');
     $q->execute([$status,(int)$user['id'],$id]);
-    admin_audit($pdo,(int)$user['id'],'development_issue_status_changed','development_issue',$id);
+    admin_audit_required($pdo,(int)$user['id'],'development_issue_status_changed','development_issue',$id);
     $pdo->commit();
    }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
    $success='উন্নয়ন সমস্যার অবস্থা ও অগ্রগতি ইতিহাস সংরক্ষিত হয়েছে।';
@@ -202,7 +202,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
      if(!$lock->fetchColumn())throw new InvalidArgumentException('উন্নয়ন সমস্যাটি পাওয়া যায়নি।');
      $q=$pdo->prepare('INSERT INTO development_issue_progress_updates(development_issue_id,responsible_office,progress_percent,progress_note,next_review_date,updated_by) VALUES(?,?,?,?,?,?)');
      $q->execute([$id,$office,(int)$percent,$note,$next,(int)$user['id']]);
-     admin_audit($pdo,(int)$user['id'],'development_issue_progress_updated','development_issue',$id);
+     admin_audit_required($pdo,(int)$user['id'],'development_issue_progress_updated','development_issue',$id);
      $pdo->commit();
     }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
     $success='দায়িত্বপ্রাপ্ত দপ্তর ও উন্নয়নের অগ্রগতি সংরক্ষিত হয়েছে。';
@@ -224,7 +224,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
      $q=$pdo->prepare('INSERT INTO development_issue_evidence(development_issue_id,original_name,storage_name,mime_type,file_size,sha256,uploaded_by) VALUES(?,?,?,?,?,?,?)');
      $q->execute([$id,$meta['original_name'],$storageName,$meta['mime'],$meta['size'],$meta['sha256'],(int)$user['id']]);
      $evidenceId=(int)$pdo->lastInsertId();
-     admin_audit($pdo,(int)$user['id'],'development_issue_evidence_uploaded','development_issue_evidence',$evidenceId);
+     admin_audit_required($pdo,(int)$user['id'],'development_issue_evidence_uploaded','development_issue_evidence',$evidenceId);
      $pdo->commit();
     }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();if($storedPath&&is_file($storedPath))@unlink($storedPath);throw $e;}
     $success='প্রমাণপত্র নিরাপদ ব্যক্তিগত সংরক্ষণাগারে যুক্ত হয়েছে।';
@@ -238,7 +238,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
      if(!$lock->fetchColumn())throw new InvalidArgumentException('উন্নয়ন সমস্যাটি পাওয়া যায়নি।');
      $q=$pdo->prepare('INSERT INTO development_issue_inspections(development_issue_id,inspected_on,inspection_findings,recommended_action,official_reference,created_by) VALUES(?,?,?,?,?,?)');
      $q->execute([$id,$date,$findings,$recommendation!==''?$recommendation:null,$reference!==''?$reference:null,(int)$user['id']]);
-     admin_audit($pdo,(int)$user['id'],'development_issue_inspection_created','development_issue',$id);
+     admin_audit_required($pdo,(int)$user['id'],'development_issue_inspection_created','development_issue',$id);
      $pdo->commit();
     }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
     $success='সরেজমিন পরিদর্শন প্রতিবেদন সংরক্ষিত হয়েছে।';
