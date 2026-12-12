@@ -99,7 +99,7 @@ check admin/logout.php 'admin_verify_csrf' 'Administrator logout requires CSRF v
 check admin/receipt.php "super_admin.*admin.*accounts" 'Receipt access is restricted to finance roles'
 check admin/dashboard.php "super_admin.*admin.*editor" 'Dashboard content summary is restricted by role'
 check admin/dashboard.php "super_admin.*admin.*accounts" 'Dashboard finance summary is restricted by role'
-check admin/dashboard.php "super_admin.*admin.*canAudit" 'Dashboard audit navigation is role-gated'
+check admin/dashboard.php "canAudit.*super_admin.*admin" 'Dashboard audit navigation is role-gated'
 check admin/account.php 'admin_require_login' 'Personal account page requires an authenticated administrator'
 check admin/finance-adjustments.php '\$canRequest.*super_admin.*admin.*accounts' 'Finance adjustment requests are role-gated'
 check admin/finance-adjustments.php '\$canReview.*super_admin.*admin' 'Finance adjustment approvals are restricted to finance administrators'
