@@ -113,25 +113,6 @@ function admin_audit_required(PDO $pdo, int $adminId, string $action, $entity = 
     ]);
 }
 
-function admin_audit(PDO $pdo, int $adminId, string $action, $entity = null, $entityId = null)
-{
-    try {
-        $stmt = $pdo->prepare(
-            'INSERT INTO audit_logs (admin_user_id, action, entity_type, entity_id, ip_address)
-             VALUES (:admin_id, :action, :entity, :entity_id, :ip)'
-        );
-        $stmt->execute([
-            'admin_id' => $adminId,
-            'action' => $action,
-            'entity' => $entity,
-            'entity_id' => $entityId,
-            'ip' => substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45),
-        ]);
-    } catch (Throwable $error) {
-        error_log('Madokmukto audit log failed: ' . $error->getMessage());
-    }
-}
-
 
 /** Stable, privacy-preserving rate-limit buckets for source IP and account. */
 function admin_login_buckets(string $email): array
