@@ -97,6 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new InvalidArgumentException('অনুরোধটি সঠিক নয়।');
             }
         } catch (InvalidArgumentException $exception) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
             $error = $exception->getMessage();
         } catch (Throwable $exception) {
             if ($pdo->inTransaction()) $pdo->rollBack();
