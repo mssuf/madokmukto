@@ -263,3 +263,5 @@ check admin/audit-integrity.php "super_admin.*admin" 'Audit integrity verificati
 check admin/audit-integrity.php 'hash_equals' 'Audit integrity page verifies previous and current hashes'
 check admin/audit-integrity.php 'Cache-Control: private, no-store' 'Audit integrity report prevents private data caching'
 check admin/audit-logs.php 'audit-integrity.php' 'Audit log page links to integrity verification'
+
+check includes/admin_auth.php 'JSON_PARTIAL_OUTPUT_ON_ERROR' 'Audit hash payload remains serializable when a legacy field contains invalid UTF-8'
