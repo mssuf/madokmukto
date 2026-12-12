@@ -8,13 +8,14 @@ function ce($v): string { return admin_escape((string)($v ?? '')); }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!admin_verify_csrf()) $error='সেশন যাচাই হয়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।';
     else try {
+        $pdo->beginTransaction();
         $action=(string)($_POST['action']??'save');
         $id=filter_var($_POST['id']??0,FILTER_VALIDATE_INT)?:0;
         if ($action==='delete') {
             if ($id<1) throw new InvalidArgumentException('প্রকল্প নির্বাচন সঠিক নয়।');
             $q=$pdo->prepare('DELETE FROM campaigns WHERE id=?'); $q->execute([$id]);
             if (!$q->rowCount()) throw new InvalidArgumentException('প্রকল্পটি পাওয়া যায়নি।');
-            admin_audit($pdo,(int)$user['id'],'campaign_deleted','campaign',$id); $success='প্রকল্প/তহবিল মুছে ফেলা হয়েছে।';
+            admin_audit_required($pdo,(int)$user['id'],'campaign_deleted','campaign',$id); $success='প্রকল্প/তহবিল মুছে ফেলা হয়েছে।';
         } else {
             $type=(string)($_POST['campaign_type']??'project');
             $slug=strtolower(trim((string)($_POST['slug']??'')));
@@ -43,9 +44,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 admin_audit($pdo,(int)$user['id'],'campaign_created','campaign',$id);$success='নতুন প্রকল্প/তহবিল সংরক্ষণ হয়েছে।';
             }
         }
-    } catch (InvalidArgumentException $e) { $error=$e->getMessage(); }
-      catch (PDOException $e) { if ((string)$e->getCode()==='23000') $error='এই URL slug আগে ব্যবহার হয়েছে। অন্য slug দিন.'; else { error_log('Campaign manager: '.$e->getMessage()); $error='তথ্য সংরক্ষণ করা যায়নি। ডেটাবেজ আপডেট হয়েছে কি না পরীক্ষা করুন।'; } }
-      catch (Throwable $e) { error_log('Campaign manager: '.$e->getMessage()); $error='তথ্য সংরক্ষণ করা যায়নি।'; }
+        $pdo->commit();
+    } catch (InvalidArgumentException $e) { if ($pdo->inTransaction()) $pdo->rollBack(); $error=$e->getMessage(); }
+      catch (PDOException $e) { if ($pdo->inTransaction()) $pdo->rollBack(); if ((string)$e->getCode()==='23000') $error='এই URL slug আগে ব্যবহার হয়েছে। অন্য slug দিন.'; else { error_log('Campaign manager: '.$e->getMessage()); $error='তথ্য সংরক্ষণ করা যায়নি। ডেটাবেজ আপডেট হয়েছে কি না পরীক্ষা করুন।'; } }
+      catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); error_log('Campaign manager: '.$e->getMessage()); $error='তথ্য সংরক্ষণ করা যায়নি।'; }
 }
 if ($_SERVER['REQUEST_METHOD']==='POST' && $success!=='') { header('Location: campaigns.php?saved=1'); exit; }
 if (isset($_GET['saved'])) $success='প্রকল্প/তহবিলের পরিবর্তন সংরক্ষিত হয়েছে।';
