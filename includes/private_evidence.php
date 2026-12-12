@@ -13,8 +13,8 @@ function evidence_storage_directory(): string
     }
     $documentRoot = isset($_SERVER['DOCUMENT_ROOT']) ? realpath((string) $_SERVER['DOCUMENT_ROOT']) : false;
     if ($documentRoot !== false) {
-        $doc = rtrim(str_replace('\\\\', '/', $documentRoot), '/') . '/';
-        $candidate = rtrim(str_replace('\\\\', '/', $parent), '/') . '/';
+        $doc = rtrim(str_replace('\\', '/', $documentRoot), '/') . '/';
+        $candidate = rtrim(str_replace('\\', '/', $parent), '/') . '/';
         if (strpos($candidate, $doc) === 0 || rtrim($candidate, '/') === rtrim($doc, '/')) {
             throw new RuntimeException('Private evidence storage must be outside the public document root.');
         }
@@ -27,8 +27,8 @@ function evidence_storage_directory(): string
     @chmod($directory, 0700);
     $real = realpath($directory);
     if ($real === false || ($documentRoot !== false && strpos(
-        rtrim(str_replace('\\\\', '/', $real), '/') . '/',
-        rtrim(str_replace('\\\\', '/', $documentRoot), '/') . '/'
+        rtrim(str_replace('\\', '/', $real), '/') . '/',
+        rtrim(str_replace('\\', '/', $documentRoot), '/') . '/'
     ) === 0)) {
         throw new RuntimeException('Private evidence storage location failed its safety check.');
     }
@@ -74,7 +74,7 @@ function evidence_accept_upload(array $file): array
             throw new InvalidArgumentException('PDF ফাইলের গঠন যাচাই করা যায়নি।');
         }
     }
-    $original = basename(str_replace('\\\\', '/', (string) ($file['name'] ?? 'evidence')));
+    $original = basename(str_replace('\\', '/', (string) ($file['name'] ?? 'evidence')));
     $original = preg_replace('/[^A-Za-z0-9._ -]/', '_', $original);
     $original = substr((string) $original, 0, 180);
     if ($original === '' || $original === '.' || $original === '..') $original = 'evidence.' . $allowed[$mime];
