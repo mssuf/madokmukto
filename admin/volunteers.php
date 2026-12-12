@@ -34,6 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (mb_strlen($phone) > 30) throw new InvalidArgumentException('মোবাইল নম্বর সর্বোচ্চ ৩০ অক্ষরের হতে পারবে।');
                 if ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 190)) throw new InvalidArgumentException('ইমেইল ঠিকানা সঠিক নয়।');
                 if (mb_strlen($area) > 180 || mb_strlen($interests) > 500) throw new InvalidArgumentException('এলাকা বা আগ্রহের তথ্য নির্ধারিত সীমা অতিক্রম করেছে।');
+                $pdo->beginTransaction();
                 $stmt = $pdo->prepare("INSERT INTO volunteers (full_name, phone, email, area, interests, status) VALUES (:name,:phone,:email,:area,:interests,'pending')");
                 $stmt->execute([
                     'name'=>$name, 'phone'=>$phone !== '' ? $phone : null,
@@ -41,7 +42,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'interests'=>$interests !== '' ? $interests : null
                 ]);
                 $id = (int) $pdo->lastInsertId();
-                admin_audit($pdo, (int)$user['id'], 'volunteer_created', 'volunteer', $id);
+                admin_audit_required($pdo, (int)$user['id'], 'volunteer_created', 'volunteer', $id);
+                $pdo->commit();
                 $success = 'স্বেচ্ছাসেবকের তথ্য সংরক্ষিত হয়েছে। অনুমোদনের আগে অবস্থা অপেক্ষমাণ থাকবে।';
             } elseif ($action === 'edit') {
                 $id = filter_var($_POST['volunteer_id'] ?? null, FILTER_VALIDATE_INT);
@@ -56,20 +58,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 190)) {
                     throw new InvalidArgumentException('ইমেইল ঠিকানা সঠিক নয়।');
                 }
+                $pdo->beginTransaction();
                 $stmt = $pdo->prepare('UPDATE volunteers SET full_name=:name, phone=:phone, email=:email, area=:area, interests=:interests WHERE id=:id');
                 $stmt->execute(['name'=>$name,'phone'=>$phone !== '' ? $phone : null,'email'=>$email !== '' ? $email : null,'area'=>$area !== '' ? $area : null,'interests'=>$interests !== '' ? $interests : null,'id'=>$id]);
-                admin_audit($pdo, (int)$user['id'], 'volunteer_updated', 'volunteer', (int)$id);
+                admin_audit_required($pdo, (int)$user['id'], 'volunteer_updated', 'volunteer', (int)$id);
+                $pdo->commit();
                 $success = 'স্বেচ্ছাসেবকের তথ্য সংশোধন করা হয়েছে।';
             } elseif ($action === 'status') {
                 $id = filter_var($_POST['volunteer_id'] ?? null, FILTER_VALIDATE_INT);
                 $status = (string) ($_POST['status'] ?? '');
                 if (!$id || !in_array($status, $statuses, true)) throw new InvalidArgumentException('স্বেচ্ছাসেবক বা অবস্থা সঠিক নয়।');
+                $pdo->beginTransaction();
                 $stmt = $pdo->prepare('UPDATE volunteers SET status=:status WHERE id=:id');
                 $stmt->execute(['status'=>$status,'id'=>$id]);
                 if ($stmt->rowCount() > 0) {
-                    admin_audit($pdo, (int)$user['id'], 'volunteer_status_changed', 'volunteer', (int)$id);
+                    admin_audit_required($pdo, (int)$user['id'], 'volunteer_status_changed', 'volunteer', (int)$id);
+                    $pdo->commit();
                     $success = 'স্বেচ্ছাসেবকের অবস্থা আপডেট হয়েছে।';
                 } else {
+                    $pdo->rollBack();
                     $check = $pdo->prepare('SELECT id FROM volunteers WHERE id=:id');
                     $check->execute(['id'=>$id]);
                     $success = $check->fetchColumn() ? 'অবস্থার কোনো পরিবর্তন প্রয়োজন হয়নি।' : 'স্বেচ্ছাসেবকটি পাওয়া যায়নি।';
@@ -80,6 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } catch (InvalidArgumentException $e) {
             $error = $e->getMessage();
         } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
             error_log('Madokmukto volunteer module error: ' . $e->getMessage());
             $error = 'তথ্য সংরক্ষণ করা যায়নি। ডাটাবেজ সংযোগ ও ইনপুট পরীক্ষা করুন।';
         }
