@@ -34,6 +34,12 @@ check admin/finance.php 'finance_audit_required\(\$pdo.*donation_recorded' 'Dona
 check admin/finance.php 'finance_audit_required\(\$pdo.*finance_transaction_recorded' 'Ledger audit is part of its transaction'
 check admin/finance.php 'beginTransaction\(' 'Finance ledger write uses a database transaction'
 
+check database/migrations/005_semi_auto_donations.sql 'UNIQUE KEY uq_donation_submission_txid' 'Donation Transaction ID duplicate protection'
+check admin/donation-payments.php 'function donation_audit_required' 'Donation review requires audit logging'
+check admin/donation-payments.php 'donation_audit_required\\(' 'Donation review audit is part of transaction flow'
+check admin/donation-payments.php 'rowCount\\(\\)!==1' 'Donation review verifies state transition update'
+check admin/donation-payments.php 'beginTransaction\\(' 'Donation channel and review updates use transactions'
+
 check admin/finance-report.php 'FILTER|createFromFormat' 'Finance report date validation'
 check admin/finance-report.php "user\['role'\].*super_admin.*admin.*accounts" 'Finance CSV report retains finance role restriction'
 check admin/finance-report.php 'isset.*export.*csv' 'Finance report CSV export is explicit'
