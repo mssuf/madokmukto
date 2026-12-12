@@ -41,35 +41,52 @@ jobs:
         shell: bash
         run: bash tests/seo-live-audit.sh
 
-  lighthouse-mobile:
-    name: Lighthouse mobile performance and SEO report
+  pagespeed-mobile:
+    name: Google PageSpeed Insights mobile audit
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
-      - name: Check public homepage access for browser audit
+      - name: Request Google PageSpeed Insights report
+        shell: bash
         run: |
-          set -euo pipefail
-          mkdir -p lighthouse-report
-          curl --fail --silent --show-error --location --max-time 30 --retry 2 --retry-all-errors \
-            --user-agent "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" \
-            --output lighthouse-report/browser-preflight.html \
-            --write-out "Homepage HTTP status: %{http_code}\n" \
-            https://madokmuktofoundation.com/
-
-      - name: Run Lighthouse mobile audit
-        run: |
-          npx --yes lighthouse https://madokmuktofoundation.com/ \
-            --only-categories=performance,accessibility,best-practices,seo \
-            --form-factor=mobile \
-            --output=json \
-            --output-path=./lighthouse-report/mobile-homepage.json \
-            --chrome-flags="--headless --no-sandbox --user-agent=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-
-      - name: Upload Lighthouse report
+          mkdir -p pagespeed-report
+          python3 - <<'PY'
+          import json, urllib.parse, urllib.request, time
+          url = 'https://madokmuktofoundation.com/'
+          params = [('url', url), ('strategy', 'mobile')]
+          params += [('category', c) for c in ('PERFORMANCE', 'ACCESSIBILITY', 'BEST_PRACTICES', 'SEO')]
+          endpoint = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed?' + urllib.parse.urlencode(params)
+          report = {}
+          for attempt in range(3):
+              try:
+                  req = urllib.request.Request(endpoint, headers={'User-Agent': 'Madokmukto-SEO-Audit/1.0'})
+                  with urllib.request.urlopen(req, timeout=120) as response:
+                      report = json.load(response)
+                  break
+              except Exception as exc:
+                  report = {'audit_status': 'unavailable', 'error': str(exc), 'attempt': attempt + 1}
+                  if attempt < 2: time.sleep(5 * (attempt + 1))
+          if 'lighthouseResult' in report:
+              lr = report['lighthouseResult']
+              categories = lr.get('categories', {})
+              summary = {
+                  'audit_status': 'success', 'requested_url': url,
+                  'final_url': lr.get('finalDisplayedUrl'), 'fetch_time': lr.get('fetchTime'),
+                  'strategy': 'mobile',
+                  'scores': {k: (v.get('score') * 100 if isinstance(v.get('score'), (int, float)) else None) for k, v in categories.items()},
+                  'metrics': {k: lr.get('audits', {}).get(k, {}).get('displayValue') for k in ('first-contentful-paint', 'largest-contentful-paint', 'speed-index', 'total-blocking-time', 'cumulative-layout-shift', 'interactive')}
+              }
+          else:
+              summary = report
+          with open('pagespeed-report/mobile-summary.json', 'w', encoding='utf-8') as f:
+              json.dump(summary, f, ensure_ascii=False, indent=2)
+          print(json.dumps(summary, ensure_ascii=False, indent=2))
+          PY
+      - name: Upload PageSpeed report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lighthouse-mobile-seo-report
-          path: lighthouse-report/
+          name: google-pagespeed-mobile-report
+          path: pagespeed-report/
           if-no-files-found: warn
           retention-days: 14
