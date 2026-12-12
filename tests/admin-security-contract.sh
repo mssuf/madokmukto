@@ -124,6 +124,8 @@ check admin/evidence-download.php 'hash_equals' 'Evidence download uses constant
 check admin/evidence-download.php 'admin_require_login' 'Evidence download requires an authenticated admin session'
 check admin/evidence-download.php "super_admin.*admin.*reviewer" 'Evidence download role allowlist'
 check admin/evidence-download.php 'filesize\(' 'Evidence download verifies stored file size'
+check admin/evidence-download.php 'is_link\(\$path\)' 'Evidence download rejects symbolic-link substitution'
+check admin/evidence-download.php 'dirname\(\$realPath\) !== \$directory' 'Evidence download confines resolved files to private storage'
 check admin/evidence-download.php 'readfile\(' 'Evidence download streams only after validation'
 check admin/community-data.php 'random_bytes\(32\)' 'Evidence files use unpredictable storage names'
 check includes/private_evidence.php 'is_uploaded_file' 'Evidence upload accepts only genuine HTTP uploads'
