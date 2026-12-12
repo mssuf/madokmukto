@@ -64,6 +64,10 @@ if [ -e install.php ]; then
   exit 1
 fi
 echo "PASS: one-time installer removed after successful setup"
+check admin/finance-reconciliation.php "Cache-Control: private, no-store" 'Reconciliation report prevents private financial data caching'
+check admin/finance-reconciliation.php "diff\\(\\$toDate\\)->days>366" 'Reconciliation report limits date range to 366 days'
+check admin/audit-logs.php "Cache-Control: private, no-store" 'Audit log page prevents private audit data caching'
+
 
 check database/schema.sql 'CREATE TABLE IF NOT EXISTS finance_adjustment_requests' 'Finance adjustment table in base schema'
 check database/migrations/004_finance_adjustment_requests.sql 'CREATE TABLE IF NOT EXISTS finance_adjustment_requests' 'Versioned finance adjustment migration'
