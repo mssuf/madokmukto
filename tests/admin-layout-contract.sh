@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+pages=(
+  admin/dashboard.php admin/members.php admin/volunteers.php admin/news.php
+  admin/activities.php admin/campaigns.php admin/finance.php admin/finance-report.php
+  admin/donation-payments.php admin/community-data.php admin/contact-messages.php
+  admin/pages.php admin/gallery.php admin/users.php admin/audit-logs.php
+  admin/account.php admin/finance-adjustments.php admin/finance-reconciliation.php
+  admin/audit-integrity.php
+)
+for file in "${pages[@]}"; do
+  grep -Fq "admin_layout.php" "$file" || { echo "FAIL: shared layout include missing: $file"; exit 1; }
+  grep -Fq "admin_render_header(" "$file" || { echo "FAIL: shared header render missing: $file"; exit 1; }
+  grep -Fq "admin-ui.css?v=20261213-admin-shell1" "$file" || { echo "FAIL: shared admin CSS cache version missing: $file"; exit 1; }
+  echo "PASS: shared admin shell: $file"
+done
+grep -Fq "function admin_render_header(array $user, string $title, string $active = '')" includes/admin_layout.php
+grep -Fq "admin_role_can($role, $permission)" includes/admin_layout.php
+grep -Fq "admin_csrf_token()" includes/admin_layout.php
+grep -Fq "finance.adjustment.request|finance.adjustment.review" includes/admin_layout.php
+grep -Fq "admin_users.manage" includes/admin_layout.php
+grep -Fq "audit.view" includes/admin_layout.php
+! grep -Fq ": void" includes/admin_layout.php
+echo "PASS: shared navigation permission, CSRF logout and PHP 7.0 contracts"

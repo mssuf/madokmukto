@@ -102,7 +102,7 @@ h1{font-size:24px;margin:0 0 10px}.muted{color:#68796f;line-height:1.7}
 a{color:#176344;font-weight:700}
 </style>
 </head>
-<body class="admin-module-page"><?php admin_render_header($user, 'অডিট অখণ্ডতা যাচাই', 'audit'); ?><main class="wrap"><section class="panel">
+<body class="admin-module-page"><?php admin_render_header($user, 'অডিট অখণ্ডতা যাচাই', 'audit-integrity'); ?><main class="wrap"><section class="panel">
 <h1>অডিট লগের অখণ্ডতা যাচাই</h1>
 <p class="muted">এই পরীক্ষা সংরক্ষিত অডিট রেকর্ডের SHA-256 hash chain, আগের রেকর্ডের hash এবং chain state মিলিয়ে দেখে। এটি কোনো রেকর্ড পরিবর্তন করে না।</p>
 <?php if (!$ready): ?>

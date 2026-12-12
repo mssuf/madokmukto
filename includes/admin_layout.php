@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /** Shared permission-aware navigation shell for authenticated Admin pages. */
 if (!function_exists('admin_render_header')) {
-    function admin_render_header(array $user, string $title, string $active = ''): void
+    function admin_render_header(array $user, string $title, string $active = '')
     {
         $role = (string) ($user['role'] ?? '');
         $groups = [
@@ -27,10 +27,12 @@ if (!function_exists('admin_render_header')) {
                 ['পেমেন্ট যাচাই', 'donation-payments.php', 'donation.review', 'donations'],
                 ['আর্থিক রিপোর্ট', 'finance-report.php', 'finance.view', 'finance-report'],
                 ['হিসাব মিল', 'finance-reconciliation.php', 'finance.view', 'reconciliation'],
+                ['হিসাব সংশোধন', 'finance-adjustments.php', 'finance.adjustment.request|finance.adjustment.review', 'adjustments'],
             ]],
             ['label' => 'নিয়ন্ত্রণ', 'items' => [
                 ['যোগাযোগ বার্তা', 'contact-messages.php', 'contact.manage', 'contacts'],
                 ['অডিট লগ', 'audit-logs.php', 'audit.view', 'audit'],
+                ['অডিট যাচাই', 'audit-integrity.php', 'audit.view', 'audit-integrity'],
                 ['অ্যাডমিন অ্যাকাউন্ট', 'users.php', 'admin_users.manage', 'users'],
             ]],
         ];
@@ -48,7 +50,10 @@ if (!function_exists('admin_render_header')) {
         foreach ($groups as $group) {
             $visible = [];
             foreach ($group['items'] as $item) {
-                if (admin_role_can($role, $item[2])) $visible[] = $item;
+                $permissions = explode('|', $item[2]);
+                foreach ($permissions as $permission) {
+                    if (admin_role_can($role, $permission)) { $visible[] = $item; break; }
+                }
             }
             if (!$visible) continue;
             echo '<div class="admin-nav-group"><span class="admin-nav-label">' . admin_escape($group['label']) . '</span>';

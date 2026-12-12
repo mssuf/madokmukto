@@ -124,7 +124,7 @@ label{display:block;font-weight:650;margin:16px 0 7px}input{width:100%;padding:1
 button{width:100%;border:0;border-radius:10px;background:#176344;color:#fff;padding:14px;font:inherit;font-weight:750;margin-top:22px;cursor:pointer}
 .error{background:#fff0ec;color:#943d2a;padding:12px;border-radius:9px;margin:16px 0}.status{padding:10px 12px;border-radius:9px;margin:14px 0;font-size:13px;line-height:1.5}.status.ok{background:#eaf7ed;color:#205b32}.status.warn{background:#fff7df;color:#765514}.status.error{background:#fff0ec;color:#943d2a}.foot{font-size:12px;margin-top:20px;color:#829087}
 </style>
-<link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-admin-unified2">
+<link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-admin-shell1">
 </head>
 <body><main class="panel">
 <div class="mark">মু</div><h1>অ্যাডমিন লগইন</h1><p>মাদকমুক্ত ফাউন্ডেশন প্রশাসনিক প্যানেল</p>
