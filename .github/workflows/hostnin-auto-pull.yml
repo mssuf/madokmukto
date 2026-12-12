@@ -187,7 +187,7 @@ jobs:
 
           # Sample representative protected routes to avoid triggering shared-host WAF rate limits.
           # Static security-contract tests cover every protected module in CI.
-          for page in dashboard.php members.php finance.php users.php community-data.php database-update.php; do
+          for page in dashboard.php members.php finance.php finance-reconciliation.php users.php community-data.php database-update.php; do
             response_file="$(mktemp)"
             status="$(curl --silent --show-error --location --max-time 30 --retry 3 --retry-all-errors --retry-delay 5 --retry-max-time 40 \
               --output "$response_file" --write-out '%{http_code}' \
