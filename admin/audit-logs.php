@@ -9,6 +9,9 @@ if (!in_array((string) $user['role'], ['super_admin', 'admin'], true)) {
 }
 
 $pdo = admin_pdo();
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
 $page = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT);
 $page = $page && $page > 0 ? min($page, 10000) : 1;
 $perPage = 50;
