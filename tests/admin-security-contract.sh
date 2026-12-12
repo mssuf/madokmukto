@@ -121,3 +121,12 @@ check admin/database-update.php '016_development_issue_evidence.sql' 'Developmen
 
 check admin/evidence-download.php 'hash_file\(.sha256.' 'Evidence download verifies stored SHA-256 integrity'
 check admin/evidence-download.php 'hash_equals' 'Evidence download uses constant-time hash comparison'
+check admin/evidence-download.php 'admin_require_login' 'Evidence download requires an authenticated admin session'
+check admin/evidence-download.php "super_admin.*admin.*reviewer" 'Evidence download role allowlist'
+check admin/evidence-download.php 'filesize\(' 'Evidence download verifies stored file size'
+check admin/evidence-download.php 'readfile\(' 'Evidence download streams only after validation'
+check admin/community-data.php 'random_bytes\(32\)' 'Evidence files use unpredictable storage names'
+check includes/private_evidence.php 'is_uploaded_file' 'Evidence upload accepts only genuine HTTP uploads'
+check includes/private_evidence.php 'getimagesize' 'Evidence image content is validated'
+check includes/private_evidence.php 'chmod\(\$storedPath,0600\)' 'Evidence files receive restrictive file permissions'
+check .htaccess 'uploads/.*php' 'Public uploads block executable script extensions'
