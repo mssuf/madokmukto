@@ -97,3 +97,14 @@ check donate.php "public_rate_limit_allow.*donation" 'Donation form persistent n
 check admin/account.php 'name="confirm_password" minlength="12" maxlength="72"' 'Password confirmation field matches password policy'
 
 check admin/index.php 'public_rate_limits' 'Admin login readiness includes public form rate limiting'
+
+check admin/community-data.php "issue_status" 'Development issue status workflow exists'
+check admin/community-data.php "issue_progress" 'Development issue progress update workflow exists'
+check admin/community-data.php "issue_inspection" 'Field inspection report workflow exists'
+check admin/community-data.php "development_issue_progress_updates" 'Development progress history is persisted'
+check admin/community-data.php "development_issue_inspections" 'Field inspection reports are persisted'
+check admin/community-data.php "development_issue_status_history" 'Development status history is persisted'
+check database/migrations/014_development_issue_progress_updates.sql 'CREATE TABLE IF NOT EXISTS development_issue_progress_updates' 'Development progress migration exists'
+check database/migrations/015_development_issue_inspections.sql 'CREATE TABLE IF NOT EXISTS development_issue_inspections' 'Field inspection migration exists'
+check admin/database-update.php "014_development_issue_progress_updates.sql" 'Development progress migration is registered'
+check admin/database-update.php "015_development_issue_inspections.sql" 'Field inspection migration is registered'
