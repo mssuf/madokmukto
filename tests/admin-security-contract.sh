@@ -128,5 +128,5 @@ check admin/evidence-download.php 'readfile\(' 'Evidence download streams only a
 check admin/community-data.php 'random_bytes\(32\)' 'Evidence files use unpredictable storage names'
 check includes/private_evidence.php 'is_uploaded_file' 'Evidence upload accepts only genuine HTTP uploads'
 check includes/private_evidence.php 'getimagesize' 'Evidence image content is validated'
-check includes/private_evidence.php 'chmod\(\$storedPath,0600\)' 'Evidence files receive restrictive file permissions'
+check admin/community-data.php 'chmod\(\$storedPath,0600\)' 'Evidence files receive restrictive file permissions'
 check .htaccess 'uploads/.*php' 'Public uploads block executable script extensions'
