@@ -6,22 +6,22 @@ if(!in_array((string)$user['role'],['super_admin','admin','editor'],true)){http_
 $pdo=admin_pdo();$error='';$success='';
 if($_SERVER['REQUEST_METHOD']==='POST'){
  if(!admin_verify_csrf())$error='সেশন যাচাই হয়নি। পেজ রিফ্রেশ করুন।';
- else try{
+ else try{$pdo->beginTransaction();
   $action=(string)($_POST['action']??'save');$id=filter_var($_POST['id']??0,FILTER_VALIDATE_INT)?:0;
   if($action==='delete'){
    if($id<1)throw new InvalidArgumentException('কার্যক্রম নির্বাচন সঠিক নয়।');
    $q=$pdo->prepare('DELETE FROM activities WHERE id=?');$q->execute([$id]);
    if(!$q->rowCount())throw new InvalidArgumentException('কার্যক্রমটি পাওয়া যায়নি.');
-   admin_audit($pdo,(int)$user['id'],'activity_deleted','activity',$id);$success='কার্যক্রম মুছে ফেলা হয়েছে।';
+   admin_audit_required($pdo,(int)$user['id'],'activity_deleted','activity',$id);$success='কার্যক্রম মুছে ফেলা হয়েছে।';
   }else{
    $title=trim((string)($_POST['title_bn']??''));$titleEn=trim((string)($_POST['title_en']??''));$desc=trim((string)($_POST['description_bn']??''));$descEn=trim((string)($_POST['description_en']??''));$date=trim((string)($_POST['event_date']??''));$location=trim((string)($_POST['location']??''));$status=(string)($_POST['status']??'planned');
    if($title===''||mb_strlen($title)>255||mb_strlen($titleEn)>255)throw new InvalidArgumentException('কার্যক্রমের বাংলা শিরোনাম আবশ্যক (সর্বোচ্চ ২৫৫ অক্ষর)।');
    if($date!==''){ $parsedDate=DateTime::createFromFormat('!Y-m-d',$date); if(!$parsedDate || $parsedDate->format('Y-m-d')!==$date) throw new InvalidArgumentException('তারিখ সঠিক নয়।'); }
    if(mb_strlen($desc)>200000||mb_strlen($descEn)>200000||mb_strlen($location)>255||!in_array($status,['planned','completed','cancelled'],true))throw new InvalidArgumentException('কার্যক্রমের তথ্য বা অবস্থা সঠিক নয়।');
-   if($id>0){$q=$pdo->prepare('UPDATE activities SET title_bn=?,title_en=?,description_bn=?,description_en=?,event_date=?,location=?,status=? WHERE id=?');$q->execute([$title,$titleEn?:null,$desc?:null,$descEn?:null,$date?:null,$location?:null,$status,$id]);$check=$pdo->prepare('SELECT id FROM activities WHERE id=?');$check->execute([$id]);if(!$check->fetch())throw new InvalidArgumentException('সম্পাদনার কার্যক্রমটি পাওয়া যায়নি.');admin_audit($pdo,(int)$user['id'],'activity_updated','activity',$id);$success='কার্যক্রম আপডেট হয়েছে।';}
-   else{$q=$pdo->prepare('INSERT INTO activities(title_bn,title_en,description_bn,description_en,event_date,location,status) VALUES(?,?,?,?,?,?,?)');$q->execute([$title,$titleEn?:null,$desc?:null,$descEn?:null,$date?:null,$location?:null,$status]);$id=(int)$pdo->lastInsertId();admin_audit($pdo,(int)$user['id'],'activity_created','activity',$id);$success='নতুন কার্যক্রম সংরক্ষণ করা হয়েছে।';}
+   if($id>0){$q=$pdo->prepare('UPDATE activities SET title_bn=?,title_en=?,description_bn=?,description_en=?,event_date=?,location=?,status=? WHERE id=?');$q->execute([$title,$titleEn?:null,$desc?:null,$descEn?:null,$date?:null,$location?:null,$status,$id]);$check=$pdo->prepare('SELECT id FROM activities WHERE id=?');$check->execute([$id]);if(!$check->fetch())throw new InvalidArgumentException('সম্পাদনার কার্যক্রমটি পাওয়া যায়নি.');admin_audit_required($pdo,(int)$user['id'],'activity_updated','activity',$id);$success='কার্যক্রম আপডেট হয়েছে।';}
+   else{$q=$pdo->prepare('INSERT INTO activities(title_bn,title_en,description_bn,description_en,event_date,location,status) VALUES(?,?,?,?,?,?,?)');$q->execute([$title,$titleEn?:null,$desc?:null,$descEn?:null,$date?:null,$location?:null,$status]);$id=(int)$pdo->lastInsertId();admin_audit_required($pdo,(int)$user['id'],'activity_created','activity',$id);$success='নতুন কার্যক্রম সংরক্ষণ করা হয়েছে।';}
   }
- }catch(InvalidArgumentException $e){$error=$e->getMessage();}catch(Throwable $e){error_log('Activity module: '.$e->getMessage());$error='কার্যক্রম সংরক্ষণ করা যায়নি। ডাটাবেজ পরীক্ষা করুন।';}
+ $pdo->commit();}catch(InvalidArgumentException $e){$error=$e->getMessage();}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();error_log('Activity module: '.$e->getMessage());$error='কার্যক্রম সংরক্ষণ করা যায়নি। ডাটাবেজ পরীক্ষা করুন।';}
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $success !== '') { header('Location: activities.php?saved=1'); exit; }
 if (isset($_GET['saved']) && $_GET['saved'] === '1') { $success = 'কার্যক্রমের পরিবর্তন সংরক্ষণ করা হয়েছে।'; }
