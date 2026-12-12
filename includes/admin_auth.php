@@ -98,19 +98,140 @@ function admin_pdo(): PDO
     return $pdo;
 }
 
+/**
+ * Canonical, ordered audit payload. Values are read back from MySQL so the
+ * hash covers the exact persisted representation, including DB timestamps.
+ */
+function admin_audit_hash_payload(array $row): string
+{
+    $payload = [
+        'id' => (string) $row['id'],
+        'admin_user_id' => $row['admin_user_id'] === null ? null : (string) $row['admin_user_id'],
+        'action' => (string) $row['action'],
+        'entity_type' => $row['entity_type'] === null ? null : (string) $row['entity_type'],
+        'entity_id' => $row['entity_id'] === null ? null : (string) $row['entity_id'],
+        'details_json' => $row['details_json'] === null ? null : (string) $row['details_json'],
+        'ip_address' => $row['ip_address'] === null ? null : (string) $row['ip_address'],
+        'created_at' => (string) $row['created_at'],
+    ];
+    return json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+}
+
+/**
+ * Required audit writer. Once migration 019 is installed, every entry is
+ * linked to the preceding SHA-256 digest in a serialized InnoDB transaction.
+ * Before migration 019, retain required legacy writes so deployment does not
+ * lock administrators out while the schema update is pending.
+ */
 function admin_audit_required(PDO $pdo, int $adminId, string $action, $entity = null, $entityId = null)
 {
-    $stmt = $pdo->prepare(
-        'INSERT INTO audit_logs (admin_user_id, action, entity_type, entity_id, ip_address)
-         VALUES (:admin_id, :action, :entity, :entity_id, :ip)'
-    );
-    $stmt->execute([
-        'admin_id' => $adminId,
-        'action' => $action,
-        'entity' => $entity,
-        'entity_id' => $entityId,
-        'ip' => substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45),
-    ]);
+    $ready = $pdo->query(
+        "SELECT COUNT(*) FROM information_schema.tables
+         WHERE table_schema = DATABASE()
+           AND table_name IN ('audit_log_chain', 'audit_chain_state')"
+    )->fetchColumn();
+
+    if ((int) $ready !== 2) {
+        $stmt = $pdo->prepare(
+            'INSERT INTO audit_logs (admin_user_id, action, entity_type, entity_id, ip_address)
+             VALUES (:admin_id, :action, :entity, :entity_id, :ip)'
+        );
+        $stmt->execute([
+            'admin_id' => $adminId,
+            'action' => $action,
+            'entity' => $entity,
+            'entity_id' => $entityId,
+            'ip' => substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45),
+        ]);
+        return;
+    }
+
+    $ownsTransaction = !$pdo->inTransaction();
+    if ($ownsTransaction) {
+        $pdo->beginTransaction();
+    }
+
+    try {
+        $pdo->exec("INSERT IGNORE INTO audit_chain_state (id, last_audit_log_id, last_hash) VALUES (1, NULL, NULL)");
+        $state = $pdo->query('SELECT last_audit_log_id, last_hash FROM audit_chain_state WHERE id = 1 FOR UPDATE')->fetch();
+        if (!$state) {
+            throw new RuntimeException('Audit chain state is unavailable.');
+        }
+
+        $previousHash = $state['last_hash'] !== null
+            ? (string) $state['last_hash']
+            : str_repeat('0', 64);
+
+        // Backfill historical records exactly once, in primary-key order.
+        if ($state['last_audit_log_id'] === null) {
+            $legacyRows = $pdo->query(
+                'SELECT l.* FROM audit_logs l
+                 LEFT JOIN audit_log_chain c ON c.audit_log_id = l.id
+                 WHERE c.audit_log_id IS NULL
+                 ORDER BY l.id ASC'
+            )->fetchAll();
+            foreach ($legacyRows as $legacyRow) {
+                $entryHash = hash('sha256', $previousHash . "\n" . admin_audit_hash_payload($legacyRow));
+                $chainInsert = $pdo->prepare(
+                    'INSERT INTO audit_log_chain (audit_log_id, previous_hash, entry_hash)
+                     VALUES (:id, :previous_hash, :entry_hash)'
+                );
+                $chainInsert->execute([
+                    'id' => (int) $legacyRow['id'],
+                    'previous_hash' => $previousHash,
+                    'entry_hash' => $entryHash,
+                ]);
+                $previousHash = $entryHash;
+                $stateUpdate = $pdo->prepare(
+                    'UPDATE audit_chain_state SET last_audit_log_id = :id, last_hash = :hash WHERE id = 1'
+                );
+                $stateUpdate->execute(['id' => (int) $legacyRow['id'], 'hash' => $previousHash]);
+            }
+        }
+
+        $insert = $pdo->prepare(
+            'INSERT INTO audit_logs (admin_user_id, action, entity_type, entity_id, ip_address)
+             VALUES (:admin_id, :action, :entity, :entity_id, :ip)'
+        );
+        $insert->execute([
+            'admin_id' => $adminId,
+            'action' => $action,
+            'entity' => $entity,
+            'entity_id' => $entityId,
+            'ip' => substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45),
+        ]);
+        $newId = (int) $pdo->lastInsertId();
+        $read = $pdo->prepare('SELECT * FROM audit_logs WHERE id = :id LIMIT 1');
+        $read->execute(['id' => $newId]);
+        $newRow = $read->fetch();
+        if (!$newRow) {
+            throw new RuntimeException('New audit record could not be re-read.');
+        }
+
+        $entryHash = hash('sha256', $previousHash . "\n" . admin_audit_hash_payload($newRow));
+        $chainInsert = $pdo->prepare(
+            'INSERT INTO audit_log_chain (audit_log_id, previous_hash, entry_hash)
+             VALUES (:id, :previous_hash, :entry_hash)'
+        );
+        $chainInsert->execute([
+            'id' => $newId,
+            'previous_hash' => $previousHash,
+            'entry_hash' => $entryHash,
+        ]);
+        $stateUpdate = $pdo->prepare(
+            'UPDATE audit_chain_state SET last_audit_log_id = :id, last_hash = :hash WHERE id = 1'
+        );
+        $stateUpdate->execute(['id' => $newId, 'hash' => $entryHash]);
+
+        if ($ownsTransaction) {
+            $pdo->commit();
+        }
+    } catch (Throwable $error) {
+        if ($ownsTransaction && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $error;
+    }
 }
 
 
