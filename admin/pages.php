@@ -7,22 +7,22 @@ $pdo=admin_pdo();$error='';$success='';
 function page_slug(string $s):string{$s=strtolower(trim($s));$s=preg_replace('/[^a-z0-9]+/','-',$s)??'';$s=trim($s,'-');return $s!==''?$s:'page-'.bin2hex(random_bytes(4));}
 if($_SERVER['REQUEST_METHOD']==='POST'){
  if(!admin_verify_csrf())$error='সেশন যাচাই হয়নি।';
- else try{
+ else try{$pdo->beginTransaction();
   $action=(string)($_POST['action']??'save');$id=(int)($_POST['id']??0);
   if($action==='delete'){
    if($id<1)throw new InvalidArgumentException('পেজ নির্বাচন সঠিক নয়।');
    $q=$pdo->prepare('DELETE FROM pages WHERE id=?');$q->execute([$id]);
    if(!$q->rowCount())throw new InvalidArgumentException('পেজটি পাওয়া যায়নি।');
-   admin_audit($pdo,(int)$user['id'],'page_deleted','page',$id);$success='পেজ মুছে ফেলা হয়েছে।';
+   admin_audit_required($pdo,(int)$user['id'],'page_deleted','page',$id);$success='পেজ মুছে ফেলা হয়েছে।';
   }else{
   $title=trim((string)($_POST['title_bn']??''));$slug=page_slug((string)($_POST['slug']??$title));
   $en=trim((string)($_POST['title_en']??''));$bn=(string)($_POST['body_bn']??'');$bodyEn=(string)($_POST['body_en']??'');$status=(string)($_POST['status']??'draft');
   if($title===''||mb_strlen($title)>255||mb_strlen($en)>255||mb_strlen($slug)>160||!preg_match('/^[a-z0-9-]+$/',$slug)||mb_strlen($bn)>200000||mb_strlen($bodyEn)>200000||!in_array($status,['draft','published','archived'],true))throw new InvalidArgumentException('শিরোনাম, স্লাগ বা প্রকাশনার অবস্থা সঠিক নয়।');
   $published=$status==='published'?date('Y-m-d H:i:s'):null;
-  if($id>0){$q=$pdo->prepare('UPDATE pages SET slug=?,title_bn=?,title_en=?,body_bn=?,body_en=?,status=?,published_at=COALESCE(?,published_at) WHERE id=?');$q->execute([$slug,$title,$en?:null,$bn,$bodyEn,$status,$published,$id]);admin_audit($pdo,(int)$user['id'],'page_updated','page',$id);$success='পেজ আপডেট হয়েছে।';}
-  else{$q=$pdo->prepare('INSERT INTO pages(slug,title_bn,title_en,body_bn,body_en,status,published_at) VALUES(?,?,?,?,?,?,?)');$q->execute([$slug,$title,$en?:null,$bn,$bodyEn,$status,$published]);$id=(int)$pdo->lastInsertId();admin_audit($pdo,(int)$user['id'],'page_created','page',$id);$success='নতুন পেজ তৈরি হয়েছে।';}
+  if($id>0){$q=$pdo->prepare('UPDATE pages SET slug=?,title_bn=?,title_en=?,body_bn=?,body_en=?,status=?,published_at=COALESCE(?,published_at) WHERE id=?');$q->execute([$slug,$title,$en?:null,$bn,$bodyEn,$status,$published,$id]);admin_audit_required($pdo,(int)$user['id'],'page_updated','page',$id);$success='পেজ আপডেট হয়েছে।';}
+  else{$q=$pdo->prepare('INSERT INTO pages(slug,title_bn,title_en,body_bn,body_en,status,published_at) VALUES(?,?,?,?,?,?,?)');$q->execute([$slug,$title,$en?:null,$bn,$bodyEn,$status,$published]);$id=(int)$pdo->lastInsertId();admin_audit_required($pdo,(int)$user['id'],'page_created','page',$id);$success='নতুন পেজ তৈরি হয়েছে।';}
   }
- }catch(InvalidArgumentException $e){$error=$e->getMessage();}catch(Throwable $e){error_log('Pages module: '.$e->getMessage());$error='সংরক্ষণ করা যায়নি। একই স্লাগ আগে ব্যবহৃত হয়েছে কি না দেখুন।';}
+ $pdo->commit();}catch(InvalidArgumentException $e){$error=$e->getMessage();}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();error_log('Pages module: '.$e->getMessage());$error='সংরক্ষণ করা যায়নি। একই স্লাগ আগে ব্যবহৃত হয়েছে কি না দেখুন।';}
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $success !== '') { header('Location: pages.php?saved=1'); exit; }
 if (isset($_GET['saved']) && $_GET['saved'] === '1') { $success = 'পেজের পরিবর্তন সংরক্ষণ করা হয়েছে।'; }
