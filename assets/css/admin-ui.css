@@ -54,3 +54,59 @@ code{background:#f0f4ed;padding:3px 6px;border-radius:5px}
 @media(max-width:700px){header{padding:14px 18px!important}main{padding-top:22px!important}.wrap{width:calc(100% - 28px)!important}.grid,.stats{grid-template-columns:1fr!important}.panel{padding:17px!important}.welcome{align-items:flex-start;flex-direction:column}.pager{align-items:flex-start;flex-direction:column}th,td{padding:10px!important}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important}}
 @media print{body{background:#fff!important}body:before,header,.actions{display:none!important}.receipt{box-shadow:none!important;border:0!important}}
+
+
+/* Red Team UI/UX modernization — accessible controls and resilient admin layouts */
+:root{
+ --admin-focus:#9acb55;
+ --admin-danger:#a33f35;
+ --admin-radius:14px;
+}
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{
+ outline:3px solid var(--admin-focus)!important;
+ outline-offset:3px!important;
+}
+button:disabled,input:disabled,select:disabled,textarea:disabled{
+ opacity:.58!important;
+ cursor:not-allowed!important;
+ transform:none!important;
+}
+input[type="checkbox"],input[type="radio"]{
+ width:auto!important;
+ min-height:0!important;
+ padding:0!important;
+ accent-color:#236746;
+ box-shadow:none!important;
+}
+input[type="file"]{
+ min-height:44px;
+ padding:8px!important;
+ background:#fbfcfa!important;
+}
+.table,.table-wrap,.table-responsive{
+ max-width:100%;
+ overflow-x:auto;
+ -webkit-overflow-scrolling:touch;
+}
+table{max-width:100%}
+td,th{overflow-wrap:anywhere}
+.actions{row-gap:8px}
+.actions a,.actions button{min-height:38px}
+.panel h2,.panel h3{line-height:1.4}
+.msg,.notice,.error,.success{line-height:1.6}
+a{overflow-wrap:anywhere}
+@media(max-width:700px){
+ .wrap{width:calc(100% - 28px)!important}
+ .table,.table-wrap,.table-responsive{margin-left:0;margin-right:0}
+ .table table,.table-wrap table,.table-responsive table{min-width:620px}
+ .grid[aria-label="সিস্টেমের সারাংশ"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .actions{align-items:stretch}
+ .actions a,.actions button{min-height:40px}
+}
+@media(max-width:420px){
+ .grid[aria-label="সিস্টেমের সারাংশ"]{grid-template-columns:1fr!important}
+ header .top{align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
