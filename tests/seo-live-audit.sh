@@ -14,6 +14,54 @@ grep -Fq 'hreflang="bn-BD"' "$TMP_DIR/home.html"
 grep -Fq 'hreflang="en"' "$TMP_DIR/home.html"
 echo "PASS: live homepage verification, canonical and hreflang metadata"
 
+python3 - "$TMP_DIR/home.html" <<'PY'
+import json, sys
+from html.parser import HTMLParser
+
+class HeadAudit(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.viewport = []
+        self.jsonld = []
+        self.in_jsonld = False
+        self.current = []
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag.lower() == "meta" and attrs.get("name", "").lower() == "viewport":
+            self.viewport.append(attrs.get("content", ""))
+        if tag.lower() == "script" and attrs.get("type", "").lower() == "application/ld+json":
+            self.in_jsonld = True
+            self.current = []
+    def handle_data(self, data):
+        if self.in_jsonld:
+            self.current.append(data)
+    def handle_endtag(self, tag):
+        if tag.lower() == "script" and self.in_jsonld:
+            raw = "".join(self.current).strip()
+            try:
+                self.jsonld.append(json.loads(raw))
+            except Exception as exc:
+                raise SystemExit("FAIL: invalid homepage JSON-LD: " + str(exc))
+            self.in_jsonld = False
+            self.current = []
+
+parser = HeadAudit()
+with open(sys.argv[1], encoding="utf-8", errors="replace") as page:
+    parser.feed(page.read())
+if not parser.viewport or not any("width=device-width" in v for v in parser.viewport):
+    raise SystemExit("FAIL: homepage viewport metadata missing")
+if not parser.jsonld:
+    raise SystemExit("FAIL: homepage JSON-LD missing")
+types = set()
+for item in parser.jsonld:
+    if isinstance(item, dict):
+        types.add(item.get("@type"))
+if "NGO" not in types and "Organization" not in types:
+    raise SystemExit("FAIL: homepage organization structured data missing")
+print("PASS: mobile viewport and valid organization JSON-LD")
+PY
+
+
 curl --fail --silent --show-error --location --max-time 20 --retry 3 --retry-all-errors --retry-delay 2 \
   "$BASE_URL/robots.txt" -o "$TMP_DIR/robots.txt"
 grep -Fq "Sitemap: $BASE_URL/sitemap.php" "$TMP_DIR/robots.txt"
