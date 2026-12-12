@@ -19,7 +19,14 @@ try {
     }
     $allowed = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
     if (!in_array((string) $row['mime_type'], $allowed, true)) { http_response_code(404); exit('ফাইল পাওয়া যায়নি।'); }
-    $path = evidence_storage_directory() . DIRECTORY_SEPARATOR . $row['storage_name'];
+    $directory = evidence_storage_directory();
+    $path = $directory . DIRECTORY_SEPARATOR . $row['storage_name'];
+    // Reject symlinks and any path that resolves outside the private evidence directory.
+    $realPath = realpath($path);
+    if ($realPath === false || is_link($path) || dirname($realPath) !== $directory) {
+        http_response_code(404); exit('ফাইল পাওয়া যায়নি।');
+    }
+    $path = $realPath;
     $actualSize = is_file($path) ? filesize($path) : false;
     if ($actualSize === false || $actualSize !== (int) $row['file_size']) {
         http_response_code(404); exit('ফাইল পাওয়া যায়নি।');
