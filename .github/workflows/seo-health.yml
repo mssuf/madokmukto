@@ -53,35 +53,43 @@ jobs:
         run: |
           mkdir -p pagespeed-report
           python3 - <<'PY'
-          import json, urllib.parse, urllib.request, time
+          import json, os, urllib.parse, urllib.request, urllib.error
           url = 'https://madokmuktofoundation.com/'
-          params = [('url', url), ('strategy', 'mobile')]
-          params += [('category', c) for c in ('PERFORMANCE', 'ACCESSIBILITY', 'BEST_PRACTICES', 'SEO')]
-          api_key = __import__('os').environ.get('PAGESPEED_API_KEY', '').strip()\n          if api_key:\n              params.append(('key', api_key))\n          endpoint = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed?' + urllib.parse.urlencode(params)
-          report = {}
-          for attempt in range(3):
+          api_key = os.environ.get('PAGESPEED_API_KEY', '').strip()
+          summary = {'audit_status': 'needs_api_key', 'requested_url': url, 'strategy': 'mobile', 'message': 'Configure the PAGESPEED_API_KEY GitHub Actions secret to run the Google PageSpeed Insights API audit.'}
+          if api_key:
+              params = [('url', url), ('strategy', 'mobile')]
+              params += [('category', c) for c in ('PERFORMANCE', 'ACCESSIBILITY', 'BEST_PRACTICES', 'SEO')]
+              params.append(('key', api_key))
+              endpoint = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed?' + urllib.parse.urlencode(params)
               try:
                   req = urllib.request.Request(endpoint, headers={'User-Agent': 'Madokmukto-SEO-Audit/1.0'})
                   with urllib.request.urlopen(req, timeout=120) as response:
                       report = json.load(response)
-                  break
+                  if 'lighthouseResult' in report:
+                      lr = report['lighthouseResult']
+                      categories = lr.get('categories', {})
+                      summary = {
+                          'audit_status': 'success',
+                          'requested_url': url,
+                          'final_url': lr.get('finalDisplayedUrl'),
+                          'fetch_time': lr.get('fetchTime'),
+                          'strategy': 'mobile',
+                          'scores': {k: (v.get('score') * 100 if isinstance(v.get('score'), (int, float)) else None) for k, v in categories.items()},
+                          'metrics': {k: lr.get('audits', {}).get(k, {}).get('displayValue') for k in ('first-contentful-paint', 'largest-contentful-paint', 'speed-index', 'total-blocking-time', 'cumulative-layout-shift', 'interactive')}
+                      }
+                  else:
+                      summary = {'audit_status': 'unavailable', 'api_error': report.get('error', report)}
+              except urllib.error.HTTPError as exc:
+                  try:
+                      details = json.loads(exc.read().decode('utf-8', 'replace'))
+                  except Exception:
+                      details = {'message': str(exc)}
+                  summary = {'audit_status': 'quota_or_api_error', 'http_status': exc.code, 'details': details}
               except Exception as exc:
-                  report = {'audit_status': 'unavailable', 'error': str(exc), 'attempt': attempt + 1}
-                  if attempt < 2: time.sleep(5 * (attempt + 1))
-          if 'lighthouseResult' in report:
-              lr = report['lighthouseResult']
-              categories = lr.get('categories', {})
-              summary = {
-                  'audit_status': 'success', 'requested_url': url,
-                  'final_url': lr.get('finalDisplayedUrl'), 'fetch_time': lr.get('fetchTime'),
-                  'strategy': 'mobile',
-                  'scores': {k: (v.get('score') * 100 if isinstance(v.get('score'), (int, float)) else None) for k, v in categories.items()},
-                  'metrics': {k: lr.get('audits', {}).get(k, {}).get('displayValue') for k in ('first-contentful-paint', 'largest-contentful-paint', 'speed-index', 'total-blocking-time', 'cumulative-layout-shift', 'interactive')}
-              }
-          else:
-              summary = report
-          with open('pagespeed-report/mobile-summary.json', 'w', encoding='utf-8') as f:
-              json.dump(summary, f, ensure_ascii=False, indent=2)
+                  summary = {'audit_status': 'unavailable', 'error': str(exc)}
+          with open('pagespeed-report/mobile-summary.json', 'w', encoding='utf-8') as output:
+              json.dump(summary, output, ensure_ascii=False, indent=2)
           print(json.dumps(summary, ensure_ascii=False, indent=2))
           PY
       - name: Upload PageSpeed report
