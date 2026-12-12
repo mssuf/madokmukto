@@ -11,7 +11,7 @@ $isEnglish = $lang === 'en';
 <meta name="robots" content="noindex,follow">
 <meta name="theme-color" content="#103b31">
 <title><?php echo $isEnglish ? 'Page not found' : 'পৃষ্ঠা পাওয়া যায়নি'; ?> | Madokmukto Foundation</title>
-<link rel="stylesheet" href="/assets/css/style.css?v=20261209">
+<link rel="stylesheet" href="/assets/css/style.css?v=20261213-ui1">
 <link rel="stylesheet" href="/assets/css/layout-fix.css?v=20261209">
 <style>
 .error-page{min-height:72vh;display:grid;place-items:center;text-align:center;padding:64px 20px}
