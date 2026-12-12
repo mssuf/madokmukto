@@ -27,6 +27,14 @@ check admin/users.php 'strlen\(\$password\) < 12' 'Minimum admin password length
 check admin/users.php 'super_admin' 'Super Admin account-management gate'
 check admin/finance.php "super_admin.*admin.*accounts" 'Finance role allowlist'
 check admin/finance-report.php 'FILTER|createFromFormat' 'Finance report date validation'
+check admin/finance-report.php "user\['role'\].*super_admin.*admin.*accounts" 'Finance CSV report retains finance role restriction'
+check admin/finance-report.php "isset\(\$_GET\['export'\]\).*csv" 'Finance report CSV export is explicit'
+check admin/finance-report.php 'fputcsv\(' 'Finance CSV uses standard CSV field escaping'
+check admin/finance-report.php 'chr\(239\).*chr\(187\).*chr\(191\)' 'Finance CSV includes UTF-8 BOM for Bangla text'
+check admin/finance-report.php 'preg_match\(.+x00-\\\\x20.+\[=\+\\\\-@\]' 'Finance CSV neutralizes spreadsheet formula injection'
+check admin/finance-report.php 'aggregate-only data' 'Finance CSV exports aggregate data only'
+check admin/finance-report.php 'Cache-Control: private, no-store' 'Finance CSV is not stored by shared caches'
+
 check admin/audit-logs.php "super_admin.*admin" 'Audit log access restriction'
 check includes/admin_auth.php 'admin_login_is_limited' 'Persistent login rate limiting helper'
 
