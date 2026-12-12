@@ -108,3 +108,13 @@ check database/migrations/014_development_issue_progress_updates.sql 'CREATE TAB
 check database/migrations/015_development_issue_inspections.sql 'CREATE TABLE IF NOT EXISTS development_issue_inspections' 'Field inspection migration exists'
 check admin/database-update.php "014_development_issue_progress_updates.sql" 'Development progress migration is registered'
 check admin/database-update.php "015_development_issue_inspections.sql" 'Field inspection migration is registered'
+
+check includes/private_evidence.php 'outside the public document root' 'Evidence storage fails closed inside public document root'
+check includes/private_evidence.php 'finfo\\(FILEINFO_MIME_TYPE\\)' 'Evidence upload verifies detected MIME type'
+check includes/private_evidence.php '5 \\* 1024 \\* 1024' 'Evidence upload enforces 5 MB limit'
+check admin/evidence-download.php 'admin_require_login' 'Evidence download requires administrator login'
+check admin/evidence-download.php 'development_issue_evidence_downloaded' 'Evidence download is audited'
+check admin/community-data.php "issue_evidence" 'Development issue evidence upload action exists'
+check admin/community-data.php 'enctype="multipart/form-data"' 'Evidence upload form uses multipart encoding'
+check database/migrations/016_development_issue_evidence.sql 'CREATE TABLE IF NOT EXISTS development_issue_evidence' 'Development issue evidence migration exists'
+check admin/database-update.php '016_development_issue_evidence.sql' 'Development issue evidence migration is registered'
