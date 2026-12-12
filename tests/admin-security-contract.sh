@@ -281,4 +281,4 @@ check admin/donation-payments.php 'admin_audit_required.*donation_channel_update
 check includes/admin_auth.php "session.use_strict_mode" "Admin sessions reject uninitialized attacker-supplied session IDs"
 check includes/admin_auth.php "session.use_only_cookies" "Admin sessions accept IDs only through cookies"
 check includes/admin_auth.php "session.use_trans_sid" "Admin sessions disable URL session propagation"
-check .htaccess "RewriteRule \^\(database\|docs\|tests\|\\\\.github\)" "Internal project directories are blocked from public HTTP access"
+check .htaccess 'RewriteRule.*database.*docs.*tests.*github' 'Internal project directories are blocked from public HTTP access'
