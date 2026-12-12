@@ -28,6 +28,7 @@ grep -Fq 'rel="canonical"' index.php
 grep -Fq '"@type":"NGO"' index.php
 grep -Fq 'hreflang="bn-BD"' index.php
 grep -Fq 'hreflang="en"' news.php
+grep -Fq "header('Location: /#news',true,301)" news.php || { echo "FAIL: bare news.php must redirect to the homepage news section"; exit 1; }
 grep -Fq 'hreflang="en"' page.php
 grep -Fq "'@type'=>'NewsArticle'" news.php
 grep -Fq "'@type'=>'WebPage'" page.php
