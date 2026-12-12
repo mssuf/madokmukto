@@ -27,7 +27,7 @@ check admin/pages.php 'beginTransaction' 'Page changes use database transactions
 check admin/news.php 'inTransaction\(\).*rollBack' 'News failures roll back content and audit changes'
 check admin/activities.php 'inTransaction\(\).*rollBack' 'Activity failures roll back content and audit changes'
 check admin/pages.php 'inTransaction\(\).*rollBack' 'Page failures roll back content and audit changes'
-check admin/campaigns.php 'admin_verify_csrf(' 'Campaign create/update/delete requires CSRF validation'
+check admin/campaigns.php 'admin_verify_csrf' 'Campaign create/update/delete requires CSRF validation'
 check admin/campaigns.php "super_admin.*admin.*editor" 'Campaign manager is restricted to content-management roles'
 check admin/campaigns.php 'header.*Location:' 'Campaign writes use Post/Redirect/Get'
 check admin/campaigns.php 'admin_audit_required' 'Campaign changes require audit logging'
