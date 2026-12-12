@@ -4,10 +4,6 @@ require_once dirname(__DIR__).'/includes/admin_auth.php';
 $user=admin_require_login();$role=(string)$user['role'];$canManage=in_array($role,['super_admin','admin'],true);$canReview=in_array($role,['super_admin','admin','accounts'],true);
 if(!$canReview){http_response_code(403);exit('এই বিভাগের অনুমতি নেই।');}
 $pdo=admin_pdo();$error='';$success='';
-function donation_audit_required(PDO $pdo,int $adminId,string $action,int $entityId):void{
- $q=$pdo->prepare('INSERT INTO audit_logs (admin_user_id,action,entity_type,entity_id,ip_address) VALUES (:admin,:action,:entity,:entity_id,:ip)');
- $q->execute(['admin'=>$adminId,'action'=>$action,'entity'=>'donation_payment_submission','entity_id'=>$entityId,'ip'=>substr((string)($_SERVER['REMOTE_ADDR']??''),0,45)]);
-}
 $labels=['bkash'=>'বিকাশ','nagad'=>'নগদ'];
 if($_SERVER['REQUEST_METHOD']==='POST'){
  if(!admin_verify_csrf())$error='সেশন যাচাই হয়নি। পেজ রিফ্রেশ করুন।';
@@ -20,8 +16,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    $q=$pdo->prepare("INSERT INTO donation_payment_channels(provider,account_type,account_number,instructions,enabled,updated_by) VALUES(:provider,:type,:number,:instructions,:enabled,:admin) ON DUPLICATE KEY UPDATE account_type=VALUES(account_type),account_number=VALUES(account_number),instructions=VALUES(instructions),enabled=VALUES(enabled),updated_by=VALUES(updated_by)");
    $pdo->beginTransaction();
    $q->execute(['provider'=>$provider,'type'=>$type,'number'=>$number?:'DISABLED','instructions'=>$instructions?:null,'enabled'=>$enabled,'admin'=>(int)$user['id']]);
-   $audit=$pdo->prepare('INSERT INTO audit_logs (admin_user_id,action,entity_type,entity_id,ip_address) VALUES (:admin,:action,:entity,NULL,:ip)');
-   $audit->execute(['admin'=>(int)$user['id'],'action'=>'donation_channel_updated','entity'=>'donation_channel','ip'=>substr((string)($_SERVER['REMOTE_ADDR']??''),0,45)]);
+   admin_audit_required($pdo,(int)$user['id'],'donation_channel_updated','donation_channel',null);
    $pdo->commit();$success='পেমেন্ট মাধ্যমের সেটিংস সংরক্ষণ হয়েছে।';
   }elseif($action==='review'){
    $id=filter_var($_POST['submission_id']??null,FILTER_VALIDATE_INT);$decision=(string)($_POST['decision']??'');$note=trim((string)($_POST['admin_note']??''));
@@ -46,7 +41,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
     if($q->rowCount()!==1)throw new RuntimeException('পেমেন্টের অবস্থা হালনাগাদ করা যায়নি।');
     $success='জমাটি বাতিল করা হয়েছে; আয়-হিসাবে যোগ হয়নি।';
    }
-   donation_audit_required($pdo,(int)$user['id'],'donation_submission_'.$decision,(int)$id);
+   admin_audit_required($pdo,(int)$user['id'],'donation_submission_'.$decision,'donation_payment_submission',(int)$id);
    $pdo->commit();
   }else throw new InvalidArgumentException('অনুরোধটি সঠিক নয়।');
  }catch(InvalidArgumentException $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e->getMessage();}
