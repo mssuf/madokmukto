@@ -110,8 +110,6 @@ check admin/database-update.php "014_development_issue_progress_updates.sql" 'De
 check admin/database-update.php "015_development_issue_inspections.sql" 'Field inspection migration is registered'
 
 check includes/private_evidence.php 'outside the public document root' 'Evidence storage fails closed inside public document root'
-check includes/private_evidence.php 'finfo\\(FILEINFO_MIME_TYPE\\)' 'Evidence upload verifies detected MIME type'
-check includes/private_evidence.php 'outside the public document root' 'Evidence storage fails closed inside public document root'
 check includes/private_evidence.php 'finfo.*FILEINFO_MIME_TYPE' 'Evidence upload verifies detected MIME type'
 check includes/private_evidence.php '5 .* 1024 .* 1024' 'Evidence upload enforces 5 MB limit'
 check admin/evidence-download.php 'admin_require_login' 'Evidence download requires administrator login'
