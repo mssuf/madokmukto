@@ -21,7 +21,7 @@ if(isset($_GET['export'])&&$_GET['export']==='csv'){
  $out=fopen('php://output','w');
  if($out===false){http_response_code(500);exit('রিপোর্ট তৈরি করা যায়নি।');}
  // UTF-8 BOM helps spreadsheet applications recognize Bangla text.
- fwrite($out,"\\xEF\\xBB\\xBF");
+ fwrite($out,chr(239).chr(187).chr(191));
  $csvText=function($value):string{
   $value=(string)$value;
   // Neutralize spreadsheet formulas, including values with leading whitespace.
