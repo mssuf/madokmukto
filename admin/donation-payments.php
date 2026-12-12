@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once dirname(__DIR__).'/includes/admin_auth.php';
-$user=admin_require_login();$role=(string)$user['role'];$canManage=in_array($role,['super_admin','admin'],true);$canReview=in_array($role,['super_admin','admin','accounts'],true);
+$user=admin_require_login();$role=(string)$user['role'];$canManage=admin_role_can($role,'donation.channels.manage');$canReview=admin_role_can($role,'donation.review');
 if(!$canReview){http_response_code(403);exit('এই বিভাগের অনুমতি নেই।');}
 $pdo=admin_pdo();$error='';$success='';
 $labels=['bkash'=>'বিকাশ','nagad'=>'নগদ'];

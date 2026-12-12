@@ -296,10 +296,19 @@ for file in admin/donation-payments.php admin/community-data.php admin/database-
 done
 
 # Role isolation and sensitive household-data visibility contracts.
-check admin/dashboard.php 'canContent = in_array' 'Only content roles receive content dashboard summaries'
-check admin/dashboard.php 'canFinance = in_array' 'Only finance roles receive financial dashboard summaries'
+check admin/dashboard.php 'admin_role_can' 'Dashboard role summaries use the central permission resolver'
+check admin/dashboard.php 'admin_role_can' 'Dashboard finance summaries use the central permission resolver'
 check admin/community-data.php 'canViewSensitive=in_array' 'Household private data is limited to privileged review roles'
 check admin/community-data.php "caseNameSql=.*NULL" 'Household names are excluded from non-sensitive database result sets'
 check admin/community-data.php "casePhoneSql=.*NULL" 'Household phone numbers are excluded from non-sensitive database result sets'
 check admin/users.php 'role.*super_admin' 'Admin account management is restricted to Super Admin'
-check admin/finance-adjustments.php 'canReview = in_array' 'Only administrators can approve finance corrections'
+check admin/finance-adjustments.php 'finance.adjustment.review' 'Only administrators can approve finance corrections through central RBAC'
+
+check includes/admin_auth.php 'function admin_role_can' 'Central role permission resolver exists'
+check includes/admin_auth.php 'function admin_require_permission' 'Protected routes enforce central permissions'
+check admin/audit-logs.php 'audit.view' 'Audit log route uses central permission enforcement'
+check admin/finance.php 'finance.view' 'Finance route uses central permission enforcement'
+check admin/users.php 'admin_users.manage' 'Admin user management uses Super Admin permission'
+check admin/database-update.php 'database.manage' 'Database update uses Super Admin permission'
+check admin/community-data.php 'community.manage' 'Locality creation uses central community permission'
+php tests/admin-permission-contract.php

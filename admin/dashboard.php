@@ -4,9 +4,9 @@ require_once dirname(__DIR__) . '/includes/admin_auth.php';
 $user = admin_require_login();
 $pdo = admin_pdo();
 $role = (string) $user['role'];
-$canContent = in_array($role, ['super_admin', 'admin', 'editor'], true);
-$canFinance = in_array($role, ['super_admin', 'admin', 'accounts'], true);
-$canAudit = in_array($role, ['super_admin', 'admin'], true);
+$canContent = admin_role_can($role, 'content.manage');
+$canFinance = admin_role_can($role, 'finance.view');
+$canAudit = admin_role_can($role, 'audit.view');
 
 function dashboard_count(PDO $pdo, string $table)
 {

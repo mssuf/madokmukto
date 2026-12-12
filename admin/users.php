@@ -2,10 +2,7 @@
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/admin_auth.php';
 $user = admin_require_login();
-if ((string) $user['role'] !== 'super_admin') {
-    http_response_code(403);
-    exit('শুধুমাত্র Super Admin এই বিভাগ ব্যবহার করতে পারবেন।');
-}
+admin_require_permission($user, 'admin_users.manage');
 $pdo = admin_pdo();
 $error = '';
 $success = '';

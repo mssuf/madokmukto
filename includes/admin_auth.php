@@ -104,6 +104,42 @@ function admin_pdo(): PDO
 }
 
 /**
+ * Central permission policy. Grants mirror the existing route-level role
+ * allowlists; unknown roles and permissions are denied by default.
+ */
+function admin_role_can(string $role, string $permission): bool
+{
+    static $grants = [
+        'dashboard.view' => ['super_admin', 'admin', 'editor', 'accounts', 'reviewer'],
+        'content.manage' => ['super_admin', 'admin', 'editor'],
+        'community.view' => ['super_admin', 'admin', 'editor', 'reviewer'],
+        'community.manage' => ['super_admin', 'admin', 'editor'],
+        'finance.view' => ['super_admin', 'admin', 'accounts'],
+        'finance.adjustment.request' => ['super_admin', 'admin', 'accounts'],
+        'finance.adjustment.review' => ['super_admin', 'admin'],
+        'donation.review' => ['super_admin', 'admin', 'accounts'],
+        'donation.channels.manage' => ['super_admin', 'admin'],
+        'audit.view' => ['super_admin', 'admin'],
+        'contact.manage' => ['super_admin', 'admin'],
+        'evidence.view' => ['super_admin', 'admin', 'reviewer'],
+        'admin_users.manage' => ['super_admin'],
+        'database.manage' => ['super_admin'],
+    ];
+
+    return isset($grants[$permission]) && in_array($role, $grants[$permission], true);
+}
+
+/** Enforce permissions at the server boundary; hiding navigation is not security. */
+function admin_require_permission(array $user, string $permission): void
+{
+    $role = (string) ($user['role'] ?? '');
+    if (!admin_role_can($role, $permission)) {
+        http_response_code(403);
+        exit('এই বিভাগের জন্য আপনার অনুমতি নেই।');
+    }
+}
+
+/**
  * Canonical, ordered audit payload. Values are read back from MySQL so the
  * hash covers the exact persisted representation, including DB timestamps.
  */

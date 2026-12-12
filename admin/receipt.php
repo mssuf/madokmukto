@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require_once dirname(__DIR__).'/includes/admin_auth.php';
 $user=admin_require_login();
-if(!in_array((string)$user['role'],['super_admin','admin','accounts'],true)){http_response_code(403);exit('অনুমতি নেই।');}
+admin_require_permission($user, 'finance.view');
 $no=trim((string)($_GET['no']??''));if($no===''||strlen($no)>50){http_response_code(400);exit('রসিদ নম্বর সঠিক নয়।');}
 $q=admin_pdo()->prepare('SELECT receipt_no,donor_name,amount,currency,purpose,payment_method,received_at FROM donations WHERE receipt_no=?');$q->execute([$no]);$r=$q->fetch();if(!$r){http_response_code(404);exit('রসিদ পাওয়া যায়নি।');}
 function re($v):string{return admin_escape((string)($v??'—'));}

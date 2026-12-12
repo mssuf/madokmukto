@@ -4,11 +4,7 @@ require_once dirname(__DIR__) . '/includes/admin_auth.php';
 $user = admin_require_login();
 $pdo = admin_pdo();
 
-$allowedRoles = ['super_admin', 'admin', 'editor'];
-if (!in_array((string) $user['role'], $allowedRoles, true)) {
-    http_response_code(403);
-    exit('এই বিভাগ ব্যবহারের অনুমতি নেই।');
-}
+admin_require_permission($user, 'content.manage');
 
 $error = '';
 $success = '';

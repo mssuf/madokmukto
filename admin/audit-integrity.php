@@ -2,10 +2,7 @@
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/admin_auth.php';
 $user = admin_require_login();
-if (!in_array((string) $user['role'], ['super_admin', 'admin'], true)) {
-    http_response_code(403);
-    exit('এই বিভাগ ব্যবহারের অনুমতি নেই।');
-}
+admin_require_permission($user, 'audit.view');
 
 $pdo = admin_pdo();
 header('Cache-Control: private, no-store, max-age=0');

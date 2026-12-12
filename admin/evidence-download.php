@@ -3,10 +3,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/admin_auth.php';
 require_once dirname(__DIR__) . '/includes/private_evidence.php';
 $user = admin_require_login();
-if (!in_array((string) $user['role'], ['super_admin', 'admin', 'reviewer'], true)) {
-    http_response_code(403);
-    exit('এই ফাইল দেখার অনুমতি নেই।');
-}
+admin_require_permission($user, 'evidence.view');
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 if (!$id || $id < 1) { http_response_code(404); exit('ফাইল পাওয়া যায়নি।'); }
 try {

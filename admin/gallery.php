@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require_once dirname(__DIR__).'/includes/admin_auth.php';
 $user=admin_require_login();
-if(!in_array((string)$user['role'],['super_admin','admin','editor'],true)){http_response_code(403);exit('এই বিভাগের অনুমতি নেই।');}
+admin_require_permission($user, 'content.manage');
 $pdo=admin_pdo();$error='';$success='';$deleteAfterCommit=null;$uploadedFilePath=null;
 // Self-heal older installations: create the gallery table if the base schema
 // or migration 002 has not yet been applied. This is safe on existing tables.

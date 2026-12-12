@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require_once dirname(__DIR__).'/includes/admin_auth.php';
 $user=admin_require_login();
-if(!in_array((string)$user['role'],['super_admin','admin','accounts'],true)){http_response_code(403);exit('হিসাব রিপোর্ট দেখার অনুমতি নেই।');}
+admin_require_permission($user, 'finance.view');
 $pdo=admin_pdo();$from=(string)($_GET['from']??date('Y-m-01'));$to=(string)($_GET['to']??date('Y-m-d'));
 $valid = function ($d) { if (!is_string($d) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)) return false; $date = DateTime::createFromFormat('!Y-m-d', $d); return $date instanceof DateTime && $date->format('Y-m-d') === $d; };
 if(!$valid($from)||!$valid($to)||$from>$to){http_response_code(400);exit('তারিখের পরিসর সঠিক নয়।');}

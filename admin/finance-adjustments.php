@@ -3,8 +3,8 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/admin_auth.php';
 $user = admin_require_login();
 $role = (string) $user['role'];
-$canRequest = in_array($role, ['super_admin', 'admin', 'accounts'], true);
-$canReview = in_array($role, ['super_admin', 'admin'], true);
+$canRequest = admin_role_can($role, 'finance.adjustment.request');
+$canReview = admin_role_can($role, 'finance.adjustment.review');
 if (!$canRequest && !$canReview) { http_response_code(403); exit('এই বিভাগ ব্যবহারের অনুমতি নেই।'); }
 $pdo = admin_pdo();
 $pdo->exec("CREATE TABLE IF NOT EXISTS finance_adjustment_requests (

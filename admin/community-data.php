@@ -60,7 +60,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
  else try{
   $action=(string)($_POST['action']??'');
   if($action==='locality'){
-   if(!in_array((string)$user['role'],['super_admin','admin','editor'],true))throw new RuntimeException('এলাকা যুক্ত করার অনুমতি নেই।');
+   if (!admin_role_can((string) $user['role'], 'community.manage')) throw new RuntimeException('এলাকা যুক্ত করার অনুমতি নেই।');
    $type=(string)($_POST['locality_type']??'');$name=trim((string)($_POST['name_bn']??''));$parent=(int)($_POST['parent_id']??0);
    if(!in_array($type,['municipality','union','ward','village','neighbourhood'],true)||$name===''||mb_strlen($name)>180)throw new InvalidArgumentException('এলাকার ধরন ও বাংলা নাম সঠিকভাবে দিন।');
    cd_validate_locality_parent($pdo,$type,$parent);
