@@ -74,6 +74,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $account = $stmt->fetch();
                 if ($account && $account['status'] === 'active'
                     && password_verify($password, (string) $account['password_hash'])) {
+                    $pdo->beginTransaction();
+                    try {
+                        $update = $pdo->prepare('UPDATE admin_users SET last_login_at = NOW() WHERE id = :id');
+                        $update->execute(['id' => (int) $account['id']]);
+                        admin_audit_required($pdo, (int) $account['id'], 'admin_login', 'admin_user', (int) $account['id']);
+                        $pdo->commit();
+                    } catch (Throwable $auditError) {
+                        if ($pdo->inTransaction()) $pdo->rollBack();
+                        throw $auditError;
+                    }
                     session_regenerate_id(true);
                     $_SESSION['admin_user'] = [
                         'id' => (int) $account['id'],
@@ -83,9 +93,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'password_fingerprint' => hash('sha256', (string) $account['password_hash']),
                     ];
                     $_SESSION['admin_csrf'] = bin2hex(random_bytes(32));
-                    $update = $pdo->prepare('UPDATE admin_users SET last_login_at = NOW() WHERE id = :id');
-                    $update->execute(['id' => (int) $account['id']]);
-                    admin_audit($pdo, (int) $account['id'], 'admin_login', 'admin_user', (int) $account['id']);
                     admin_login_clear_limits($pdo, $buckets);
                     header('Location: index.php?page=dashboard');
                     exit;
