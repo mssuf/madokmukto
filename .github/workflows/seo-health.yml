@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '0 3 * * 1'
   workflow_dispatch:
+  workflow_run:
+    workflows:
+      - HostNin automatic FTP deployment
+    types:
+      - completed
   push:
     branches: [main]
     paths:
@@ -37,11 +42,13 @@ jobs:
         shell: bash
         run: bash tests/seo-contract.sh
 
-      - name: Run live technical SEO audit
+      - name: Run live technical SEO audit after deployment
+        if: github.event_name != 'push' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'))
         shell: bash
         run: bash tests/seo-live-audit.sh
 
   pagespeed-mobile:
+    if: github.event_name != 'push' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'))
     name: Google PageSpeed Insights mobile audit
     runs-on: ubuntu-latest
     timeout-minutes: 10
