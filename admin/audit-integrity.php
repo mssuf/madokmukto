@@ -24,11 +24,17 @@ $storedLastId = null;
 $storedLastHash = null;
 $actualLastId = null;
 $actualLastHash = null;
+$integrityIssue = '';
 
 if ($ready) {
+    // Use one consistent InnoDB snapshot so concurrent audit writes do not
+    // produce a false mismatch between separately executed SELECT statements.
+    $pdo->beginTransaction();
+    try {
     $state = $pdo->query('SELECT last_audit_log_id, last_hash FROM audit_chain_state WHERE id = 1')->fetch();
     if (!$state) {
         $status = 'mismatch';
+        $integrityIssue = 'Audit chain state row is missing.';
     } else {
         $storedLastId = $state['last_audit_log_id'] === null ? null : (int) $state['last_audit_log_id'];
         $storedLastHash = $state['last_hash'] === null ? null : (string) $state['last_hash'];
@@ -59,9 +65,21 @@ if ($ready) {
             || ($storedLastHash !== null && $actualLastHash !== null && !hash_equals($storedLastHash, $actualLastHash))
             || ($storedLastHash === null && $actualLastHash !== null)) {
             $status = 'mismatch';
+            if ($firstMismatch !== null) {
+                $integrityIssue = 'Hash mismatch at audit record ID ' . $firstMismatch . '.';
+            } elseif ($chainCount !== $logCount) {
+                $integrityIssue = 'Audit log and chain row counts differ.';
+            } else {
+                $integrityIssue = 'Stored chain checkpoint does not match the verified final record.';
+            }
         } else {
             $status = 'ok';
         }
+    }
+    $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $error;
     }
 }
 function audit_integrity_e($value): string
@@ -93,7 +111,7 @@ a{color:#176344;font-weight:700}
 <?php elseif ($status === 'ok'): ?>
 <div class="status ok">Hash chain যাচাই সফল। পরীক্ষিত রেকর্ডে অমিল পাওয়া যায়নি।</div>
 <?php else: ?>
-<div class="status bad">Hash chain-এ অমিল বা অসম্পূর্ণতা পাওয়া গেছে। প্রথম অমিলের রেকর্ড ID: <?= audit_integrity_e($firstMismatch) ?>।</div>
+<div class="status bad">Hash chain-এ অমিল বা অসম্পূর্ণতা পাওয়া গেছে। <?= audit_integrity_e($integrityIssue !== '' ? $integrityIssue : 'অজানা যাচাই সমস্যা।') ?></div>
 <?php endif; ?>
 <p>পরীক্ষিত রেকর্ড: <strong><?= number_format($checked) ?></strong></p>
 <p>সর্বশেষ সংরক্ষিত ID: <strong><?= audit_integrity_e($storedLastId) ?></strong></p>
