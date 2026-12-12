@@ -111,9 +111,22 @@ PY
 while IFS= read -r url; do
   [[ -n "$url" ]] || continue
   page_file="$TMP_DIR/page-$(printf '%s' "$url" | sha256sum | cut -c1-16).html"
-  status="$(curl --silent --show-error --location --max-time 30 --retry 2 --retry-all-errors --retry-delay 2 \
-    --output "$page_file" --write-out '%{http_code}' "$url")"
-  [[ "$status" == "200" ]] || { echo "FAIL: sitemap URL returned HTTP $status: $url"; exit 1; }
+  # Avoid triggering host-side request throttling by fetching sitemap entries serially.
+  sleep 12
+  status="000"
+  for attempt in 1 2 3 4; do
+    status="$(curl --silent --show-error --location --max-time 30 \
+      --output "$page_file" --write-out '%{http_code}' "$url" || true)"
+    [[ "$status" == "200" ]] && break
+    if [[ "$status" == "429" || "$status" == 5* || "$status" == "000" ]]; then
+      delay=$((attempt * 10))
+      echo "WARN: transient HTTP $status for $url; retrying in ${delay}s (attempt $attempt/4)"
+      sleep "$delay"
+    else
+      break
+    fi
+  done
+  [[ "$status" == "200" ]] || { echo "FAIL: sitemap URL returned HTTP $status after throttling-aware retries: $url"; exit 1; }
   python3 - "$page_file" "$url" <<'PY'
 import sys
 from html.parser import HTMLParser
