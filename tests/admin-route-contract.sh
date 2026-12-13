@@ -23,3 +23,6 @@ grep -Fq "finance-reconciliation.php" admin/dashboard.php
 grep -Fq "audit-integrity.php" admin/dashboard.php
 grep -Fq "dashboardRoleLabel" admin/dashboard.php
 echo "PASS: all shared navigation and dashboard routes resolve; community metrics and shortcuts follow permissions"
+
+grep -Fq "preg_match('/^\\d{4}-\\d{2}-\\d{2}$/" admin/finance-reconciliation.php
+echo "PASS: reconciliation accepts standard YYYY-MM-DD date patterns"
