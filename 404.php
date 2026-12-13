@@ -21,7 +21,7 @@ $isEnglish = $lang === 'en';
 .error-card p{color:#65766d;line-height:1.8;margin-bottom:26px}
 .error-home{display:inline-flex;align-items:center;justify-content:center;padding:13px 22px;border-radius:999px;background:#103b31;color:#fff;text-decoration:none;font-weight:700}
 </style>
-</head>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261213-brand1"></head>
 <body>
 <main class="error-page"><section class="error-card">
 <div class="error-code">404</div>
