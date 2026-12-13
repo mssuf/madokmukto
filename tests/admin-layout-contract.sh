@@ -11,6 +11,9 @@ pages=(
 for file in "${pages[@]}"; do
   grep -Fq "admin_layout.php" "$file" || { echo "FAIL: shared layout include missing: $file"; exit 1; }
   grep -Fq "admin_render_header(" "$file" || { echo "FAIL: shared header render missing: $file"; exit 1; }
+  if [[ "$file" == "admin/dashboard.php" ]]; then
+    grep -Fq "admin_render_header(\$user, 'প্রশাসনিক ড্যাশবোর্ড', 'dashboard')" "$file" || { echo "FAIL: dashboard does not use shared master header"; exit 1; }
+  fi
   grep -Fq "admin-ui.css?v=20261213-admin-shell1" "$file" || { echo "FAIL: shared admin CSS cache version missing: $file"; exit 1; }
   echo "PASS: shared admin shell: $file"
 done
@@ -182,3 +185,8 @@ grep -Fq 'favicon.svg?v=20261214-brand2' 404.php
 grep -Fq 'favicon.svg?v=20261214-brand2' privacy.php
 grep -Fq 'favicon.svg?v=20261214-brand2' terms.php
 echo "PASS: branded favicon is present on public legal and error pages"
+
+# Dashboard must not override the shared Admin header; the shared shell owns all header styling.
+! grep -Eq '\.dashboard-page(>header| \.admin-shell-header)' assets/css/admin-dashboard.css
+grep -Fq 'admin-header-refinement.css?v=20261214-brand2' includes/admin_layout.php
+echo "PASS: Dashboard reuses the exact shared Admin header without page-specific CSS overrides"
