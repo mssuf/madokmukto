@@ -146,7 +146,7 @@ grep -Fq '<svg viewBox="0 0 24 24"' includes/admin_layout.php
 grep -Fq '.admin-header-icon svg' assets/css/admin-design-system.css
 grep -Fq 'width:20px!important;height:20px!important' assets/css/admin-design-system.css
 grep -Fq 'min-height:42px!important' assets/css/admin-design-system.css
-grep -Fq 'Link: </favicon.svg>' includes/admin_layout.php
+grep -Fq 'Link: </favicon.svg>' includes/admin_auth.php
 grep -Fq 'rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261213-brand1"' index.php
 grep -Fq 'rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261213-brand1"' admin/index.php
 test -s favicon.svg
