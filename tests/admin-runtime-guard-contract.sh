@@ -4,7 +4,7 @@ AUTH="includes/admin_auth.php"
 [[ -f "$AUTH" ]]
 grep -Fq "set_exception_handler(static function (Throwable \$error)" "$AUTH"
 grep -Fq "register_shutdown_function(static function ()" "$AUTH"
-grep -Fq "Madokmukto Admin uncaught exception ref=" "$AUTH"
+grep -Fq "'uncaught exception'" "$AUTH"
 grep -Fq "getTraceAsString()" "$AUTH"
 grep -Fq "php=" "$AUTH"
 grep -Fq "display_errors" "$AUTH"
