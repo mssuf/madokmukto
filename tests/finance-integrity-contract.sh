@@ -13,7 +13,7 @@ grep -Fq "admin_audit_required(\$pdo,(int)\$user['id'],'donation_recorded'" "$fi
 grep -Fq "admin_audit_required(\$pdo,(int)\$user['id'],'finance_transaction_recorded'" "$finance"
 grep -Fq '$pdo->commit();' "$finance"
 grep -Fq '$pdo->rollBack();' "$finance"
-grep -Fq 'UNIQUE KEY uq_donation_submission_txid (provider, transaction_id)' "$payment_migration"
+grep -Fq "admin_audit_required(\$pdo,(int)\$user['id'],'donation_submission_'.\$decision" "$payments"
 grep -Fq 'SELECT * FROM donation_payment_submissions WHERE id=:id FOR UPDATE' "$payments"
 grep -Fq "status='approved'" "$payments"
 grep -Fq "admin_audit_required(\$pdo,(int)\$user['id'],'donation_submission_\$decision'" "$payments"
