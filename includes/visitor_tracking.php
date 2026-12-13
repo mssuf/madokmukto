@@ -14,6 +14,7 @@ if (PHP_SAPI !== 'cli'
     $requestPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
     $normalizedPath = '/' . ltrim($requestPath, '/');
     $normalizedPath = substr($normalizedPath, 0, 255);
+    if ($normalizedPath === '/index.php') $normalizedPath = '/';
     // Preserve only public content slugs so individual news and CMS pages can be measured.
     if (in_array($normalizedPath, ['/news.php', '/page.php'], true)) {
         $publicSlug = (string) ($_GET['slug'] ?? '');
