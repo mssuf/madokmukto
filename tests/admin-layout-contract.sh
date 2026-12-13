@@ -118,7 +118,7 @@ echo "PASS: Dashboard v11 balanced mobile header, compact KPI grid, expandable n
 # Premium green reference-aligned Admin Dashboard and branded header v12
 grep -Fq 'RED TEAM PREMIUM GREEN DASHBOARD' assets/css/admin-dashboard.css
 grep -Fq 'RED TEAM PREMIUM GREEN HEADER' assets/css/admin-design-system.css
-grep -Fq 'admin-dashboard.css?v=20261213-dashboard12' admin/dashboard.php
+grep -Fq 'admin-dashboard.css?v=20261213-dashboard13' admin/dashboard.php
 grep -Fq 'admin-design-system.css?v=20261213-header11' includes/admin_layout.php
 grep -Fq 'linear-gradient(112deg,#006638 0%,#087844 52%,#075d38 100%)' assets/css/admin-design-system.css
 grep -Fq 'linear-gradient(112deg,#e1ffe5 0%,#f5fff5 54%,#d9f8e2 100%)' assets/css/admin-dashboard.css
