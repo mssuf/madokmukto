@@ -56,7 +56,7 @@ if (!function_exists('admin_render_header')) {
             }
         }
 
-        echo '<link rel="stylesheet" href="../assets/css/admin-design-system.css?v=20261213-header9">';
+        echo '<link rel="stylesheet" href="../assets/css/admin-design-system.css?v=20261213-header10">';
         echo '<script defer src="../assets/js/admin-ui.js?v=20261213-admin-rebuild3"></script>';
         echo '<a class="admin-skip-link" href="#admin-main-content">মূল কনটেন্টে যান</a>';
         echo '<header class="admin-shell-header"><div class="wrap admin-header-top top">';
