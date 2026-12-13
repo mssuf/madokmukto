@@ -6,7 +6,7 @@ pages=(
   admin/donation-payments.php admin/community-data.php admin/contact-messages.php
   admin/pages.php admin/gallery.php admin/users.php admin/audit-logs.php
   admin/account.php admin/finance-adjustments.php admin/finance-reconciliation.php
-  admin/audit-integrity.php admin/database-update.php admin/analytics.php admin/accounts.php admin/vouchers.php admin/trial-balance.php
+  admin/audit-integrity.php admin/database-update.php admin/analytics.php admin/accounts.php admin/vouchers.php admin/trial-balance.php admin/site-settings.php
 )
 for file in "${pages[@]}"; do
   grep -Fq "admin_layout.php" "$file" || { echo "FAIL: shared layout include missing: $file"; exit 1; }
