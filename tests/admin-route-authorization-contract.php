@@ -95,17 +95,17 @@ $loginGates = [
     "\$_SESSION['admin_csrf'] = bin2hex(random_bytes(32))",
 ];
 if (!is_string($loginSource)) {
-    fwrite(STDERR, "FAIL: missing or unreadable Admin login route\\n");
+    fwrite(STDERR, "FAIL: missing or unreadable Admin login route\n");
     exit(1);
 }
 foreach ($loginGates as $gate) {
     if (strpos($loginSource, $gate) === false) {
-        fwrite(STDERR, "FAIL: login route is missing authentication/session rotation control: {$gate}\\n");
+        fwrite(STDERR, "FAIL: login route is missing authentication/session rotation control: {$gate}\n");
         exit(1);
     }
 }
 if (strpos($loginSource, 'session_regenerate_id(true)') > strpos($loginSource, "\$_SESSION['admin_user'] =")) {
-    fwrite(STDERR, "FAIL: login session ID must rotate before authenticated session data is stored\\n");
+    fwrite(STDERR, "FAIL: login session ID must rotate before authenticated session data is stored\n");
     exit(1);
 }
 
