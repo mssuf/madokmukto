@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+page="admin/volunteers.php"
+css="assets/css/admin-volunteers.css"
+grep -Fq "full_name LIKE :search_name" "$page"
+grep -Fq "phone LIKE :search_phone" "$page"
+grep -Fq "email LIKE :search_email" "$page"
+grep -Fq "area LIKE :search_area" "$page"
+grep -Fq "interests LIKE :search_interests" "$page"
+grep -Fq "SELECT status, COUNT(*) AS total FROM volunteers GROUP BY status" "$page"
+grep -Fq 'aria-current="page" class="is-active"' "$page"
+grep -Fq 'role="region" aria-label="স্বেচ্ছাসেবকদের তথ্যের টেবিল' "$page"
+grep -Fq 'scope="col"' "$page"
+grep -Fq 'volunteer-status-approved' "$css"
+grep -Fq 'volunteer-summary' "$css"
+grep -Fq '@media(max-width:640px)' "$css"
+grep -Fq 'admin-volunteers.css?v=20261213-volunteers1' "$page"
+echo "PASS: Volunteers module search, database counts, accessible filters and responsive UX contracts"
