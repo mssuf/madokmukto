@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 pages=(
-  admin/dashboard.php admin/members.php admin/volunteers.php admin/news.php
+  admin/dashboard.php admin/notices.php admin/members.php admin/volunteers.php admin/news.php
   admin/activities.php admin/campaigns.php admin/finance.php admin/finance-report.php
   admin/donation-payments.php admin/community-data.php admin/contact-messages.php
   admin/pages.php admin/gallery.php admin/users.php admin/audit-logs.php
@@ -50,11 +50,15 @@ node --check assets/js/admin-ui.js
 grep -Fq 'path.replace(/\.php$/i' assets/js/admin-ui.js
 echo "PASS: Admin page identity strips the PHP extension correctly"
 grep -Fq 'mobile-dashboard-dock' admin/dashboard.php
+grep -Fq 'ড্যাশবোর্ড</small>' admin/dashboard.php
+grep -Fq 'বিভাগ</small>' admin/dashboard.php
+grep -Fq 'অনুসন্ধান</small>' admin/dashboard.php
+grep -Fq 'প্রোফাইল</small>' admin/dashboard.php
 grep -Fq 'data-dock-action="search"' admin/dashboard.php
 grep -Fq 'admin-dashboard.css?v=20261213-dashboard12' admin/dashboard.php
 grep -Fq '@media(max-width:640px)' assets/css/admin-dashboard.css
 grep -Fq 'env(safe-area-inset-bottom)' assets/css/admin-dashboard.css
-echo "PASS: mobile dashboard dock, responsive layout and safe-area contracts"
+echo "PASS: four-item mobile dashboard navigation, responsive layout and safe-area contracts"
 
 echo "PASS: Admin UI JavaScript syntax"
 
