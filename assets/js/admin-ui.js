@@ -113,7 +113,17 @@
     }
   }
 
+  function initMainLandmark() {
+    var target = document.getElementById('admin-main-content');
+    if (target) return;
+    var main = document.querySelector('main');
+    if (!main) return;
+    main.id = 'admin-main-content';
+    if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+  }
+
   function init() {
+    initMainLandmark();
     initPageIdentity();
     initNavigation();
     Array.prototype.forEach.call(document.querySelectorAll('table'), enhanceTable);
