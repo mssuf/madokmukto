@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 // Send the foundation favicon on every protected Admin response, including print views.
 if (!headers_sent()) {
-    header('Link: </favicon.svg>; rel="icon"; type="image/svg+xml"');
+    header('Link: </favicon.svg?v=20261214-brand2>; rel="icon"; type="image/svg+xml"');
 }
 
 /** Shared authentication and security helpers for the administration area. */
