@@ -6,6 +6,15 @@ if (!function_exists('admin_render_header')) {
     function admin_render_header(array $user, string $title, string $active = '')
     {
         $role = (string) ($user['role'] ?? '');
+        $roleLabels = [
+            'super_admin' => 'সুপার অ্যাডমিন',
+            'admin' => 'প্রশাসক',
+            'editor' => 'কনটেন্ট সম্পাদক',
+            'accounts' => 'হিসাব কর্মকর্তা',
+            'reviewer' => 'পর্যালোচক',
+        ];
+        $roleLabel = $roleLabels[$role] ?? 'অনুমোদিত ব্যবহারকারী';
+        $activeGroupLabel = 'সার্বিক';
         $groups = [
             ['label' => 'সার্বিক', 'items' => [
                 ['ড্যাশবোর্ড', 'dashboard.php', 'dashboard.view', 'dashboard'],
@@ -38,15 +47,21 @@ if (!function_exists('admin_render_header')) {
             ]],
         ];
 
-        echo '<link rel="stylesheet" href="../assets/css/admin-design-system.css?v=20261213-header5">';
+        foreach ($groups as $group) {
+            foreach ($group['items'] as $item) {
+                if ($active !== '' && $active === $item[3]) { $activeGroupLabel = $group['label']; break 2; }
+            }
+        }
+
+        echo '<link rel="stylesheet" href="../assets/css/admin-design-system.css?v=20261213-header6">';
         echo '<script defer src="../assets/js/admin-ui.js?v=20261213-admin-rebuild2"></script>';
         echo '<a class="admin-skip-link" href="#admin-main-content">মূল কনটেন্টে যান</a>';
         echo '<header class="admin-shell-header"><div class="wrap admin-header-top top">';
         echo '<a class="admin-brand" href="dashboard.php" aria-label="মাদকমুক্ত ফাউন্ডেশন ড্যাশবোর্ড">';
-        echo '<span class="admin-brand-mark" aria-hidden="true">মা.সু</span>';
-        echo '<span class="admin-brand-copy"><strong class="brand">মাদকমুক্ত ফাউন্ডেশন</strong><small class="sub">ADMIN WORKSPACE</small></span></a>';
-        echo '<div class="admin-header-context"><span>বর্তমান বিভাগ</span><strong>' . admin_escape($title) . '</strong></div>';
-        echo '<div class="admin-header-actions"><button class="admin-menu-toggle" type="button" aria-label="প্রশাসনিক মেনু খুলুন" aria-controls="admin-module-nav-list" aria-expanded="false"><span class="admin-menu-icon" aria-hidden="true">☰</span><span>মেনু</span></button><div class="admin-user-chip"><span class="admin-user-avatar" aria-hidden="true">মা</span><span class="admin-user-copy"><strong>' . admin_escape((string) ($user['name'] ?? 'অ্যাডমিন')) . '</strong><small>' . admin_escape($role) . '</small></span></div><a class="admin-account-link" href="account.php">অ্যাকাউন্ট</a>';
+        echo '<span class="admin-brand-mark" aria-hidden="true"><span>মা.সু</span><i aria-hidden="true"></i></span>';
+        echo '<span class="admin-brand-copy"><strong class="brand">মাদকমুক্ত ফাউন্ডেশন</strong><small class="sub">ADMIN WORKSPACE <span class="admin-brand-divider">/</span> MANAGEMENT SYSTEM</small></span></a>';
+        echo '<div class="admin-header-context"><span><b>' . admin_escape($activeGroupLabel) . '</b><i aria-hidden="true">/</i> বর্তমান পেজ</span><strong>' . admin_escape($title) . '</strong></div>';
+        echo '<div class="admin-header-actions"><a class="admin-site-link" href="../index.php" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">↗</span> সাইট দেখুন</a><button class="admin-menu-toggle" type="button" aria-label="প্রশাসনিক মেনু খুলুন" aria-controls="admin-module-nav-list" aria-expanded="false"><span class="admin-menu-icon" aria-hidden="true">☰</span><span>মেনু</span></button><div class="admin-user-chip"><span class="admin-user-avatar" aria-hidden="true">মা</span><span class="admin-user-copy"><strong>' . admin_escape((string) ($user['name'] ?? 'অ্যাডমিন')) . '</strong><small>' . admin_escape($roleLabel) . '</small></span></div><a class="admin-account-link" href="account.php">অ্যাকাউন্ট</a>';
         echo '<form class="logout admin-logout" method="post" action="logout.php">';
         echo '<input type="hidden" name="csrf" value="' . admin_escape(admin_csrf_token()) . '">';
         echo '<button type="submit">লগআউট</button></form></div></div>';

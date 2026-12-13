@@ -346,3 +346,132 @@ body.admin-module-page *{box-sizing:border-box}
  .admin-module-page .admin-brand-copy .brand{font-size:12px!important}
 }
 @media(prefers-reduced-motion:reduce){.admin-module-page .admin-nav-group a{transition:none!important}}
+
+
+/* Red Team Header v6 — refined identity, role context and public-site utility action. */
+.admin-module-page .admin-shell-header{
+ background:
+   radial-gradient(ellipse at 88% -30%,rgba(216,239,165,.17),transparent 35%),
+   linear-gradient(118deg,#092c23 0%,#104331 52%,#1b6245 100%)!important;
+ border-bottom:1px solid rgba(226,242,226,.16)!important;
+ box-shadow:0 10px 30px rgba(7,35,25,.2)!important;
+}
+.admin-module-page .admin-shell-header .admin-header-top{
+ min-height:84px!important;gap:clamp(12px,2vw,26px)!important;
+}
+.admin-module-page .admin-brand-mark{
+ position:relative!important;overflow:hidden!important;
+ background:linear-gradient(145deg,#315e43,#163d30)!important;
+ border:1px solid rgba(226,241,208,.48)!important;
+ box-shadow:0 5px 16px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.2)!important;
+}
+.admin-module-page .admin-brand-mark>span{position:relative;z-index:1}
+.admin-module-page .admin-brand-mark>i{
+ position:absolute;right:-10px;bottom:-14px;width:34px;height:34px;
+ border:1px solid rgba(220,239,188,.25);border-radius:50%;
+}
+.admin-module-page .admin-brand-copy .sub{
+ color:#c1d9c9!important;font-size:8px!important;letter-spacing:1.25px!important;
+}
+.admin-module-page .admin-brand-divider{color:#d6e9a7;padding:0 3px}
+.admin-module-page .admin-header-context{
+ min-height:48px!important;gap:2px!important;padding-left:19px!important;
+}
+.admin-module-page .admin-header-context span{
+ display:flex!important;align-items:center!important;gap:7px!important;
+ color:#c3d9ca!important;font-size:10px!important;font-weight:600!important;
+}
+.admin-module-page .admin-header-context span b{
+ color:#e0edc9!important;font-weight:800!important;
+}
+.admin-module-page .admin-header-context span i{font-style:normal;color:#8db59c}
+.admin-module-page .admin-header-context strong{
+ display:block!important;max-width:100%!important;overflow:hidden!important;
+ color:#fff!important;font-size:16px!important;font-weight:800!important;
+ text-overflow:ellipsis!important;white-space:nowrap!important;
+}
+.admin-module-page .admin-header-actions{gap:7px!important}
+.admin-module-page .admin-site-link{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ gap:6px!important;min-height:42px!important;padding:8px 12px!important;
+ border:1px solid rgba(226,243,232,.24)!important;border-radius:11px!important;
+ background:rgba(255,255,255,.075)!important;color:#f2f8ef!important;
+ font:700 11px var(--adm-font)!important;text-decoration:none!important;white-space:nowrap!important;
+ transition:background .16s,border-color .16s,transform .16s!important;
+}
+.admin-module-page .admin-site-link:hover{
+ border-color:rgba(226,243,232,.42)!important;background:rgba(255,255,255,.15)!important;
+ transform:translateY(-1px)!important;
+}
+.admin-module-page .admin-user-chip{
+ border:1px solid rgba(226,243,232,.2)!important;
+ background:rgba(255,255,255,.075)!important;
+}
+.admin-module-page .admin-user-copy small{
+ display:block!important;color:#c5dccd!important;font-size:10px!important;
+}
+.admin-module-page .admin-account-link{
+ background:rgba(255,255,255,.12)!important;
+}
+.admin-module-page .admin-nav-inner{
+ scrollbar-width:thin!important;
+ scrollbar-color:rgba(221,240,224,.38) transparent!important;
+}
+.admin-module-page .admin-nav-group a{
+ min-height:39px!important;border-radius:10px!important;
+}
+.admin-module-page .admin-nav-group a.is-active{
+ position:relative!important;
+}
+.admin-module-page .admin-nav-group a.is-active:after{
+ content:"";position:absolute;left:12px;right:12px;bottom:3px;height:2px;
+ border-radius:2px;background:#789b4f;
+}
+.admin-module-page .admin-site-link:focus-visible,
+.admin-module-page .admin-account-link:focus-visible,
+.admin-module-page .admin-logout button:focus-visible{
+ outline:3px solid #d8efa5!important;outline-offset:3px!important;
+}
+@media(max-width:900px){
+ .admin-module-page .admin-shell-header .admin-header-top{
+  grid-template-columns:minmax(0,1fr) auto!important;min-height:0!important;
+ }
+ .admin-module-page .admin-header-context{
+  grid-column:1/-1!important;grid-row:2!important;
+ }
+ .admin-module-page .admin-header-actions{
+  grid-column:2!important;grid-row:1!important;flex-wrap:wrap!important;justify-content:flex-end!important;
+ }
+}
+@media(max-width:640px){
+ .admin-module-page .admin-shell-header .admin-header-top{
+  width:calc(100% - 24px)!important;gap:8px!important;padding:9px 0!important;
+ }
+ .admin-module-page .admin-brand{gap:8px!important}
+ .admin-module-page .admin-brand-mark{
+  width:38px!important;height:38px!important;flex-basis:38px!important;
+ }
+ .admin-module-page .admin-brand-copy .brand{font-size:12px!important}
+ .admin-module-page .admin-brand-copy .sub{font-size:6px!important;letter-spacing:.9px!important}
+ .admin-module-page .admin-header-context{
+  min-height:29px!important;padding:3px 0 3px 11px!important;
+  background:rgba(255,255,255,.055)!important;border-radius:8px!important;
+ }
+ .admin-module-page .admin-header-context strong{font-size:11px!important}
+ .admin-module-page .admin-site-link{
+  min-height:36px!important;padding:6px 8px!important;font-size:10px!important;
+ }
+ .admin-module-page .admin-user-chip{display:none!important}
+ .admin-module-page .admin-account-link{display:none!important}
+ .admin-module-page .admin-logout button{min-height:36px!important;padding:6px 8px!important}
+ .admin-module-page .admin-menu-toggle{min-height:38px!important}
+}
+@media(max-width:380px){
+ .admin-module-page .admin-brand-copy .brand{font-size:11px!important}
+ .admin-module-page .admin-brand-copy .sub{letter-spacing:.55px!important}
+ .admin-module-page .admin-site-link{padding:5px 7px!important;font-size:9px!important}
+ .admin-module-page .admin-header-actions{gap:4px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .admin-module-page .admin-site-link{transition:none!important}
+}
