@@ -11,6 +11,9 @@ grep -Fq 'INTERVAL 5 MINUTE' admin/analytics.php
 grep -Fq 'X-Content-Type-Options' admin/analytics.php
 grep -Fq 'admin_user' includes/visitor_tracking.php
 grep -Fq 'visitor_hash' includes/visitor_tracking.php
+grep -Fq 'প্রথম-পক্ষের র‍্যান্ডম ব্রাউজার কুকি' privacy.php
+grep -Fq "SET time_zone = '+06:00'" includes/visitor_tracking.php
+grep -Fq "SET time_zone = '+06:00'" admin/analytics.php
 grep -Fq 'publicSlug' includes/visitor_tracking.php
 grep -Fq 'setInterval(refresh,30000)' admin/analytics.php
 grep -Fq 'analytics-live.php' admin/analytics.php
