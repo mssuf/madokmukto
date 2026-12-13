@@ -190,8 +190,8 @@ grep -Fq 'admin-header-refinement.css?v=20261214-brand2' includes/admin_layout.p
 echo "PASS: Dashboard reuses the exact shared Admin header without page-specific CSS overrides"
 
 # Dashboard header parity: page-specific CSS must not override shared Notices/Admin shell typography.
-! grep -Eq '\\.dashboard-page \\.(brand|sub|logout)([[:space:]>{.]|$)' assets/css/admin-dashboard.css
-! grep -Eq 'body\\.dashboard-page\\{[^}]*font-family:' assets/css/admin-dashboard.css
+! grep -Eq '\.dashboard-page \.(brand|sub|logout)([[:space:]>{.]|$)' assets/css/admin-dashboard.css
+! grep -Eq 'body\.dashboard-page\{[^}]*font-family:' assets/css/admin-dashboard.css
 grep -Fq '.dashboard-page main.wrap{' assets/css/admin-dashboard.css
 grep -Fq 'font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif!important' assets/css/admin-dashboard.css
 grep -Fq 'admin-dashboard.css?v=20261214-dashboard14' admin/dashboard.php
