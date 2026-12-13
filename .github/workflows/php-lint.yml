@@ -50,6 +50,10 @@ jobs:
         shell: bash
         run: bash tests/admin-site-settings-contract.sh
 
+      - name: Verify Header and Footer Menu Management contracts
+        shell: bash
+        run: bash tests/admin-site-menu-contract.sh
+
       - name: Verify Admin dashboard data and UI contracts
         run: bash tests/admin-dashboard-data-contract.sh
 
