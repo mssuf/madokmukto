@@ -932,3 +932,62 @@ body.admin-module-page *{box-sizing:border-box}
 @media(prefers-reduced-motion:reduce){
   .admin-module-page .admin-shell-header *{transition:none!important}
 }
+
+
+/* RED TEAM PREMIUM GREEN HEADER — stronger brand hierarchy and app-like navigation. */
+.admin-module-page .admin-shell-header{
+ background:linear-gradient(112deg,#006638 0%,#087844 52%,#075d38 100%)!important;
+ border-bottom:1px solid rgba(255,255,255,.18)!important;
+ box-shadow:0 8px 26px rgba(0,75,39,.20)!important;
+}
+.admin-module-page .admin-header-top{min-height:82px!important;gap:16px!important}
+.admin-module-page .admin-brand-mark{
+ width:54px!important;height:54px!important;flex-basis:54px!important;
+ border:2px solid rgba(220,255,225,.75)!important;border-radius:17px!important;
+ background:linear-gradient(145deg,#f4fff4,#d6f4dc)!important;
+ color:#08743d!important;box-shadow:0 4px 14px rgba(0,0,0,.14)!important;
+}
+.admin-module-page .admin-brand-mark span{font-weight:900!important}
+.admin-module-page .admin-brand-copy .brand{font-size:19px!important;font-weight:900!important;letter-spacing:.1px!important}
+.admin-module-page .admin-brand-copy .sub{color:#d5f3df!important;letter-spacing:1.1px!important}
+.admin-module-page .admin-header-context{
+ border-left-color:rgba(232,255,238,.28)!important;
+}
+.admin-module-page .admin-header-context span{color:#d8f5e1!important}
+.admin-module-page .admin-header-context span b{
+ background:rgba(255,255,255,.15)!important;color:#fff!important;border-radius:999px!important;
+}
+.admin-module-page .admin-header-context strong{color:#fff!important}
+.admin-module-page .admin-site-link,
+.admin-module-page .admin-account-link,
+.admin-module-page .admin-menu-toggle,
+.admin-module-page .admin-logout button{
+ border:1px solid rgba(235,255,240,.28)!important;border-radius:12px!important;
+ background:rgba(255,255,255,.10)!important;color:#fff!important;
+}
+.admin-module-page .admin-user-chip{
+ padding:5px 9px!important;border:1px solid rgba(235,255,240,.2)!important;
+ border-radius:13px!important;background:rgba(255,255,255,.08)!important;
+}
+.admin-module-page .admin-user-avatar{
+ background:#e2ffe8!important;color:#08743d!important;border-radius:50%!important;
+}
+.admin-module-page .admin-user-copy strong{color:#fff!important}
+.admin-module-page .admin-user-copy small{color:#d1f0da!important}
+.admin-module-page .admin-module-nav{background:rgba(0,63,35,.22)!important;border-top:1px solid rgba(238,255,242,.13)!important}
+.admin-module-page .admin-nav-label{color:#bfe9ce!important}
+.admin-module-page .admin-nav-group a{
+ border-radius:10px!important;border-color:rgba(238,255,242,.15)!important;
+ background:rgba(255,255,255,.055)!important;color:#f1fff4!important;
+}
+.admin-module-page .admin-nav-group a:hover,
+.admin-module-page .admin-nav-group a.is-active{
+ background:#e5ffea!important;color:#075f34!important;border-color:#e5ffea!important;
+}
+@media(max-width:760px){
+ .admin-module-page .admin-header-top{min-height:0!important;padding-top:11px!important;padding-bottom:10px!important}
+ .admin-module-page .admin-brand-mark{width:43px!important;height:43px!important;flex-basis:43px!important;border-radius:14px!important}
+ .admin-module-page .admin-brand-copy .brand{font-size:14px!important;white-space:nowrap!important}
+ .admin-module-page .admin-brand-copy .sub{font-size:7px!important;letter-spacing:.65px!important}
+ .admin-module-page .admin-header-context{background:rgba(255,255,255,.075)!important;border-color:rgba(255,255,255,.18)!important}
+}
