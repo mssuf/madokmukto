@@ -45,6 +45,11 @@ $cases = [
     ['admin', 'admin_users.manage', false],
     ['super_admin', 'database.manage', true],
     ['admin', 'database.manage', false],
+    ['super_admin', 'website.settings.manage', true],
+    ['admin', 'website.settings.manage', true],
+    ['editor', 'website.settings.manage', false],
+    ['accounts', 'website.settings.manage', false],
+    ['reviewer', 'website.settings.manage', false],
     ['unknown_role', 'dashboard.view', false],
     ['super_admin', 'unknown.permission', false],
 ];
