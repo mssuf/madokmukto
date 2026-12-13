@@ -16,6 +16,8 @@ for file in "${pages[@]}"; do
 done
 grep -Fq 'function admin_render_header' includes/admin_layout.php
 grep -Fq 'admin-menu-toggle' includes/admin_layout.php
+grep -Fq 'admin-header-actions' includes/admin_layout.php
+! grep -Fq "echo '<button class=\"admin-menu-toggle\"" includes/admin_layout.php
 grep -Fq 'admin-design-system.css?v=20261213-admin-rebuild1' includes/admin_layout.php
 grep -Fq 'function initNavigation' assets/js/admin-ui.js
 grep -Fq 'aria-expanded' assets/js/admin-ui.js

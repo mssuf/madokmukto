@@ -43,11 +43,10 @@ if (!function_exists('admin_render_header')) {
         echo '<span class="admin-brand-mark" aria-hidden="true">মা.সু</span>';
         echo '<span class="admin-brand-copy"><strong class="brand">মাদকমুক্ত ফাউন্ডেশন</strong><small class="sub">ADMIN WORKSPACE</small></span></a>';
         echo '<div class="admin-header-context"><span>বর্তমান বিভাগ</span><strong>' . admin_escape($title) . '</strong></div>';
-        echo '<div class="admin-header-actions"><a class="admin-account-link" href="account.php">আমার অ্যাকাউন্ট</a>';
+        echo '<div class="admin-header-actions"><button class="admin-menu-toggle" type="button" aria-controls="admin-module-nav-list" aria-expanded="false"><span class="admin-menu-icon" aria-hidden="true">☰</span><span>মেনু</span></button><a class="admin-account-link" href="account.php">আমার অ্যাকাউন্ট</a>';
         echo '<form class="logout admin-logout" method="post" action="logout.php">';
         echo '<input type="hidden" name="csrf" value="' . admin_escape(admin_csrf_token()) . '">';
         echo '<button type="submit">লগআউট</button></form></div></div>';
-        echo '<button class="admin-menu-toggle" type="button" aria-controls="admin-module-nav-list" aria-expanded="false"><span class="admin-menu-icon" aria-hidden="true">☰</span><span>মেনু</span></button>';
         echo '<nav id="admin-module-nav-list" class="admin-module-nav" aria-label="প্রশাসনিক মডিউল"><div class="wrap admin-nav-inner">';
         foreach ($groups as $group) {
             $visible = [];
