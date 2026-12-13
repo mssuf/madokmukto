@@ -207,3 +207,12 @@ grep -Fq 'overflow-x:auto!important' assets/css/admin-dashboard.css
 grep -Fq 'font-size:clamp(9px,.78vw + 7px,12px)!important' assets/css/admin-dashboard.css
 grep -Fq '@media(max-width:380px)' assets/css/admin-dashboard.css
 echo "PASS: Dashboard role, date and foundation identity render as compact responsive single-line chips"
+
+
+# Red Team v16 — exactly three visible fluid cards in one row.
+grep -Fq '<span class="dashboard-brand-chip">মা.সু- ২০১৫</span>' admin/dashboard.php
+! grep -Fq 'মা.সু · ২০১৫ থেকে' admin/dashboard.php
+grep -Fq 'grid-template-columns:minmax(0,1.15fr) minmax(0,1.7fr) minmax(0,.85fr)!important' assets/css/admin-dashboard.css
+grep -Fq 'font-size:clamp(7px,2.15vw,12px)!important' assets/css/admin-dashboard.css
+grep -Fq 'overflow:visible!important' assets/css/admin-dashboard.css
+echo "PASS: Three identity cards remain visible in one responsive row with fluid font sizing"
