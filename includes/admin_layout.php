@@ -47,7 +47,8 @@ if (!function_exists('admin_render_header')) {
         echo '<form class="logout admin-logout" method="post" action="logout.php">';
         echo '<input type="hidden" name="csrf" value="' . admin_escape(admin_csrf_token()) . '">';
         echo '<button type="submit">লগআউট</button></form></div></div>';
-        echo '<nav class="admin-module-nav" aria-label="প্রশাসনিক মডিউল"><div class="wrap admin-nav-inner">';
+        echo '<button class="admin-menu-toggle" type="button" aria-controls="admin-module-nav-list" aria-expanded="false"><span class="admin-menu-icon" aria-hidden="true">☰</span><span>মেনু</span></button>';
+        echo '<nav id="admin-module-nav-list" class="admin-module-nav" aria-label="প্রশাসনিক মডিউল"><div class="wrap admin-nav-inner">';
         foreach ($groups as $group) {
             $visible = [];
             foreach ($group['items'] as $item) {
@@ -65,6 +66,7 @@ if (!function_exists('admin_render_header')) {
             echo '</div>';
         }
         echo '</div></nav></header>';
-        echo '<script defer src="../assets/js/admin-ui.js?v=20261213-admin-js1"></script>';
+        echo '<link rel="stylesheet" href="../assets/css/admin-design-system.css?v=20261213-admin-rebuild1">';
+        echo '<script defer src="../assets/js/admin-ui.js?v=20261213-admin-rebuild1"></script>';
     }
 }

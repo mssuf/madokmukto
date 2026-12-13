@@ -15,6 +15,12 @@ for file in "${pages[@]}"; do
   echo "PASS: shared admin shell: $file"
 done
 grep -Fq 'function admin_render_header' includes/admin_layout.php
+grep -Fq 'admin-menu-toggle' includes/admin_layout.php
+grep -Fq 'admin-design-system.css?v=20261213-admin-rebuild1' includes/admin_layout.php
+grep -Fq 'function initNavigation' assets/js/admin-ui.js
+grep -Fq 'aria-expanded' assets/js/admin-ui.js
+grep -Fq '.admin-menu-toggle' assets/css/admin-design-system.css
+grep -Fq '@media(max-width:640px)' assets/css/admin-design-system.css
 grep -Fq 'admin_role_can($role, $permission)' includes/admin_layout.php
 grep -Fq 'admin_csrf_token()' includes/admin_layout.php
 grep -Fq 'finance.adjustment.request|finance.adjustment.review' includes/admin_layout.php

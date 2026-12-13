@@ -77,7 +77,33 @@
     render();
   }
 
+  function initNavigation() {
+    var header = document.querySelector('.admin-shell-header');
+    var toggle = header ? header.querySelector('.admin-menu-toggle') : null;
+    var nav = header ? header.querySelector('#admin-module-nav-list') : null;
+    if (!toggle || !nav) return;
+    toggle.addEventListener('click', function () {
+      var open = toggle.getAttribute('aria-expanded') !== 'true';
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      header.classList.toggle('is-menu-open', open);
+    });
+    nav.addEventListener('click', function (event) {
+      if (event.target && event.target.closest && event.target.closest('a')) {
+        toggle.setAttribute('aria-expanded', 'false');
+        header.classList.remove('is-menu-open');
+      }
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && header.classList.contains('is-menu-open')) {
+        toggle.setAttribute('aria-expanded', 'false');
+        header.classList.remove('is-menu-open');
+        toggle.focus();
+      }
+    });
+  }
+
   function init() {
+    initNavigation();
     Array.prototype.forEach.call(document.querySelectorAll('table'), enhanceTable);
   }
 
