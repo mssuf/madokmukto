@@ -117,7 +117,7 @@ $periodLabels = ['day' => 'আজ', 'week' => 'এই সপ্তাহ', 'mont
 <?php else: ?>
 <nav class="analytics-periods" aria-label="রিপোর্টের সময়"><?php foreach ($periodLabels as $key => $label): ?><a class="<?= $period === $key ? 'active' : '' ?>" href="?period=<?= analytics_e($key) ?>"><?= analytics_e($label) ?></a><?php endforeach; ?></nav>
 <section class="analytics-grid" aria-label="ভিজিটর সারাংশ">
-<div class="analytics-card live"><small>লাইভ অ্যাক্টিভ ভিজিটর</small><strong><?= number_format($liveVisitors) ?></strong><span class="analytics-muted">শেষ ৫ মিনিটে সক্রিয়</span></div>
+<div class="analytics-card live"><small>লাইভ অ্যাক্টিভ ভিজিটর</small><strong id="analytics-live-count"><?= number_format($liveVisitors) ?></strong><span class="analytics-muted">শেষ ৫ মিনিটে সক্রিয় · <span id="analytics-live-updated">এখন</span></span></div>
 <div class="analytics-card"><small><?= analytics_e($periodLabels[$period]) ?> Unique Visitors</small><strong><?= number_format($uniqueVisitors) ?></strong><span class="analytics-muted">স্বতন্ত্র ব্রাউজার পরিচয়</span></div>
 <div class="analytics-card"><small><?= analytics_e($periodLabels[$period]) ?> Page Views</small><strong><?= number_format($totalViews) ?></strong><span class="analytics-muted">মোট পেজ লোড</span></div>
 <div class="analytics-card"><small>Lifetime Visitors</small><strong><?= number_format((int) $pdo->query('SELECT COUNT(DISTINCT visitor_hash) FROM visitor_events')->fetchColumn()) ?></strong><span class="analytics-muted">ট্র্যাকিং চালুর পর থেকে</span></div>
@@ -135,4 +135,7 @@ $periodLabels = ['day' => 'আজ', 'week' => 'এই সপ্তাহ', 'mont
 <div class="analytics-note">গণনার নিয়ম: Page Views প্রতিটি পেজ লোড গণনা করে; Unique Visitors প্রথম-পক্ষের র‍্যান্ডম ব্রাউজার কুকির ভিত্তিতে আনুমানিক। পরিচিত বট ও অ্যাডমিন সেশন বাদ দেওয়া হয়। IP ঠিকানা, নাম, ইমেইল বা URL query parameter সংরক্ষণ করা হয় না। এই Lifetime হিসাব Analytics চালুর পর থেকে গণনা শুরু করবে; আগের ভিজিটর ইতিহাস পাওয়া যাবে না।</div>
 <?php endif; ?>
 </main>
+<script>
+(function(){var count=document.getElementById("analytics-live-count");if(!count)return;var updated=document.getElementById("analytics-live-updated");function refresh(){fetch("analytics-live.php",{credentials:"same-origin",headers:{"Accept":"application/json"}}).then(function(response){if(!response.ok)throw new Error("Live counter unavailable");return response.json();}).then(function(data){if(data&&typeof data.live_visitors==="number"){count.textContent=new Intl.NumberFormat("en-US").format(data.live_visitors);if(updated)updated.textContent="আপডেট: "+new Date().toLocaleTimeString("bn-BD");}}).catch(function(){});}window.setInterval(refresh,30000);refresh();})();
+</script>
 </body></html>
