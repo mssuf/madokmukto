@@ -307,7 +307,7 @@ done
 # Role isolation and sensitive household-data visibility contracts.
 check admin/dashboard.php 'admin_role_can' 'Dashboard role summaries use the central permission resolver'
 check admin/dashboard.php 'admin_role_can' 'Dashboard finance summaries use the central permission resolver'
-check admin/community-data.php 'canViewSensitive=in_array' 'Household private data is limited to privileged review roles'
+check admin/community-data.php 'canViewSensitive[[:space:]]*=[[:space:]]*admin_role_can.*community.verify' 'Household private data is limited by the central community verification permission'
 check admin/community-data.php "caseNameSql=.*NULL" 'Household names are excluded from non-sensitive database result sets'
 check admin/community-data.php "casePhoneSql=.*NULL" 'Household phone numbers are excluded from non-sensitive database result sets'
 check admin/users.php 'role.*super_admin' 'Admin account management is restricted to Super Admin'
@@ -320,6 +320,7 @@ check admin/finance.php 'finance.view' 'Finance route uses central permission en
 check admin/users.php 'admin_users.manage' 'Admin user management uses Super Admin permission'
 check admin/database-update.php 'database.manage' 'Database update uses Super Admin permission'
 check admin/community-data.php 'community.manage' 'Locality creation uses central community permission'
+check admin/community-data.php 'community.verify' 'Community verification and sensitive-data actions use central RBAC'
 php tests/admin-permission-contract.php
 
 check admin/finance.php 'Cache-Control: private, no-store' 'Finance register prevents private financial data caching'
