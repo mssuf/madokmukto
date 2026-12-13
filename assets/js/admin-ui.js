@@ -85,11 +85,13 @@
     toggle.addEventListener('click', function () {
       var open = toggle.getAttribute('aria-expanded') !== 'true';
       toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      toggle.setAttribute('aria-label', open ? 'প্রশাসনিক মেনু বন্ধ করুন' : 'প্রশাসনিক মেনু খুলুন');
       header.classList.toggle('is-menu-open', open);
     });
     nav.addEventListener('click', function (event) {
       if (event.target && event.target.closest && event.target.closest('a')) {
         toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-label', 'প্রশাসনিক মেনু খুলুন');
         header.classList.remove('is-menu-open');
       }
     });

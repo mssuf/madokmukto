@@ -205,3 +205,144 @@ body.admin-module-page *{box-sizing:border-box}
  .admin-module-page .admin-user-chip{display:none!important}
  .admin-module-page .admin-logout button{font-size:10px!important}
 }
+
+
+/* Red Team Header v5 — unified identity bar, clear page context and accessible mobile navigation. */
+.admin-module-page .admin-shell-header{
+  background:linear-gradient(112deg,#0b2d24 0%,#124633 54%,#1d6246 100%)!important;
+  box-shadow:0 8px 28px rgba(8,37,26,.19)!important;
+}
+.admin-module-page .admin-shell-header:after{
+  content:"";display:block;position:absolute;z-index:-1;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 84% 0%,rgba(204,231,173,.12),transparent 28%);
+}
+.admin-module-page .admin-shell-header .admin-header-top{
+  min-height:78px!important;grid-template-columns:minmax(245px,1fr) minmax(150px,.8fr) auto!important;
+  gap:22px!important;padding:13px 0!important;
+}
+.admin-module-page .admin-brand{gap:13px!important}
+.admin-module-page .admin-brand-mark{
+  position:relative;display:grid!important;place-items:center!important;
+  width:49px!important;height:49px!important;flex-basis:49px!important;
+  border-radius:15px!important;background:linear-gradient(145deg,rgba(230,244,210,.22),rgba(255,255,255,.07))!important;
+  border:1px solid rgba(232,246,224,.35)!important;color:#f0f6d9!important;
+  box-shadow:0 5px 15px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.18)!important;
+}
+.admin-module-page .admin-brand-copy .brand{font-size:17px!important;letter-spacing:-.25px!important}
+.admin-module-page .admin-brand-copy .sub{display:block!important;margin-top:3px!important;font-size:9px!important;letter-spacing:1.8px!important}
+.admin-module-page .admin-header-context{
+  position:relative;gap:3px!important;padding:7px 0 7px 20px!important;
+  border-left:1px solid rgba(232,246,237,.2)!important;
+}
+.admin-module-page .admin-header-context:before{
+  content:"";position:absolute;left:0;top:12px;bottom:12px;width:2px;border-radius:2px;background:#c7df91;
+}
+.admin-module-page .admin-header-context span{font-size:10px!important;letter-spacing:.35px!important}
+.admin-module-page .admin-header-context strong{font-size:15px!important;line-height:1.45!important}
+.admin-module-page .admin-header-actions{gap:8px!important}
+.admin-module-page .admin-user-chip{
+  min-height:46px!important;padding:5px 12px 5px 6px!important;
+  border-color:rgba(237,247,239,.2)!important;border-radius:13px!important;
+  background:rgba(255,255,255,.09)!important;
+}
+.admin-module-page .admin-user-avatar{width:34px!important;height:34px!important;flex-basis:34px!important}
+.admin-module-page .admin-account-link,.admin-module-page .admin-logout button{
+  min-height:42px!important;padding:8px 13px!important;border-radius:11px!important;
+  font-size:12px!important;white-space:nowrap!important;
+}
+.admin-module-page .admin-menu-toggle{border-radius:11px!important}
+.admin-module-page .admin-module-nav{
+  border-top:1px solid rgba(230,245,235,.13)!important;
+  background:rgba(3,25,18,.22)!important;
+}
+.admin-module-page .admin-nav-inner{
+  min-height:52px!important;padding:7px 0!important;gap:6px!important;
+}
+.admin-module-page .admin-nav-group{
+  gap:5px!important;padding:2px 12px!important;
+}
+.admin-module-page .admin-nav-label{
+  color:#a9c9b6!important;font-size:9px!important;letter-spacing:.45px!important;
+}
+.admin-module-page .admin-nav-group a{
+  min-height:37px!important;padding:7px 12px!important;border-radius:9px!important;
+  font-size:12px!important;transition:background .15s,border-color .15s,color .15s!important;
+}
+.admin-module-page .admin-nav-group a.is-active{
+  background:#e8f2cf!important;border-color:#e8f2cf!important;color:#173f2e!important;
+  box-shadow:0 3px 10px rgba(0,0,0,.14)!important;
+}
+.admin-module-page .admin-nav-group a:focus-visible,
+.admin-module-page .admin-header-actions a:focus-visible,
+.admin-module-page .admin-menu-toggle:focus-visible{
+  outline:3px solid #d8efa5!important;outline-offset:3px!important;
+}
+.admin-module-page .admin-skip-link{
+  position:absolute;z-index:2000;left:14px;top:-60px;padding:9px 14px;
+  border-radius:9px;background:#f0f6d8;color:#163c2b!important;font-weight:800;
+}
+.admin-module-page .admin-skip-link:focus{top:10px}
+@media(max-width:900px){
+ .admin-module-page .admin-shell-header .admin-header-top{
+   grid-template-columns:minmax(0,1fr) auto!important;gap:10px 16px!important;
+ }
+ .admin-module-page .admin-header-context{
+   grid-column:1/-1!important;grid-row:2!important;min-height:35px!important;
+   padding:3px 0 3px 13px!important;border-left:0!important;
+ }
+ .admin-module-page .admin-header-context:before{left:0;top:4px;bottom:4px}
+ .admin-module-page .admin-header-actions{grid-column:2!important;grid-row:1!important}
+}
+@media(max-width:640px){
+ .admin-module-page .admin-shell-header .admin-header-top{
+   width:calc(100% - 28px)!important;grid-template-columns:minmax(0,1fr) auto!important;
+   gap:8px 10px!important;padding:9px 0 8px!important;
+ }
+ .admin-module-page .admin-brand{gap:9px!important}
+ .admin-module-page .admin-brand-mark{width:39px!important;height:39px!important;flex-basis:39px!important;border-radius:12px!important;font-size:12px!important}
+ .admin-module-page .admin-brand-copy .brand{font-size:13px!important;white-space:normal!important;line-height:1.3!important}
+ .admin-module-page .admin-brand-copy .sub{font-size:7px!important;letter-spacing:1.35px!important}
+ .admin-module-page .admin-header-context{
+   display:flex!important;grid-column:1/-1!important;grid-row:2!important;
+   min-height:31px!important;margin:0!important;padding:3px 0 3px 11px!important;
+   border:0!important;background:rgba(255,255,255,.055)!important;border-radius:7px!important;
+ }
+ .admin-module-page .admin-header-context span{font-size:8px!important}
+ .admin-module-page .admin-header-context strong{font-size:11px!important}
+ .admin-module-page .admin-header-actions{gap:5px!important}
+ .admin-module-page .admin-user-chip{display:flex!important;min-height:36px!important;padding:3px!important}
+ .admin-module-page .admin-user-avatar{width:28px!important;height:28px!important;flex-basis:28px!important}
+ .admin-module-page .admin-user-copy{display:none!important}
+ .admin-module-page .admin-account-link{display:none!important}
+ .admin-module-page .admin-logout button{min-height:36px!important;padding:6px 9px!important;font-size:10px!important}
+ .admin-module-page .admin-menu-toggle{
+   display:inline-flex!important;min-height:38px!important;padding:6px 10px!important;
+   border:1px solid rgba(236,247,238,.25)!important;border-radius:10px!important;
+   background:rgba(255,255,255,.11)!important;color:#fff!important;font-size:11px!important;
+ }
+ .admin-module-page .admin-module-nav{display:none!important}
+ .admin-module-page .admin-shell-header.is-menu-open .admin-module-nav{
+   display:block!important;max-height:min(68vh,520px)!important;overflow-y:auto!important;
+   overscroll-behavior:contain!important;border-top:1px solid rgba(255,255,255,.16)!important;
+ }
+ .admin-module-page .admin-nav-inner{
+   width:calc(100% - 28px)!important;display:grid!important;grid-template-columns:1fr!important;
+   gap:10px!important;padding:12px 0 15px!important;overflow:visible!important;
+ }
+ .admin-module-page .admin-nav-group{
+   display:flex!important;align-items:flex-start!important;flex-wrap:wrap!important;gap:6px!important;
+   padding:0 0 9px!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.13)!important;
+ }
+ .admin-module-page .admin-nav-label{flex:0 0 100%!important;padding:0 3px 2px!important;font-size:9px!important}
+ .admin-module-page .admin-nav-group a{
+   min-height:40px!important;padding:8px 12px!important;border:1px solid rgba(237,247,239,.13)!important;
+   border-radius:10px!important;background:rgba(255,255,255,.055)!important;font-size:11px!important;
+ }
+ .admin-module-page .admin-nav-group a.is-active{background:#e8f2cf!important;border-color:#e8f2cf!important}
+}
+@media(max-width:360px){
+ .admin-module-page .admin-header-actions{gap:4px!important}
+ .admin-module-page .admin-logout button{padding:5px 7px!important;font-size:9px!important}
+ .admin-module-page .admin-brand-copy .brand{font-size:12px!important}
+}
+@media(prefers-reduced-motion:reduce){.admin-module-page .admin-nav-group a{transition:none!important}}

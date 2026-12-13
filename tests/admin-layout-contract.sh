@@ -18,7 +18,7 @@ grep -Fq 'function admin_render_header' includes/admin_layout.php
 grep -Fq 'admin-menu-toggle' includes/admin_layout.php
 grep -Fq 'admin-header-actions' includes/admin_layout.php
 ! grep -Fq "echo '<button class=\"admin-menu-toggle\"" includes/admin_layout.php
-grep -Fq 'admin-design-system.css?v=20261213-admin-rebuild4' includes/admin_layout.php
+grep -Fq 'admin-design-system.css?v=20261213-header5' includes/admin_layout.php
 grep -Fq 'function initNavigation' assets/js/admin-ui.js
 grep -Fq 'aria-expanded' assets/js/admin-ui.js
 grep -Fq '.admin-menu-toggle' assets/css/admin-design-system.css
@@ -55,3 +55,11 @@ echo "PASS: Admin UI JavaScript syntax"
 
 grep -Fq '@media(max-width:380px){.dashboard-page .dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}' assets/css/admin-dashboard.css
 echo "PASS: compact mobile widths retain two-column KPI layout"
+
+grep -Fq 'admin-skip-link' includes/admin_layout.php
+grep -Fq 'aria-label="প্রশাসনিক মেনু খুলুন"' includes/admin_layout.php
+grep -Fq 'প্রশাসনিক মেনু বন্ধ করুন' assets/js/admin-ui.js
+grep -Fq 'admin-design-system.css?v=20261213-header5' includes/admin_layout.php
+grep -Fq 'admin-header-context' assets/css/admin-design-system.css
+grep -Fq 'admin-shell-header.is-menu-open .admin-module-nav' assets/css/admin-design-system.css
+echo "PASS: responsive header identity, mobile page context, keyboard skip link and menu state contracts"
