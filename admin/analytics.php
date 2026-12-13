@@ -56,7 +56,7 @@ if ($analyticsReady) {
         $totalViews = (int) $totals['views'];
         $uniqueVisitors = (int) $totals['visitors'];
     }
-    $pageSql = 'SELECT page_path, COUNT(*) AS views, COUNT(DISTINCT visitor_hash) AS visitors FROM visitor_events';
+    $pageSql = 'SELECT e.page_path, COUNT(*) AS views, COUNT(DISTINCT e.visitor_hash) AS visitors, (SELECT COUNT(*) FROM visitor_sessions live WHERE live.last_path = e.page_path AND live.last_seen >= DATE_SUB(NOW(), INTERVAL 5 MINUTE)) AS live_visitors FROM visitor_events e';
     if ($start !== null) {
         $pageSql .= ' WHERE visited_at >= ?';
         $pageSql .= ' GROUP BY page_path ORDER BY views DESC LIMIT 25';
@@ -74,7 +74,7 @@ if ($analyticsReady) {
     } elseif ($period === 'year') {
         $historySql = "SELECT DATE_FORMAT(visited_at, '%Y-%m') AS period_label, COUNT(*) AS views, COUNT(DISTINCT visitor_hash) AS visitors FROM visitor_events WHERE visited_at >= DATE_SUB(NOW(), INTERVAL 12 MONTH) GROUP BY DATE_FORMAT(visited_at, '%Y-%m') ORDER BY period_label DESC";
     } else {
-        $historySql = "SELECT DATE_FORMAT(visited_at, '%Y-%m') AS period_label, COUNT(*) AS views, COUNT(DISTINCT visitor_hash) AS visitors FROM visitor_events GROUP BY DATE_FORMAT(visited_at, '%Y-%m') ORDER BY period_label DESC LIMIT 36";
+        $historySql = "SELECT DATE_FORMAT(visited_at, '%Y-%m') AS period_label, COUNT(*) AS views, COUNT(DISTINCT visitor_hash) AS visitors FROM visitor_events GROUP BY DATE_FORMAT(visited_at, '%Y-%m') ORDER BY period_label DESC";
     }
     $historyRows = $pdo->query($historySql)->fetchAll();
 }
@@ -84,8 +84,8 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
     header('Content-Disposition: attachment; filename="madokmukto-visitor-report-' . date('Ymd') . '.csv"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF");
-    fputcsv($out, ['Page path', 'Page title', 'Page views', 'Unique visitors']);
-    foreach ($pageRows as $row) fputcsv($out, [$row['page_path'], analytics_page_label((string) $row['page_path']), (int) $row['views'], (int) $row['visitors']]);
+    fputcsv($out, ['Page path', 'Page title', 'Page views', 'Unique visitors', 'Live visitors']);
+    foreach ($pageRows as $row) fputcsv($out, [$row['page_path'], analytics_page_label((string) $row['page_path']), (int) $row['views'], (int) $row['visitors'], (int) $row['live_visitors']]);
     fclose($out);
     exit;
 }
@@ -137,9 +137,9 @@ $periodLabels = ['day' => 'আজ', 'week' => 'এই সপ্তাহ', 'mont
 <div class="analytics-card"><small>Lifetime Visitors</small><strong><?= number_format((int) $pdo->query('SELECT COUNT(DISTINCT visitor_hash) FROM visitor_events')->fetchColumn()) ?></strong><span class="analytics-muted">ট্র্যাকিং চালুর পর থেকে</span></div>
 </section>
 <div class="analytics-columns">
-<section class="analytics-panel"><h2>জনপ্রিয় পেজ — <?= analytics_e($periodLabels[$period]) ?></h2><div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>পেজ</th><th>Page Views</th><th>Visitors</th></tr></thead><tbody>
-<?php foreach ($pageRows as $row): ?><tr><td><strong><?= analytics_e(analytics_page_label((string) $row['page_path'])) ?></strong><br><span class="analytics-muted"><?= analytics_e($row['page_path']) ?></span></td><td><?= number_format((int) $row['views']) ?><div class="analytics-bar" style="width:<?= (int) round(100 * (int) $row['views'] / max(1, (int) $pageRows[0]['views'])) ?>%"></div></td><td><?= number_format((int) $row['visitors']) ?></td></tr><?php endforeach; ?>
-<?php if (!$pageRows): ?><tr><td colspan="3">এখনো কোনো ভিজিটর ডেটা নেই।</td></tr><?php endif; ?>
+<section class="analytics-panel"><h2>জনপ্রিয় পেজ — <?= analytics_e($periodLabels[$period]) ?></h2><div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>পেজ</th><th>Page Views</th><th>Visitors</th><th>লাইভ</th></tr></thead><tbody>
+<?php foreach ($pageRows as $row): ?><tr><td><strong><?= analytics_e(analytics_page_label((string) $row['page_path'])) ?></strong><br><span class="analytics-muted"><?= analytics_e($row['page_path']) ?></span></td><td><?= number_format((int) $row['views']) ?><div class="analytics-bar" style="width:<?= (int) round(100 * (int) $row['views'] / max(1, (int) $pageRows[0]['views'])) ?>%"></div></td><td><?= number_format((int) $row['visitors']) ?></td><td><strong data-live-path="<?= analytics_e($row['page_path']) ?>"><?= number_format((int) $row['live_visitors']) ?></strong></td></tr><?php endforeach; ?>
+<?php if (!$pageRows): ?><tr><td colspan="4">এখনো কোনো ভিজিটর ডেটা নেই।</td></tr><?php endif; ?>
 </tbody></table></div></section>
 <section class="analytics-panel"><h2><?= $period === 'day' ? 'ঘণ্টাভিত্তিক ইতিহাস — শেষ ২৪ ঘণ্টা' : ($period === 'week' ? 'দৈনিক ইতিহাস — শেষ ৭ দিন' : ($period === 'month' ? 'দৈনিক ইতিহাস — শেষ ৩০ দিন' : ($period === 'year' ? 'মাসিক ইতিহাস — শেষ ১২ মাস' : 'Lifetime ইতিহাস — মাসভিত্তিক'))) ?></h2><div class="analytics-history">
 <?php $maxViews = 1; foreach ($historyRows as $history) $maxViews = max($maxViews, (int) $history['views']); ?>
@@ -150,6 +150,6 @@ $periodLabels = ['day' => 'আজ', 'week' => 'এই সপ্তাহ', 'mont
 <?php endif; ?>
 </main>
 <script>
-(function(){var count=document.getElementById("analytics-live-count");if(!count)return;var updated=document.getElementById("analytics-live-updated");function refresh(){fetch("analytics-live.php",{credentials:"same-origin",headers:{"Accept":"application/json"}}).then(function(response){if(!response.ok)throw new Error("Live counter unavailable");return response.json();}).then(function(data){if(data&&typeof data.live_visitors==="number"){count.textContent=new Intl.NumberFormat("en-US").format(data.live_visitors);if(updated)updated.textContent="আপডেট: "+new Date().toLocaleTimeString("bn-BD");}}).catch(function(){});}window.setInterval(refresh,30000);refresh();})();
+(function(){var count=document.getElementById("analytics-live-count");if(!count)return;var updated=document.getElementById("analytics-live-updated");function refresh(){fetch("analytics-live.php",{credentials:"same-origin",headers:{"Accept":"application/json"}}).then(function(response){if(!response.ok)throw new Error("Live counter unavailable");return response.json();}).then(function(data){if(data&&typeof data.live_visitors==="number"){count.textContent=new Intl.NumberFormat("en-US").format(data.live_visitors);if(updated)updated.textContent="আপডেট: "+new Date().toLocaleTimeString("bn-BD");var cells=document.querySelectorAll("[data-live-path]");cells.forEach(function(cell){var path=cell.getAttribute("data-live-path");var value=data.pages&&typeof data.pages[path]==="number"?data.pages[path]:0;cell.textContent=new Intl.NumberFormat("en-US").format(value);});}}).catch(function(){});}window.setInterval(refresh,30000);refresh();})();
 </script>
 </body></html>
