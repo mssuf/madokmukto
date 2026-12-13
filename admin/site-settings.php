@@ -80,7 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-function site_settings_field(string $key, string $label, array $settings, string $type = 'text', int $maxLength = 250): void
+function site_settings_field(string $key, string $label, array $settings, string $type = 'text', int $maxLength = 250)
 {
     echo '<div class="site-setting-field"><label for="' . admin_escape($key) . '">' . admin_escape($label) . '</label>';
     echo '<input id="' . admin_escape($key) . '" name="' . admin_escape($key) . '" type="' . admin_escape($type)
