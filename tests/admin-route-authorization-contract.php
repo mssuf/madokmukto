@@ -38,10 +38,27 @@ $routes = [
     'trial-balance.php' => ["admin_require_permission(\$user, 'finance.trial_balance')"],
     'users.php' => ["admin_require_permission(\$user, 'admin_users.manage')"],
     'volunteers.php' => ["admin_require_permission(\$user, 'content.manage')"],
-    'donation-payments.php' => ["donation.channels.manage", "donation.review"],
-    'finance-adjustments.php' => ["finance.adjustment.request", "finance.adjustment.review"],
-    'notifications.php' => ["notification.manage"],
-    'vouchers.php' => ["finance.journal.create", "finance.journal.review"],
+    'donation-payments.php' => [
+        "\$canManage=admin_role_can(\$role,'donation.channels.manage')",
+        "\$canReview=admin_role_can(\$role,'donation.review')",
+        "if(!\$canManage)throw",
+    ],
+    'finance-adjustments.php' => [
+        "\$canRequest = admin_role_can(\$role, 'finance.adjustment.request')",
+        "\$canReview = admin_role_can(\$role, 'finance.adjustment.review')",
+        "\$action === 'request' && \$canRequest",
+        "\$action === 'approve' || \$action === 'reject') && \$canReview",
+    ],
+    'notifications.php' => [
+        "\$canManageNotifications = admin_role_can((string) \$user['role'], 'notification.manage')",
+        "\$action === 'send' && \$canManageNotifications",
+    ],
+    'vouchers.php' => [
+        "\$canCreate = admin_role_can((string)\$user['role'],'finance.journal.create')",
+        "\$canReview = admin_role_can((string)\$user['role'],'finance.journal.review')",
+        "\$action === 'create' && \$canCreate",
+        "\$action === 'approve' || \$action === 'reject') && \$canReview",
+    ],
 ];
 
 foreach ($routes as $route => $requiredGates) {
