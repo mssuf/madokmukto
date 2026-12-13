@@ -138,3 +138,17 @@ grep -Fq "document.getElementById('admin-main-content')" assets/js/admin-ui.js
 grep -Fq 'initMainLandmark();' assets/js/admin-ui.js
 node --check assets/js/admin-ui.js
 echo "PASS: shared skip-link target is created on all Admin module pages"
+
+
+# Red Team Header v14: scalable vector controls and organization favicon
+grep -Fq 'class="admin-header-icon"' includes/admin_layout.php
+grep -Fq '<svg viewBox="0 0 24 24"' includes/admin_layout.php
+grep -Fq '.admin-header-icon svg' assets/css/admin-design-system.css
+grep -Fq 'width:20px!important;height:20px!important' assets/css/admin-design-system.css
+grep -Fq 'min-height:42px!important' assets/css/admin-design-system.css
+grep -Fq 'Link: </favicon.svg>' includes/admin_layout.php
+grep -Fq 'rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261213-brand1"' index.php
+grep -Fq 'rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261213-brand1"' admin/index.php
+test -s favicon.svg
+grep -Fq '<svg xmlns="http://www.w3.org/2000/svg"' favicon.svg
+echo "PASS: Admin header vector icon sizing, touch targets and branded SVG favicon contracts"
