@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euxo pipefail
+set -euo pipefail
 migration="database/migrations/020_double_entry_accounting.sql"
 grep -Fq 'CREATE TABLE IF NOT EXISTS chart_of_accounts' "$migration"
 grep -Fq 'CREATE TABLE IF NOT EXISTS journal_entries' "$migration"
@@ -18,5 +18,5 @@ grep -Fq "CASE WHEN j.status='posted'" admin/trial-balance.php
 grep -Fq "ON DELETE RESTRICT" "$migration"
 grep -Fq "Legacy finance_transactions are preserved" "$migration"
 grep -Fq "journal_voucher_submitted" admin/vouchers.php
-grep -Fq "journal_voucher_'\$newStatus" admin/vouchers.php
+grep -Fq "journal_voucher_'.\$newStatus" admin/vouchers.php
 echo "PASS: non-destructive double-entry schema, RBAC, balanced journals, maker-checker and posted-only trial balance contracts"
