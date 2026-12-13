@@ -60,7 +60,7 @@ grep -Fq 'বিভাগ</small>' admin/dashboard.php
 grep -Fq 'অনুসন্ধান</small>' admin/dashboard.php
 grep -Fq 'প্রোফাইল</small>' admin/dashboard.php
 grep -Fq 'data-dock-action="search"' admin/dashboard.php
-grep -Fq 'admin-dashboard.css?v=20261213-dashboard13' admin/dashboard.php
+grep -Fq 'admin-dashboard.css?v=20261214-dashboard14' admin/dashboard.php
 grep -Fq '@media(max-width:640px)' assets/css/admin-dashboard.css
 grep -Fq 'env(safe-area-inset-bottom)' assets/css/admin-dashboard.css
 echo "PASS: four-item mobile dashboard navigation, responsive layout and safe-area contracts"
@@ -123,7 +123,7 @@ echo "PASS: Dashboard v11 compact KPI grid and dock-safe content spacing; shared
 # Premium green reference-aligned Admin Dashboard and branded header v12
 grep -Fq 'RED TEAM PREMIUM GREEN DASHBOARD' assets/css/admin-dashboard.css
 grep -Fq 'RED TEAM PREMIUM GREEN HEADER' assets/css/admin-design-system.css
-grep -Fq 'admin-dashboard.css?v=20261213-dashboard13' admin/dashboard.php
+grep -Fq 'admin-dashboard.css?v=20261214-dashboard14' admin/dashboard.php
 grep -Fq 'admin-design-system.css?v=20261214-brand2' includes/admin_layout.php
 grep -Fq 'linear-gradient(112deg,#006638 0%,#087844 52%,#075d38 100%)' assets/css/admin-design-system.css
 grep -Fq 'linear-gradient(112deg,#e1ffe5 0%,#f5fff5 54%,#d9f8e2 100%)' assets/css/admin-dashboard.css
@@ -188,3 +188,11 @@ echo "PASS: branded favicon is present on public legal and error pages"
 ! grep -Eq '\.dashboard-page(>header| \.admin-shell-header)' assets/css/admin-dashboard.css
 grep -Fq 'admin-header-refinement.css?v=20261214-brand2' includes/admin_layout.php
 echo "PASS: Dashboard reuses the exact shared Admin header without page-specific CSS overrides"
+
+# Dashboard header parity: page-specific CSS must not override shared Notices/Admin shell typography.
+! grep -Eq '\\.dashboard-page \\.(brand|sub|logout)([[:space:]>{.]|$)' assets/css/admin-dashboard.css
+! grep -Eq 'body\\.dashboard-page\\{[^}]*font-family:' assets/css/admin-dashboard.css
+grep -Fq '.dashboard-page main.wrap{' assets/css/admin-dashboard.css
+grep -Fq 'font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif!important' assets/css/admin-dashboard.css
+grep -Fq 'admin-dashboard.css?v=20261214-dashboard14' admin/dashboard.php
+echo "PASS: Dashboard inherits the exact shared Admin header typography and cache-busted CSS"
