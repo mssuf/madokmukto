@@ -22,6 +22,8 @@ function analytics_page_label(string $path): string
         '/terms.php' => 'ব্যবহারের শর্তাবলি',
         '/404.php' => '404 পেজ',
     ];
+    if (preg_match('/^\/news\.php\?slug=([a-z0-9-]{1,180})$/i', $path, $match)) return 'সংবাদ: ' . $match[1];
+    if (preg_match('/^\/page\.php\?slug=([a-z0-9-]{1,180})$/i', $path, $match)) return 'তথ্য পেজ: ' . $match[1];
     return $labels[$path] ?? $path;
 }
 function analytics_period_start(string $period): ?string
@@ -62,7 +64,18 @@ if ($analyticsReady) {
         $pageSql .= ' GROUP BY page_path ORDER BY views DESC LIMIT 25';
         $pageRows = $pdo->query($pageSql)->fetchAll();
     }
-    $historyRows = $pdo->query("SELECT DATE(visited_at) AS visit_date, COUNT(*) AS views, COUNT(DISTINCT visitor_hash) AS visitors FROM visitor_events WHERE visited_at >= DATE_SUB(NOW(), INTERVAL 30 DAY) GROUP BY DATE(visited_at) ORDER BY visit_date DESC LIMIT 30")->fetchAll();
+    if ($period === 'day') {
+        $historySql = "SELECT DATE_FORMAT(visited_at, '%Y-%m-%d %H:00') AS period_label, COUNT(*) AS views, COUNT(DISTINCT visitor_hash) AS visitors FROM visitor_events WHERE visited_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR) GROUP BY DATE_FORMAT(visited_at, '%Y-%m-%d %H:00') ORDER BY period_label DESC";
+    } elseif ($period === 'week') {
+        $historySql = "SELECT DATE(visited_at) AS period_label, COUNT(*) AS views, COUNT(DISTINCT visitor_hash) AS visitors FROM visitor_events WHERE visited_at >= DATE_SUB(NOW(), INTERVAL 7 DAY) GROUP BY DATE(visited_at) ORDER BY period_label DESC";
+    } elseif ($period === 'month') {
+        $historySql = "SELECT DATE(visited_at) AS period_label, COUNT(*) AS views, COUNT(DISTINCT visitor_hash) AS visitors FROM visitor_events WHERE visited_at >= DATE_SUB(NOW(), INTERVAL 30 DAY) GROUP BY DATE(visited_at) ORDER BY period_label DESC";
+    } elseif ($period === 'year') {
+        $historySql = "SELECT DATE_FORMAT(visited_at, '%Y-%m') AS period_label, COUNT(*) AS views, COUNT(DISTINCT visitor_hash) AS visitors FROM visitor_events WHERE visited_at >= DATE_SUB(NOW(), INTERVAL 12 MONTH) GROUP BY DATE_FORMAT(visited_at, '%Y-%m') ORDER BY period_label DESC";
+    } else {
+        $historySql = "SELECT DATE_FORMAT(visited_at, '%Y-%m') AS period_label, COUNT(*) AS views, COUNT(DISTINCT visitor_hash) AS visitors FROM visitor_events GROUP BY DATE_FORMAT(visited_at, '%Y-%m') ORDER BY period_label DESC LIMIT 36";
+    }
+    $historyRows = $pdo->query($historySql)->fetchAll();
 }
 if (isset($_GET['export']) && $_GET['export'] === 'csv') {
     if (!$analyticsReady) { http_response_code(503); exit('Analytics database migration is required.'); }
@@ -127,12 +140,12 @@ $periodLabels = ['day' => 'আজ', 'week' => 'এই সপ্তাহ', 'mont
 <?php foreach ($pageRows as $row): ?><tr><td><strong><?= analytics_e(analytics_page_label((string) $row['page_path'])) ?></strong><br><span class="analytics-muted"><?= analytics_e($row['page_path']) ?></span></td><td><?= number_format((int) $row['views']) ?><div class="analytics-bar" style="width:<?= (int) round(100 * (int) $row['views'] / max(1, (int) $pageRows[0]['views'])) ?>%"></div></td><td><?= number_format((int) $row['visitors']) ?></td></tr><?php endforeach; ?>
 <?php if (!$pageRows): ?><tr><td colspan="3">এখনো কোনো ভিজিটর ডেটা নেই।</td></tr><?php endif; ?>
 </tbody></table></div></section>
-<section class="analytics-panel"><h2>দৈনিক ইতিহাস — শেষ ৩০ দিন</h2><div class="analytics-history">
+<section class="analytics-panel"><h2><?= $period === 'day' ? 'ঘণ্টাভিত্তিক ইতিহাস — শেষ ২৪ ঘণ্টা' : ($period === 'week' ? 'দৈনিক ইতিহাস — শেষ ৭ দিন' : ($period === 'month' ? 'দৈনিক ইতিহাস — শেষ ৩০ দিন' : ($period === 'year' ? 'মাসিক ইতিহাস — শেষ ১২ মাস' : 'Lifetime ইতিহাস — মাসভিত্তিক'))) ?></h2><div class="analytics-history">
 <?php $maxViews = 1; foreach ($historyRows as $history) $maxViews = max($maxViews, (int) $history['views']); ?>
-<?php foreach ($historyRows as $history): ?><div class="analytics-history-row"><span><?= analytics_e($history['visit_date']) ?></span><div class="analytics-track"><span style="width:<?= (int) round(100 * (int) $history['views'] / $maxViews) ?>%"></span></div><strong><?= number_format((int) $history['visitors']) ?></strong></div><?php endforeach; ?>
+<?php foreach ($historyRows as $history): ?><div class="analytics-history-row"><span><?= analytics_e($history['period_label']) ?></span><div class="analytics-track"><span style="width:<?= (int) round(100 * (int) $history['views'] / $maxViews) ?>%"></span></div><strong><?= number_format((int) $history['visitors']) ?></strong></div><?php endforeach; ?>
 <?php if (!$historyRows): ?><p class="analytics-muted">ডেটা সংগ্রহ শুরু হলে ইতিহাস এখানে দেখা যাবে।</p><?php endif; ?>
 </div></section></div>
-<div class="analytics-note">গণনার নিয়ম: Page Views প্রতিটি পেজ লোড গণনা করে; Unique Visitors প্রথম-পক্ষের র‍্যান্ডম ব্রাউজার কুকির ভিত্তিতে আনুমানিক। পরিচিত বট ও অ্যাডমিন সেশন বাদ দেওয়া হয়। IP ঠিকানা, নাম, ইমেইল বা URL query parameter সংরক্ষণ করা হয় না। এই Lifetime হিসাব Analytics চালুর পর থেকে গণনা শুরু করবে; আগের ভিজিটর ইতিহাস পাওয়া যাবে না।</div>
+<div class="analytics-note">গণনার নিয়ম: Page Views প্রতিটি পেজ লোড গণনা করে; Unique Visitors প্রথম-পক্ষের র‍্যান্ডম ব্রাউজার কুকির ভিত্তিতে আনুমানিক। পরিচিত বট ও অ্যাডমিন সেশন বাদ দেওয়া হয়। IP ঠিকানা, নাম, ইমেইল বা অপ্রয়োজনীয় URL query parameter সংরক্ষণ করা হয় না; সংবাদ ও তথ্য পেজের প্রকাশ্য slug শুধু পেজ শনাক্ত করতে রাখা হয়। এই Lifetime হিসাব Analytics চালুর পর থেকে গণনা শুরু করবে; আগের ভিজিটর ইতিহাস পাওয়া যাবে না।</div>
 <?php endif; ?>
 </main>
 <script>
