@@ -51,6 +51,7 @@ if (!function_exists('admin_render_header')) {
                 ['অডিট যাচাই', 'audit-integrity.php', 'audit.view', 'audit-integrity'],
                 ['অ্যাডমিন অ্যাকাউন্ট', 'users.php', 'admin_users.manage', 'users'],
                 ['ডেটাবেজ আপডেট', 'database-update.php', 'database.manage', 'database'],
+                ['ওয়েবসাইট সেটিংস', 'site-settings.php', 'website.settings.manage', 'site-settings'],
             ]],
         ];
 
