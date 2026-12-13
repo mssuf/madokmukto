@@ -120,7 +120,7 @@ The current role contract has 35 explicit allow/deny cases. The navigation filte
 | Priority | Work item | Reason | Acceptance evidence |
 |---|---|---|---|
 | P0 | Preserve and freeze UI/public route baseline | Prevent regression while extending | Screenshots/route inventory and regression checks |
-| P0 | Fix migration 010 partial-rerun safety; correct migration-runner assumptions | Avoid failed or partially applied DB upgrades | Idempotency contract + staging replay test |
+| P0 | Fix migration 010 partial-rerun safety; correct migration-runner assumptions | Avoid failed or partially applied DB upgrades | Implemented on this feature branch; CI contract and staging replay still required |
 | P0 | Finish route/action RBAC matrix | Prevent direct URL/action privilege gaps | Positive and negative tests for all five roles |
 | P0 | Complete Issue #7 authenticated staging QA | Existing release gate remains open | Redacted test evidence for login, CRUD, finance, audit |
 | P1 | Build Website Settings control on existing `site_settings` | Required Admin foundation | Schema mapping, permissions, audit, validation |
@@ -154,6 +154,7 @@ A feature is not complete until all relevant gates pass:
 - Phase 0 repository inventory and initial module dependency inspection: **completed**.
 - Full authenticated/runtime and production database verification: **pending / environment-dependent**.
 - Dependency matrix baseline: **this document**.
-- First code-level correction selected: **make migration 010 safely re-runnable and add a regression contract**.
+- First code-level correction: **implemented on this feature branch** — migration 010 now checks each of its four provenance columns independently before adding it; added a regression contract and CI step; corrected the migration-runner comment so it no longer incorrectly describes every migration as CREATE TABLE-only.
+- This is not yet production-verified: actual MySQL partial-application replay must pass on a staging clone before merge/deployment.
 - Do not start unrestricted Homepage Builder or redesign Admin/Public interfaces.
 - Continue on a feature branch and submit changes through a reviewable pull request. Do not merge or deploy until CI and required review gates pass.
