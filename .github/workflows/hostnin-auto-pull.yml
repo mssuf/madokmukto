@@ -45,6 +45,9 @@ jobs:
       - name: Block deployment on shared Admin layout regressions
         run: bash tests/admin-layout-contract.sh
 
+      - name: Block deployment on Admin runtime diagnostics regressions
+        run: bash tests/admin-runtime-guard-contract.sh
+
       - name: Block deployment on SEO regressions
         shell: bash
         run: bash tests/seo-contract.sh
@@ -188,22 +191,22 @@ jobs:
           done
 
 
-          # Sample representative protected routes to avoid triggering shared-host WAF rate limits.
-          # Static security-contract tests cover every protected module in CI.
-          for page in dashboard.php members.php finance.php finance-reconciliation.php audit-integrity.php users.php community-data.php database-update.php; do
+          # Probe every protected Admin PHP route without credentials. Each must redirect to login.
+          admin_routes=(account.php accounts.php activities.php audit-integrity.php audit-logs.php campaigns.php community-data.php contact-messages.php dashboard.php database-update.php donation-payments.php evidence-download.php finance-adjustments.php finance-reconciliation.php finance-report.php finance.php gallery.php members.php news.php pages.php receipt.php trial-balance.php users.php volunteers.php vouchers.php)
+          for page in "${admin_routes[@]}"; do
             response_file="$(mktemp)"
-            status="$(curl --silent --show-error --location --max-time 30 --retry 3 --retry-all-errors --retry-delay 5 --retry-max-time 40 \
-              --output "$response_file" --write-out '%{http_code}' \
+            status="$(curl --silent --show-error --location --max-time 25 --retry 2 --retry-all-errors --retry-delay 2 --retry-max-time 20 \\
+              --output "$response_file" --write-out '%{http_code}' \\
               "https://madokmuktofoundation.com/admin/$page")"
             if [[ "$status" != "200" ]] || ! grep -q 'অ্যাডমিন লগইন' "$response_file"; then
-              echo "::error::Protected route check failed: /admin/$page (HTTP $status)"
+              echo "::error::Protected Admin route guard failed: /admin/$page (HTTP $status)"
               head -c 500 "$response_file" || true
               rm -f "$response_file"
               exit 1
             fi
             rm -f "$response_file"
-            echo "Protected route OK: /admin/$page redirects to login"
-            sleep 5
+            echo "PASS: /admin/$page redirects unauthenticated visitors to login"
+            sleep 2
           done
-          echo "Representative protected admin route checks passed; all modules are covered by static security contracts."
+          echo "All protected Admin route entry points passed unauthenticated guard checks."
 
