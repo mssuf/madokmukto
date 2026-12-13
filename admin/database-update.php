@@ -141,7 +141,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!is_string($sql) || trim($sql) === '') {
                     throw new RuntimeException('A migration file is empty or unreadable.');
                 }
-                // Allowlisted migrations contain idempotent CREATE TABLE statements only.
+                // Execute only repository-allowlisted migration files. Migration SQL may include
+                // DDL, seed data and guarded schema changes; each script must be reviewed
+                // for safe recovery from partial application before it is added here.
                 $pdo->exec($sql);
                 $stmt = $pdo->prepare('INSERT INTO schema_migrations (version, migration_name) VALUES (:version, :name) ON DUPLICATE KEY UPDATE migration_name = VALUES(migration_name)');
                 $stmt->execute(['version' => $version, 'name' => $filename]);
