@@ -18,13 +18,13 @@ if (!defined('MADOKMUKTO_ADMIN_ERROR_REFERENCE')) {
         $entry = 'Madokmukto Admin ' . $kind . ' ref=' . $adminErrorReference
             . ' path=' . $adminRequestPath . ' method=' . $adminRequestMethod
             . ' php=' . PHP_VERSION . ' sapi=' . PHP_SAPI
-            . ' type=' . get_class($error) . ' message=' . str_replace(["\\r", "\\n"], ' ', $error->getMessage())
+            . ' type=' . get_class($error) . ' message=' . str_replace(["\r", "\n"], ' ', $error->getMessage())
             . ' file=' . $error->getFile() . ' line=' . $error->getLine();
         $previous = $error->getPrevious();
         $depth = 0;
         while ($previous instanceof Throwable && $depth < 5) {
             $entry .= ' previous[' . $depth . ']=' . get_class($previous)
-                . ':' . str_replace(["\\r", "\\n"], ' ', $previous->getMessage())
+                . ':' . str_replace(["\r", "\n"], ' ', $previous->getMessage())
                 . '@' . $previous->getFile() . ':' . $previous->getLine();
             $previous = $previous->getPrevious();
             $depth++;
@@ -54,7 +54,7 @@ if (!defined('MADOKMUKTO_ADMIN_ERROR_REFERENCE')) {
         error_log('Madokmukto Admin fatal error ref=' . $adminErrorReference
             . ' path=' . $adminRequestPath . ' php=' . PHP_VERSION . ' sapi=' . PHP_SAPI
             . ' type=' . (int) $lastError['type']
-            . ' message=' . str_replace(["\\r", "\\n"], ' ', (string) $lastError['message'])
+            . ' message=' . str_replace(["\r", "\n"], ' ', (string) $lastError['message'])
             . ' file=' . (string) $lastError['file'] . ' line=' . (int) $lastError['line']);
         if (!headers_sent()) {
             http_response_code(500);
@@ -137,7 +137,7 @@ function admin_require_login(): array
         error_log('Madokmukto Admin session validation failed ref=' . MADOKMUKTO_ADMIN_ERROR_REFERENCE
             . ' path=' . (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/admin/'), PHP_URL_PATH) ?: '/admin/')
             . ' php=' . PHP_VERSION . ' type=' . get_class($error)
-            . ' message=' . str_replace(["\\r", "\\n"], ' ', $error->getMessage())
+            . ' message=' . str_replace(["\r", "\n"], ' ', $error->getMessage())
             . ' file=' . $error->getFile() . ' line=' . $error->getLine()
             . ' trace=' . $error->getTraceAsString());
         http_response_code(503);
