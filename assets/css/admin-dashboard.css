@@ -564,3 +564,38 @@ body.dashboard-page:before{display:none!important}
   min-height:25px!important;font-size:7px!important;padding:3px 1px!important;
  }
 }
+
+
+/* RED TEAM v17 — hard-lock all three identity chips to the same mobile row. */
+.dashboard-page #admin-main-content .dashboard-hero .hero-meta{
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr) minmax(0,1.22fr) minmax(0,.68fr)!important;
+ grid-auto-flow:row!important;
+ grid-auto-rows:minmax(27px,auto)!important;
+ align-items:stretch!important;
+ gap:3px!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;
+ overflow:visible!important;
+}
+.dashboard-page #admin-main-content .dashboard-hero .hero-meta > .role-chip,
+.dashboard-page #admin-main-content .dashboard-hero .hero-meta > .dashboard-date,
+.dashboard-page #admin-main-content .dashboard-hero .hero-meta > .dashboard-brand-chip{
+ grid-column:auto!important;grid-row:1!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ box-sizing:border-box!important;min-width:0!important;width:100%!important;max-width:100%!important;
+ padding:3px 1px!important;
+ font-size:clamp(6px,1.9vw,9px)!important;
+ line-height:1.15!important;white-space:nowrap!important;
+ overflow:visible!important;text-align:center!important;
+}
+@media(max-width:380px){
+ .dashboard-page #admin-main-content .dashboard-hero .hero-meta{
+  grid-template-columns:minmax(0,1fr) minmax(0,1.18fr) minmax(0,.66fr)!important;
+  gap:2px!important;grid-auto-rows:minmax(25px,auto)!important;
+ }
+ .dashboard-page #admin-main-content .dashboard-hero .hero-meta > .role-chip,
+ .dashboard-page #admin-main-content .dashboard-hero .hero-meta > .dashboard-date,
+ .dashboard-page #admin-main-content .dashboard-hero .hero-meta > .dashboard-brand-chip{
+  font-size:clamp(5.5px,1.75vw,7px)!important;padding:2px 0!important;
+ }
+}
