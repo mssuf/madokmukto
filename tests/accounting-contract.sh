@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -euxo pipefail
 migration="database/migrations/020_double_entry_accounting.sql"
 grep -Fq 'CREATE TABLE IF NOT EXISTS chart_of_accounts' "$migration"
 grep -Fq 'CREATE TABLE IF NOT EXISTS journal_entries' "$migration"
