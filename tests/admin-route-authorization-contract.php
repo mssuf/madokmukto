@@ -24,7 +24,10 @@ $routes = [
     'evidence-download.php' => ["admin_require_permission(\$user, 'evidence.view')"],
     'finance-reconciliation.php' => ["admin_require_permission(\$user, 'finance.view')"],
     'finance-report.php' => ["admin_require_permission(\$user, 'finance.view')"],
-    'finance.php' => ["admin_require_permission(\$user, 'finance.view')"],
+    'finance.php' => [
+        "admin_require_permission(\$user, 'finance.view')",
+        "admin_role_can((string) \$user['role'], 'finance.journal.create')",
+    ],
     'gallery.php' => ["admin_require_permission(\$user, 'content.manage')"],
     'members.php' => ["admin_require_permission(\$user, 'content.manage')"],
     'news.php' => ["admin_require_permission(\$user, 'content.manage')"],
