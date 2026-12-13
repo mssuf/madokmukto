@@ -1,0 +1,70 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Source-level authorization regression contract for Admin routes.
+ * This does not replace authenticated staging tests or object-level checks.
+ */
+$root = dirname(__DIR__);
+$routes = [
+    'accounts.php' => ["admin_require_permission(\$user, 'finance.account.manage')"],
+    'activities.php' => ["admin_require_permission(\$user, 'content.manage')"],
+    'analytics-live.php' => ["admin_require_permission(\$user, 'analytics.view')"],
+    'analytics.php' => ["admin_require_permission(\$user, 'analytics.view')"],
+    'audit-integrity.php' => ["admin_require_permission(\$user, 'audit.view')"],
+    'audit-logs.php' => ["admin_require_permission(\$user, 'audit.view')"],
+    'campaigns.php' => ["admin_require_permission(\$user, 'content.manage')"],
+    'community-data.php' => [
+        "admin_require_permission(\$user, 'community.view')",
+        "admin_role_can((string) \$user['role'], 'community.manage')",
+        "admin_role_can((string) \$user['role'], 'community.verify')",
+    ],
+    'contact-messages.php' => ["admin_require_permission(\$user, 'contact.manage')"],
+    'database-update.php' => ["admin_require_permission(\$user, 'database.manage')"],
+    'evidence-download.php' => ["admin_require_permission(\$user, 'evidence.view')"],
+    'finance-reconciliation.php' => ["admin_require_permission(\$user, 'finance.view')"],
+    'finance-report.php' => ["admin_require_permission(\$user, 'finance.view')"],
+    'finance.php' => ["admin_require_permission(\$user, 'finance.view')"],
+    'gallery.php' => ["admin_require_permission(\$user, 'content.manage')"],
+    'members.php' => ["admin_require_permission(\$user, 'content.manage')"],
+    'news.php' => ["admin_require_permission(\$user, 'content.manage')"],
+    'notices.php' => ["admin_require_permission(\$user, 'content.manage')"],
+    'organization.php' => ["admin_require_permission(\$user, 'content.manage')"],
+    'pages.php' => ["admin_require_permission(\$user, 'content.manage')"],
+    'receipt.php' => ["admin_require_permission(\$user, 'finance.view')"],
+    'trial-balance.php' => ["admin_require_permission(\$user, 'finance.trial_balance')"],
+    'users.php' => ["admin_require_permission(\$user, 'admin_users.manage')"],
+    'volunteers.php' => ["admin_require_permission(\$user, 'content.manage')"],
+    'donation-payments.php' => ["donation.channels.manage", "donation.review"],
+    'finance-adjustments.php' => ["finance.adjustment.request", "finance.adjustment.review"],
+    'notifications.php' => ["notification.manage"],
+    'vouchers.php' => ["finance.journal.create", "finance.journal.review"],
+];
+
+foreach ($routes as $route => $requiredGates) {
+    $path = $root . '/admin/' . $route;
+    $source = is_file($path) ? file_get_contents($path) : false;
+    if (!is_string($source)) {
+        fwrite(STDERR, "FAIL: missing or unreadable Admin route: {$route}\n");
+        exit(1);
+    }
+    if (strpos($source, 'admin_require_login()') === false) {
+        fwrite(STDERR, "FAIL: {$route} does not require an authenticated Admin session\n");
+        exit(1);
+    }
+    foreach ($requiredGates as $gate) {
+        if (strpos($source, $gate) === false) {
+            fwrite(STDERR, "FAIL: {$route} is missing expected permission gate: {$gate}\n");
+            exit(1);
+        }
+    }
+    if (strpos($source, "\$_SERVER['REQUEST_METHOD']") !== false
+        && strpos($source, "'POST'") !== false
+        && strpos($source, 'admin_verify_csrf()') === false) {
+        fwrite(STDERR, "FAIL: {$route} has a POST handler without a visible CSRF verification call\n");
+        exit(1);
+    }
+}
+
+echo 'PASS: ' . count($routes) . " Admin route authorization and visible CSRF source contracts\n";
+echo "NOTE: source contracts do not prove runtime/session/object-level authorization.\n";
