@@ -477,3 +477,47 @@ body.dashboard-page:before{display:none!important}
 @media(max-width:850px){.dashboard-page .dashboard-announcements{grid-column:auto}}
 
 /* Header styling is intentionally inherited from includes/admin_layout.php shared Admin shell. */
+
+
+/* RED TEAM v15 — compact single-line dashboard identity chips. */
+.dashboard-page .dashboard-hero .hero-meta{
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;
+ flex-wrap:nowrap!important;gap:clamp(5px,.8vw,10px)!important;
+ width:100%!important;max-width:100%!important;min-width:0!important;
+ margin-top:15px!important;padding:2px 1px 5px!important;
+ overflow-x:auto!important;overflow-y:hidden!important;
+ scrollbar-width:none!important;-webkit-overflow-scrolling:touch!important;
+}
+.dashboard-page .dashboard-hero .hero-meta::-webkit-scrollbar{display:none!important}
+.dashboard-page .dashboard-hero .hero-meta .role-chip,
+.dashboard-page .dashboard-hero .hero-meta .dashboard-date,
+.dashboard-page .dashboard-hero .hero-meta .dashboard-brand-chip{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ flex:0 0 auto!important;white-space:nowrap!important;
+ min-height:clamp(26px,2.5vw,32px)!important;
+ padding:4px clamp(7px,.9vw,11px)!important;
+ border:1px solid rgba(16,120,62,.15)!important;border-radius:999px!important;
+ background:rgba(255,255,255,.86)!important;color:#17613b!important;
+ font-size:clamp(9px,.78vw + 7px,12px)!important;
+ line-height:1.25!important;font-weight:750!important;
+ box-shadow:0 2px 8px rgba(17,90,47,.04)!important;
+}
+.dashboard-page .dashboard-hero .hero-meta .dashboard-brand-chip{
+ border-color:#cfe8d5!important;background:#edf8ef!important;color:#17613b!important;
+}
+@media(max-width:760px){
+ .dashboard-page .dashboard-hero .hero-meta{gap:6px!important;margin-top:12px!important}
+ .dashboard-page .dashboard-hero .hero-meta .role-chip,
+ .dashboard-page .dashboard-hero .hero-meta .dashboard-date,
+ .dashboard-page .dashboard-hero .hero-meta .dashboard-brand-chip{
+  min-height:27px!important;padding:4px 8px!important;font-size:10px!important;
+ }
+}
+@media(max-width:380px){
+ .dashboard-page .dashboard-hero .hero-meta{gap:5px!important;margin-top:10px!important}
+ .dashboard-page .dashboard-hero .hero-meta .role-chip,
+ .dashboard-page .dashboard-hero .hero-meta .dashboard-date,
+ .dashboard-page .dashboard-hero .hero-meta .dashboard-brand-chip{
+  min-height:25px!important;padding:3px 7px!important;font-size:9px!important;
+ }
+}
