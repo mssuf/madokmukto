@@ -54,6 +54,8 @@ jobs:
 
       - name: Verify notification center contracts
         run: bash tests/admin-notifications-contract.sh
+      - name: Verify visitor analytics contracts
+        run: bash tests/visitor-analytics-contract.sh
 
       - name: Verify Admin runtime diagnostics contract
         run: bash tests/admin-runtime-guard-contract.sh
