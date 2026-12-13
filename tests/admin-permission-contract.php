@@ -26,6 +26,8 @@ $cases = [
     ['admin', 'finance.account.manage', true],
     ['accounts', 'finance.account.manage', false],
     ['accounts', 'finance.journal.create', true],
+    ['reviewer', 'finance.journal.create', false],
+    ['editor', 'finance.journal.create', false],
     ['accounts', 'finance.journal.review', false],
     ['admin', 'finance.journal.review', true],
     ['accounts', 'finance.trial_balance', true],
