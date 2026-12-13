@@ -148,15 +148,15 @@ grep -Fq '<svg viewBox="0 0 24 24"' includes/admin_layout.php
 grep -Fq '.admin-header-icon svg' assets/css/admin-design-system.css
 grep -Fq 'width:20px!important;height:20px!important' assets/css/admin-design-system.css
 grep -Fq 'min-height:42px!important' assets/css/admin-design-system.css
-grep -Fq 'Link: </favicon.svg>' includes/admin_auth.php
-grep -Fq 'rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261213-brand1"' index.php
-grep -Fq 'rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261213-brand1"' admin/index.php
+grep -Fq 'Link: </favicon.svg?v=20261214-brand2>' includes/admin_auth.php
+grep -Fq 'rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg?v=20261214-brand2"' index.php
+grep -Fq 'rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg?v=20261214-brand2"' admin/index.php
 test -s favicon.svg
 grep -Fq '<svg xmlns="http://www.w3.org/2000/svg"' favicon.svg
 echo "PASS: Admin header vector icon sizing, touch targets and branded SVG favicon contracts"
 
 for file in index.php contact.php donate.php join.php news.php page.php privacy.php terms.php 404.php; do
-  grep -Fq 'rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261213-brand1"' "$file" || { echo "FAIL: public favicon missing: $file"; exit 1; }
+  grep -Fq 'rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg?v=20261214-brand2"' "$file" || { echo "FAIL: public favicon missing: $file"; exit 1; }
 done
 echo "PASS: public favicon links cover every public HTML entry point"
 
