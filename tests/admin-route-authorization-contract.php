@@ -86,6 +86,29 @@ foreach ($routes as $route => $requiredGates) {
     }
 }
 
+$loginPath = $root . '/admin/index.php';
+$loginSource = is_file($loginPath) ? file_get_contents($loginPath) : false;
+$loginGates = [
+    'password_verify(',
+    'session_regenerate_id(true)',
+    "\$_SESSION['admin_user'] =",
+    "\$_SESSION['admin_csrf'] = bin2hex(random_bytes(32))",
+];
+if (!is_string($loginSource)) {
+    fwrite(STDERR, "FAIL: missing or unreadable Admin login route\\n");
+    exit(1);
+}
+foreach ($loginGates as $gate) {
+    if (strpos($loginSource, $gate) === false) {
+        fwrite(STDERR, "FAIL: login route is missing authentication/session rotation control: {$gate}\\n");
+        exit(1);
+    }
+}
+if (strpos($loginSource, 'session_regenerate_id(true)') > strpos($loginSource, "\$_SESSION['admin_user'] =")) {
+    fwrite(STDERR, "FAIL: login session ID must rotate before authenticated session data is stored\\n");
+    exit(1);
+}
+
 $logoutPath = $root . '/admin/logout.php';
 $logoutSource = is_file($logoutPath) ? file_get_contents($logoutPath) : false;
 $logoutGates = [
@@ -106,5 +129,5 @@ foreach ($logoutGates as $gate) {
     }
 }
 
-echo 'PASS: ' . count($routes) . " Admin route authorization and visible CSRF + logout session contracts\n";
+echo 'PASS: ' . count($routes) . " Admin route authorization and visible CSRF + login/logout session contracts\n";
 echo "NOTE: source contracts do not prove runtime/session/object-level authorization.\n";
