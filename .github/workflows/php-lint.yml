@@ -58,6 +58,10 @@ jobs:
       - name: Verify Volunteers module UX contracts
         run: bash tests/admin-volunteers-contract.sh
 
+      - name: Verify double-entry accounting contracts
+        shell: bash
+        run: bash tests/accounting-contract.sh
+
       - name: Verify centralized role permissions
         run: php tests/admin-permission-contract.php
 
