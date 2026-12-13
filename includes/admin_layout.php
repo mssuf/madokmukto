@@ -60,12 +60,13 @@ if (!function_exists('admin_render_header')) {
         }
 
         echo '<link rel="stylesheet" href="../assets/css/admin-design-system.css?v=20261213-header14">';
+        echo '<link rel="stylesheet" href="../assets/css/admin-header-refinement.css?v=20261214-1">';
         echo '<script defer src="../assets/js/admin-ui.js?v=20261213-admin-rebuild3"></script>';
         echo '<a class="admin-skip-link" href="#admin-main-content">মূল কনটেন্টে যান</a>';
         echo '<header class="admin-shell-header"><div class="wrap admin-header-top top">';
         echo '<a class="admin-brand" href="dashboard.php" aria-label="মাদকমুক্ত ফাউন্ডেশন ড্যাশবোর্ড">';
-        echo '<span class="admin-brand-mark" aria-hidden="true"><span>মা.সু</span><i aria-hidden="true"></i></span>';
-        echo '<span class="admin-brand-copy"><strong class="brand">মাদকমুক্ত ফাউন্ডেশন</strong><small class="sub">ADMIN WORKSPACE <span class="admin-brand-divider">/</span> MANAGEMENT SYSTEM</small></span></a>';
+        echo '<span class="admin-brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path class="brand-shield" d="M24 4 40 10v12c0 10-6.8 17.7-16 22C14.8 39.7 8 32 8 22V10L24 4Z"/><path class="brand-leaf" d="M16 27c7-1 12-6 16-14 2 11-3 20-13 21-3 0-5-2-5-4 0-1 1-2 2-3Z"/><path class="brand-vein" d="M16 34c4-6 9-10 15-15"/></svg></span>';
+        echo '<span class="admin-brand-copy"><strong class="brand">মা.সু ফাউন্ডেশন</strong><small class="sub">সুস্থ সমাজ, মাদকমুক্ত আগামী</small></span></a>';
         echo '<div class="admin-header-context"><span><b>' . admin_escape($activeGroupLabel) . '</b><i aria-hidden="true">/</i> বর্তমান পেজ</span><strong>' . admin_escape($title) . '</strong></div>';
         $unreadNotificationCount = 0;
         try {
@@ -79,9 +80,7 @@ if (!function_exists('admin_render_header')) {
             error_log('Admin header notification count unavailable: ' . $notificationError->getMessage());
         }
         echo '<div class="admin-header-actions"><a class="admin-notification-link" href="notifications.php" aria-label="নোটিফিকেশন, অপঠিত ' . $unreadNotificationCount . '"><span class="admin-header-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><small>নোটিফিকেশন</small>' . ($unreadNotificationCount > 0 ? '<b>' . ($unreadNotificationCount > 99 ? '99+' : $unreadNotificationCount) . '</b>' : '') . '</a><a class="admin-site-link" href="../index.php" target="_blank" rel="noopener noreferrer"><span class="admin-header-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/></svg></span> সাইট দেখুন</a><button class="admin-menu-toggle" type="button" aria-label="প্রশাসনিক মেনু খুলুন" aria-controls="admin-module-nav-list" aria-expanded="false"><span class="admin-header-icon admin-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span><span>মেনু</span></button><div class="admin-user-chip"><span class="admin-user-avatar" aria-hidden="true">মা</span><span class="admin-user-copy"><strong>' . admin_escape((string) ($user['name'] ?? 'অ্যাডমিন')) . '</strong><small>' . admin_escape($roleLabel) . '</small></span></div><a class="admin-account-link" href="account.php">অ্যাকাউন্ট</a>';
-        echo '<form class="logout admin-logout" method="post" action="logout.php">';
-        echo '<input type="hidden" name="csrf" value="' . admin_escape(admin_csrf_token()) . '">';
-        echo '<button type="submit">লগআউট</button></form></div></div>';
+        echo '</div></div>';
         echo '<nav id="admin-module-nav-list" class="admin-module-nav" aria-label="প্রশাসনিক মডিউল"><div class="wrap admin-nav-inner">';
         foreach ($groups as $group) {
             $visible = [];
