@@ -5,7 +5,7 @@ nav_pages=(
   dashboard.php members.php volunteers.php organization.php community-data.php notices.php notifications.php news.php activities.php
   campaigns.php pages.php gallery.php finance.php donation-payments.php finance-report.php
   finance-reconciliation.php finance-adjustments.php contact-messages.php audit-logs.php
-  audit-integrity.php users.php database-update.php accounts.php vouchers.php trial-balance.php
+  audit-integrity.php users.php database-update.php analytics.php accounts.php vouchers.php trial-balance.php
 )
 for page in "${nav_pages[@]}"; do
   test -f "admin/$page" || { echo "FAIL: navigation target missing: admin/$page"; exit 1; }
@@ -27,6 +27,9 @@ grep -Fq "'021' => ['notices']" admin/database-update.php
 test -f database/migrations/021_notices_management.sql
 test -f database/migrations/022_organization_structure.sql
 test -f database/migrations/023_admin_notifications.sql
+test -f database/migrations/024_visitor_analytics.sql
+grep -Fq "'024' => '024_visitor_analytics.sql'" admin/database-update.php
+grep -Fq "'024' => ['visitor_events', 'visitor_sessions']" admin/database-update.php
 grep -Fq "'023' => '023_admin_notifications.sql'" admin/database-update.php
 grep -Fq "'023' => ['admin_notifications']" admin/database-update.php
 grep -Fq 'CREATE TABLE IF NOT EXISTS admin_notifications' database/migrations/023_admin_notifications.sql
