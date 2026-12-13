@@ -69,7 +69,7 @@ if ($canFinance) {
 </head>
 <body class="dashboard-page admin-module-page">
 <?php admin_render_header($user, 'প্রশাসনিক ড্যাশবোর্ড', 'dashboard'); ?>
-<main class="wrap">
+<main id="admin-main-content" class="wrap" tabindex="-1">
 <section class="welcome dashboard-hero" aria-labelledby="dashboard-title">
 <div class="hero-copy">
 <div class="eyebrow">MADOKMUKTO FOUNDATION · ADMIN WORKSPACE</div>
