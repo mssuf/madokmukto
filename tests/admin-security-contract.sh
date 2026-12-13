@@ -312,3 +312,14 @@ check admin/users.php 'admin_users.manage' 'Admin user management uses Super Adm
 check admin/database-update.php 'database.manage' 'Database update uses Super Admin permission'
 check admin/community-data.php 'community.manage' 'Locality creation uses central community permission'
 php tests/admin-permission-contract.php
+
+check admin/finance.php 'Cache-Control: private, no-store' 'Finance register prevents private financial data caching'
+check admin/finance.php 'transactionCount' 'Finance register uses accurate transaction count'
+check admin/finance.php 'LIMIT .\$perPage. OFFSET' 'Finance register uses bounded pagination'
+check admin/finance.php 'category LIKE :category' 'Finance register supports parameterized category filtering'
+check admin/finance.php 'finance-reconciliation.php' 'Finance register links reconciliation'
+check admin/finance.php 'finance-adjustments.php' 'Finance register links maker-checker adjustments'
+check admin/finance-report.php 'diff(new DateTimeImmutable' 'Finance report limits report period to 366 days'
+check admin/finance-report.php 'Cache-Control: private, no-store' 'Finance report prevents private report caching'
+check admin/donation-payments.php 'Cache-Control: private, no-store' 'Donation review prevents private payment data caching'
+check admin/finance-adjustments.php 'Cache-Control: private, no-store' 'Finance approvals prevent private request data caching'

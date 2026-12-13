@@ -5,6 +5,9 @@ require_once dirname(__DIR__) . '/includes/admin_layout.php';
 $user=admin_require_login();$role=(string)$user['role'];$canManage=admin_role_can($role,'donation.channels.manage');$canReview=admin_role_can($role,'donation.review');
 if(!$canReview){http_response_code(403);exit('এই বিভাগের অনুমতি নেই।');}
 $pdo=admin_pdo();$error='';$success='';
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
 $labels=['bkash'=>'বিকাশ','nagad'=>'নগদ'];
 if($_SERVER['REQUEST_METHOD']==='POST'){
  if(!admin_verify_csrf())$error='সেশন যাচাই হয়নি। পেজ রিফ্রেশ করুন।';

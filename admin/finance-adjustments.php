@@ -8,6 +8,9 @@ $canRequest = admin_role_can($role, 'finance.adjustment.request');
 $canReview = admin_role_can($role, 'finance.adjustment.review');
 if (!$canRequest && !$canReview) { http_response_code(403); exit('এই বিভাগ ব্যবহারের অনুমতি নেই।'); }
 $pdo = admin_pdo();
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
 $pdo->exec("CREATE TABLE IF NOT EXISTS finance_adjustment_requests (
  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
  transaction_id BIGINT UNSIGNED NOT NULL,

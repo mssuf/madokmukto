@@ -4,9 +4,12 @@ require_once dirname(__DIR__).'/includes/admin_auth.php';
 require_once dirname(__DIR__) . '/includes/admin_layout.php';
 $user=admin_require_login();
 admin_require_permission($user, 'finance.view');
-$pdo=admin_pdo();$from=(string)($_GET['from']??date('Y-m-01'));$to=(string)($_GET['to']??date('Y-m-d'));
+$pdo=admin_pdo();
+header('Cache-Control: private, no-store, max-age=0');header('Pragma: no-cache');header('X-Content-Type-Options: nosniff');
+$from=(string)($_GET['from']??date('Y-m-01'));$to=(string)($_GET['to']??date('Y-m-d'));
 $valid = function ($d) { if (!is_string($d) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)) return false; $date = DateTime::createFromFormat('!Y-m-d', $d); return $date instanceof DateTime && $date->format('Y-m-d') === $d; };
 if(!$valid($from)||!$valid($to)||$from>$to){http_response_code(400);exit('তারিখের পরিসর সঠিক নয়।');}
+if((new DateTimeImmutable($from))->diff(new DateTimeImmutable($to))->days>366){http_response_code(400);exit('একবারে সর্বোচ্চ ৩৬৬ দিনের রিপোর্ট তৈরি করা যাবে।');}
 $q=$pdo->prepare("SELECT transaction_type,category,SUM(amount) total,COUNT(*) entries FROM finance_transactions WHERE transaction_date BETWEEN ? AND ? GROUP BY transaction_type,category ORDER BY transaction_type,category");$q->execute([$from,$to]);$rows=$q->fetchAll();
 $q=$pdo->prepare("SELECT COALESCE(SUM(CASE WHEN transaction_type='income' THEN amount ELSE 0 END),0) income,COALESCE(SUM(CASE WHEN transaction_type='expense' THEN amount ELSE 0 END),0) expense FROM finance_transactions WHERE transaction_date BETWEEN ? AND ?");$q->execute([$from,$to]);$tot=$q->fetch();
 

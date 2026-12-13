@@ -49,6 +49,9 @@ jobs:
       - name: Verify Admin navigation and dashboard routes
         run: bash tests/admin-route-contract.sh
 
+      - name: Verify finance and accounting contracts
+        run: bash tests/admin-security-contract.sh
+
       - name: Verify Members module UX contracts
         run: bash tests/admin-members-contract.sh
 
