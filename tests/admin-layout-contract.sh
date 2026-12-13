@@ -177,3 +177,8 @@ grep -Fq 'favicon.svg?v=20261214-brand2' join.php
 grep -Fq 'favicon.svg?v=20261214-brand2' donate.php
 grep -Fq 'rel="icon"; type="image/svg+xml"' includes/admin_auth.php
 echo "PASS: unified foundation logo, responsive brand typography and platform-wide favicon contracts"
+
+grep -Fq 'favicon.svg?v=20261214-brand2' 404.php
+grep -Fq 'favicon.svg?v=20261214-brand2' privacy.php
+grep -Fq 'favicon.svg?v=20261214-brand2' terms.php
+echo "PASS: branded favicon is present on public legal and error pages"
