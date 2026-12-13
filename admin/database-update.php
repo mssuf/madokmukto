@@ -31,6 +31,7 @@ $migrations = [
     '017' => '017_household_verification_history.sql',
     '018' => '018_community_support_status_history.sql',
     '019' => '019_audit_log_hash_chain.sql',
+    '020' => '020_double_entry_accounting.sql',
 ];
 $requiredTables = [
     '002' => ['media_gallery'],
@@ -51,6 +52,7 @@ $requiredTables = [
     '017' => ['household_verification_history'],
     '018' => ['community_support_status_history'],
     '019' => ['audit_log_chain', 'audit_chain_state'],
+    '020' => ['chart_of_accounts', 'journal_entries', 'journal_lines'],
 ];
 
 function db_update_table_exists(PDO $pdo, string $table): bool

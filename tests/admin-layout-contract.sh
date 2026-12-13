@@ -6,7 +6,7 @@ pages=(
   admin/donation-payments.php admin/community-data.php admin/contact-messages.php
   admin/pages.php admin/gallery.php admin/users.php admin/audit-logs.php
   admin/account.php admin/finance-adjustments.php admin/finance-reconciliation.php
-  admin/audit-integrity.php admin/database-update.php
+  admin/audit-integrity.php admin/database-update.php admin/accounts.php admin/vouchers.php admin/trial-balance.php
 )
 for file in "${pages[@]}"; do
   grep -Fq "admin_layout.php" "$file" || { echo "FAIL: shared layout include missing: $file"; exit 1; }
@@ -18,7 +18,7 @@ grep -Fq 'function admin_render_header' includes/admin_layout.php
 grep -Fq 'admin-menu-toggle' includes/admin_layout.php
 grep -Fq 'admin-header-actions' includes/admin_layout.php
 ! grep -Fq "echo '<button class=\"admin-menu-toggle\"" includes/admin_layout.php
-grep -Fq 'admin-design-system.css?v=20261213-header6' includes/admin_layout.php
+grep -Fq 'admin-design-system.css?v=20261213-header7' includes/admin_layout.php
 grep -Fq 'function initNavigation' assets/js/admin-ui.js
 grep -Fq 'aria-expanded' assets/js/admin-ui.js
 grep -Fq '.admin-menu-toggle' assets/css/admin-design-system.css
@@ -29,6 +29,9 @@ grep -Fq 'finance.adjustment.request|finance.adjustment.review' includes/admin_l
 grep -Fq 'admin_users.manage' includes/admin_layout.php
 grep -Fq 'audit.view' includes/admin_layout.php
 grep -Fq 'database.manage' includes/admin_layout.php
+grep -Fq 'finance.account.manage' includes/admin_layout.php
+grep -Fq 'finance.journal.create|finance.journal.review' includes/admin_layout.php
+grep -Fq 'finance.trial_balance' includes/admin_layout.php
 ! grep -Fq ': void' includes/admin_layout.php
 grep -Fq "\$canContact = admin_role_can(\$role, 'contact.manage');" admin/dashboard.php
 grep -Fq '<?php if ($canContact): ?>' admin/dashboard.php
@@ -59,7 +62,7 @@ echo "PASS: compact mobile widths retain two-column KPI layout"
 grep -Fq 'admin-skip-link' includes/admin_layout.php
 grep -Fq 'aria-label="প্রশাসনিক মেনু খুলুন"' includes/admin_layout.php
 grep -Fq 'প্রশাসনিক মেনু বন্ধ করুন' assets/js/admin-ui.js
-grep -Fq 'admin-design-system.css?v=20261213-header6' includes/admin_layout.php
+grep -Fq 'admin-design-system.css?v=20261213-header7' includes/admin_layout.php
 grep -Fq 'admin-header-context' assets/css/admin-design-system.css
 grep -Fq 'admin-shell-header.is-menu-open .admin-module-nav' assets/css/admin-design-system.css
 echo "PASS: responsive header identity, mobile page context, keyboard skip link and menu state contracts"
@@ -67,6 +70,6 @@ echo "PASS: responsive header identity, mobile page context, keyboard skip link 
 grep -Fq 'admin-site-link' includes/admin_layout.php
 grep -Fq 'সুপার অ্যাডমিন' includes/admin_layout.php
 grep -Fq 'admin-header-context' includes/admin_layout.php
-grep -Fq 'admin-design-system.css?v=20261213-header6' includes/admin_layout.php
+grep -Fq 'admin-design-system.css?v=20261213-header7' includes/admin_layout.php
 grep -Fq '.admin-site-link:focus-visible' assets/css/admin-design-system.css
-echo "PASS: Header v6 role labels, page context, public-site shortcut and responsive focus states"
+echo "PASS: Header v7 role labels, page context, public-site shortcut and responsive focus states"

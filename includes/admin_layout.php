@@ -37,6 +37,9 @@ if (!function_exists('admin_render_header')) {
                 ['আর্থিক রিপোর্ট', 'finance-report.php', 'finance.view', 'finance-report'],
                 ['হিসাব মিল', 'finance-reconciliation.php', 'finance.view', 'reconciliation'],
                 ['হিসাব সংশোধন', 'finance-adjustments.php', 'finance.adjustment.request|finance.adjustment.review', 'adjustments'],
+                ['হিসাবের খাত', 'accounts.php', 'finance.account.manage', 'accounts'],
+                ['ভাউচার ও জার্নাল', 'vouchers.php', 'finance.journal.create|finance.journal.review', 'vouchers'],
+                ['ট্রায়াল ব্যালেন্স', 'trial-balance.php', 'finance.trial_balance', 'trial-balance'],
             ]],
             ['label' => 'নিয়ন্ত্রণ', 'items' => [
                 ['যোগাযোগ বার্তা', 'contact-messages.php', 'contact.manage', 'contacts'],
@@ -53,7 +56,7 @@ if (!function_exists('admin_render_header')) {
             }
         }
 
-        echo '<link rel="stylesheet" href="../assets/css/admin-design-system.css?v=20261213-header6">';
+        echo '<link rel="stylesheet" href="../assets/css/admin-design-system.css?v=20261213-header7">';
         echo '<script defer src="../assets/js/admin-ui.js?v=20261213-admin-rebuild2"></script>';
         echo '<a class="admin-skip-link" href="#admin-main-content">মূল কনটেন্টে যান</a>';
         echo '<header class="admin-shell-header"><div class="wrap admin-header-top top">';

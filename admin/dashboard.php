@@ -10,6 +10,10 @@ $dashboardRoleLabel = $dashboardRoleLabels[$role] ?? 'অনুমোদিত �
 $canContent = admin_role_can($role, 'content.manage');
 $canCommunity = admin_role_can($role, 'community.view');
 $canFinance = admin_role_can($role, 'finance.view');
+$canAccountManage = admin_role_can($role, 'finance.account.manage');
+$canJournalCreate = admin_role_can($role, 'finance.journal.create');
+$canJournalReview = admin_role_can($role, 'finance.journal.review');
+$canTrialBalance = admin_role_can($role, 'finance.trial_balance');
 $canAudit = admin_role_can($role, 'audit.view');
 $canContact = admin_role_can($role, 'contact.manage');
 
@@ -118,6 +122,9 @@ if ($canFinance) {
 <a class="link" href="finance-report.php"><strong>আর্থিক রিপোর্ট</strong><span>মাসিক ও বার্ষিক রিপোর্ট</span></a>
 <a class="link" href="finance-reconciliation.php"><strong>হিসাব মিল</strong><span>আর্থিক লেনদেন ও হিসাবের মিল যাচাই</span></a>
 <a class="link" href="finance-adjustments.php"><strong>হিসাব সংশোধন ও অনুমোদন</strong><span>সংশোধনের আবেদন, পর্যালোচনা ও হিসাবের ইতিহাস</span></a>
+<?php if ($canAccountManage): ?><a class="link" href="accounts.php"><strong>হিসাবের খাত (Chart of Accounts)</strong><span>সম্পদ, দায়, তহবিল, আয় ও ব্যয়ের খাত পরিচালনা</span></a><?php endif; ?>
+<?php if ($canJournalCreate || $canJournalReview): ?><a class="link" href="vouchers.php"><strong>ভাউচার ও জার্নাল</strong><span>Debit/Credit জার্নাল জমা, অনুমোদন ও পোস্টিং</span></a><?php endif; ?>
+<?php if ($canTrialBalance): ?><a class="link" href="trial-balance.php"><strong>ট্রায়াল ব্যালেন্স</strong><span>Posted জার্নাল থেকে Debit/Credit যাচাই</span></a><?php endif; ?>
 </div></section>
 <?php endif; ?>
 <?php if ($canAudit || $role === 'super_admin'): ?>
