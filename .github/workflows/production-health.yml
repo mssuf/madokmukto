@@ -58,6 +58,21 @@ jobs:
             echo "PASS: $page HTTP 200 and baseline security headers"
           done
 
+      - name: Verify branded favicon asset and page integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://madokmuktofoundation.com"
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          curl --fail --silent --show-error --location --max-time 25 "$base/favicon.svg" -o "$tmp/favicon.svg"
+          grep -Fq '<svg xmlns="http://www.w3.org/2000/svg"' "$tmp/favicon.svg"
+          curl --fail --silent --show-error --location --max-time 25 "$base/" -o "$tmp/home.html"
+          grep -Fq 'rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261213-brand1"' "$tmp/home.html"
+          curl --fail --silent --show-error --location --max-time 25 "$base/admin/index.php" -o "$tmp/admin-login.html"
+          grep -Fq 'rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261213-brand1"' "$tmp/admin-login.html"
+          echo "PASS: branded SVG favicon is served and linked by public homepage and Admin login"
+
       - name: Verify one protected Admin route enforces authentication
         shell: bash
         run: |
