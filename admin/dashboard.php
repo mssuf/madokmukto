@@ -5,7 +5,10 @@ require_once dirname(__DIR__) . '/includes/admin_layout.php';
 $user = admin_require_login();
 $pdo = admin_pdo();
 $role = (string) $user['role'];
+$dashboardRoleLabels = ['super_admin' => 'সুপার অ্যাডমিন', 'admin' => 'প্রশাসক', 'editor' => 'কনটেন্ট সম্পাদক', 'accounts' => 'হিসাব কর্মকর্তা', 'reviewer' => 'পর্যালোচক'];
+$dashboardRoleLabel = $dashboardRoleLabels[$role] ?? 'অনুমোদিত ব্যবহারকারী';
 $canContent = admin_role_can($role, 'content.manage');
+$canCommunity = admin_role_can($role, 'community.view');
 $canFinance = admin_role_can($role, 'finance.view');
 $canAudit = admin_role_can($role, 'audit.view');
 $canContact = admin_role_can($role, 'contact.manage');
@@ -29,9 +32,11 @@ if ($canContent) {
         ['সংবাদ', 'news_posts', 'newspaper'],
         ['কার্যক্রম', 'activities', 'calendar'],
         ['তহবিল ও প্রকল্প', 'campaigns', 'folder-kanban'],
-        ['পরিবারের সহায়তা তথ্য', 'household_support_cases', 'hand-heart'],
-        ['উন্নয়ন সমস্যা', 'development_issues', 'map-pin'],
     ];
+}
+if ($canCommunity) {
+    $counts[] = ['পরিবারের সহায়তা তথ্য', 'household_support_cases', 'hand-heart'];
+    $counts[] = ['উন্নয়ন সমস্যা', 'development_issues', 'map-pin'];
 }
 if ($canContact) {
     $counts[] = ['যোগাযোগ বার্তা', 'contact_messages', 'mail'];
@@ -66,7 +71,7 @@ if ($canFinance) {
 <div class="eyebrow">MADOKMUKTO FOUNDATION · ADMIN WORKSPACE</div>
 <h1 id="dashboard-title">স্বাগতম, <?= admin_escape((string) $user['name']) ?></h1>
 <p>আপনার দায়িত্ব ও অনুমতি অনুযায়ী প্রয়োজনীয় তথ্য এবং ব্যবস্থাপনা বিভাগ এখানে সাজানো হয়েছে।</p>
-<div class="hero-meta"><span class="role-chip">ভূমিকা: <?= admin_escape((string) $user['role']) ?></span><span id="dashboard-date" class="dashboard-date"></span></div>
+<div class="hero-meta"><span class="role-chip">ভূমিকা: <?= admin_escape($dashboardRoleLabel) ?></span><span id="dashboard-date" class="dashboard-date"></span></div>
 </div><div class="welcome-mark" aria-hidden="true"><span>মা.সু</span><small>২০১৫ থেকে</small></div>
 </section>
 <section class="grid dashboard-stats" aria-label="সিস্টেমের সারাংশ">
@@ -97,9 +102,13 @@ if ($canFinance) {
 <a class="link" href="news.php"><strong>সংবাদ ব্যবস্থাপনা</strong><span>সংবাদ ও প্রেস রিলিজ তৈরি</span></a>
 <a class="link" href="activities.php"><strong>কার্যক্রম ব্যবস্থাপনা</strong><span>ইভেন্ট ও সামাজিক কার্যক্রম যুক্ত করুন</span></a>
 <a class="link" href="campaigns.php"><strong>তহবিল ও প্রকল্প ব্যবস্থাপনা</strong><span>তহবিল, প্রকল্প, লক্ষ্যমাত্রা ও প্রকাশের অবস্থা পরিচালনা করুন</span></a>
-<a class="link" href="community-data.php"><strong>জনকল্যাণ ও স্থানীয় উন্নয়ন</strong><span>ইউনিয়ন, পৌরসভা, পরিবার, সরকারি সহায়তা ও উন্নয়ন সমস্যা পরিচালনা করুন</span></a>
 <a class="link" href="pages.php"><strong>পেজ ও কনটেন্ট</strong><span>বাংলা ও ইংরেজি পেজ তৈরি ও সম্পাদনা</span></a>
 <a class="link" href="gallery.php"><strong>মিডিয়া গ্যালারি</strong><span>নিরাপদ ছবি আপলোড ও প্রকাশনা</span></a>
+</div></section>
+<?php endif; ?>
+<?php if ($canCommunity): ?>
+<section class="module-group"><div class="group-heading"><span class="group-index">02A</span><div><h3>জনকল্যাণ ও স্থানীয় উন্নয়ন</h3><p>কমিউনিটি সহায়তা ও স্থানীয় উন্নয়ন তথ্য</p></div></div><div class="links">
+<a class="link" href="community-data.php"><strong>জনকল্যাণ ও স্থানীয় উন্নয়ন</strong><span>ইউনিয়ন, পৌরসভা, পরিবার, সরকারি সহায়তা ও উন্নয়ন সমস্যা পরিচালনা করুন</span></a>
 </div></section>
 <?php endif; ?>
 <?php if ($canFinance): ?>
@@ -107,12 +116,13 @@ if ($canFinance) {
 <a class="link" href="donation-payments.php"><strong>পেমেন্ট যাচাই</strong><span>বিকাশ / নগদ জমা যাচাই ও অনুমোদন</span></a>
 <a class="link" href="finance.php"><strong>আর্থিক ব্যবস্থাপনা</strong><span>অনুদান, রসিদ ও আয়-ব্যয়ের হিসাব</span></a>
 <a class="link" href="finance-report.php"><strong>আর্থিক রিপোর্ট</strong><span>মাসিক ও বার্ষিক রিপোর্ট</span></a>
+<a class="link" href="finance-reconciliation.php"><strong>হিসাব মিল</strong><span>আর্থিক লেনদেন ও হিসাবের মিল যাচাই</span></a>
 <a class="link" href="finance-adjustments.php"><strong>হিসাব সংশোধন ও অনুমোদন</strong><span>সংশোধনের আবেদন, পর্যালোচনা ও হিসাবের ইতিহাস</span></a>
 </div></section>
 <?php endif; ?>
 <?php if ($canAudit || $role === 'super_admin'): ?>
 <section class="module-group"><div class="group-heading"><span class="group-index">04</span><div><h3>নিরাপত্তা ও সিস্টেম</h3><p>অ্যাক্সেস, ডেটাবেজ ও প্রশাসনিক কার্যক্রমের নজরদারি</p></div></div><div class="links">
-<?php if ($canAudit): ?><a class="link" href="audit-logs.php"><strong>নিরাপত্তা অডিট লগ</strong><span>প্রশাসনিক লগইন ও গুরুত্বপূর্ণ পরিবর্তনের রেকর্ড</span></a><?php endif; ?>
+<?php if ($canAudit): ?><a class="link" href="audit-logs.php"><strong>নিরাপত্তা অডিট লগ</strong><span>প্রশাসনিক লগইন ও গুরুত্বপূর্ণ পরিবর্তনের রেকর্ড</span></a><a class="link" href="audit-integrity.php"><strong>অডিট অখণ্ডতা যাচাই</strong><span>অডিট রেকর্ডের ধারাবাহিকতা ও অখণ্ডতা পরীক্ষা</span></a><?php endif; ?>
 <?php if ($role === 'super_admin'): ?>
 <a class="link" href="users.php"><strong>অ্যাডমিন অ্যাকাউন্ট</strong><span>অ্যাডমিন অ্যাকাউন্ট ও দায়িত্ব নিয়ন্ত্রণ</span></a>
 <a class="link" href="database-update.php"><strong>ডেটাবেজ আপডেট</strong><span>প্রয়োজনীয় টেবিল ও সংস্করণ আপডেট</span></a>
