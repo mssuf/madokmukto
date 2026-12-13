@@ -8,7 +8,7 @@ done
 for token in '.dashboard-insights-grid' '.dashboard-timeline' '.dashboard-chart-bars' '.dashboard-period-filter' '@media(max-width:850px)' '.dashboard-publications'; do
   grep -Fq "$token" "$css" || { echo "FAIL: dashboard responsive design missing: $token"; exit 1; }
 done
-grep -Fq "in_array($dashboardPeriod, ['7', '30', '90', '365'], true)" "$file"
+grep -Fq 'in_array($dashboardPeriod, ['"'"'7'"'"', '"'"'30'"'"', '"'"'90'"'"', '"'"'365'"'"'], true)' "$file"
 grep -Fq "ORDER BY l.id DESC LIMIT 8" "$file"
 grep -Fq "WHERE status = 'published'" "$file"
 echo "PASS: dashboard analytics period allowlist, real audit timeline, published content and responsive chart contracts"
