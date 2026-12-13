@@ -37,6 +37,7 @@ $routes = [
     'receipt.php' => ["admin_require_permission(\$user, 'finance.view')"],
     'trial-balance.php' => ["admin_require_permission(\$user, 'finance.trial_balance')"],
     'users.php' => ["admin_require_permission(\$user, 'admin_users.manage')"],
+    'site-settings.php' => ["admin_require_permission(\$user, 'website.settings.manage')", "admin_verify_csrf()", "admin_audit_required(\$pdo"],
     'volunteers.php' => ["admin_require_permission(\$user, 'content.manage')"],
     'donation-payments.php' => [
         "\$canManage=admin_role_can(\$role,'donation.channels.manage')",
