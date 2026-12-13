@@ -17,8 +17,8 @@ for page in "${dashboard_pages[@]}"; do
   test -f "admin/$page" || { echo "FAIL: dashboard target missing: admin/$page"; exit 1; }
   grep -Fq "href=\"$page\"" admin/dashboard.php || { echo "FAIL: dashboard shortcut missing: $page"; exit 1; }
 done
-grep -Fq "$canCommunity = admin_role_can($role, 'community.view');" admin/dashboard.php
-grep -Fq "if ($canCommunity)" admin/dashboard.php
+grep -Fq '$canCommunity = admin_role_can($role, \'community.view\');' admin/dashboard.php
+grep -Fq 'if ($canCommunity)' admin/dashboard.php
 grep -Fq "finance-reconciliation.php" admin/dashboard.php
 grep -Fq "audit-integrity.php" admin/dashboard.php
 grep -Fq "dashboardRoleLabel" admin/dashboard.php
