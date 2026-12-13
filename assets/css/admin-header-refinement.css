@@ -39,3 +39,24 @@
  .admin-module-page .admin-brand-copy .brand{font-size:13px!important}
  .admin-module-page .admin-brand-copy .sub{font-size:8px!important}
 }
+
+
+/* Red Team brand refinement v2 — scalable type and shared identity asset. */
+.admin-module-page .admin-brand{gap:clamp(10px,1.2vw,16px)!important}
+.admin-module-page .admin-brand-mark{width:clamp(48px,4.2vw,58px)!important;height:clamp(48px,4.2vw,58px)!important;flex:0 0 clamp(48px,4.2vw,58px)!important;padding:4px!important}
+.admin-module-page .admin-brand-mark img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important}
+.admin-module-page .admin-brand-copy .brand{font-size:clamp(18px,1.55vw,22px)!important;line-height:1.3!important;letter-spacing:0!important}
+.admin-module-page .admin-brand-copy .sub{font-size:clamp(10px,.85vw,12px)!important;letter-spacing:.02em!important;line-height:1.45!important}
+.admin-module-page .admin-header-context span{font-size:clamp(11px,.9vw,13px)!important}
+.admin-module-page .admin-header-context strong{font-size:clamp(17px,1.25vw,20px)!important;line-height:1.35!important}
+.admin-module-page .admin-header-actions{gap:clamp(7px,.8vw,11px)!important}
+@media(max-width:760px){
+ .admin-module-page .admin-brand-mark{width:46px!important;height:46px!important;flex-basis:46px!important}
+ .admin-module-page .admin-brand-copy .brand{font-size:clamp(16px,4.4vw,19px)!important}
+ .admin-module-page .admin-brand-copy .sub{font-size:clamp(9px,2.6vw,11px)!important}
+}
+@media(max-width:380px){
+ .admin-module-page .admin-brand-mark{width:42px!important;height:42px!important;flex-basis:42px!important}
+ .admin-module-page .admin-brand-copy .brand{font-size:15px!important}
+ .admin-module-page .admin-brand-copy .sub{font-size:9px!important}
+}
