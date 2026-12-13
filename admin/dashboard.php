@@ -238,6 +238,7 @@ foreach ($chartDefinitions as $chart):
 </div></section>
 <?php if ($canContent): ?>
 <section class="module-group"><div class="group-heading"><span class="group-index">02</span><div><h3>প্রতিষ্ঠান ও জনকল্যাণ</h3><p>সদস্য, স্বেচ্ছাসেবক, সংবাদ ও সামাজিক কার্যক্রম</p></div></div><div class="links">
+<a class="link" href="organization.php"><strong>কমিটি ও বিভাগ</strong><span>সাংগঠনিক কাঠামো ও দায়িত্ব পরিচালনা</span></a>
 <a class="link" href="members.php"><strong>সদস্য ব্যবস্থাপনা</strong><span>নিবন্ধন, তালিকা ও অনুমোদন</span></a>
 <a class="link" href="volunteers.php"><strong>স্বেচ্ছাসেবক ব্যবস্থাপনা</strong><span>নিবন্ধন, তালিকা ও অনুমোদন</span></a>
 <?php if ($canContact): ?><a class="link" href="contact-messages.php"><strong>যোগাযোগ বার্তা</strong><span>ওয়েবসাইট থেকে পাওয়া বার্তা দেখুন ও অবস্থা হালনাগাদ করুন</span></a><?php endif; ?>
