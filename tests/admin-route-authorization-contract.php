@@ -86,5 +86,25 @@ foreach ($routes as $route => $requiredGates) {
     }
 }
 
-echo 'PASS: ' . count($routes) . " Admin route authorization and visible CSRF source contracts\n";
+$logoutPath = $root . '/admin/logout.php';
+$logoutSource = is_file($logoutPath) ? file_get_contents($logoutPath) : false;
+$logoutGates = [
+    "\$_SERVER['REQUEST_METHOD'] !== 'POST'",
+    'admin_verify_csrf()',
+    '\$_SESSION = []',
+    'session_destroy()',
+    'setcookie(',
+];
+if (!is_string($logoutSource)) {
+    fwrite(STDERR, "FAIL: missing or unreadable Admin logout route\n");
+    exit(1);
+}
+foreach ($logoutGates as $gate) {
+    if (strpos($logoutSource, $gate) === false) {
+        fwrite(STDERR, "FAIL: logout route is missing session/CSRF protection: {$gate}\n");
+        exit(1);
+    }
+}
+
+echo 'PASS: ' . count($routes) . " Admin route authorization and visible CSRF + logout session contracts\n";
 echo "NOTE: source contracts do not prove runtime/session/object-level authorization.\n";
