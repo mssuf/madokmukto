@@ -196,3 +196,14 @@ grep -Fq '.dashboard-page main.wrap{' assets/css/admin-dashboard.css
 grep -Fq 'font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif!important' assets/css/admin-dashboard.css
 grep -Fq 'admin-dashboard.css?v=20261214-dashboard14' admin/dashboard.php
 echo "PASS: Dashboard inherits the exact shared Admin header typography and cache-busted CSS"
+
+
+# Red Team v15 — dashboard role, date and foundation identity share one compact row.
+grep -Fq '<div class="hero-meta" aria-label="প্রশাসনিক পরিচিতি">' admin/dashboard.php
+grep -Fq '<span class="dashboard-brand-chip">মা.সু · ২০১৫ থেকে</span>' admin/dashboard.php
+! grep -Fq '<div class="welcome-mark"' admin/dashboard.php
+grep -Fq 'flex-wrap:nowrap!important' assets/css/admin-dashboard.css
+grep -Fq 'overflow-x:auto!important' assets/css/admin-dashboard.css
+grep -Fq 'font-size:clamp(9px,.78vw + 7px,12px)!important' assets/css/admin-dashboard.css
+grep -Fq '@media(max-width:380px)' assets/css/admin-dashboard.css
+echo "PASS: Dashboard role, date and foundation identity render as compact responsive single-line chips"
