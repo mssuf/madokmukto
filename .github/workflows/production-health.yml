@@ -58,6 +58,59 @@ jobs:
             echo "PASS: $page HTTP 200 and baseline security headers"
           done
 
+      - name: Smoke-test protected Admin routes without credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://madokmuktofoundation.com"
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+
+          routes=(
+            /admin/dashboard.php
+            /admin/members.php
+            /admin/volunteers.php
+            /admin/news.php
+            /admin/activities.php
+            /admin/campaigns.php
+            /admin/finance.php
+            /admin/finance-report.php
+            /admin/donation-payments.php
+            /admin/community-data.php
+            /admin/contact-messages.php
+            /admin/pages.php
+            /admin/gallery.php
+            /admin/users.php
+            /admin/audit-logs.php
+            /admin/database-update.php
+            /admin/accounts.php
+            /admin/vouchers.php
+            /admin/trial-balance.php
+          )
+
+          for route in "${routes[@]}"; do
+            headers="$tmp/headers"
+            body="$tmp/body"
+            status="$(curl --silent --show-error --location --max-time 25 --retry 1 \
+              --dump-header "$headers" --output "$body" --write-out '%{http_code}' "$base$route")"
+            if [[ "$status" != "200" ]]; then
+              echo "::error::Protected Admin route $route returned HTTP $status without a session"
+              head -c 500 "$body" || true
+              exit 1
+            fi
+            if grep -Fq 'প্রশাসনিক পৃষ্ঠা লোড করা যায়নি। সার্ভার লগে এই রেফারেন্সটি খুঁজুন:' "$body"; then
+              echo "::error::Protected Admin route $route triggered the central runtime error handler"
+              head -c 500 "$body" || true
+              exit 1
+            fi
+            if ! grep -Eiq '<form[^>]+method=["'"'"']post|name=["'"'"']password["'"'"']|অ্যাডমিন লগইন' "$body"; then
+              echo "::error::Protected Admin route $route did not reach the expected unauthenticated login page"
+              head -c 500 "$body" || true
+              exit 1
+            fi
+            echo "PASS: $route safely redirects unauthenticated visitors to Admin login"
+          done
+
       - name: Verify deployed sticky header assets
         shell: bash
         run: |
