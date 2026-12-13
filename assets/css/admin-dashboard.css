@@ -478,3 +478,5 @@ body.dashboard-page:before{display:none!important}
 .dashboard-page .dashboard-announcement-list p{margin:3px 0;color:#547060;font-size:11px;line-height:1.5}
 .dashboard-page .dashboard-announcement-list time{color:#83958a;font-size:10px}
 @media(max-width:850px){.dashboard-page .dashboard-announcements{grid-column:auto}}
+
+/* Header styling is intentionally inherited from includes/admin_layout.php shared Admin shell. */
