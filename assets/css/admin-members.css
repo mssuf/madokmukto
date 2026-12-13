@@ -1,0 +1,42 @@
+/* Member module: focused responsive management UI. */
+.admin-module-page .member-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0 0 20px}
+.admin-module-page .member-stat{min-width:0;padding:16px 17px;border:1px solid #e1ebe3;border-radius:13px;background:linear-gradient(145deg,#fff,#f6faf6);box-shadow:0 5px 18px rgba(25,65,43,.05)}
+.admin-module-page .member-stat span,.admin-module-page .member-stat small{display:block;color:#6b7e72;font-size:12px;font-weight:700}
+.admin-module-page .member-stat strong{display:block;margin:5px 0;color:#176344;font-size:clamp(22px,2vw,29px);font-weight:850;line-height:1.2}
+.admin-module-page .member-list-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.admin-module-page .member-list-heading h2{margin-bottom:4px!important}
+.admin-module-page .member-list-heading .muted{margin:0}
+.admin-module-page .member-result-count{flex:none;padding:7px 11px;border:1px solid #dce9df;border-radius:30px;background:#f3f8f4;color:#315d42;font-size:12px;font-weight:800}
+.admin-module-page .member-search{display:flex;align-items:flex-end;gap:9px;margin:0 0 14px;padding:13px;border:1px solid #e4ece5;border-radius:12px;background:#f8fbf8}
+.admin-module-page .member-search-field{flex:1;min-width:0}
+.admin-module-page .member-search-field label{margin-top:0!important}
+.admin-module-page .member-search input{min-height:42px!important}
+.admin-module-page .member-clear{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 12px;border:1px solid #d7e4da;border-radius:9px;color:#315d42;font-size:12px;font-weight:700;text-decoration:none}
+.admin-module-page .member-filters a.is-active{border-color:#176344!important;background:#176344!important;color:#fff!important}
+.admin-module-page .member-table-scroll{width:100%;max-width:100%;overflow:auto;border:1px solid #e5ece7;border-radius:11px;background:#fff;overscroll-behavior-x:contain}
+.admin-module-page .member-table-scroll:focus-visible{outline:3px solid #8ebd72;outline-offset:3px}
+.admin-module-page .member-table-scroll table{min-width:800px!important;margin:0}
+.admin-module-page .member-table-caption{padding:10px 13px;color:#5e7567;text-align:left;font-size:12px;font-weight:700}
+.admin-module-page .member-status{display:inline-flex;align-items:center;min-height:26px;padding:4px 9px;border:1px solid #dce7df;border-radius:30px;background:#f5f8f5;color:#496052;font-size:11px;font-weight:800;white-space:nowrap}
+.admin-module-page .member-status-approved{border-color:#cce8d2;background:#edf8ef;color:#24623a}
+.admin-module-page .member-status-pending{border-color:#f0dfb7;background:#fff8e9;color:#805b16}
+.admin-module-page .member-status-rejected{border-color:#f0d5d0;background:#fff2ef;color:#943d2d}
+.admin-module-page .member-status-inactive{border-color:#dfe3e0;background:#f3f5f3;color:#68756d}
+.admin-module-page .member-row-actions{display:grid;gap:8px;min-width:190px}
+.admin-module-page .member-edit-form{display:grid;gap:5px;min-width:220px;padding:12px}
+.admin-module-page .member-edit-form label{margin:5px 0 0!important}
+.admin-module-page .member-empty{text-align:center!important;padding:28px!important;color:#748078!important}
+.admin-module-page .member-limit-note{margin:12px 0 0}
+@media(max-width:900px){.admin-module-page .member-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){
+ .admin-module-page .member-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .admin-module-page .member-stat{padding:13px}
+ .admin-module-page .member-list-heading{display:block}
+ .admin-module-page .member-result-count{display:inline-flex;margin-top:7px}
+ .admin-module-page .member-search{align-items:stretch;flex-direction:column;padding:11px}
+ .admin-module-page .member-search button,.admin-module-page .member-clear{width:100%}
+ .admin-module-page .member-filters{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin-module-page .member-filters a{justify-content:center;min-width:0;text-align:center}
+ .admin-module-page .member-row-actions{min-width:170px}
+}
+@media(max-width:360px){.admin-module-page .member-summary{gap:7px}.admin-module-page .member-stat{padding:10px}.admin-module-page .member-stat span,.admin-module-page .member-stat small{font-size:10px}}

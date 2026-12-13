@@ -46,6 +46,9 @@ jobs:
       - name: Verify shared Admin layout contracts
         run: bash tests/admin-layout-contract.sh
 
+      - name: Verify Members module UX contracts
+        run: bash tests/admin-members-contract.sh
+
       - name: Verify centralized role permissions
         run: php tests/admin-permission-contract.php
 

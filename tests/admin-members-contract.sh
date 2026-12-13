@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+page="admin/members.php"
+css="assets/css/admin-members.css"
+grep -Fq "member_code LIKE :search_code" "$page"
+grep -Fq "full_name LIKE :search_name" "$page"
+grep -Fq "phone LIKE :search_phone" "$page"
+grep -Fq "email LIKE :search_email" "$page"
+grep -Fq "area LIKE :search_area" "$page"
+grep -Fq "SELECT status, COUNT(*) AS total FROM members GROUP BY status" "$page"
+grep -Fq 'aria-current="page" class="is-active"' "$page"
+grep -Fq 'role="region" aria-label="সদস্যদের তথ্যের টেবিল' "$page"
+grep -Fq 'scope="col"' "$page"
+grep -Fq 'admin-members.css?v=20261213-members1' "$page"
+grep -Fq 'member-summary' "$css"
+grep -Fq '@media(max-width:640px)' "$css"
+grep -Fq 'member-status-approved' "$css"
+echo "PASS: Members module search, live database counts, accessible filters and responsive table contracts"
