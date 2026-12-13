@@ -63,7 +63,10 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
  <meta property="og:description" content="<?= e($lang === 'bn' ? 'যুব উন্নয়ন, শিক্ষা, ক্রীড়া ও সামাজিক সচেতনতায় ২০১৫ সাল থেকে স্বেচ্ছাসেবী উদ্যোগ।' : 'A volunteer-led initiative in Gauripur, Mymensingh, Bangladesh for youth development, education, sports and community awareness since 2015.') ?>">
  <meta property="og:url" content="<?= e($homeCanonical) ?>">
  <link rel="canonical" href="<?= e($homeCanonical) ?>">
- <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261213-brand1">
+ <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg?v=20261214-brand2">
+ <link rel="shortcut icon" href="/favicon.svg?v=20261214-brand2">
+ <link rel="apple-touch-icon" href="/favicon.svg?v=20261214-brand2">
+ <meta name="theme-color" content="#0b6841">
  <link rel="alternate" hreflang="bn-BD" href="https://madokmuktofoundation.com/">
  <link rel="alternate" hreflang="en" href="https://madokmuktofoundation.com/?lang=en">
  <link rel="alternate" hreflang="x-default" href="https://madokmuktofoundation.com/">
@@ -80,7 +83,7 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
 <a class="skip-link" href="#main-content"><?= e($lang === 'bn' ? 'মূল কনটেন্টে যান' : 'Skip to content') ?></a>
 <div class="utility-bar"><div class="container utility-inner"><span><?= e($lang === 'bn' ? 'ভূটিয়ারকোনা বাজার, মাওহা, গৌরীপুর, ময়মনসিংহ' : 'Bhutiyarkona Bazar, Mawha, Gauripur, Mymensingh') ?></span><span><?= e($lang === 'bn' ? 'অরাজনৈতিক · স্বেচ্ছাসেবী · সামাজিক উন্নয়ন' : 'Non-political · Volunteer-led · Social development') ?></span></div></div>
 <header class="site-header"><div class="container nav-wrap">
-<a class="brand" href="#home" aria-label="Madokmukto Foundation home"><span class="brand-mark">মু</span><span class="brand-name">মাদকমুক্ত <small>FOUNDATION <i>·</i> EST. 2015</small></span></a>
+<a class="brand" href="#home" aria-label="Madokmukto Foundation home"><span class="brand-mark"><img src="assets/images/foundation-mark.svg?v=20261214-brand2" width="49" height="49" alt="" aria-hidden="true"></span><span class="brand-name">মাদকমুক্ত <small>FOUNDATION <i>·</i> EST. 2015</small></span></a>
 <button class="menu-toggle" type="button" aria-label="<?= e($lang === 'bn' ? 'মেনু খুলুন' : 'Open menu') ?>" aria-expanded="false">☰</button>
 <nav class="main-nav" aria-label="Main navigation">
 <a href="#home"><?= e($t['nav_home']) ?></a><a href="#about"><?= e($t['nav_about']) ?></a><a href="#work"><?= e($t['nav_work']) ?></a><a href="#news"><?= e($lang === 'bn' ? 'সংবাদ' : 'News') ?></a><a href="#activities"><?= e($lang === 'bn' ? 'কার্যক্রম' : 'Activities') ?></a><a href="#gallery"><?= e($lang === 'bn' ? 'গ্যালারি' : 'Gallery') ?></a><a href="#pages"><?= e($lang === 'bn' ? 'তথ্য' : 'Info') ?></a><a href="#community-submit"><?= e($lang === 'bn' ? 'জনকল্যাণ তথ্য' : 'Community data') ?></a><a href="join.php">যুক্ত হোন</a><a href="donate.php">সহযোগিতা</a><a class="nav-cta" href="contact.php"><?= e($t['nav_contact']) ?> <span>↗</span></a><a class="lang-switch" href="?lang=<?= $lang === 'bn' ? 'en' : 'bn' ?>"><?= $lang === 'bn' ? 'EN' : 'বাংলা' ?></a>
