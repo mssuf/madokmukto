@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 migration="database/migrations/020_double_entry_accounting.sql"
-for table in chart_of_accounts journal_entries journal_lines; do
-  grep -Eiq "CREATE TABLE IF NOT EXISTS \`?\${table}\`?[[:space:]]*\\(" "$migration" || {
-    echo "FAIL: accounting migration missing table: \${table}"; exit 1;
-  }
-done
+grep -Fq 'CREATE TABLE IF NOT EXISTS chart_of_accounts' "$migration"
+grep -Fq 'CREATE TABLE IF NOT EXISTS journal_entries' "$migration"
+grep -Fq 'CREATE TABLE IF NOT EXISTS journal_lines' "$migration"
 grep -Fq "'020' => '020_double_entry_accounting.sql'" admin/database-update.php
 grep -Fq "'020' => ['chart_of_accounts', 'journal_entries', 'journal_lines']" admin/database-update.php
 grep -Fq "finance.account.manage" includes/admin_auth.php
