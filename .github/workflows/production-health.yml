@@ -9,6 +9,11 @@ on:
       - HostNin automatic FTP deployment
     types:
       - completed
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/production-health.yml'
 
 permissions:
   contents: read
