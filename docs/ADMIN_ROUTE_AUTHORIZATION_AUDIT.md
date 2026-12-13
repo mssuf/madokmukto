@@ -69,7 +69,7 @@ This is a source-level correction only. No database, public UI, Admin UI, produc
 1. **Action-level enforcement:** A route may be accessible to a broader role while only selected POST actions should be allowed. Confirm each action's server-side guard; hidden buttons are not authorization.
 2. **Object-level access:** Evidence downloads, receipts, member records, household cases and attachments need record-level authorization checks.
 3. **Finance segregation:** Test journal creator/reviewer separation, adjustment maker/checker, donation review and account administration with distinct synthetic accounts.
-4. **Session/CSRF:** Confirm login session ID rotation, logout invalidation, CSRF rejection and disabled-user immediate revocation.
+4. **Session/CSRF:** Source review confirms login rotates the session ID and CSRF token, logout is POST + CSRF and destroys the session, and each protected request re-checks account status/password fingerprint. Runtime tests must still confirm browser cookie invalidation, CSRF rejection and disabled-user immediate revocation.
 5. **Audit atomicity:** Confirm every sensitive mutation and its audit record commit or roll back together.
 6. **Schema readiness:** Conditional schema checks in notices/organization/notifications must fail closed when required tables or columns are unavailable.
 7. **Runtime proof:** All above remain unverified until authenticated staging tests with synthetic records are completed.
