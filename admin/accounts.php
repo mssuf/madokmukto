@@ -32,12 +32,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new InvalidArgumentException('Parent account অবশ্যই একই ধরনের সক্রিয় Group Account হতে হবে।');
                 }
             }
+            $pdo->beginTransaction();
             $stmt = $pdo->prepare('INSERT INTO chart_of_accounts(account_code,name_bn,account_type,parent_id,is_group,created_by) VALUES(:code,:name,:type,:parent,:is_group,:admin)');
             $stmt->execute(['code'=>$code,'name'=>$name,'type'=>$type,'parent'=>$parent ?: null,'is_group'=>$isGroup,'admin'=>(int)$user['id']]);
             admin_audit_required($pdo,(int)$user['id'],'chart_account_created','chart_of_account',(int)$pdo->lastInsertId());
+            $pdo->commit();
             $success = 'নতুন হিসাবের খাত তৈরি হয়েছে।';
-        } catch (InvalidArgumentException $e) { $error = $e->getMessage(); }
-        catch (Throwable $e) { error_log('Chart of accounts save failed: '.$e->getMessage()); $error = 'হিসাবের খাত সংরক্ষণ হয়নি। কোডটি আগে থেকে আছে কি না যাচাই করুন।'; }
+        } catch (InvalidArgumentException $e) { if ($pdo->inTransaction()) $pdo->rollBack(); $error = $e->getMessage(); }
+        catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); error_log('Chart of accounts save failed: '.$e->getMessage()); $error = 'হিসাবের খাত সংরক্ষণ হয়নি। কোডটি আগে থেকে আছে কি না যাচাই করুন।'; }
     }
 }
 $rows = [];
