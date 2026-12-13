@@ -63,6 +63,7 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
  <meta property="og:description" content="<?= e($lang === 'bn' ? 'যুব উন্নয়ন, শিক্ষা, ক্রীড়া ও সামাজিক সচেতনতায় ২০১৫ সাল থেকে স্বেচ্ছাসেবী উদ্যোগ।' : 'A volunteer-led initiative in Gauripur, Mymensingh, Bangladesh for youth development, education, sports and community awareness since 2015.') ?>">
  <meta property="og:url" content="<?= e($homeCanonical) ?>">
  <link rel="canonical" href="<?= e($homeCanonical) ?>">
+ <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261213-brand1">
  <link rel="alternate" hreflang="bn-BD" href="https://madokmuktofoundation.com/">
  <link rel="alternate" hreflang="en" href="https://madokmuktofoundation.com/?lang=en">
  <link rel="alternate" hreflang="x-default" href="https://madokmuktofoundation.com/">
