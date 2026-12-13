@@ -16,7 +16,10 @@ try {
         exit;
     }
     $live = (int) $pdo->query("SELECT COUNT(*) FROM visitor_sessions WHERE last_seen >= DATE_SUB(NOW(), INTERVAL 5 MINUTE)")->fetchColumn();
-    echo json_encode(['live_visitors' => $live, 'updated_at' => date(DATE_ATOM)]);
+    $pageCounts = [];
+    $pageRows = $pdo->query("SELECT last_path, COUNT(*) AS active_count FROM visitor_sessions WHERE last_seen >= DATE_SUB(NOW(), INTERVAL 5 MINUTE) GROUP BY last_path")->fetchAll();
+    foreach ($pageRows as $pageRow) $pageCounts[(string) $pageRow['last_path']] = (int) $pageRow['active_count'];
+    echo json_encode(['live_visitors' => $live, 'pages' => $pageCounts, 'updated_at' => date(DATE_ATOM)]);
 } catch (Throwable $error) {
     error_log('Madokmukto live analytics endpoint failed: ' . get_class($error));
     http_response_code(503);
