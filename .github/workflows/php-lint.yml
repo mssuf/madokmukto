@@ -46,6 +46,9 @@ jobs:
       - name: Verify shared Admin layout contracts
         run: bash tests/admin-layout-contract.sh
 
+      - name: Verify Admin dashboard data and UI contracts
+        run: bash tests/admin-dashboard-data-contract.sh
+
       - name: Verify Admin runtime diagnostics contract
         run: bash tests/admin-runtime-guard-contract.sh
 
