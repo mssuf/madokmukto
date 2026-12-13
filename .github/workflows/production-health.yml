@@ -154,7 +154,16 @@ jobs:
           trap 'rm -rf "$tmp"' EXIT
           curl --fail --silent --show-error --location --max-time 25 "$base/robots.txt" -o "$tmp/robots.txt"
           grep -Fq "Sitemap: $base/sitemap.php" "$tmp/robots.txt"
-          grep -Fq 'Disallow: /admin/' "$tmp/robots.txt"
+          if grep -Fq 'Disallow: /admin/' "$tmp/robots.txt"; then
+            echo "::error::Admin must be crawlable so search engines can read the noindex response header"
+            exit 1
+          fi
+          curl --silent --show-error --max-time 25 --dump-header "$tmp/admin.headers" --output /dev/null "$base/admin/members.php"
+          grep -Eiq '^X-Robots-Tag:[[:space:]]*noindex,[[:space:]]*nofollow,[[:space:]]*noarchive,[[:space:]]*nosnippet' "$tmp/admin.headers" || {
+            echo "::error::Admin response missing X-Robots-Tag noindex header"
+            cat "$tmp/admin.headers"
+            exit 1
+          }
           curl --fail --silent --show-error --location --max-time 25 "$base/sitemap.php" -o "$tmp/sitemap.xml"
           python3 - "$tmp/sitemap.xml" <<'PY'
           import sys
