@@ -36,6 +36,7 @@ $migrations = [
     '022' => '022_organization_structure.sql',
     '023' => '023_admin_notifications.sql',
     '024' => '024_visitor_analytics.sql',
+    '025' => '025_site_menu_management.sql',
 ];
 $requiredTables = [
     '002' => ['media_gallery'],
@@ -61,6 +62,7 @@ $requiredTables = [
     '022' => ['departments', 'committee_members'],
     '023' => ['admin_notifications'],
     '024' => ['visitor_events', 'visitor_sessions'],
+    '025' => ['site_menu_items'],
 ];
 
 function db_update_table_exists(PDO $pdo, string $table): bool
