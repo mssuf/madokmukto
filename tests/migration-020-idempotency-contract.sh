@@ -37,7 +37,9 @@ grep -Fq 'REFERENCES journal_entries(id) ON DELETE RESTRICT' "$migration" \
 # Verify the complete seeded account-code inventory without connecting to a database.
 codes=(1000 2000 3000 4000 5000 1100 1200 1300 2100 3100 4100 4200 5100 5200)
 for code in "${codes[@]}"; do
-  grep -Fq "('${code}'" "$migration" || fail "missing seeded account code ${code}"
+  if ! grep -Fq "('${code}'" "$migration" && ! grep -Fq "SELECT '${code}'" "$migration"; then
+    fail "missing seeded account code ${code}"
+  fi
 done
 
 # The migration must not write into or transform the legacy operational ledger.
