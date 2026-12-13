@@ -76,6 +76,10 @@ jobs:
         shell: bash
         run: bash tests/accounting-contract.sh
 
+      - name: Verify migration 010 partial-rerun safety contract
+        shell: bash
+        run: bash tests/migration-010-idempotency-contract.sh
+
       - name: Verify centralized role permissions
         run: php tests/admin-permission-contract.php
 
