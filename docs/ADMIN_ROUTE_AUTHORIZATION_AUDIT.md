@@ -33,7 +33,7 @@ This is a source-level inventory of the first authorization boundary and visible
 | `finance.php` | Yes | `finance.view`; POST mutations additionally require `finance.journal.create` | POST + CSRF | Follow-up fix adds an explicit write gate; staging role tests remain required. |
 | `gallery.php` | Yes | `content.manage` | POST + CSRF | Upload/delete and file validation need staging tests. |
 | `index.php` | No (login entry) | Login flow | POST + CSRF | Verify invalid credentials, session rotation, throttling and logout. |
-| `logout.php` | Yes / session-aware | Logout endpoint | No POST handler observed in source scan | Verify CSRF-safe logout and session invalidation. |
+| `logout.php` | Session-aware (no protected-page redirect) | Session-aware logout endpoint | POST-only + CSRF; clears session data, expires cookie and destroys session | Source-level logout contract added; authenticated browser verification remains required. |
 | `members.php` | Yes | `content.manage` | POST + CSRF | CRUD, status and audit transaction tests required. |
 | `news.php` | Yes | `content.manage` | POST + CSRF | Verify draft/publish visibility and content validation. |
 | `notices.php` | Yes | `content.manage` | Conditional POST + CSRF | Schema-ready condition must not bypass authorization. |
@@ -62,7 +62,7 @@ A second action-level review identified that `admin/finance.php` exposed donatio
 - Extended the central RBAC matrix with negative cases for `reviewer` and `editor`.
 - Extended static action-gate assertions for donation channel management/review, adjustment request/review, notification sending, and journal create/review.
 
-This is a source-level correction only. No database, public UI, Admin UI, production data, or deployment was changed. CI and authenticated staging verification are still pending.
+This is a source-level correction only. No database, public UI, Admin UI, production data, or deployment was changed. CI passed for the current audited head; authenticated staging verification remains pending.
 
 ## High-priority verification gaps
 
