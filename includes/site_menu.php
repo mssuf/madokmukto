@@ -1,0 +1,42 @@
+<?php
+declare(strict_types=1);
+
+/** Read only allowlisted menu records; keep the original public navigation if the DB/table is unavailable. */
+function madokmukto_site_menu_items(string $location): array
+{
+    $defaults = [
+        'header' => [
+            ['label_bn'=>'হোম','label_en'=>'Home','href'=>'#home','sort_order'=>10,'is_cta'=>0],
+            ['label_bn'=>'আমাদের সম্পর্কে','label_en'=>'About','href'=>'#about','sort_order'=>20,'is_cta'=>0],
+            ['label_bn'=>'কার্যক্রম','label_en'=>'Our Work','href'=>'#work','sort_order'=>30,'is_cta'=>0],
+            ['label_bn'=>'সংবাদ','label_en'=>'News','href'=>'#news','sort_order'=>40,'is_cta'=>0],
+            ['label_bn'=>'কার্যক্রম','label_en'=>'Activities','href'=>'#activities','sort_order'=>50,'is_cta'=>0],
+            ['label_bn'=>'গ্যালারি','label_en'=>'Gallery','href'=>'#gallery','sort_order'=>60,'is_cta'=>0],
+            ['label_bn'=>'তথ্য','label_en'=>'Info','href'=>'#pages','sort_order'=>70,'is_cta'=>0],
+            ['label_bn'=>'জনকল্যাণ তথ্য','label_en'=>'Community data','href'=>'#community-submit','sort_order'=>80,'is_cta'=>0],
+            ['label_bn'=>'যুক্ত হোন','label_en'=>'Join','href'=>'join.php','sort_order'=>90,'is_cta'=>0],
+            ['label_bn'=>'সহযোগিতা','label_en'=>'Donate','href'=>'donate.php','sort_order'=>100,'is_cta'=>0],
+            ['label_bn'=>'যোগাযোগ','label_en'=>'Contact','href'=>'contact.php','sort_order'=>110,'is_cta'=>1],
+        ],
+        'footer' => [
+            ['label_bn'=>'আমাদের সম্পর্কে','label_en'=>'About','href'=>'#about','sort_order'=>10,'is_cta'=>0],
+            ['label_bn'=>'আমাদের কার্যক্রম','label_en'=>'Our Work','href'=>'#work','sort_order'=>20,'is_cta'=>0],
+            ['label_bn'=>'সংবাদ','label_en'=>'News','href'=>'#news','sort_order'=>30,'is_cta'=>0],
+            ['label_bn'=>'কার্যক্রম','label_en'=>'Activities','href'=>'#activities','sort_order'=>40,'is_cta'=>0],
+            ['label_bn'=>'সাধারণ জিজ্ঞাসা','label_en'=>'FAQs','href'=>'#faq','sort_order'=>50,'is_cta'=>0],
+            ['label_bn'=>'গোপনীয়তা নীতি','label_en'=>'Privacy policy','href'=>'privacy.php','sort_order'=>60,'is_cta'=>0],
+            ['label_bn'=>'ব্যবহারের শর্তাবলি','label_en'=>'Terms of use','href'=>'terms.php','sort_order'=>70,'is_cta'=>0],
+        ],
+    ];
+    if (!isset($defaults[$location])) return [];
+    try {
+        $pdo = require __DIR__ . '/db.php';
+        $stmt = $pdo->prepare('SELECT label_bn,label_en,href,sort_order,is_cta FROM site_menu_items WHERE menu_location = ? AND is_active = 1 ORDER BY sort_order ASC,id ASC');
+        $stmt->execute([$location]);
+        $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        if ($items) return $items;
+    } catch (Throwable $error) {
+        error_log('Public menu unavailable; original menu fallback retained: ' . $error->getMessage());
+    }
+    return $defaults[$location];
+}
