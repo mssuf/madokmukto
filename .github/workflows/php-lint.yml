@@ -76,6 +76,10 @@ jobs:
         shell: bash
         run: bash tests/accounting-contract.sh
 
+      - name: Verify finance integrity and transaction safety contracts
+        shell: bash
+        run: bash tests/finance-integrity-contract.sh
+
       - name: Verify migration 010 partial-rerun safety contract
         shell: bash
         run: bash tests/migration-010-idempotency-contract.sh
