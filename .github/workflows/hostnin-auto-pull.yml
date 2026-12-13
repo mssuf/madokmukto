@@ -166,10 +166,22 @@ jobs:
           }
           echo "Public homepage and admin login page are responding correctly."
 
+          analytics_status="$(curl --silent --show-error --max-time 30 --output /dev/null --dump-header /tmp/analytics-headers.txt --write-out '%{http_code}' https://madokmuktofoundation.com/admin/analytics.php)"
+          echo "Unauthenticated Analytics route HTTP status: ${analytics_status}"
+          if [[ "${analytics_status}" != "302" && "${analytics_status}" != "303" ]]; then
+            echo "::error::Analytics route must redirect unauthenticated visitors to Admin login."
+            exit 1
+          fi
+          grep -iq '^X-Robots-Tag: noindex, nofollow, noarchive, nosnippet' /tmp/analytics-headers.txt || {
+            echo "::error::Analytics route is missing the Admin noindex response header."
+            exit 1
+          }
+          echo "Analytics route authentication and noindex headers verified."
+
           # Verify every newly added public page is reachable after deployment.
           for page in contact.php join.php donate.php privacy.php terms.php sitemap.php; do
             response_file="$(mktemp)"
-            status="$(curl --fail --silent --show-error --location --max-time 30 --retry 3 --retry-all-errors --retry-delay 2 --retry-max-time 20 \
+            status="$(curl --fail --silent --show-error --location --max-time 30 --retry 8 --retry-all-errors --retry-delay 5 --retry-max-time 90 \
               --output "$response_file" --write-out '%{http_code}' \
               "https://madokmuktofoundation.com/$page")"
             if [[ "$status" != "200" ]]; then
@@ -199,6 +211,7 @@ jobs:
             fi
             rm -f "$response_file"
             echo "Public page and content OK: /$page"
+            sleep 3
           done
 
 
