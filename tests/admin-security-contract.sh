@@ -334,3 +334,14 @@ check admin/finance-report.php 'days>366' 'Finance report limits report period t
 check admin/finance-report.php 'Cache-Control: private, no-store' 'Finance report prevents private report caching'
 check admin/donation-payments.php 'Cache-Control: private, no-store' 'Donation review prevents private payment data caching'
 check admin/finance-adjustments.php 'Cache-Control: private, no-store' 'Finance approvals prevent private request data caching'
+
+# Deny unauthorized roles before opening a database connection on member/volunteer routes.
+for file in admin/members.php admin/volunteers.php; do
+  guard_line="$(grep -n "admin_require_permission(\$user, 'content.manage')" "$file" | head -1 | cut -d: -f1)"
+  db_line="$(grep -n 'admin_pdo()' "$file" | head -1 | cut -d: -f1)"
+  if [[ -z "$guard_line" || -z "$db_line" || "$guard_line" -ge "$db_line" ]]; then
+    echo "FAIL: permission check must run before database access: $file"
+    exit 1
+  fi
+  echo "PASS: permission gate precedes database access: $file"
+done
