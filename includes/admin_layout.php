@@ -59,13 +59,13 @@ if (!function_exists('admin_render_header')) {
             }
         }
 
-        echo '<link rel="stylesheet" href="../assets/css/admin-design-system.css?v=20261213-header14">';
-        echo '<link rel="stylesheet" href="../assets/css/admin-header-refinement.css?v=20261214-1">';
+        echo '<link rel="stylesheet" href="../assets/css/admin-design-system.css?v=20261214-brand2">';
+        echo '<link rel="stylesheet" href="../assets/css/admin-header-refinement.css?v=20261214-brand2">';
         echo '<script defer src="../assets/js/admin-ui.js?v=20261213-admin-rebuild3"></script>';
         echo '<a class="admin-skip-link" href="#admin-main-content">মূল কনটেন্টে যান</a>';
         echo '<header class="admin-shell-header"><div class="wrap admin-header-top top">';
         echo '<a class="admin-brand" href="dashboard.php" aria-label="মাদকমুক্ত ফাউন্ডেশন ড্যাশবোর্ড">';
-        echo '<span class="admin-brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path class="brand-shield" d="M24 4 40 10v12c0 10-6.8 17.7-16 22C14.8 39.7 8 32 8 22V10L24 4Z"/><path class="brand-leaf" d="M16 27c7-1 12-6 16-14 2 11-3 20-13 21-3 0-5-2-5-4 0-1 1-2 2-3Z"/><path class="brand-vein" d="M16 34c4-6 9-10 15-15"/></svg></span>';
+        echo '<span class="admin-brand-mark"><img src="../assets/images/foundation-mark.svg?v=20261214-brand2" width="48" height="48" alt="মাদকমুক্ত ফাউন্ডেশন লোগো"></span>';
         echo '<span class="admin-brand-copy"><strong class="brand">মা.সু ফাউন্ডেশন</strong><small class="sub">সুস্থ সমাজ, মাদকমুক্ত আগামী</small></span></a>';
         echo '<div class="admin-header-context"><span><b>' . admin_escape($activeGroupLabel) . '</b><i aria-hidden="true">/</i> বর্তমান পেজ</span><strong>' . admin_escape($title) . '</strong></div>';
         $unreadNotificationCount = 0;
