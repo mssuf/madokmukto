@@ -1,11 +1,6 @@
 <?php
 declare(strict_types=1);
 
-// Advertise the branded favicon for every authenticated Admin response before HTML output.
-if (!headers_sent()) {
-    header('Link: </favicon.svg>; rel="icon"; type="image/svg+xml"');
-}
-
 /** Shared permission-aware navigation shell for authenticated Admin pages. */
 if (!function_exists('admin_render_header')) {
     function admin_render_header(array $user, string $title, string $active = '')
