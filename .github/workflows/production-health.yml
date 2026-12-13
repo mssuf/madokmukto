@@ -103,7 +103,7 @@ jobs:
               head -c 500 "$body" || true
               exit 1
             fi
-            if ! grep -Eiq '<form[^>]+method=["'"'"']post|name=["'"'"']password["'"'"']|অ্যাডমিন লগইন' "$body"; then
+            if ! grep -Eiq 'name=password|type=password|অ্যাডমিন লগইন' "$body"; then
               echo "::error::Protected Admin route $route did not reach the expected unauthenticated login page"
               head -c 500 "$body" || true
               exit 1
