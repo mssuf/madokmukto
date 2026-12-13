@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/includes/visitor_tracking.php';
 http_response_code(404);
 $lang = isset($_GET['lang']) && $_GET['lang'] === 'en' ? 'en' : 'bn';
 $isEnglish = $lang === 'en';
