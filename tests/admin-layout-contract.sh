@@ -125,3 +125,10 @@ echo "PASS: Premium green header and dashboard reference-aligned desktop/mobile 
 grep -Fq 'href="#admin-main-content"' includes/admin_layout.php
 grep -Fq '<main id="admin-main-content" class="wrap" tabindex="-1">' admin/dashboard.php
 echo "PASS: dashboard skip navigation target and keyboard-focusable main landmark"
+
+# Shared admin shell: every module page receives a valid skip-link main landmark
+grep -Fq 'function initMainLandmark()' assets/js/admin-ui.js
+grep -Fq "document.getElementById('admin-main-content')" assets/js/admin-ui.js
+grep -Fq 'initMainLandmark();' assets/js/admin-ui.js
+node --check assets/js/admin-ui.js
+echo "PASS: shared skip-link target is created on all Admin module pages"
