@@ -3,9 +3,8 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/admin_auth.php';
 require_once dirname(__DIR__) . '/includes/admin_layout.php';
 $user = admin_require_login();
-$pdo = admin_pdo();
-
 admin_require_permission($user, 'content.manage');
+$pdo = admin_pdo();
 
 $error = '';
 $success = '';
