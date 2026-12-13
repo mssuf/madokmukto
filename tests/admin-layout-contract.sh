@@ -60,7 +60,7 @@ grep -Fq 'বিভাগ</small>' admin/dashboard.php
 grep -Fq 'অনুসন্ধান</small>' admin/dashboard.php
 grep -Fq 'প্রোফাইল</small>' admin/dashboard.php
 grep -Fq 'data-dock-action="search"' admin/dashboard.php
-grep -Fq 'admin-dashboard.css?v=20261214-dashboard14' admin/dashboard.php
+grep -Fq 'admin-dashboard.css?v=20261214-dashboard15' admin/dashboard.php
 grep -Fq '@media(max-width:640px)' assets/css/admin-dashboard.css
 grep -Fq 'env(safe-area-inset-bottom)' assets/css/admin-dashboard.css
 echo "PASS: four-item mobile dashboard navigation, responsive layout and safe-area contracts"
@@ -216,3 +216,11 @@ grep -Fq 'grid-template-columns:minmax(0,1.15fr) minmax(0,1.7fr) minmax(0,.85fr)
 grep -Fq 'font-size:clamp(7px,2.15vw,12px)!important' assets/css/admin-dashboard.css
 grep -Fq 'overflow:visible!important' assets/css/admin-dashboard.css
 echo "PASS: Three identity cards remain visible in one responsive row with fluid font sizing"
+
+# Red Team v17 — force role, date and foundation chips onto one visible mobile row.
+grep -Fq 'admin-dashboard.css?v=20261214-dashboard15' admin/dashboard.php
+grep -Fq 'RED TEAM v17 — hard-lock all three identity chips to the same mobile row.' assets/css/admin-dashboard.css
+grep -Fq 'grid-row:1!important' assets/css/admin-dashboard.css
+grep -Fq 'font-size:clamp(6px,1.9vw,9px)!important' assets/css/admin-dashboard.css
+grep -Fq 'font-size:clamp(5.5px,1.75vw,7px)!important' assets/css/admin-dashboard.css
+echo "PASS: all three dashboard identity chips stay on one compact row at mobile widths"
