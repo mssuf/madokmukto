@@ -10,7 +10,7 @@ fail() {
 
 # This is a source-level guard only. It does not execute SQL or prove MySQL replay safety.
 for table in chart_of_accounts journal_entries journal_lines; do
-  grep -Fq "CREATE TABLE IF NOT EXISTS ${table} (" "$migration" \\
+  grep -Fq "CREATE TABLE IF NOT EXISTS ${table} (" "$migration" \
     || fail "migration 020 must create ${table} idempotently"
   echo "PASS: ${table} uses CREATE TABLE IF NOT EXISTS"
 done
