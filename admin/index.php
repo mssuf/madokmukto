@@ -114,6 +114,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261213-brand1">
 <title>অ্যাডমিন লগইন | মাদকমুক্ত ফাউন্ডেশন</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px;background:linear-gradient(135deg,#edf3eb,#f8faf6);font-family:system-ui,"Noto Sans Bengali",sans-serif;color:#17372e}
