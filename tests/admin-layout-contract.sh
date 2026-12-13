@@ -118,9 +118,7 @@ grep -Fq 'RED TEAM DASHBOARD v11' assets/css/admin-dashboard.css
 grep -Fq '@media(max-width:760px)' assets/css/admin-dashboard.css
 grep -Fq 'grid-template-columns:repeat(2,minmax(0,1fr))!important' assets/css/admin-dashboard.css
 grep -Fq 'padding-bottom:calc(126px + env(safe-area-inset-bottom))' assets/css/admin-dashboard.css
-grep -Fq 'admin-shell-header.is-menu-open .admin-module-nav' assets/css/admin-dashboard.css
-grep -Fq 'admin-header-context' assets/css/admin-dashboard.css
-echo "PASS: Dashboard v11 balanced mobile header, compact KPI grid, expandable navigation and dock-safe content spacing"
+echo "PASS: Dashboard v11 compact KPI grid and dock-safe content spacing; shared header navigation is tested above"
 
 # Premium green reference-aligned Admin Dashboard and branded header v12
 grep -Fq 'RED TEAM PREMIUM GREEN DASHBOARD' assets/css/admin-dashboard.css
