@@ -5,7 +5,7 @@ nav_pages=(
   dashboard.php members.php volunteers.php community-data.php news.php activities.php
   campaigns.php pages.php gallery.php finance.php donation-payments.php finance-report.php
   finance-reconciliation.php finance-adjustments.php contact-messages.php audit-logs.php
-  audit-integrity.php users.php database-update.php
+  audit-integrity.php users.php database-update.php accounts.php vouchers.php trial-balance.php
 )
 for page in "${nav_pages[@]}"; do
   test -f "admin/$page" || { echo "FAIL: navigation target missing: admin/$page"; exit 1; }
