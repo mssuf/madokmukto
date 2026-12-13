@@ -18,7 +18,7 @@ grep -Fq 'function admin_render_header' includes/admin_layout.php
 grep -Fq 'admin-menu-toggle' includes/admin_layout.php
 grep -Fq 'admin-header-actions' includes/admin_layout.php
 ! grep -Fq "echo '<button class=\"admin-menu-toggle\"" includes/admin_layout.php
-grep -Fq 'admin-design-system.css?v=20261213-header14' includes/admin_layout.php
+grep -Fq 'admin-design-system.css?v=20261214-brand2' includes/admin_layout.php
 grep -Fq 'function initNavigation' assets/js/admin-ui.js
 grep -Fq 'aria-expanded' assets/js/admin-ui.js
 grep -Fq '.admin-menu-toggle' assets/css/admin-design-system.css
@@ -70,7 +70,7 @@ echo "PASS: compact mobile widths retain two-column KPI layout"
 grep -Fq 'admin-skip-link' includes/admin_layout.php
 grep -Fq 'aria-label="প্রশাসনিক মেনু খুলুন"' includes/admin_layout.php
 grep -Fq 'প্রশাসনিক মেনু বন্ধ করুন' assets/js/admin-ui.js
-grep -Fq 'admin-design-system.css?v=20261213-header14' includes/admin_layout.php
+grep -Fq 'admin-design-system.css?v=20261214-brand2' includes/admin_layout.php
 grep -Fq 'admin-header-context' assets/css/admin-design-system.css
 grep -Fq 'admin-shell-header.is-menu-open .admin-module-nav' assets/css/admin-design-system.css
 echo "PASS: responsive header identity, mobile page context, keyboard skip link and menu state contracts"
@@ -80,7 +80,7 @@ grep -Fq 'সুপার অ্যাডমিন' includes/admin_layout.php
 grep -Fq 'admin-header-context' includes/admin_layout.php
 grep -Fq 'admin-notification-link' includes/admin_layout.php
 grep -Fq 'notificationCountStmt' includes/admin_layout.php
-grep -Fq 'admin-design-system.css?v=20261213-header14' includes/admin_layout.php
+grep -Fq 'admin-design-system.css?v=20261214-brand2' includes/admin_layout.php
 grep -Fq '.admin-site-link:focus-visible' assets/css/admin-design-system.css
 echo "PASS: Header v7 role labels, page context, public-site shortcut and responsive focus states"
 
@@ -123,7 +123,7 @@ echo "PASS: Dashboard v11 balanced mobile header, compact KPI grid, expandable n
 grep -Fq 'RED TEAM PREMIUM GREEN DASHBOARD' assets/css/admin-dashboard.css
 grep -Fq 'RED TEAM PREMIUM GREEN HEADER' assets/css/admin-design-system.css
 grep -Fq 'admin-dashboard.css?v=20261213-dashboard13' admin/dashboard.php
-grep -Fq 'admin-design-system.css?v=20261213-header14' includes/admin_layout.php
+grep -Fq 'admin-design-system.css?v=20261214-brand2' includes/admin_layout.php
 grep -Fq 'linear-gradient(112deg,#006638 0%,#087844 52%,#075d38 100%)' assets/css/admin-design-system.css
 grep -Fq 'linear-gradient(112deg,#e1ffe5 0%,#f5fff5 54%,#d9f8e2 100%)' assets/css/admin-dashboard.css
 grep -Fq 'grid-template-columns:repeat(2,minmax(0,1fr))!important' assets/css/admin-dashboard.css
@@ -159,3 +159,21 @@ for file in index.php contact.php donate.php join.php news.php page.php privacy.
   grep -Fq 'rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261213-brand1"' "$file" || { echo "FAIL: public favicon missing: $file"; exit 1; }
 done
 echo "PASS: public favicon links cover every public HTML entry point"
+
+# Red Team brand v2 — shared SVG identity, scalable type and cache-busted favicon.
+test -s assets/images/foundation-mark.svg
+test -s favicon.svg
+grep -Fq 'assets/images/foundation-mark.svg?v=20261214-brand2' includes/admin_layout.php
+grep -Fq 'assets/images/foundation-mark.svg?v=20261214-brand2' index.php
+grep -Fq 'font-size:clamp(18px,1.55vw,22px)!important' assets/css/admin-header-refinement.css
+grep -Fq 'font-size:clamp(21px,1.7vw,25px)' assets/css/style.css
+grep -Fq 'favicon.svg?v=20261214-brand2' index.php
+grep -Fq 'favicon.svg?v=20261214-brand2' admin/index.php
+grep -Fq 'favicon.svg?v=20261214-brand2' admin/account.php
+grep -Fq 'favicon.svg?v=20261214-brand2' news.php
+grep -Fq 'favicon.svg?v=20261214-brand2' page.php
+grep -Fq 'favicon.svg?v=20261214-brand2' contact.php
+grep -Fq 'favicon.svg?v=20261214-brand2' join.php
+grep -Fq 'favicon.svg?v=20261214-brand2' donate.php
+grep -Fq 'rel="icon"; type="image/svg+xml"' includes/admin_auth.php
+echo "PASS: unified foundation logo, responsive brand typography and platform-wide favicon contracts"
