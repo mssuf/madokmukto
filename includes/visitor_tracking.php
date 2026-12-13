@@ -50,7 +50,9 @@ if (PHP_SAPI !== 'cli'
             $session->execute([$visitorHash, $normalizedPath]);
         } catch (Throwable $trackingError) {
             // Analytics is non-critical: log safely and keep the public page working.
-            error_log('Madokmukto visitor tracking unavailable: ' . get_class($trackingError));
+            if (!($trackingError instanceof PDOException) || $trackingError->getCode() !== '42S02') {
+                error_log('Madokmukto visitor tracking unavailable: ' . get_class($trackingError));
+            }
         }
     }
 }
