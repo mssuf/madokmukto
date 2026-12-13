@@ -45,6 +45,9 @@ jobs:
       - name: Block deployment on shared Admin layout regressions
         run: bash tests/admin-layout-contract.sh
 
+      - name: Block deployment on dashboard data/UI regressions
+        run: bash tests/admin-dashboard-data-contract.sh
+
       - name: Block deployment on Admin runtime diagnostics regressions
         run: bash tests/admin-runtime-guard-contract.sh
 
