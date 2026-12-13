@@ -52,6 +52,9 @@ jobs:
       - name: Verify organization management contracts
         run: bash tests/admin-organization-contract.sh
 
+      - name: Verify notification center contracts
+        run: bash tests/admin-notifications-contract.sh
+
       - name: Verify Admin runtime diagnostics contract
         run: bash tests/admin-runtime-guard-contract.sh
 
