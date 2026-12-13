@@ -120,3 +120,8 @@ grep -Fq 'linear-gradient(112deg,#006638 0%,#087844 52%,#075d38 100%)' assets/cs
 grep -Fq 'linear-gradient(112deg,#e1ffe5 0%,#f5fff5 54%,#d9f8e2 100%)' assets/css/admin-dashboard.css
 grep -Fq 'grid-template-columns:repeat(2,minmax(0,1fr))!important' assets/css/admin-dashboard.css
 echo "PASS: Premium green header and dashboard reference-aligned desktop/mobile visual contracts"
+
+# Accessibility: shared skip link must resolve to the dashboard's main landmark
+grep -Fq 'href="#admin-main-content"' includes/admin_layout.php
+grep -Fq '<main id="admin-main-content" class="wrap" tabindex="-1">' admin/dashboard.php
+echo "PASS: dashboard skip navigation target and keyboard-focusable main landmark"
