@@ -8,6 +8,7 @@ header('Cache-Control: private, no-store, max-age=0');
 header('X-Content-Type-Options: nosniff');
 try {
     $pdo = admin_pdo();
+    $pdo->exec("SET time_zone = '+06:00'");
     $ready = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN ('visitor_events','visitor_sessions')")->fetchColumn() === 2;
     if (!$ready) {
         http_response_code(503);
