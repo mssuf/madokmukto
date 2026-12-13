@@ -115,3 +115,46 @@ body.admin-module-page *{box-sizing:border-box}
 }
 @media(prefers-reduced-motion:reduce){.admin-module-page *{scroll-behavior:auto!important;transition:none!important}}
 @media print{.admin-module-page .admin-shell-header,.admin-module-page .admin-table-toolbar{display:none!important}.admin-module-page main.wrap{width:100%!important;padding:0!important}}
+
+
+/* Individual Admin module identities and purpose-built layouts. */
+.admin-module-page[data-admin-page]{--module-accent:#176344;--module-soft:#edf5ef;--module-line:#dce9df}
+.admin-module-page[data-admin-page] main.wrap>h1{display:flex;align-items:center;gap:12px;margin:0 0 22px!important;padding:0 0 15px!important;border-bottom:1px solid var(--module-line)!important;color:#173d30!important;font-size:clamp(23px,2.5vw,31px)!important}
+.admin-module-page[data-admin-page] main.wrap>h1:before{content:"";display:block;flex:0 0 5px;height:32px;border-radius:5px;background:var(--module-accent)}
+.admin-module-page[data-admin-page] main.wrap>h1+p{max-width:900px;margin:-8px 0 22px!important;color:#6d8075;font-size:13px;line-height:1.75}
+.admin-module-page[data-admin-page] main.wrap>.panel{margin:0 0 18px!important;padding:22px!important;border:1px solid var(--module-line)!important;border-radius:15px!important;background:#fff!important;box-shadow:0 5px 20px rgba(24,62,43,.045)!important}
+.admin-module-page[data-admin-page] main.wrap>.panel>h2{display:flex;align-items:center;gap:9px;margin:0 0 17px!important;padding:0 0 12px!important;border-bottom:1px solid #edf2ee!important;color:#214b37!important;font-size:18px!important}
+.admin-module-page[data-admin-page] main.wrap>.panel>h2:before{content:"";width:7px;height:7px;border-radius:2px;background:var(--module-accent);box-shadow:0 0 0 4px var(--module-soft)}
+.admin-module-page[data-admin-page] main.wrap>.panel form .grid{align-items:start;gap:14px!important}
+.admin-module-page[data-admin-page] main.wrap>.panel .table-wrap,.admin-module-page[data-admin-page] main.wrap>.panel .table{margin-top:12px;border:1px solid #e5ede7;border-radius:11px;background:#fff}
+.admin-module-page[data-admin-page] main.wrap>.panel table{font-size:13px}
+.admin-module-page[data-admin-page] main.wrap>.panel tbody tr:nth-child(even){background:#fbfdfb}
+.admin-module-page[data-admin-page] main.wrap>.panel tbody tr:hover{background:var(--module-soft)}
+.admin-module-page[data-admin-page] .admin-table-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:11px 13px;border:1px solid var(--module-line);border-radius:11px;background:var(--module-soft)}
+.admin-module-page[data-admin-page] .admin-table-search{max-width:330px;min-height:38px}
+.admin-module-page[data-admin-page] .admin-table-count,.admin-module-page[data-admin-page] .admin-table-page-label{color:#60786a;font-size:12px;font-weight:700}
+.admin-module-page[data-admin-page] .admin-table-pagination{display:flex;align-items:center;gap:7px;margin-left:auto}
+.admin-module-page[data-admin-page] .admin-table-pagination button{min-height:32px;padding:5px 10px!important;font-size:11px!important}
+.admin-module-page[data-admin-page] .filters{padding:10px;border:1px solid var(--module-line);border-radius:11px;background:#f8fbf8}
+.admin-module-page[data-admin-page] .panel label{margin:10px 0 6px;font-size:12px}
+.admin-module-page[data-admin-page] .panel input,.admin-module-page[data-admin-page] .panel select,.admin-module-page[data-admin-page] .panel textarea{font-size:13px!important}
+.admin-page-members,.admin-page-volunteers{--module-accent:#247a58!important;--module-soft:#edf7f1!important;--module-line:#d8eade!important}
+.admin-page-members main.wrap>.panel:first-of-type,.admin-page-volunteers main.wrap>.panel:first-of-type{background:linear-gradient(135deg,#fff,#f7fcf8)!important}
+.admin-page-members main.wrap>.panel:first-of-type form,.admin-page-volunteers main.wrap>.panel:first-of-type form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+.admin-page-members main.wrap>.panel:first-of-type form>button,.admin-page-volunteers main.wrap>.panel:first-of-type form>button{grid-column:1/-1;justify-self:start;min-width:170px}
+.admin-page-finance,.admin-page-finance-report,.admin-page-finance-reconciliation,.admin-page-finance-adjustments,.admin-page-donation-payments{--module-accent:#17745b!important;--module-soft:#edf7f3!important;--module-line:#d6e9e1!important}
+.admin-page-finance main.wrap>.stats,.admin-page-finance-report main.wrap>.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0 22px}
+.admin-page-finance main.wrap>.stats .stat,.admin-page-finance-report main.wrap>.stats .stat{padding:18px;border:1px solid var(--module-line);border-radius:13px;background:#fff;box-shadow:0 4px 15px rgba(20,78,55,.05)}
+.admin-page-finance main.wrap>.stats .num,.admin-page-finance-report main.wrap>.stats .num{margin-top:7px;color:#17634a;font-size:clamp(22px,2.2vw,29px);font-weight:850;overflow-wrap:anywhere}
+.admin-page-finance main.wrap>.panel form .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.admin-page-news,.admin-page-activities,.admin-page-pages,.admin-page-gallery{--module-accent:#416d9b!important;--module-soft:#eff5fb!important;--module-line:#dce7f2!important}
+.admin-page-news main.wrap>.panel:first-of-type,.admin-page-activities main.wrap>.panel:first-of-type,.admin-page-pages main.wrap>.panel:first-of-type{background:linear-gradient(135deg,#fff,#f7faff)!important}
+.admin-page-news main.wrap textarea,.admin-page-pages main.wrap textarea{min-height:150px}
+.admin-page-news main.wrap>.panel form .grid,.admin-page-pages main.wrap>.panel form .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.admin-page-community-data{--module-accent:#9a6a2d!important;--module-soft:#fbf5e9!important;--module-line:#eee2cb!important}
+.admin-page-community-data main.wrap>.panel{border-left:3px solid #d7b77b!important}
+.admin-page-community-data main.wrap>.panel form .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.admin-page-community-data main.wrap>.panel .table-wrap{max-height:560px;overflow:auto}
+.admin-page-contact-messages,.admin-page-audit-logs,.admin-page-audit-integrity,.admin-page-users,.admin-page-database-update,.admin-page-account{--module-accent:#586b83!important;--module-soft:#f0f3f7!important;--module-line:#dfe5ed!important}
+.admin-page-contact-messages main.wrap>.panel,.admin-page-audit-logs main.wrap>.panel,.admin-page-audit-integrity main.wrap>.panel,.admin-page-users main.wrap>.panel,.admin-page-database-update main.wrap>.panel,.admin-page-account main.wrap>.panel{border-top:3px solid var(--module-accent)!important}
+@media(max-width:700px){.admin-module-page[data-admin-page] main.wrap>h1{font-size:22px!important;margin-bottom:16px!important}.admin-module-page[data-admin-page] main.wrap>.panel{padding:15px!important;margin-bottom:12px!important}.admin-module-page[data-admin-page] main.wrap>.panel>h2{font-size:16px!important}.admin-page-members main.wrap>.panel:first-of-type form,.admin-page-volunteers main.wrap>.panel:first-of-type form,.admin-page-finance main.wrap>.panel form .grid,.admin-page-news main.wrap>.panel form .grid,.admin-page-pages main.wrap>.panel form .grid,.admin-page-community-data main.wrap>.panel form .grid{grid-template-columns:1fr}.admin-module-page[data-admin-page] .admin-table-toolbar{align-items:stretch}.admin-module-page[data-admin-page] .admin-table-pagination{margin-left:0}}
