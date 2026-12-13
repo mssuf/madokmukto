@@ -19,6 +19,7 @@ if (!function_exists('admin_render_header')) {
             ['label' => 'সার্বিক', 'items' => [
                 ['ড্যাশবোর্ড', 'dashboard.php', 'dashboard.view', 'dashboard'],
                 ['নোটিফিকেশন', 'notifications.php', 'dashboard.view', 'notifications'],
+                ['Website Analytics', 'analytics.php', 'analytics.view', 'analytics'],
             ]],
             ['label' => 'প্রতিষ্ঠান', 'items' => [
                 ['সদস্য', 'members.php', 'content.manage', 'members'],
