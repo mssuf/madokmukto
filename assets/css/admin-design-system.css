@@ -1152,3 +1152,42 @@ body.admin-module-page *{box-sizing:border-box}
 @media(prefers-reduced-motion:reduce){
  .admin-module-page .admin-shell-header *{transition:none!important}
 }
+
+
+/* RED TEAM HEADER ICON SYSTEM v14 — consistent vector sizing and touch targets */
+.admin-module-page .admin-header-icon{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:20px!important;height:20px!important;flex:0 0 20px!important;
+ line-height:0!important;font-size:0!important;color:currentColor!important;
+}
+.admin-module-page .admin-header-icon svg{
+ display:block!important;width:100%!important;height:100%!important;max-width:20px!important;max-height:20px!important;
+ fill:none!important;stroke:currentColor!important;stroke-width:1.9!important;
+ stroke-linecap:round!important;stroke-linejoin:round!important;overflow:visible!important;
+}
+.admin-module-page .admin-notification-link,
+.admin-module-page .admin-site-link,
+.admin-module-page .admin-menu-toggle{
+ min-height:42px!important;
+}
+.admin-module-page .admin-notification-link{gap:7px!important}
+.admin-module-page .admin-notification-link .admin-header-icon{width:19px!important;height:19px!important;flex-basis:19px!important}
+.admin-module-page .admin-site-link .admin-header-icon{width:17px!important;height:17px!important;flex-basis:17px!important}
+.admin-module-page .admin-menu-toggle .admin-header-icon{width:19px!important;height:19px!important;flex-basis:19px!important}
+.admin-module-page .admin-notification-link small{line-height:1.2!important}
+.admin-module-page .admin-header-actions a:focus-visible,
+.admin-module-page .admin-header-actions button:focus-visible{
+ outline:3px solid #d7f49b!important;outline-offset:2px!important;
+}
+@media(max-width:760px){
+ .admin-module-page .admin-notification-link{
+  width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important;
+ }
+ .admin-module-page .admin-notification-link .admin-header-icon{width:20px!important;height:20px!important;flex-basis:20px!important}
+ .admin-module-page .admin-menu-toggle{min-height:42px!important;padding:7px 11px!important}
+ .admin-module-page .admin-menu-toggle .admin-header-icon{width:19px!important;height:19px!important;flex-basis:19px!important}
+}
+@media(max-width:390px){
+ .admin-module-page .admin-notification-link{width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important}
+ .admin-module-page .admin-menu-toggle{min-height:40px!important;padding:6px 9px!important}
+}
