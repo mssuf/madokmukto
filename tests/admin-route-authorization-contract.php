@@ -91,7 +91,7 @@ $logoutSource = is_file($logoutPath) ? file_get_contents($logoutPath) : false;
 $logoutGates = [
     "\$_SERVER['REQUEST_METHOD'] !== 'POST'",
     'admin_verify_csrf()',
-    '\$_SESSION = []',
+    '$_SESSION = []',
     'session_destroy()',
     'setcookie(',
 ];
