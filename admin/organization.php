@@ -5,10 +5,12 @@ require_once dirname(__DIR__) . '/includes/admin_layout.php';
 $user = admin_require_login();
 admin_require_permission($user, 'content.manage');
 $pdo = admin_pdo();
+$orgTableCheck = $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN ('departments','committee_members')");
+$orgSchemaReady = (int) $orgTableCheck->fetchColumn() === 2;
 $error = '';
 $success = '';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($orgSchemaReady && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!admin_verify_csrf()) {
         $error = 'সেশন যাচাই করা যায়নি। পেজ রিফ্রেশ করুন।';
     } else {
@@ -113,13 +115,18 @@ $departmentId = (int) ($_GET['edit_department'] ?? 0);
 $committeeId = (int) ($_GET['edit_committee'] ?? 0);
 if ($departmentId > 0) { $stmt=$pdo->prepare('SELECT * FROM departments WHERE id=?');$stmt->execute([$departmentId]);$editDepartment=$stmt->fetch() ?: null; }
 if ($committeeId > 0) { $stmt=$pdo->prepare('SELECT * FROM committee_members WHERE id=?');$stmt->execute([$committeeId]);$editCommittee=$stmt->fetch() ?: null; }
-$departments=$pdo->query('SELECT id,name_bn,department_code,status FROM departments ORDER BY name_bn ASC')->fetchAll(PDO::FETCH_ASSOC);
-$members=$pdo->query('SELECT c.*,d.name_bn AS department_name FROM committee_members c LEFT JOIN departments d ON d.id=c.department_id ORDER BY c.sort_order ASC,c.id ASC LIMIT 200')->fetchAll(PDO::FETCH_ASSOC);
+$departments = [];
+$members = [];
+if ($orgSchemaReady) {
+    $departments = $pdo->query('SELECT id,name_bn,department_code,status FROM departments ORDER BY name_bn ASC')->fetchAll(PDO::FETCH_ASSOC);
+    $members = $pdo->query('SELECT c.*,d.name_bn AS department_name FROM committee_members c LEFT JOIN departments d ON d.id=c.department_id ORDER BY c.sort_order ASC,c.id ASC LIMIT 200')->fetchAll(PDO::FETCH_ASSOC);
+}
 function organization_escape($value): string { return admin_escape((string)($value ?? '')); }
 ?><!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>সাংগঠনিক কাঠামো | মাদকমুক্ত ফাউন্ডেশন</title><link rel="stylesheet" href="../assets/css/admin-organization.css?v=20261213-org1"><link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-admin-shell1"></head>
 <body class="admin-module-page organization-page"><?php admin_render_header($user,'সাংগঠনিক কাঠামো','organization'); ?>
 <main id="admin-main-content" class="organization-wrap" tabindex="-1">
 <header class="organization-hero"><div><span>FOUNDATION STRUCTURE</span><h1>কমিটি ও বিভাগ ব্যবস্থাপনা</h1><p>প্রতিষ্ঠানের বিভাগ, দায়িত্ব ও কমিটি সদস্যদের তথ্য এক জায়গা থেকে পরিচালনা করুন।</p></div><b aria-hidden="true">⌘</b></header>
+<?php if(!$orgSchemaReady): ?><div class="org-message org-error" role="status">সাংগঠনিক কাঠামো চালু করতে Migration 022 প্রয়োগ প্রয়োজন। <a href="database-update.php">ডেটাবেজ আপডেট খুলুন</a>। বিদ্যমান তথ্য অক্ষত থাকবে।</div><?php endif; ?>
 <?php if($error):?><div class="org-message org-error" role="alert"><?=organization_escape($error)?></div><?php endif;?><?php if($success):?><div class="org-message org-success" role="status"><?=organization_escape($success)?></div><?php endif;?>
 <div class="org-grid">
 <section class="org-panel"><div class="org-panel-heading"><div><span>DEPARTMENTS</span><h2><?=$editDepartment?'বিভাগ সম্পাদনা':'নতুন বিভাগ'?></h2></div></div>
