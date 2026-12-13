@@ -9,7 +9,8 @@ declare(strict_types=1);
  */
 if (PHP_SAPI !== 'cli'
     && strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'GET'
-    && empty($_SESSION['admin_user'])) {
+    && empty($_SESSION['admin_user'])
+    && empty($_COOKIE['madokmukto_admin'])) {
     $requestPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
     $normalizedPath = '/' . ltrim($requestPath, '/');
     $normalizedPath = substr($normalizedPath, 0, 255);
