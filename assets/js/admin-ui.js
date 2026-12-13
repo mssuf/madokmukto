@@ -106,7 +106,7 @@
 
   function initPageIdentity() {
     var path = window.location.pathname.split('/').pop() || 'dashboard.php';
-    var page = path.replace(/\\.php$/i, '').replace(/[^a-z0-9-]/gi, '');
+    var page = path.replace(/\.php$/i, '').replace(/[^a-z0-9-]/gi, '');
     if (page) {
       document.body.classList.add('admin-page-' + page);
       document.body.setAttribute('data-admin-page', page);

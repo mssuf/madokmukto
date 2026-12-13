@@ -47,6 +47,8 @@ grep -Fq 'admin-table-pagination' assets/css/admin-ui.css
 echo "PASS: progressive Admin table search and pagination assets"
 
 node --check assets/js/admin-ui.js
+grep -Fq 'path.replace(/\.php$/i' assets/js/admin-ui.js
+echo "PASS: Admin page identity strips the PHP extension correctly"
 grep -Fq 'mobile-dashboard-dock' admin/dashboard.php
 grep -Fq 'data-dock-action="search"' admin/dashboard.php
 grep -Fq 'admin-dashboard.css?v=20261213-mobile6' admin/dashboard.php
