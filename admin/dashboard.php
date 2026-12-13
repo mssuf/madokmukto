@@ -160,8 +160,8 @@ if ($canFinance) {
 <div class="eyebrow">MADOKMUKTO FOUNDATION · ADMIN WORKSPACE</div>
 <h1 id="dashboard-title">স্বাগতম, <?= admin_escape((string) $user['name']) ?></h1>
 <p>আপনার দায়িত্ব ও অনুমতি অনুযায়ী প্রয়োজনীয় তথ্য এবং ব্যবস্থাপনা বিভাগ এখানে সাজানো হয়েছে।</p>
-<div class="hero-meta"><span class="role-chip">ভূমিকা: <?= admin_escape($dashboardRoleLabel) ?></span><span id="dashboard-date" class="dashboard-date"></span></div>
-</div><div class="welcome-mark" aria-hidden="true"><span>মা.সু</span><small>২০১৫ থেকে</small></div>
+<div class="hero-meta" aria-label="প্রশাসনিক পরিচিতি"><span class="role-chip">ভূমিকা: <?= admin_escape($dashboardRoleLabel) ?></span><span id="dashboard-date" class="dashboard-date"></span><span class="dashboard-brand-chip">মা.সু · ২০১৫ থেকে</span></div>
+</div>
 </section>
 <section class="grid dashboard-stats" aria-label="সিস্টেমের সারাংশ">
 <?php foreach ($counts as $count): $label = $count[0]; $table = $count[1]; $countValue = dashboard_count($pdo, $table); ?><article class="card dashboard-stat" data-stat="<?= admin_escape((string) $count[2]) ?>"><span class="stat-icon" aria-hidden="true" data-icon="<?= admin_escape((string) $count[2]) ?>"></span><small><?= admin_escape($label) ?></small><div class="num"><?= $countValue === null ? '—' : number_format($countValue) ?></div><span class="stat-caption">সিস্টেমে সংরক্ষিত</span></article><?php endforeach; ?>
