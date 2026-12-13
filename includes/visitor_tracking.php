@@ -1,0 +1,46 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * First-party, cookie-based visitor analytics.
+ * Stores a pseudonymous random browser token only; no IP address, user-agent,
+ * names, email addresses or query-string values are persisted.
+ * Tracking is best-effort and must never interrupt public page delivery.
+ */
+if (PHP_SAPI !== 'cli'
+    && strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'GET'
+    && empty($_SESSION['admin_user'])) {
+    $requestPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
+    $normalizedPath = '/' . ltrim($requestPath, '/');
+    $normalizedPath = substr($normalizedPath, 0, 255);
+
+    $userAgent = strtolower((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));
+    $knownBot = $userAgent !== '' && preg_match('/bot|crawler|spider|slurp|preview|facebookexternalhit|whatsapp|telegrambot|pingdom|uptimerobot/i', $userAgent);
+    $isAdminPath = strpos($normalizedPath, '/admin/') === 0 || $normalizedPath === '/admin';
+    $isAssetPath = (bool) preg_match('/\.(?:css|js|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|pdf|xml|txt)$/i', $normalizedPath);
+
+    if (!$knownBot && !$isAdminPath && !$isAssetPath) {
+        try {
+            $cookieName = 'mf_visitor';
+            $visitorToken = (string) ($_COOKIE[$cookieName] ?? '');
+            if (!preg_match('/^[a-f0-9]{64}$/', $visitorToken)) {
+                $visitorToken = bin2hex(random_bytes(32));
+                $secureCookie = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+                setcookie($cookieName, $visitorToken, time() + 31536000, '/', '', $secureCookie, true);
+            }
+            $visitorHash = hash('sha256', $visitorToken);
+            $pdo = require __DIR__ . '/db.php';
+            $event = $pdo->prepare('INSERT INTO visitor_events (visitor_hash, page_path, visited_at) VALUES (?, ?, NOW())');
+            $event->execute([$visitorHash, $normalizedPath]);
+            $session = $pdo->prepare(
+                'INSERT INTO visitor_sessions (visitor_hash, first_seen, last_seen, last_path, page_views)
+                 VALUES (?, NOW(), NOW(), ?, 1)
+                 ON DUPLICATE KEY UPDATE last_seen = NOW(), last_path = VALUES(last_path), page_views = page_views + 1'
+            );
+            $session->execute([$visitorHash, $normalizedPath]);
+        } catch (Throwable $trackingError) {
+            // Analytics is non-critical: log safely and keep the public page working.
+            error_log('Madokmukto visitor tracking unavailable: ' . get_class($trackingError));
+        }
+    }
+}
