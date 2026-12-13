@@ -110,3 +110,13 @@ grep -Fq 'padding-bottom:calc(126px + env(safe-area-inset-bottom))' assets/css/a
 grep -Fq 'admin-shell-header.is-menu-open .admin-module-nav' assets/css/admin-dashboard.css
 grep -Fq 'admin-header-context' assets/css/admin-dashboard.css
 echo "PASS: Dashboard v11 balanced mobile header, compact KPI grid, expandable navigation and dock-safe content spacing"
+
+# Premium green reference-aligned Admin Dashboard and branded header v12
+grep -Fq 'RED TEAM PREMIUM GREEN DASHBOARD' assets/css/admin-dashboard.css
+grep -Fq 'RED TEAM PREMIUM GREEN HEADER' assets/css/admin-design-system.css
+grep -Fq 'admin-dashboard.css?v=20261213-dashboard12' admin/dashboard.php
+grep -Fq 'admin-design-system.css?v=20261213-header11' includes/admin_layout.php
+grep -Fq 'linear-gradient(112deg,#006638 0%,#087844 52%,#075d38 100%)' assets/css/admin-design-system.css
+grep -Fq 'linear-gradient(112deg,#e1ffe5 0%,#f5fff5 54%,#d9f8e2 100%)' assets/css/admin-dashboard.css
+grep -Fq 'grid-template-columns:repeat(2,minmax(0,1fr))!important' assets/css/admin-dashboard.css
+echo "PASS: Premium green header and dashboard reference-aligned desktop/mobile visual contracts"
