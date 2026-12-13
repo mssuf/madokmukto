@@ -5,6 +5,7 @@ require_once dirname(__DIR__) . '/includes/admin_layout.php';
 $user = admin_require_login();
 admin_require_permission($user, 'analytics.view');
 $pdo = admin_pdo();
+$pdo->exec("SET time_zone = '+06:00'");
 header('X-Content-Type-Options: nosniff');
 
 function analytics_e($value): string { return admin_escape((string) ($value ?? '')); }
