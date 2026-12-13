@@ -14,6 +14,13 @@ $cases = [
     ['accounts', 'content.manage', false],
     ['reviewer', 'community.view', true],
     ['reviewer', 'community.manage', false],
+    ['editor', 'community.manage', true],
+    ['reviewer', 'community.manage', false],
+    ['super_admin', 'community.verify', true],
+    ['admin', 'community.verify', true],
+    ['reviewer', 'community.verify', true],
+    ['editor', 'community.verify', false],
+    ['accounts', 'community.verify', false],
     ['accounts', 'finance.view', true],
     ['super_admin', 'finance.account.manage', true],
     ['admin', 'finance.account.manage', true],
@@ -49,3 +56,24 @@ foreach ($cases as $case) {
     }
 }
 echo 'PASS: ' . count($cases) . " central RBAC permission cases\n";
+
+$communitySource = file_get_contents(dirname(__DIR__) . '/admin/community-data.php');
+if (!is_string($communitySource)) {
+    fwrite(STDERR, "FAIL: community-data route source could not be read\\n");
+    exit(1);
+}
+foreach ([
+    "admin_require_permission(\$user, 'community.view')",
+    "admin_role_can((string) \$user['role'], 'community.manage')",
+    "admin_role_can((string) \$user['role'], 'community.verify')",
+] as $requiredGate) {
+    if (strpos($communitySource, $requiredGate) === false) {
+        fwrite(STDERR, "FAIL: community route is missing central permission gate: {$requiredGate}\\n");
+        exit(1);
+    }
+}
+if (strpos($communitySource, "in_array((string)\$user['role']") !== false) {
+    fwrite(STDERR, "FAIL: community route retains a hard-coded role allowlist\\n");
+    exit(1);
+}
+echo "PASS: community route and action checks use the central RBAC policy\\n";
