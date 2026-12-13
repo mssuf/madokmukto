@@ -91,8 +91,10 @@ if ($noticeTableReady) {
     $where = [];
     $params = [];
     if ($search !== '') {
-        $where[] = '(title_bn LIKE :q OR title_en LIKE :q OR body_bn LIKE :q)';
-        $params['q'] = '%' . $search . '%';
+        $where[] = '(title_bn LIKE :q1 OR title_en LIKE :q2 OR body_bn LIKE :q3)';
+        $params['q1'] = '%' . $search . '%';
+        $params['q2'] = '%' . $search . '%';
+        $params['q3'] = '%' . $search . '%';
     }
     if ($statusFilter !== '') {
         $where[] = 'status = :status';
