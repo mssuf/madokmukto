@@ -22,6 +22,7 @@ if (!function_exists('admin_render_header')) {
             ['label' => 'প্রতিষ্ঠান', 'items' => [
                 ['সদস্য', 'members.php', 'content.manage', 'members'],
                 ['স্বেচ্ছাসেবক', 'volunteers.php', 'content.manage', 'volunteers'],
+                ['সাংগঠনিক কাঠামো', 'organization.php', 'content.manage', 'organization'],
                 ['জনকল্যাণ', 'community-data.php', 'community.view', 'community'],
             ]],
             ['label' => 'কনটেন্ট', 'items' => [
