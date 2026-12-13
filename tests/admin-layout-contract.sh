@@ -30,3 +30,6 @@ grep -Fq 'admin-table-toolbar' assets/js/admin-ui.js
 grep -Fq 'pageSize = 20' assets/js/admin-ui.js
 grep -Fq 'admin-table-pagination' assets/css/admin-ui.css
 echo "PASS: progressive Admin table search and pagination assets"
+
+node --check assets/js/admin-ui.js
+echo "PASS: Admin UI JavaScript syntax"
