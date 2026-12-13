@@ -53,6 +53,8 @@ jobs:
 
       - name: Block deployment on notification center regressions
         run: bash tests/admin-notifications-contract.sh
+      - name: Block deployment on visitor analytics regressions
+        run: bash tests/visitor-analytics-contract.sh
 
       - name: Block deployment on Admin runtime diagnostics regressions
         run: bash tests/admin-runtime-guard-contract.sh
