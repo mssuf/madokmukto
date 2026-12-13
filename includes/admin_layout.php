@@ -65,7 +65,7 @@ if (!function_exists('admin_render_header')) {
             echo '</div>';
         }
         echo '</div></nav></header>';
-        echo '<link rel="stylesheet" href="../assets/css/admin-design-system.css?v=20261213-admin-rebuild2">';
-        echo '<script defer src="../assets/js/admin-ui.js?v=20261213-admin-rebuild1"></script>';
+        echo '<link rel="stylesheet" href="../assets/css/admin-design-system.css?v=20261213-admin-rebuild3">';
+        echo '<script defer src="../assets/js/admin-ui.js?v=20261213-admin-rebuild2"></script>';
     }
 }
