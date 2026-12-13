@@ -32,7 +32,7 @@
 | `members.php` | Create/edit/status/search/list | `members`, audit | `content.manage` | Member directory and organizational workflows | CRUD, validation, duplicate handling, privacy, role matrix |
 | `volunteers.php` | Create/edit/status/search/list | `volunteers`, audit | `content.manage` | Volunteer intake and engagement | CRUD, validation, consent/privacy, role matrix |
 | `organization.php` | Departments and committee members | Migrations 022: `departments`, `committee_members` | `content.manage` | Public leadership/organization content (public binding not yet proven) | CRUD, term/status/order, public rendering, migration readiness |
-| `community-data.php` | Locality registry, household support cases, verification, support status/history, development issue workflow, progress/inspection/evidence | Migrations 007–018; locality, household, issue, history, evidence tables | Route roles plus action-specific role checks; granular route/action matrix needs QA | Public community submissions and consent-based aggregate impact display | Role/action matrix, consent, locality validation, evidence privacy, history integrity, synthetic end-to-end |
+| `community-data.php` | Locality registry, household support cases, verification, support status/history, development issue workflow, progress/inspection/evidence | Migrations 007–018; locality, household, issue, history, evidence tables | Central `community.view` route gate plus `community.manage` and `community.verify` action gates; full negative runtime QA pending | Public community submissions and consent-based aggregate impact display | Role/action matrix, consent, locality validation, evidence privacy, history integrity, synthetic end-to-end |
 | `evidence-download.php` | Private evidence download with integrity metadata and audit | `development_issue_evidence`, private file storage | `evidence.view` | Private case evidence only; not public media | Path traversal, authorization, MIME, hash, no-store, audit |
 | `news.php` | Bilingual news CRUD, draft/published/archive | `news_posts`, audit | `content.manage` | Public news list/detail and sitemap | CRUD, slug collision, scheduled/published visibility, XSS, public cache/SEO |
 | `notices.php` | Bilingual notice CRUD and filters | Migration 021: `notices` | `content.manage` | Public notice listing/detail (public integration needs runtime check) | CRUD, publication dates, route, migration, role checks |
@@ -81,9 +81,9 @@ Existing role names:
 - `reviewer`
 
 Existing central permission identifiers include:
-`dashboard.view`, `analytics.view`, `notification.manage`, `content.manage`, `community.view`, `community.manage`, `finance.view`, `finance.account.manage`, `finance.journal.create`, `finance.journal.review`, `finance.trial_balance`, `finance.adjustment.request`, `finance.adjustment.review`, `donation.review`, `donation.channels.manage`, `audit.view`, `contact.manage`, `evidence.view`, `admin_users.manage`, `database.manage`.
+`dashboard.view`, `analytics.view`, `notification.manage`, `content.manage`, `community.view`, `community.manage`, `community.verify`, `finance.view`, `finance.account.manage`, `finance.journal.create`, `finance.journal.review`, `finance.trial_balance`, `finance.adjustment.request`, `finance.adjustment.review`, `donation.review`, `donation.channels.manage`, `audit.view`, `contact.manage`, `evidence.view`, `admin_users.manage`, `database.manage`.
 
-The current role contract has 35 explicit allow/deny cases. The navigation filters links by permission; this is not a substitute for server-side authorization. Modules with action-specific role checks (community data, notifications, finance adjustments, vouchers, payment channels) require full route-and-action negative testing. Dynamic role/permission editing is not present in the audited baseline.
+The current role contract has 42 explicit allow/deny cases, including community verification access. The community data route now delegates its route and action authorization to the central permission policy rather than maintaining duplicate hard-coded role allowlists. The navigation filters links by permission; this is not a substitute for server-side authorization. Modules with action-specific role checks (community data, notifications, finance adjustments, vouchers, payment channels) require full route-and-action negative testing. Dynamic role/permission editing is not present in the audited baseline.
 
 ## 5. Database and migration findings
 
@@ -155,6 +155,7 @@ A feature is not complete until all relevant gates pass:
 - Full authenticated/runtime and production database verification: **pending / environment-dependent**.
 - Dependency matrix baseline: **this document**.
 - First code-level correction: **implemented on this feature branch** — migration 010 now checks each of its four provenance columns independently before adding it; added a regression contract and CI step; corrected the migration-runner comment so it no longer incorrectly describes every migration as CREATE TABLE-only.
-- This is not yet production-verified: actual MySQL partial-application replay must pass on a staging clone before merge/deployment.
+- Community action authorization has also been centralized without changing the existing role sets: `community.view` (read), `community.manage` (editor/admin management), and `community.verify` (admin/reviewer verification, support, progress, evidence and inspections). RBAC contract coverage now includes allow/deny cases and verifies the route uses central gates.
+- This is not yet production-verified: actual MySQL partial-application replay and authenticated negative RBAC tests must pass on a staging clone before merge/deployment.
 - Do not start unrestricted Homepage Builder or redesign Admin/Public interfaces.
 - Continue on a feature branch and submit changes through a reviewable pull request. Do not merge or deploy until CI and required review gates pass.
