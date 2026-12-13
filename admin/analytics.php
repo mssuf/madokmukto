@@ -59,7 +59,7 @@ if ($analyticsReady) {
     $pageSql = 'SELECT e.page_path, COUNT(*) AS views, COUNT(DISTINCT e.visitor_hash) AS visitors, (SELECT COUNT(*) FROM visitor_sessions live WHERE live.last_path = e.page_path AND live.last_seen >= DATE_SUB(NOW(), INTERVAL 5 MINUTE)) AS live_visitors FROM visitor_events e';
     if ($start !== null) {
         $pageSql .= ' WHERE visited_at >= ?';
-        $pageSql .= ' GROUP BY page_path ORDER BY views DESC LIMIT 25';
+        $pageSql .= ' GROUP BY page_path ORDER BY views DESC';
         $stmt = $pdo->prepare($pageSql); $stmt->execute([$start]); $pageRows = $stmt->fetchAll();
     } else {
         $pageSql .= ' GROUP BY page_path ORDER BY views DESC LIMIT 25';
