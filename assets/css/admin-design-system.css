@@ -991,3 +991,12 @@ body.admin-module-page *{box-sizing:border-box}
  .admin-module-page .admin-brand-copy .sub{font-size:7px!important;letter-spacing:.65px!important}
  .admin-module-page .admin-header-context{background:rgba(255,255,255,.075)!important;border-color:rgba(255,255,255,.18)!important}
 }
+
+
+/* RED TEAM ADMIN NOTIFICATION HEADER v12 */
+.admin-module-page .admin-notification-link{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:39px;padding:7px 11px;border:1px solid rgba(235,255,240,.28);border-radius:12px;background:rgba(255,255,255,.10);color:#fff;text-decoration:none;font-size:12px;font-weight:750}
+.admin-module-page .admin-notification-link>span{font-size:19px;line-height:1}
+.admin-module-page .admin-notification-link small{color:#fff;font-size:11px}
+.admin-module-page .admin-notification-link b{position:absolute;top:-7px;right:-6px;display:grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border:2px solid #087844;border-radius:20px;background:#f7d76a;color:#23432e;font-size:9px;font-weight:900}
+.admin-module-page .admin-notification-link:focus-visible{outline:3px solid #d4f5a6;outline-offset:2px}
+@media(max-width:760px){.admin-module-page .admin-notification-link{min-height:35px;padding:5px 8px;font-size:10px}.admin-module-page .admin-notification-link small{font-size:9px}}
