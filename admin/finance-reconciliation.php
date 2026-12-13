@@ -10,7 +10,7 @@ header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 $from=(string)($_GET['from']??date('Y-m-01'));
 $to=(string)($_GET['to']??date('Y-m-d'));
-$valid=function($d){if(!is_string($d)||!preg_match('/^\\d{4}-\\d{2}-\\d{2}$/',$d))return false;$x=DateTime::createFromFormat('!Y-m-d',$d);return $x instanceof DateTime&&$x->format('Y-m-d')===$d;};
+$valid=function($d){if(!is_string($d)||!preg_match('/^\d{4}-\d{2}-\d{2}$/',$d))return false;$x=DateTime::createFromFormat('!Y-m-d',$d);return $x instanceof DateTime&&$x->format('Y-m-d')===$d;};
 if(!$valid($from)||!$valid($to)||$from>$to){http_response_code(400);exit('তারিখের পরিসর সঠিক নয়।');}
 $fromDate=new DateTimeImmutable($from);
 $toDate=new DateTimeImmutable($to);
