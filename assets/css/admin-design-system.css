@@ -158,3 +158,50 @@ body.admin-module-page *{box-sizing:border-box}
 .admin-page-contact-messages,.admin-page-audit-logs,.admin-page-audit-integrity,.admin-page-users,.admin-page-database-update,.admin-page-account{--module-accent:#586b83!important;--module-soft:#f0f3f7!important;--module-line:#dfe5ed!important}
 .admin-page-contact-messages main.wrap>.panel,.admin-page-audit-logs main.wrap>.panel,.admin-page-audit-integrity main.wrap>.panel,.admin-page-users main.wrap>.panel,.admin-page-database-update main.wrap>.panel,.admin-page-account main.wrap>.panel{border-top:3px solid var(--module-accent)!important}
 @media(max-width:700px){.admin-module-page[data-admin-page] main.wrap>h1{font-size:22px!important;margin-bottom:16px!important}.admin-module-page[data-admin-page] main.wrap>.panel{padding:15px!important;margin-bottom:12px!important}.admin-module-page[data-admin-page] main.wrap>.panel>h2{font-size:16px!important}.admin-page-members main.wrap>.panel:first-of-type form,.admin-page-volunteers main.wrap>.panel:first-of-type form,.admin-page-finance main.wrap>.panel form .grid,.admin-page-news main.wrap>.panel form .grid,.admin-page-pages main.wrap>.panel form .grid,.admin-page-community-data main.wrap>.panel form .grid{grid-template-columns:1fr}.admin-module-page[data-admin-page] .admin-table-toolbar{align-items:stretch}.admin-module-page[data-admin-page] .admin-table-pagination{margin-left:0}}
+
+
+/* Red Team UI rebuild 4 — header identity, navigation hierarchy and real dashboard actions. */
+.admin-module-page .admin-shell-header{isolation:isolate!important}
+.admin-module-page .admin-shell-header .admin-header-top{min-height:82px!important;grid-template-columns:minmax(245px,auto) minmax(150px,1fr) auto!important;gap:20px!important}
+.admin-module-page .admin-brand-mark{width:48px!important;height:48px!important;flex-basis:48px!important;border-radius:14px!important;font-size:15px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)!important}
+.admin-module-page .admin-brand-copy .brand{font-size:16px!important;letter-spacing:-.15px!important}
+.admin-module-page .admin-header-context{padding-left:24px!important}
+.admin-module-page .admin-header-context strong{font-size:15px!important}
+.admin-module-page .admin-header-actions{gap:9px!important}
+.admin-module-page .admin-user-chip{display:flex!important;align-items:center!important;gap:9px!important;min-width:0!important;padding:6px 11px 6px 7px!important;border:1px solid rgba(235,246,238,.17)!important;border-radius:12px!important;background:rgba(255,255,255,.075)!important}
+.admin-module-page .admin-user-avatar{display:grid!important;place-items:center!important;width:34px!important;height:34px!important;flex:0 0 34px!important;border-radius:10px!important;background:#dcebb7!important;color:#194531!important;font-size:12px!important;font-weight:900!important}
+.admin-module-page .admin-user-copy{display:flex!important;flex-direction:column!important;min-width:0!important;line-height:1.3!important}
+.admin-module-page .admin-user-copy strong{max-width:145px!important;overflow:hidden!important;color:#fff!important;font-size:11px!important;font-weight:800!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+.admin-module-page .admin-user-copy small{margin-top:2px!important;color:#b8d0c1!important;font-size:9px!important}
+.admin-module-page .admin-account-link{min-height:39px!important}
+.admin-module-page .admin-module-nav{background:linear-gradient(90deg,rgba(3,25,18,.24),rgba(3,25,18,.08))!important}
+.admin-module-page .admin-nav-inner{min-height:48px!important;gap:4px!important}
+.admin-module-page .admin-nav-group{gap:5px!important;padding:2px 13px!important}
+.admin-module-page .admin-nav-group a{min-height:35px!important;padding:6px 11px!important;font-size:11px!important}
+.admin-module-page .admin-nav-group a.is-active{box-shadow:0 2px 8px rgba(0,0,0,.12)!important}
+.admin-module-page .admin-nav-label{font-size:9px!important;letter-spacing:.3px!important}
+.admin-module-page main.wrap{padding-top:34px!important}
+.admin-module-page main.wrap>.panel{transition:border-color .18s,box-shadow .18s!important}
+.admin-module-page main.wrap>.panel:hover{border-color:#cbdccf!important;box-shadow:0 9px 26px rgba(24,62,43,.07)!important}
+.admin-module-page .actions button,.admin-module-page .actions .btn{white-space:nowrap!important}
+@media(max-width:900px){
+ .admin-module-page .admin-shell-header .admin-header-top{grid-template-columns:minmax(0,1fr) auto!important;gap:10px!important}
+ .admin-module-page .admin-user-copy strong{max-width:110px!important}
+}
+@media(max-width:640px){
+ .admin-module-page .admin-shell-header .admin-header-top{grid-template-columns:minmax(0,1fr) auto!important;min-height:0!important}
+ .admin-module-page .admin-brand-mark{width:39px!important;height:39px!important;flex-basis:39px!important}
+ .admin-module-page .admin-user-chip{gap:0!important;padding:4px!important;border-radius:10px!important}
+ .admin-module-page .admin-user-avatar{width:29px!important;height:29px!important;flex-basis:29px!important}
+ .admin-module-page .admin-user-copy{display:none!important}
+ .admin-module-page .admin-header-actions{gap:5px!important}
+ .admin-module-page .admin-menu-toggle{order:3!important}
+ .admin-module-page .admin-account-link{display:none!important}
+ .admin-module-page .admin-logout button{min-height:36px!important}
+ .admin-module-page .admin-nav-inner{max-height:65vh!important;overflow-y:auto!important}
+ .admin-module-page main.wrap{padding-top:20px!important}
+}
+@media(max-width:380px){
+ .admin-module-page .admin-user-chip{display:none!important}
+ .admin-module-page .admin-logout button{font-size:10px!important}
+}

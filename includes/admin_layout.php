@@ -38,12 +38,14 @@ if (!function_exists('admin_render_header')) {
             ]],
         ];
 
+        echo '<link rel="stylesheet" href="../assets/css/admin-design-system.css?v=20261213-admin-rebuild4">';
+        echo '<script defer src="../assets/js/admin-ui.js?v=20261213-admin-rebuild2"></script>';
         echo '<header class="admin-shell-header"><div class="wrap admin-header-top top">';
         echo '<a class="admin-brand" href="dashboard.php" aria-label="মাদকমুক্ত ফাউন্ডেশন ড্যাশবোর্ড">';
         echo '<span class="admin-brand-mark" aria-hidden="true">মা.সু</span>';
         echo '<span class="admin-brand-copy"><strong class="brand">মাদকমুক্ত ফাউন্ডেশন</strong><small class="sub">ADMIN WORKSPACE</small></span></a>';
         echo '<div class="admin-header-context"><span>বর্তমান বিভাগ</span><strong>' . admin_escape($title) . '</strong></div>';
-        echo '<div class="admin-header-actions"><button class="admin-menu-toggle" type="button" aria-controls="admin-module-nav-list" aria-expanded="false"><span class="admin-menu-icon" aria-hidden="true">☰</span><span>মেনু</span></button><a class="admin-account-link" href="account.php">আমার অ্যাকাউন্ট</a>';
+        echo '<div class="admin-header-actions"><button class="admin-menu-toggle" type="button" aria-controls="admin-module-nav-list" aria-expanded="false"><span class="admin-menu-icon" aria-hidden="true">☰</span><span>মেনু</span></button><div class="admin-user-chip"><span class="admin-user-avatar" aria-hidden="true">মা</span><span class="admin-user-copy"><strong>' . admin_escape((string) ($user['name'] ?? 'অ্যাডমিন')) . '</strong><small>' . admin_escape($role) . '</small></span></div><a class="admin-account-link" href="account.php">অ্যাকাউন্ট</a>';
         echo '<form class="logout admin-logout" method="post" action="logout.php">';
         echo '<input type="hidden" name="csrf" value="' . admin_escape(admin_csrf_token()) . '">';
         echo '<button type="submit">লগআউট</button></form></div></div>';
@@ -65,7 +67,5 @@ if (!function_exists('admin_render_header')) {
             echo '</div>';
         }
         echo '</div></nav></header>';
-        echo '<link rel="stylesheet" href="../assets/css/admin-design-system.css?v=20261213-admin-rebuild3">';
-        echo '<script defer src="../assets/js/admin-ui.js?v=20261213-admin-rebuild2"></script>';
     }
 }

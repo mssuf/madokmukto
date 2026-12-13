@@ -55,7 +55,7 @@ if ($canFinance) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>অ্যাডমিন ড্যাশবোর্ড | মাদকমুক্ত ফাউন্ডেশন</title>
-<link rel="stylesheet" href="../assets/css/admin-dashboard.css?v=20261213-dashboard3">
+<link rel="stylesheet" href="../assets/css/admin-dashboard.css?v=20261213-dashboard4">
 <link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-admin-shell1">
 </head>
 <body class="dashboard-page admin-module-page">
@@ -70,9 +70,17 @@ if ($canFinance) {
 </div><div class="welcome-mark" aria-hidden="true"><span>মা.সু</span><small>২০১৫ থেকে</small></div>
 </section>
 <section class="grid dashboard-stats" aria-label="সিস্টেমের সারাংশ">
-<?php foreach ($counts as $count): $label = $count[0]; $table = $count[1]; $countValue = dashboard_count($pdo, $table); ?><article class="card dashboard-stat"><small><?= admin_escape($label) ?></small><div class="num"><?= $countValue === null ? '—' : number_format($countValue) ?></div><span class="stat-caption">সিস্টেমে সংরক্ষিত</span></article><?php endforeach; ?>
+<?php foreach ($counts as $count): $label = $count[0]; $table = $count[1]; $countValue = dashboard_count($pdo, $table); ?><article class="card dashboard-stat" data-stat="<?= admin_escape((string) $count[2]) ?>"><span class="stat-icon" aria-hidden="true" data-icon="<?= admin_escape((string) $count[2]) ?>"></span><small><?= admin_escape($label) ?></small><div class="num"><?= $countValue === null ? '—' : number_format($countValue) ?></div><span class="stat-caption">সিস্টেমে সংরক্ষিত</span></article><?php endforeach; ?>
 <?php if ($canFinance): ?><article class="card dashboard-stat finance-stat"><small>নিট আয়-ব্যয়ের হিসাব (BDT)</small><div class="num"><?= $balance === null ? '—' : number_format((float) $balance, 2) ?></div><span class="stat-caption">আর্থিক লেনদেনের সারাংশ</span></article><?php endif; ?>
 </section>
+<section class="dashboard-quick-actions" aria-labelledby="quick-actions-title">
+<div class="quick-actions-heading"><div><span class="eyebrow">QUICK ACCESS</span><h2 id="quick-actions-title">দ্রুত কাজ শুরু করুন</h2><p>আপনার অনুমোদিত ব্যবস্থাপনা বিভাগে সরাসরি প্রবেশ করুন।</p></div></div>
+<div class="quick-actions-grid">
+<?php if ($canContent): ?><a class="quick-action" href="members.php"><span class="quick-action-icon" aria-hidden="true">＋</span><span><strong>সদস্য ব্যবস্থাপনা</strong><small>নিবন্ধন ও অনুমোদন</small></span><span class="quick-arrow" aria-hidden="true">↗</span></a><a class="quick-action" href="news.php"><span class="quick-action-icon" aria-hidden="true">▤</span><span><strong>সংবাদ ব্যবস্থাপনা</strong><small>নতুন সংবাদ ও প্রকাশনা</small></span><span class="quick-arrow" aria-hidden="true">↗</span></a><?php endif; ?>
+<?php if ($canFinance): ?><a class="quick-action" href="finance.php"><span class="quick-action-icon" aria-hidden="true">৳</span><span><strong>আর্থিক ব্যবস্থাপনা</strong><small>অনুদান ও আয়-ব্যয়ের হিসাব</small></span><span class="quick-arrow" aria-hidden="true">↗</span></a><?php endif; ?>
+<?php if ($canContact): ?><a class="quick-action" href="contact-messages.php"><span class="quick-action-icon" aria-hidden="true">✉</span><span><strong>যোগাযোগ বার্তা</strong><small>প্রাপ্ত বার্তা পর্যালোচনা</small></span><span class="quick-arrow" aria-hidden="true">↗</span></a><?php endif; ?>
+<?php if ($canAudit): ?><a class="quick-action" href="audit-logs.php"><span class="quick-action-icon" aria-hidden="true">◷</span><span><strong>নিরাপত্তা অডিট</strong><small>প্রশাসনিক কার্যক্রম দেখুন</small></span><span class="quick-arrow" aria-hidden="true">↗</span></a><?php endif; ?>
+</div></section>
 <section class="section dashboard-section" aria-labelledby="module-heading">
 <div class="section-heading"><div><div class="eyebrow">WORK AREAS</div><h2 id="module-heading">প্রশাসনিক বিভাগ</h2><p>কাজের ধরন অনুযায়ী বিভাগগুলো আলাদা করে সাজানো হয়েছে।</p></div>
 <div class="module-tools"><label class="sr-only" for="module-search">বিভাগ খুঁজুন</label><input id="module-search" type="search" placeholder="বিভাগ খুঁজুন…" aria-label="প্রশাসনিক বিভাগ খুঁজুন" autocomplete="off"><span class="result-count" id="module-result-count" aria-live="polite">সব বিভাগ</span><button type="button" id="refresh-dashboard" class="refresh-button">রিফ্রেশ</button></div></div>

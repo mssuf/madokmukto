@@ -68,3 +68,55 @@ body.dashboard-page:before{display:none!important}
 .dashboard-page .admin-shell-header .admin-nav-inner{display:flex!important;align-items:stretch!important;justify-content:flex-start!important;gap:0!important;overflow-x:auto}
 @media(max-width:850px){.dashboard-page .admin-shell-header .admin-header-top{flex-wrap:wrap!important}.dashboard-page .admin-shell-header .admin-header-context{flex:1 0 100%;padding-left:0;border-left:0}.dashboard-page .admin-shell-header .admin-header-actions{margin-left:auto}}
 @media(max-width:560px){.dashboard-page .admin-shell-header .admin-header-top{gap:8px!important}.dashboard-page .admin-shell-header .admin-header-context{display:none}.dashboard-page .admin-shell-header .admin-account-link{min-height:34px;padding:6px 8px;font-size:10px}}
+
+
+/* Red Team Dashboard v4 — strong visual hierarchy, metric identity and task-first actions. */
+.dashboard-page main.wrap{max-width:1320px!important}
+.dashboard-page .dashboard-hero{position:relative!important;overflow:hidden!important;min-height:205px!important;padding:34px 38px!important;border-color:#dce8df!important;background:linear-gradient(115deg,#fff 0%,#fbfdfb 62%,#edf5ef 100%)!important;box-shadow:0 10px 32px rgba(20,57,39,.055)!important}
+.dashboard-page .dashboard-hero:after{content:"";position:absolute;right:-65px;top:-110px;width:290px;height:290px;border:1px solid rgba(49,105,70,.09);border-radius:50%;box-shadow:0 0 0 28px rgba(49,105,70,.025),0 0 0 58px rgba(49,105,70,.018);pointer-events:none}
+.dashboard-page .hero-copy{position:relative;z-index:1}
+.dashboard-page .dashboard-hero h1{font-size:clamp(28px,3.2vw,39px)!important;letter-spacing:-.7px!important}
+.dashboard-page .welcome-mark{position:relative;z-index:1;width:104px!important;height:104px!important;flex-basis:104px!important;border-radius:22px!important;background:linear-gradient(145deg,#edf5ef,#e2eee5)!important;color:#1a573b!important;font-size:24px!important}
+.dashboard-page .dashboard-stats{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))!important;gap:15px!important}
+.dashboard-page .dashboard-stat{min-height:132px!important;padding:19px 20px 17px!important;border-radius:16px!important;box-shadow:0 5px 18px rgba(22,57,42,.045)!important}
+.dashboard-page .dashboard-stat .stat-icon{display:grid;place-items:center;position:absolute;right:16px;top:16px;width:36px;height:36px;border:1px solid #e1ebe3;border-radius:11px;background:#f2f7f3;color:#286345;font-size:18px;font-weight:800}
+.dashboard-page .dashboard-stat .stat-icon:before{content:"•"}
+.dashboard-page .dashboard-stat .stat-icon[data-icon="users"]:before{content:"♙"}
+.dashboard-page .dashboard-stat .stat-icon[data-icon="hand-heart"]:before{content:"♡"}
+.dashboard-page .dashboard-stat .stat-icon[data-icon="newspaper"]:before{content:"▤"}
+.dashboard-page .dashboard-stat .stat-icon[data-icon="calendar"]:before{content:"▦"}
+.dashboard-page .dashboard-stat .stat-icon[data-icon="folder-kanban"]:before{content:"▧"}
+.dashboard-page .dashboard-stat .stat-icon[data-icon="map-pin"]:before{content:"⌖"}
+.dashboard-page .dashboard-stat .stat-icon[data-icon="mail"]:before{content:"✉"}
+.dashboard-page .dashboard-stat .stat-icon[data-icon="wallet"]:before{content:"৳"}
+.dashboard-page .dashboard-stat small{max-width:calc(100% - 45px);font-size:12px!important}
+.dashboard-page .dashboard-stat .num{margin-top:15px!important;font-size:clamp(26px,2.5vw,34px)!important}
+.dashboard-page .dashboard-quick-actions{margin-top:30px;padding:22px 24px;border:1px solid #e0e9e3;border-radius:17px;background:#fff;box-shadow:0 5px 20px rgba(22,57,42,.035)}
+.dashboard-page .quick-actions-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:15px}
+.dashboard-page .quick-actions-heading h2{margin:0!important;color:#1b4333!important;font-size:20px!important}
+.dashboard-page .quick-actions-heading p{margin:3px 0 0;color:#7b8b82;font-size:12px}
+.dashboard-page .quick-actions-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.dashboard-page .quick-action{display:flex;align-items:center;gap:11px;min-width:0;min-height:76px;padding:12px 13px;border:1px solid #e5ece7;border-radius:12px;background:#fbfdfb;color:#244b38!important;text-decoration:none!important;transition:transform .16s,border-color .16s,background .16s}
+.dashboard-page .quick-action:hover{transform:translateY(-2px);border-color:#bfd6c5;background:#f3f8f4}
+.dashboard-page .quick-action-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:11px;background:#eaf3ec;color:#236143;font-size:19px;font-weight:800}
+.dashboard-page .quick-action>span:nth-child(2){display:flex;flex-direction:column;min-width:0}
+.dashboard-page .quick-action strong{color:#244b38;font-size:12px;font-weight:800}
+.dashboard-page .quick-action small{margin-top:3px;color:#839188;font-size:10px;line-height:1.4}
+.dashboard-page .quick-arrow{margin-left:auto;color:#91a397;font-size:18px}
+.dashboard-page .dashboard-section{margin-top:36px!important}
+.dashboard-page .module-group{padding:20px!important;border-radius:16px!important;box-shadow:0 5px 18px rgba(22,57,42,.035)!important}
+.dashboard-page .links .link{min-height:57px!important;padding:12px 38px 12px 14px!important}
+.dashboard-page .links .link strong{font-size:13px!important}
+.dashboard-page .module-tools input{min-height:42px!important}
+@media(max-width:640px){
+ .dashboard-page .dashboard-hero{padding:22px!important;min-height:0!important}
+ .dashboard-page .dashboard-hero h1{font-size:25px!important}
+ .dashboard-page .welcome-mark{width:66px!important;height:66px!important;flex-basis:66px!important;border-radius:14px!important;font-size:16px!important}
+ .dashboard-page .dashboard-stats{gap:9px!important}
+ .dashboard-page .dashboard-stat{min-height:112px!important;padding:13px!important}
+ .dashboard-page .dashboard-stat .stat-icon{right:10px;top:10px;width:29px;height:29px;font-size:14px}
+ .dashboard-page .dashboard-stat .num{margin-top:13px!important;font-size:23px!important}
+ .dashboard-page .dashboard-quick-actions{margin-top:19px;padding:15px!important}
+ .dashboard-page .quick-actions-grid{grid-template-columns:1fr;gap:8px}
+ .dashboard-page .quick-action{min-height:65px}
+}
