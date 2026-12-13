@@ -88,6 +88,10 @@ jobs:
         shell: bash
         run: bash tests/migration-010-idempotency-contract.sh
 
+      - name: Verify migration 020 source safety contract
+        shell: bash
+        run: bash tests/migration-020-idempotency-contract.sh
+
       - name: Verify Admin route authorization regression contracts
         run: php tests/admin-route-authorization-contract.php
 
