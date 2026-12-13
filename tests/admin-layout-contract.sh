@@ -64,7 +64,7 @@ echo "PASS: compact mobile widths retain two-column KPI layout"
 grep -Fq 'admin-skip-link' includes/admin_layout.php
 grep -Fq 'aria-label="প্রশাসনিক মেনু খুলুন"' includes/admin_layout.php
 grep -Fq 'প্রশাসনিক মেনু বন্ধ করুন' assets/js/admin-ui.js
-grep -Fq 'admin-design-system.css?v=20261213-header8' includes/admin_layout.php
+grep -Fq 'admin-design-system.css?v=20261213-header9' includes/admin_layout.php
 grep -Fq 'admin-header-context' assets/css/admin-design-system.css
 grep -Fq 'admin-shell-header.is-menu-open .admin-module-nav' assets/css/admin-design-system.css
 echo "PASS: responsive header identity, mobile page context, keyboard skip link and menu state contracts"
@@ -72,7 +72,7 @@ echo "PASS: responsive header identity, mobile page context, keyboard skip link 
 grep -Fq 'admin-site-link' includes/admin_layout.php
 grep -Fq 'সুপার অ্যাডমিন' includes/admin_layout.php
 grep -Fq 'admin-header-context' includes/admin_layout.php
-grep -Fq 'admin-design-system.css?v=20261213-header8' includes/admin_layout.php
+grep -Fq 'admin-design-system.css?v=20261213-header9' includes/admin_layout.php
 grep -Fq '.admin-site-link:focus-visible' assets/css/admin-design-system.css
 echo "PASS: Header v7 role labels, page context, public-site shortcut and responsive focus states"
 
@@ -90,5 +90,6 @@ grep -Fq 'grid-template-columns:minmax(220px,1fr) minmax(170px,.8fr) auto!import
 grep -Fq 'RED TEAM DASHBOARD VISUAL REFRESH v9' assets/css/admin-dashboard.css
 grep -Fq 'dashboard-hero:before' assets/css/admin-dashboard.css
 grep -Fq 'grid-template-columns:repeat(2,minmax(0,1fr))!important' assets/css/admin-dashboard.css
-grep -Fq 'admin-header-context{display:flex!important' assets/css/admin-design-system.css
+grep -Fq '.admin-module-page .admin-header-context{' assets/css/admin-design-system.css
+grep -Fq 'display:flex!important' assets/css/admin-design-system.css
 echo "PASS: Admin Header v9 and Dashboard v9 responsive visual contracts"
