@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 pages=(
-  admin/dashboard.php admin/notices.php admin/members.php admin/volunteers.php admin/news.php
+  admin/dashboard.php admin/notices.php admin/organization.php admin/members.php admin/volunteers.php admin/news.php
   admin/activities.php admin/campaigns.php admin/finance.php admin/finance-report.php
   admin/donation-payments.php admin/community-data.php admin/contact-messages.php
   admin/pages.php admin/gallery.php admin/users.php admin/audit-logs.php
