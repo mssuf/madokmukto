@@ -48,6 +48,76 @@ if ($canContact) {
 if ($canFinance) {
     $counts[] = ['অনুদান রেকর্ড', 'donations', 'wallet'];
 }
+$dashboardPeriod = isset($_GET['period']) ? (string) $_GET['period'] : '30';
+if (!in_array($dashboardPeriod, ['7', '30', '90', '365'], true)) $dashboardPeriod = '30';
+$dashboardDays = (int) $dashboardPeriod;
+$dashboardSeries = ['members' => [], 'volunteers' => [], 'activities' => [], 'donations' => []];
+$dashboardSeriesLabels = [];
+$dashboardRecentAudit = [];
+$dashboardRecentNews = [];
+$dashboardRangeStart = date('Y-m-d', strtotime('-' . ($dashboardDays - 1) . ' days'));
+try {
+    $dashboardSeriesLabels = [];
+    $dashboardDateMap = [];
+    for ($i = $dashboardDays - 1; $i >= 0; $i--) {
+        $day = date('Y-m-d', strtotime('-' . $i . ' days'));
+        $dashboardDateMap[$day] = 0;
+        $dashboardSeriesLabels[] = $day;
+    }
+    $seriesTables = [
+        'members' => ['table' => 'members', 'date' => 'created_at'],
+        'volunteers' => ['table' => 'volunteers', 'date' => 'created_at'],
+        'activities' => ['table' => 'activities', 'date' => 'created_at'],
+    ];
+    foreach ($seriesTables as $seriesKey => $seriesTable) {
+        if (($seriesKey === 'members' || $seriesKey === 'volunteers') && !$canContent) continue;
+        $sql = 'SELECT DATE(' . $seriesTable['date'] . ') AS day, COUNT(*) AS total FROM ' . $seriesTable['table']
+            . ' WHERE ' . $seriesTable['date'] . ' >= :range_start GROUP BY DATE(' . $seriesTable['date'] . ')';
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute(['range_start' => $dashboardRangeStart . ' 00:00:00']);
+        $values = $dashboardDateMap;
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $day = (string) $row['day'];
+            if (array_key_exists($day, $values)) $values[$day] = (int) $row['total'];
+        }
+        $dashboardSeries[$seriesKey] = array_values($values);
+    }
+    if ($canFinance) {
+        $stmt = $pdo->prepare('SELECT DATE(received_at) AS day, COUNT(*) AS total FROM donations WHERE received_at >= :range_start GROUP BY DATE(received_at)');
+        $stmt->execute(['range_start' => $dashboardRangeStart . ' 00:00:00']);
+        $values = $dashboardDateMap;
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $day = (string) $row['day'];
+            if (array_key_exists($day, $values)) $values[$day] = (int) $row['total'];
+        }
+        $dashboardSeries['donations'] = array_values($values);
+    }
+} catch (Throwable $error) {
+    error_log('Dashboard analytics failed: ' . $error->getMessage());
+    $dashboardSeries = ['members' => [], 'volunteers' => [], 'activities' => [], 'donations' => []];
+}
+if ($canAudit) {
+    try {
+        $dashboardRecentAudit = $pdo->query(
+            'SELECT l.action, l.entity_type, l.entity_id, l.created_at, u.name AS admin_name
+             FROM audit_logs l LEFT JOIN admin_users u ON u.id = l.admin_user_id
+             ORDER BY l.id DESC LIMIT 8'
+        )->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $error) {
+        error_log('Dashboard recent audit lookup failed: ' . $error->getMessage());
+    }
+}
+if ($canContent) {
+    try {
+        $dashboardRecentNews = $pdo->query(
+            "SELECT id, title_bn, published_at FROM news_posts WHERE status = 'published'
+             ORDER BY COALESCE(published_at, created_at) DESC LIMIT 4"
+        )->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $error) {
+        error_log('Dashboard recent publication lookup failed: ' . $error->getMessage());
+    }
+}
+
 $balance = null;
 if ($canFinance) {
     try {
@@ -90,6 +160,53 @@ if ($canFinance) {
 <?php if ($canContact): ?><a class="quick-action" href="contact-messages.php"><span class="quick-action-icon" aria-hidden="true">✉</span><span><strong>যোগাযোগ বার্তা</strong><small>প্রাপ্ত বার্তা পর্যালোচনা</small></span><span class="quick-arrow" aria-hidden="true">↗</span></a><?php endif; ?>
 <?php if ($canAudit): ?><a class="quick-action" href="audit-logs.php"><span class="quick-action-icon" aria-hidden="true">◷</span><span><strong>নিরাপত্তা অডিট</strong><small>প্রশাসনিক কার্যক্রম দেখুন</small></span><span class="quick-arrow" aria-hidden="true">↗</span></a><?php endif; ?>
 </div></section>
+<section class="dashboard-insights-grid" aria-label="সাম্প্রতিক কার্যক্রম ও পরিসংখ্যান">
+<?php if ($canAudit): ?>
+<section class="dashboard-insight-card" aria-labelledby="recent-audit-title">
+<div class="dashboard-insight-heading"><div><span class="eyebrow">ADMIN ACTIVITY</span><h2 id="recent-audit-title">সাম্প্রতিক প্রশাসনিক কার্যক্রম</h2></div><a href="audit-logs.php">সব দেখুন ↗</a></div>
+<?php if ($dashboardRecentAudit): ?><ol class="dashboard-timeline">
+<?php foreach ($dashboardRecentAudit as $event): ?>
+<li><span class="timeline-dot" aria-hidden="true"></span><div><strong><?= admin_escape((string) $event['action']) ?></strong><p><?= admin_escape((string) ($event['entity_type'] ?: 'সিস্টেম')) ?><?= !empty($event['entity_id']) ? ' #' . (int) $event['entity_id'] : '' ?> · <?= admin_escape((string) ($event['admin_name'] ?: 'সিস্টেম')) ?></p><time datetime="<?= admin_escape((string) $event['created_at']) ?>"><?= admin_escape(date('d-m-Y H:i', strtotime((string) $event['created_at']))) ?></time></div></li>
+<?php endforeach; ?>
+</ol><?php else: ?><div class="dashboard-empty-state">এখনো কোনো অডিট কার্যক্রম পাওয়া যায়নি।</div><?php endif; ?>
+</section>
+<?php endif; ?>
+<section class="dashboard-insight-card dashboard-analytics" aria-labelledby="analytics-title">
+<div class="dashboard-insight-heading"><div><span class="eyebrow">DATABASE ANALYTICS</span><h2 id="analytics-title">ডেটাবেজ কার্যক্রমের প্রবণতা</h2></div></div>
+<div class="dashboard-period-filter" role="group" aria-label="পরিসংখ্যানের সময়সীমা">
+<a href="?page=dashboard&amp;period=7"<?= $dashboardPeriod === '7' ? ' aria-current="true"' : '' ?>>৭ দিন</a>
+<a href="?page=dashboard&amp;period=30"<?= $dashboardPeriod === '30' ? ' aria-current="true"' : '' ?>>৩০ দিন</a>
+<a href="?page=dashboard&amp;period=90"<?= $dashboardPeriod === '90' ? ' aria-current="true"' : '' ?>>৩ মাস</a>
+<a href="?page=dashboard&amp;period=365"<?= $dashboardPeriod === '365' ? ' aria-current="true"' : '' ?>>১ বছর</a>
+</div>
+<div class="dashboard-chart-list">
+<?php
+$chartDefinitions = [
+ ['key' => 'members', 'label' => 'সদস্য নিবন্ধন', 'visible' => $canContent, 'color' => 'members'],
+ ['key' => 'volunteers', 'label' => 'স্বেচ্ছাসেবক নিবন্ধন', 'visible' => $canContent, 'color' => 'volunteers'],
+ ['key' => 'activities', 'label' => 'কার্যক্রম তৈরি', 'visible' => $canContent, 'color' => 'activities'],
+ ['key' => 'donations', 'label' => 'অনুদান রেকর্ড', 'visible' => $canFinance, 'color' => 'donations']
+];
+foreach ($chartDefinitions as $chart):
+ if (!$chart['visible']) continue;
+ $values = $dashboardSeries[$chart['key']];
+ $maxValue = $values ? max(1, max($values)) : 1;
+ $totalValue = $values ? array_sum($values) : 0;
+?>
+<div class="dashboard-chart-row"><div class="dashboard-chart-label"><strong><?= admin_escape($chart['label']) ?></strong><span><?= number_format($totalValue) ?>টি</span></div>
+<div class="dashboard-chart-bars" role="img" aria-label="<?= admin_escape($chart['label'] . ': মোট ' . number_format($totalValue)) ?>">
+<?php if ($values): foreach ($values as $index => $value): ?><span class="dashboard-chart-bar <?= admin_escape($chart['color']) ?>" style="height:<?= max(3, (int) round(($value / $maxValue) * 100)) ?>%" title="<?= admin_escape($dashboardSeriesLabels[$index] . ': ' . $value) ?>"></span><?php endforeach; else: ?><span class="dashboard-chart-no-data">এই সময়সীমায় তথ্য নেই</span><?php endif; ?>
+</div></div>
+<?php endforeach; ?>
+</div><p class="dashboard-chart-footnote">গ্রাফে প্রতিদিনের নতুন রেকর্ড দেখানো হয়েছে; এটি মোট সদস্য বা আর্থিক ব্যালেন্স নয়।</p>
+</section>
+<?php if ($canContent): ?>
+<section class="dashboard-insight-card dashboard-publications" aria-labelledby="publication-title">
+<div class="dashboard-insight-heading"><div><span class="eyebrow">PUBLISHED CONTENT</span><h2 id="publication-title">সাম্প্রতিক প্রকাশনা</h2></div><a href="news.php">সব দেখুন ↗</a></div>
+<?php if ($dashboardRecentNews): ?><ul class="dashboard-publication-list"><?php foreach ($dashboardRecentNews as $news): ?><li><span class="publication-mark" aria-hidden="true">▤</span><div><strong><?= admin_escape((string) $news['title_bn']) ?></strong><time><?= !empty($news['published_at']) ? admin_escape(date('d-m-Y', strtotime((string) $news['published_at']))) : 'প্রকাশের তারিখ নেই' ?></time></div><a href="news.php">দেখুন</a></li><?php endforeach; ?></ul><?php else: ?><div class="dashboard-empty-state">প্রকাশিত সংবাদ পাওয়া যায়নি।</div><?php endif; ?>
+</section>
+<?php endif; ?>
+</section>
 <section class="section dashboard-section" aria-labelledby="module-heading">
 <div class="section-heading"><div><div class="eyebrow">WORK AREAS</div><h2 id="module-heading">প্রশাসনিক বিভাগ</h2><p>কাজের ধরন অনুযায়ী বিভাগগুলো আলাদা করে সাজানো হয়েছে।</p></div>
 <div class="module-tools"><label class="sr-only" for="module-search">বিভাগ খুঁজুন</label><input id="module-search" type="search" placeholder="বিভাগ খুঁজুন…" aria-label="প্রশাসনিক বিভাগ খুঁজুন" autocomplete="off"><span class="result-count" id="module-result-count" aria-live="polite">সব বিভাগ</span><button type="button" id="refresh-dashboard" class="refresh-button">রিফ্রেশ</button></div></div>
