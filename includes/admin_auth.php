@@ -2,6 +2,47 @@
 declare(strict_types=1);
 
 /** Shared authentication and security helpers for the administration area. */
+/** Central Admin runtime diagnostics: log detail privately, show only a reference. */
+if (!defined('MADOKMUKTO_ADMIN_ERROR_REFERENCE')) {
+    define('MADOKMUKTO_ADMIN_ERROR_REFERENCE', substr(hash('sha256', uniqid('', true)), 0, 12));
+    $adminErrorReference = MADOKMUKTO_ADMIN_ERROR_REFERENCE;
+    $adminRequestPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/admin/'), PHP_URL_PATH) ?: '/admin/');
+
+    set_exception_handler(static function (Throwable $error) use ($adminErrorReference, $adminRequestPath) {
+        error_log('Madokmukto Admin uncaught exception ref=' . $adminErrorReference
+            . ' path=' . $adminRequestPath . ' type=' . get_class($error)
+            . ' message=' . $error->getMessage() . ' file=' . $error->getFile()
+            . ' line=' . $error->getLine());
+        if (!headers_sent()) {
+            http_response_code(500);
+            header('Content-Type: text/plain; charset=UTF-8');
+            header('Cache-Control: no-store, max-age=0');
+            header('X-Content-Type-Options: nosniff');
+            header('X-Admin-Error-Reference: ' . $adminErrorReference);
+        }
+        echo 'প্রশাসনিক পৃষ্ঠা লোড করা যায়নি। সার্ভার লগে এই রেফারেন্সটি খুঁজুন: ' . $adminErrorReference;
+    });
+
+    register_shutdown_function(static function () use ($adminErrorReference, $adminRequestPath) {
+        $lastError = error_get_last();
+        if (!is_array($lastError) || !in_array($lastError['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
+            return;
+        }
+        error_log('Madokmukto Admin fatal error ref=' . $adminErrorReference
+            . ' path=' . $adminRequestPath . ' type=' . (int) $lastError['type']
+            . ' message=' . (string) $lastError['message'] . ' file=' . (string) $lastError['file']
+            . ' line=' . (int) $lastError['line']);
+        if (!headers_sent()) {
+            http_response_code(500);
+            header('Content-Type: text/plain; charset=UTF-8');
+            header('Cache-Control: no-store, max-age=0');
+            header('X-Content-Type-Options: nosniff');
+            header('X-Admin-Error-Reference: ' . $adminErrorReference);
+            echo 'প্রশাসনিক পৃষ্ঠা লোড করা যায়নি। সার্ভার লগে এই রেফারেন্সটি খুঁজুন: ' . $adminErrorReference;
+        }
+    });
+}
+
 if (session_status() !== PHP_SESSION_ACTIVE) {
     // Reject attacker-supplied uninitialized session IDs and prevent URL-based
     // session propagation. These directives are available on PHP 7.0.
