@@ -24,7 +24,9 @@ grep -Fq 'aria-expanded' assets/js/admin-ui.js
 grep -Fq '.admin-menu-toggle' assets/css/admin-design-system.css
 grep -Fq '@media(max-width:640px)' assets/css/admin-design-system.css
 grep -Fq 'admin_role_can($role, $permission)' includes/admin_layout.php
-grep -Fq 'admin_csrf_token()' includes/admin_layout.php
+grep -Fq 'admin_csrf_token()' admin/account.php
+grep -Fq 'action="logout.php"' admin/account.php
+grep -Fq 'নিরাপদে লগআউট' admin/account.php
 grep -Fq 'finance.adjustment.request|finance.adjustment.review' includes/admin_layout.php
 grep -Fq 'admin_users.manage' includes/admin_layout.php
 grep -Fq 'audit.view' includes/admin_layout.php
