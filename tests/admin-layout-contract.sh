@@ -200,7 +200,7 @@ echo "PASS: Dashboard inherits the exact shared Admin header typography and cach
 
 # Red Team v15 — dashboard role, date and foundation identity share one compact row.
 grep -Fq '<div class="hero-meta" aria-label="প্রশাসনিক পরিচিতি">' admin/dashboard.php
-grep -Fq '<span class="dashboard-brand-chip">মা.সু · ২০১৫ থেকে</span>' admin/dashboard.php
+grep -Fq '<span class="dashboard-brand-chip">মা.সু- ২০১৫</span>' admin/dashboard.php
 ! grep -Fq '<div class="welcome-mark"' admin/dashboard.php
 grep -Fq 'flex-wrap:nowrap!important' assets/css/admin-dashboard.css
 grep -Fq 'overflow-x:auto!important' assets/css/admin-dashboard.css
