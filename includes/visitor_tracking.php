@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * First-party, cookie-based visitor analytics.
  * Stores a pseudonymous random browser token only; no IP address, user-agent,
- * names, email addresses or query-string values are persisted.
+ * names, email addresses or arbitrary query-string values are persisted.
  * Tracking is best-effort and must never interrupt public page delivery.
  */
 if (PHP_SAPI !== 'cli'
