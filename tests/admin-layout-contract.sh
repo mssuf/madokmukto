@@ -37,7 +37,7 @@ echo "PASS: dashboard contact-message visibility follows contact.manage permissi
 echo "PASS: shared navigation permission, CSRF logout and PHP 7.0 contracts"
 
 test -f assets/js/admin-ui.js
-grep -Fq 'assets/js/admin-ui.js?v=20261213-admin-rebuild1' includes/admin_layout.php
+grep -Fq 'assets/js/admin-ui.js?v=20261213-admin-rebuild2' includes/admin_layout.php
 grep -Fq 'admin-table-toolbar' assets/js/admin-ui.js
 grep -Fq 'pageSize = 20' assets/js/admin-ui.js
 grep -Fq 'admin-table-pagination' assets/css/admin-ui.css
