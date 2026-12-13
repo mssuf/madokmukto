@@ -8,7 +8,7 @@ if (!defined('MADOKMUKTO_ADMIN_ERROR_REFERENCE')) {
     $adminErrorReference = MADOKMUKTO_ADMIN_ERROR_REFERENCE;
     $adminRequestPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/admin/'), PHP_URL_PATH) ?: '/admin/');
 
-    set_exception_handler(static function (Throwable $error) use ($adminErrorReference, $adminRequestPath): void {
+    set_exception_handler(static function (Throwable $error) use ($adminErrorReference, $adminRequestPath) {
         error_log('Madokmukto Admin uncaught exception ref=' . $adminErrorReference
             . ' path=' . $adminRequestPath . ' type=' . get_class($error)
             . ' message=' . $error->getMessage() . ' file=' . $error->getFile()
@@ -23,7 +23,7 @@ if (!defined('MADOKMUKTO_ADMIN_ERROR_REFERENCE')) {
         echo 'প্রশাসনিক পৃষ্ঠা লোড করা যায়নি। সার্ভার লগে এই রেফারেন্সটি খুঁজুন: ' . $adminErrorReference;
     });
 
-    register_shutdown_function(static function () use ($adminErrorReference, $adminRequestPath): void {
+    register_shutdown_function(static function () use ($adminErrorReference, $adminRequestPath) {
         $lastError = error_get_last();
         if (!is_array($lastError) || !in_array($lastError['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
             return;
