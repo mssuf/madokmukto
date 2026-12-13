@@ -27,7 +27,7 @@ function analytics_page_label(string $path): string
     if (preg_match('/^\/page\.php\?slug=([a-z0-9-]{1,180})$/i', $path, $match)) return 'তথ্য পেজ: ' . $match[1];
     return $labels[$path] ?? $path;
 }
-function analytics_period_start(string $period): ?string
+function analytics_period_start(string $period)
 {
     $tz = new DateTimeZone('Asia/Dhaka');
     $now = new DateTimeImmutable('now', $tz);
