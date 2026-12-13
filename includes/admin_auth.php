@@ -204,7 +204,7 @@ function admin_role_can(string $role, string $permission): bool
 }
 
 /** Enforce permissions at the server boundary; hiding navigation is not security. */
-function admin_require_permission(array $user, string $permission): void
+function admin_require_permission(array $user, string $permission)
 {
     $role = (string) ($user['role'] ?? '');
     if (!admin_role_can($role, $permission)) {
