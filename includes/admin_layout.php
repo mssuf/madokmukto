@@ -1,6 +1,11 @@
 <?php
 declare(strict_types=1);
 
+// Advertise the branded favicon for every authenticated Admin response before HTML output.
+if (!headers_sent()) {
+    header('Link: </favicon.svg>; rel="icon"; type="image/svg+xml"');
+}
+
 /** Shared permission-aware navigation shell for authenticated Admin pages. */
 if (!function_exists('admin_render_header')) {
     function admin_render_header(array $user, string $title, string $active = '')
@@ -78,7 +83,7 @@ if (!function_exists('admin_render_header')) {
         } catch (Throwable $notificationError) {
             error_log('Admin header notification count unavailable: ' . $notificationError->getMessage());
         }
-        echo '<div class="admin-header-actions"><a class="admin-notification-link" href="notifications.php" aria-label="নোটিফিকেশন, অপঠিত ' . $unreadNotificationCount . '"><span aria-hidden="true">🔔</span><small>নোটিফিকেশন</small>' . ($unreadNotificationCount > 0 ? '<b>' . ($unreadNotificationCount > 99 ? '99+' : $unreadNotificationCount) . '</b>' : '') . '</a><a class="admin-site-link" href="../index.php" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">↗</span> সাইট দেখুন</a><button class="admin-menu-toggle" type="button" aria-label="প্রশাসনিক মেনু খুলুন" aria-controls="admin-module-nav-list" aria-expanded="false"><span class="admin-menu-icon" aria-hidden="true">☰</span><span>মেনু</span></button><div class="admin-user-chip"><span class="admin-user-avatar" aria-hidden="true">মা</span><span class="admin-user-copy"><strong>' . admin_escape((string) ($user['name'] ?? 'অ্যাডমিন')) . '</strong><small>' . admin_escape($roleLabel) . '</small></span></div><a class="admin-account-link" href="account.php">অ্যাকাউন্ট</a>';
+        echo '<div class="admin-header-actions"><a class="admin-notification-link" href="notifications.php" aria-label="নোটিফিকেশন, অপঠিত ' . $unreadNotificationCount . '"><span class="admin-header-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><small>নোটিফিকেশন</small>' . ($unreadNotificationCount > 0 ? '<b>' . ($unreadNotificationCount > 99 ? '99+' : $unreadNotificationCount) . '</b>' : '') . '</a><a class="admin-site-link" href="../index.php" target="_blank" rel="noopener noreferrer"><span class="admin-header-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/></svg></span> সাইট দেখুন</a><button class="admin-menu-toggle" type="button" aria-label="প্রশাসনিক মেনু খুলুন" aria-controls="admin-module-nav-list" aria-expanded="false"><span class="admin-header-icon admin-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span><span>মেনু</span></button><div class="admin-user-chip"><span class="admin-user-avatar" aria-hidden="true">মা</span><span class="admin-user-copy"><strong>' . admin_escape((string) ($user['name'] ?? 'অ্যাডমিন')) . '</strong><small>' . admin_escape($roleLabel) . '</small></span></div><a class="admin-account-link" href="account.php">অ্যাকাউন্ট</a>';
         echo '<form class="logout admin-logout" method="post" action="logout.php">';
         echo '<input type="hidden" name="csrf" value="' . admin_escape(admin_csrf_token()) . '">';
         echo '<button type="submit">লগআউট</button></form></div></div>';
