@@ -86,6 +86,14 @@ check admin/donation-payments.php 'beginTransaction' 'Donation channel and revie
 
 check .github/workflows/hostnin-auto-pull.yml 'Authenticated Admin module verification remains a separate required QA step' 'Deployment gate clearly separates authenticated Admin QA from public smoke tests'
 check .github/workflows/hostnin-auto-pull.yml 'Avoid hammering shared hosting' 'Deployment gate avoids excessive unauthenticated Admin requests'
+check .github/workflows/production-health.yml 'Verify one protected Admin route enforces authentication' 'Production health check labels Admin probe as authentication-only'
+check .github/workflows/production-health.yml 'LIMITATION: authenticated Admin module and database workflows require a secure test session' 'Production health check does not overclaim authenticated module coverage'
+check .github/workflows/production-health.yml 'base/admin/members.php' 'Production health check verifies a representative protected route'
+if grep -Fq '/admin/volunteers.php' .github/workflows/production-health.yml; then
+  echo "FAIL: production health check must not fan out unauthenticated requests across Admin modules"
+  exit 1
+fi
+
 check admin/finance-report.php 'FILTER|createFromFormat' 'Finance report date validation'
 check admin/finance-report.php 'finance.view' 'Finance CSV report retains finance role restriction'
 check admin/finance-report.php 'isset.*export.*csv' 'Finance report CSV export is explicit'
