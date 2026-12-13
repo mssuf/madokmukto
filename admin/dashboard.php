@@ -10,6 +10,10 @@ $dashboardRoleLabel = $dashboardRoleLabels[$role] ?? 'অনুমোদিত �
 $canContent = admin_role_can($role, 'content.manage');
 $canCommunity = admin_role_can($role, 'community.view');
 $canFinance = admin_role_can($role, 'finance.view');
+$canAccountManage = admin_role_can($role, 'finance.account.manage');
+$canJournalCreate = admin_role_can($role, 'finance.journal.create');
+$canJournalReview = admin_role_can($role, 'finance.journal.review');
+$canTrialBalance = admin_role_can($role, 'finance.trial_balance');
 $canAudit = admin_role_can($role, 'audit.view');
 $canContact = admin_role_can($role, 'contact.manage');
 
