@@ -397,3 +397,19 @@ section[id],main[id]{scroll-margin-top:104px}
 @media(prefers-contrast:more){
  .main-nav a,.site-footer a,.public-card a{ text-decoration:underline;text-underline-offset:3px }
 }
+
+
+/* Foundation identity v2 — public header uses the same scalable SVG mark as Admin. */
+.site-header .brand-mark{width:clamp(48px,4vw,56px);height:clamp(48px,4vw,56px);padding:0;overflow:hidden;border:1px solid rgba(207,235,190,.45);border-radius:16px;background:#0b6841}
+.site-header .brand-mark img{display:block;width:100%;height:100%;object-fit:cover}
+.site-header .brand{font-size:clamp(21px,1.7vw,25px);gap:13px}
+.site-header .brand-name{line-height:1.15}
+.site-header .brand-name small{font-size:clamp(9px,.72vw,10px);letter-spacing:.14em}
+@media(max-width:760px){
+ .site-header .brand-mark{width:46px;height:46px;border-radius:13px}
+ .site-header .brand{font-size:clamp(19px,4.8vw,22px);gap:10px}
+}
+@media(max-width:360px){
+ .site-header .brand-mark{width:42px;height:42px}
+ .site-header .brand{font-size:18px}
+}
