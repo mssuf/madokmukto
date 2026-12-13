@@ -120,3 +120,63 @@ body.dashboard-page:before{display:none!important}
  .dashboard-page .quick-actions-grid{grid-template-columns:1fr;gap:8px}
  .dashboard-page .quick-action{min-height:65px}
 }
+
+
+/* Red Team Mobile UX v5 — thumb-reachable dashboard controls and overflow-safe layouts. */
+.dashboard-page{--mobile-dock-height:66px}
+.dashboard-page main.wrap{width:min(1320px,calc(100% - 40px));min-width:0}
+.dashboard-page .dashboard-stat,.dashboard-page .module-group,.dashboard-page .quick-action{min-width:0}
+.dashboard-page .dashboard-stat .num{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.dashboard-page .module-tools input{max-width:100%;min-width:0}
+.dashboard-page .links .link{overflow-wrap:anywhere}
+.dashboard-page .mobile-dashboard-dock{display:none}
+@media(max-width:640px){
+ .dashboard-page{padding-bottom:calc(var(--mobile-dock-height) + env(safe-area-inset-bottom) + 18px)!important}
+ .dashboard-page main.wrap{width:calc(100% - 24px)!important;max-width:none!important}
+ .dashboard-page .dashboard-hero{align-items:flex-start!important}
+ .dashboard-page .hero-copy{min-width:0}
+ .dashboard-page .hero-meta{flex-wrap:wrap}
+ .dashboard-page .dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .dashboard-page .dashboard-stat{min-width:0;overflow:hidden}
+ .dashboard-page .dashboard-stat small{font-size:11px!important;line-height:1.45}
+ .dashboard-page .dashboard-stat .num{font-size:clamp(20px,6vw,25px)!important}
+ .dashboard-page .dashboard-quick-actions{margin-bottom:5px}
+ .dashboard-page .quick-action{min-height:62px;padding:10px 11px}
+ .dashboard-page .dashboard-section{scroll-margin-top:14px}
+ .dashboard-page .module-tools{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important}
+ .dashboard-page .module-tools input{grid-column:1/-1;width:100%!important;min-height:46px!important;font-size:16px!important}
+ .dashboard-page .module-tools .refresh-button{min-height:42px!important}
+ .dashboard-page .links .link{min-height:58px!important;padding:12px 34px 12px 12px!important}
+ .dashboard-page .mobile-dashboard-dock{
+   position:fixed;z-index:1000;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));
+   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
+   padding:7px;border:1px solid rgba(207,222,212,.95);border-radius:16px;
+   background:rgba(255,255,255,.96);box-shadow:0 8px 28px rgba(17,48,32,.16);
+   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)
+ }
+ .dashboard-page .mobile-dock-action{
+   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+   min-width:0;min-height:48px;padding:5px 8px;border:0;border-radius:10px;
+   background:transparent;color:#28543e;font:inherit;cursor:pointer;touch-action:manipulation
+ }
+ .dashboard-page .mobile-dock-action:active{background:#edf5ef}
+ .dashboard-page .mobile-dock-action span{font-size:20px;font-weight:800;line-height:1.1}
+ .dashboard-page .mobile-dock-action small{font-size:10px;font-weight:700}
+ .dashboard-page .mobile-dock-action:focus-visible{outline:3px solid #91bd72;outline-offset:2px}
+}
+@media(max-width:360px){
+ .dashboard-page .dashboard-stats{gap:7px!important}
+ .dashboard-page .dashboard-stat{padding:11px!important}
+ .dashboard-page .dashboard-stat .stat-icon{display:none!important}
+ .dashboard-page .dashboard-stat small{max-width:100%!important}
+ .dashboard-page .dashboard-stat .num{margin-top:10px!important}
+ .dashboard-page .dashboard-hero{padding:17px!important}
+ .dashboard-page .dashboard-hero h1{font-size:22px!important}
+}
+@media(hover:none) and (pointer:coarse){
+ .dashboard-page .quick-action{transition:none}
+ .dashboard-page .mobile-dock-action{min-height:50px}
+}
+@media(prefers-reduced-motion:reduce){
+ .dashboard-page .mobile-dashboard-dock *{scroll-behavior:auto!important;transition:none!important}
+}

@@ -44,4 +44,11 @@ grep -Fq 'admin-table-pagination' assets/css/admin-ui.css
 echo "PASS: progressive Admin table search and pagination assets"
 
 node --check assets/js/admin-ui.js
+grep -Fq 'mobile-dashboard-dock' admin/dashboard.php
+grep -Fq 'data-dock-action="search"' admin/dashboard.php
+grep -Fq 'admin-dashboard.css?v=20261213-mobile5' admin/dashboard.php
+grep -Fq '@media(max-width:640px)' assets/css/admin-dashboard.css
+grep -Fq 'env(safe-area-inset-bottom)' assets/css/admin-dashboard.css
+echo "PASS: mobile dashboard dock, responsive layout and safe-area contracts"
+
 echo "PASS: Admin UI JavaScript syntax"

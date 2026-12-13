@@ -55,7 +55,7 @@ if ($canFinance) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>অ্যাডমিন ড্যাশবোর্ড | মাদকমুক্ত ফাউন্ডেশন</title>
-<link rel="stylesheet" href="../assets/css/admin-dashboard.css?v=20261213-dashboard4">
+<link rel="stylesheet" href="../assets/css/admin-dashboard.css?v=20261213-mobile5">
 <link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-admin-shell1">
 </head>
 <body class="dashboard-page admin-module-page">
@@ -121,6 +121,11 @@ if ($canFinance) {
 <?php endif; ?>
 </div><div class="empty-filter" id="module-empty" role="status">কোনো বিভাগ পাওয়া যায়নি। অন্য শব্দ দিয়ে খুঁজুন।</div></section>
 <div class="note">আপনার নির্ধারিত দায়িত্ব অনুযায়ী প্রশাসনিক বিভাগ ও সারাংশ দেখানো হচ্ছে। প্রয়োজনীয় কোনো বিভাগের অনুমতি না থাকলে Super Admin-এর সঙ্গে যোগাযোগ করুন।</div>
+<nav class="mobile-dashboard-dock" aria-label="মোবাইল ড্যাশবোর্ড শর্টকাট">
+  <button type="button" class="mobile-dock-action" data-dock-action="top"><span aria-hidden="true">↑</span><small>উপরে</small></button>
+  <button type="button" class="mobile-dock-action" data-dock-action="modules"><span aria-hidden="true">▦</span><small>বিভাগ</small></button>
+  <button type="button" class="mobile-dock-action" data-dock-action="search"><span aria-hidden="true">⌕</span><small>খুঁজুন</small></button>
+</nav>
 </main><script>
 (function(){
  var search=document.getElementById("module-search");
@@ -134,6 +139,15 @@ var groups=Array.prototype.slice.call(list.querySelectorAll(".module-group"));
 function filter(){var q=search.value.trim().toLocaleLowerCase();var shown=0;links.forEach(function(link){var match=!q||link.textContent.toLocaleLowerCase().indexOf(q)!==-1;link.hidden=!match;if(match)shown++;});groups.forEach(function(group){group.hidden=!group.querySelector(".link:not([hidden])");});if(count)count.textContent=q?(shown+"টি বিভাগ পাওয়া গেছে"):(links.length+"টি বিভাগ");if(empty)empty.classList.toggle("show",shown===0);}
 search.addEventListener("input",filter);
 if(refresh)refresh.addEventListener("click",function(){window.location.reload();});
+var dock=document.querySelector(".mobile-dashboard-dock");
+if(dock){dock.addEventListener("click",function(event){
+ var button=event.target.closest("[data-dock-action]");
+ if(!button)return;
+ var action=button.getAttribute("data-dock-action");
+ if(action==="top"){window.scrollTo({top:0,behavior:"smooth"});}
+ if(action==="modules"){var target=document.querySelector(".dashboard-section");if(target)target.scrollIntoView({behavior:"smooth",block:"start"});}
+ if(action==="search"){var field=document.getElementById("module-search");var section=document.querySelector(".dashboard-section");if(section)section.scrollIntoView({behavior:"smooth",block:"start"});if(field)window.setTimeout(function(){field.focus();},220);}
+ });}
 document.addEventListener("keydown",function(event){if(event.key==="/"&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&document.activeElement!==search){event.preventDefault();search.focus();}});
  var dateNode=document.getElementById("dashboard-date");if(dateNode){dateNode.textContent=new Intl.DateTimeFormat("bn-BD",{dateStyle:"full"}).format(new Date());}
 filter();
