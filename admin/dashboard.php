@@ -235,6 +235,7 @@ foreach ($chartDefinitions as $chart):
 <section class="module-group"><div class="group-heading"><span class="group-index">01</span><div><h3>শর্টকাট ও অ্যাকাউন্ট</h3><p>ওয়েবসাইট দেখা এবং নিজের অ্যাকাউন্ট পরিচালনা</p></div></div><div class="links">
 <a class="link" href="../index.php"><strong>মূল ওয়েবসাইট</strong><span>পাবলিক হোমপেজ দেখুন</span></a>
 <a class="link" href="account.php"><strong>আমার অ্যাকাউন্ট</strong><span>নিজের পাসওয়ার্ড পরিবর্তন করুন</span></a>
+<a class="link" href="notifications.php"><strong>নোটিফিকেশন কেন্দ্র</strong><span>অপঠিত প্রশাসনিক বার্তা দেখুন</span></a>
 </div></section>
 <?php if ($canContent): ?>
 <section class="module-group"><div class="group-heading"><span class="group-index">02</span><div><h3>প্রতিষ্ঠান ও জনকল্যাণ</h3><p>সদস্য, স্বেচ্ছাসেবক, সংবাদ ও সামাজিক কার্যক্রম</p></div></div><div class="links">
