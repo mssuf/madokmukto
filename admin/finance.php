@@ -13,6 +13,10 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
  if(!admin_verify_csrf()) $error='সেশন যাচাই হয়নি। পেজ রিফ্রেশ করে চেষ্টা করুন।';
  else try{
   $action=(string)($_POST['action']??'');
+  // Viewing the finance register does not grant permission to create financial records.
+  if (!admin_role_can((string) $user['role'], 'finance.journal.create')) {
+   throw new InvalidArgumentException('আয়, ব্যয় বা অনুদান সংরক্ষণের অনুমতি নেই।');
+  }
   $amount=filter_var($_POST['amount']??null,FILTER_VALIDATE_FLOAT);
   if($amount===false||$amount<=0||$amount>9999999999.99)throw new InvalidArgumentException('সঠিক পরিমাণ লিখুন।');
   $date=(string)($_POST['transaction_date']??'');
