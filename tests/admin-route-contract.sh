@@ -12,7 +12,7 @@ for page in "${nav_pages[@]}"; do
   grep -Fq "'$page'" includes/admin_layout.php || { echo "FAIL: navigation target not registered: $page"; exit 1; }
 done
 # Dashboard shortcuts must also resolve to real local pages.
-dashboard_pages=(account.php members.php volunteers.php news.php activities.php campaigns.php community-data.php pages.php gallery.php donation-payments.php finance.php finance-report.php finance-reconciliation.php finance-adjustments.php audit-logs.php audit-integrity.php users.php database-update.php contact-messages.php)
+dashboard_pages=(account.php members.php volunteers.php news.php activities.php campaigns.php community-data.php pages.php gallery.php donation-payments.php finance.php finance-report.php finance-reconciliation.php finance-adjustments.php audit-logs.php audit-integrity.php users.php database-update.php contact-messages.php accounts.php vouchers.php trial-balance.php)
 for page in "${dashboard_pages[@]}"; do
   test -f "admin/$page" || { echo "FAIL: dashboard target missing: admin/$page"; exit 1; }
   grep -Fq "href=\"$page\"" admin/dashboard.php || { echo "FAIL: dashboard shortcut missing: $page"; exit 1; }
