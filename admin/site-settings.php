@@ -45,16 +45,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $submitted[$key] = trim((string) ($_POST[$key] ?? ''));
         }
 
-        if ($submitted['site_name_bn'] === '' || mb_strlen($submitted['site_name_bn']) > 120
+        $length = static function (string $value): int { return function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value); };
+        if ($submitted['site_name_bn'] === '' || $length($submitted['site_name_bn']) > 120
             || $submitted['site_name_en'] === '' || strlen($submitted['site_name_en']) > 120
             || !preg_match('/^(19|20|21)[0-9]{2}$/', $submitted['established_year'])
             || !in_array($submitted['default_language'], ['bn', 'en'], true)
-            || $submitted['site_tagline_bn'] === '' || mb_strlen($submitted['site_tagline_bn']) > 250
+            || $submitted['site_tagline_bn'] === '' || $length($submitted['site_tagline_bn']) > 250
             || $submitted['site_tagline_en'] === '' || strlen($submitted['site_tagline_en']) > 250
             || !filter_var($submitted['contact_email'], FILTER_VALIDATE_EMAIL)
             || strlen($submitted['contact_email']) > 190
             || strlen($submitted['contact_phone']) > 40
-            || mb_strlen($submitted['address_bn']) > 300
+            || $length($submitted['address_bn']) > 300
             || strlen($submitted['address_en']) > 300) {
             $error = 'এক বা একাধিক তথ্য সঠিক নয়। প্রয়োজনীয় ঘর, ইমেইল, বছর ও সর্বোচ্চ দৈর্ঘ্য পরীক্ষা করুন।';
         } else {
