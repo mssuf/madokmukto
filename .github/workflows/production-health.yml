@@ -41,7 +41,7 @@ jobs:
           for page in "${pages[@]}"; do
             headers="$tmp/headers"
             body="$tmp/body"
-            status="$(curl --silent --show-error --location --max-time 25 --retry 2 --retry-all-errors --retry-delay 2 \
+            status="$(curl --silent --show-error --location --max-time 25 --retry 5 --retry-all-errors --retry-delay 3 --retry-max-time 60 \
               --dump-header "$headers" --output "$body" --write-out '%{http_code}' "$base$page")"
             if [[ "$status" != "200" ]]; then
               echo "::error::Production route $page returned HTTP $status"
