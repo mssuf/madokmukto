@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/includes/visitor_tracking.php';
 require_once __DIR__ . '/includes/site_settings.php';
+require_once __DIR__ . '/includes/site_menu.php';
 $siteSettings = madokmukto_public_site_settings();
 session_start();
 if (isset($_GET['lang']) && in_array($_GET['lang'], ['bn', 'en'], true)) {
@@ -58,6 +59,8 @@ $copy['en']['address'] = $siteSettings['address_en'];
 $copy['bn']['footer'] = '© ' . date('Y') . ' ' . $siteSettings['site_name_bn'] . '। সর্বস্বত্ব সংরক্ষিত।';
 $copy['en']['footer'] = '© ' . date('Y') . ' ' . $siteSettings['site_name_en'] . '. All rights reserved.';
 $t = $copy[$lang];
+$headerMenu = madokmukto_site_menu_items('header');
+$footerMenu = madokmukto_site_menu_items('footer');
 $homeCanonical = $lang === 'en' ? 'https://madokmuktofoundation.com/?lang=en' : 'https://madokmuktofoundation.com/';
 function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
 ?>
@@ -98,7 +101,10 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
 <a class="brand" href="#home" aria-label="Madokmukto Foundation home"><span class="brand-mark"><img src="assets/images/foundation-mark.svg?v=20261214-brand2" width="49" height="49" alt="" aria-hidden="true"></span><span class="brand-name"><?= e($siteSettings['site_name_bn']) ?> <small>FOUNDATION <i>·</i> EST. <?= e($siteSettings['established_year']) ?></small></span></a>
 <button class="menu-toggle" type="button" aria-label="<?= e($lang === 'bn' ? 'মেনু খুলুন' : 'Open menu') ?>" aria-expanded="false">☰</button>
 <nav class="main-nav" aria-label="Main navigation">
-<a href="#home"><?= e($t['nav_home']) ?></a><a href="#about"><?= e($t['nav_about']) ?></a><a href="#work"><?= e($t['nav_work']) ?></a><a href="#news"><?= e($lang === 'bn' ? 'সংবাদ' : 'News') ?></a><a href="#activities"><?= e($lang === 'bn' ? 'কার্যক্রম' : 'Activities') ?></a><a href="#gallery"><?= e($lang === 'bn' ? 'গ্যালারি' : 'Gallery') ?></a><a href="#pages"><?= e($lang === 'bn' ? 'তথ্য' : 'Info') ?></a><a href="#community-submit"><?= e($lang === 'bn' ? 'জনকল্যাণ তথ্য' : 'Community data') ?></a><a href="join.php">যুক্ত হোন</a><a href="donate.php">সহযোগিতা</a><a class="nav-cta" href="contact.php"><?= e($t['nav_contact']) ?> <span>↗</span></a><a class="lang-switch" href="?lang=<?= $lang === 'bn' ? 'en' : 'bn' ?>"><?= $lang === 'bn' ? 'EN' : 'বাংলা' ?></a>
+<?php foreach ($headerMenu as $menuItem): ?>
+<a<?= (int)($menuItem['is_cta'] ?? 0) === 1 ? ' class="nav-cta"' : '' ?> href="<?= e((string)$menuItem['href']) ?>"><?= e((string)($lang === 'bn' ? $menuItem['label_bn'] : $menuItem['label_en'])) ?><?= (int)($menuItem['is_cta'] ?? 0) === 1 ? ' <span>↗</span>' : '' ?></a>
+<?php endforeach; ?>
+<a class="lang-switch" href="?lang=<?= $lang === 'bn' ? 'en' : 'bn' ?>"><?= $lang === 'bn' ? 'EN' : 'বাংলা' ?></a>
 </nav></div></header>
 <main id="main-content">
 <section class="hero" id="home">
@@ -172,7 +178,7 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
 </main>
 <footer class="site-footer"><div class="container footer-main">
 <div class="footer-about"><a class="footer-brand" href="#home"><?= e($siteSettings['site_name_bn']) ?></a><p><?= e($lang === 'bn' ? 'অরাজনৈতিক, স্বেচ্ছাসেবী ও সামাজিক উন্নয়নমূলক সংগঠন। ২০১৫ সাল থেকে সচেতন, মানবিক ও মাদকমুক্ত সমাজ গঠনে কাজ করছে।' : 'A non-political, voluntary and social development organization working towards an aware, compassionate and drug-free society since 2015.') ?></p></div>
-<div class="footer-nav"><strong><?= e($lang === 'bn' ? 'দ্রুত লিংক' : 'Quick links') ?></strong><a href="#about"><?= e($t['nav_about']) ?></a><a href="#work"><?= e($t['nav_work']) ?></a><a href="#news"><?= e($lang === 'bn' ? 'সংবাদ' : 'News') ?></a><a href="#activities"><?= e($lang === 'bn' ? 'কার্যক্রম' : 'Activities') ?></a><a href="#faq"><?= e($lang === 'bn' ? 'সাধারণ জিজ্ঞাসা' : 'FAQs') ?></a><a href="privacy.php">গোপনীয়তা নীতি</a><a href="terms.php">ব্যবহারের শর্তাবলি</a></div>
+<div class="footer-nav"><strong><?= e($lang === 'bn' ? 'দ্রুত লিংক' : 'Quick links') ?></strong><?php foreach ($footerMenu as $menuItem): ?><a href="<?= e((string)$menuItem['href']) ?>"><?= e((string)($lang === 'bn' ? $menuItem['label_bn'] : $menuItem['label_en'])) ?></a><?php endforeach; ?></div>
 <div class="footer-contact"><strong><?= e($t['nav_contact']) ?></strong><span><?= e($t['address']) ?></span><a href="mailto:<?= e($siteSettings['contact_email']) ?>"><?= e($siteSettings['contact_email']) ?></a><?php if ($siteSettings['contact_phone'] !== ''): ?><a href="tel:<?= e($siteSettings['contact_phone']) ?>"><?= e($siteSettings['contact_phone']) ?></a><?php endif; ?><a href="contact.php">যোগাযোগ ফর্ম</a><a href="join.php">সদস্য/স্বেচ্ছাসেবক আবেদন</a><a href="donate.php">সহযোগিতা ও অনুদান</a></div>
 </div><div class="container footer-bottom"><p><?= e($t['footer']) ?></p><a href="#home"><?= e($lang === 'bn' ? 'উপরে ফিরে যান ↑' : 'Back to top ↑') ?></a></div></footer>
 <div class="reading-progress" aria-hidden="true"><span></span></div><button class="back-to-top" type="button" aria-label="<?= e($lang === 'bn' ? 'উপরে ফিরে যান' : 'Back to top') ?>">↑</button>
