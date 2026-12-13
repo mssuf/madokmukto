@@ -29,6 +29,9 @@ grep -Fq 'finance.adjustment.request|finance.adjustment.review' includes/admin_l
 grep -Fq 'admin_users.manage' includes/admin_layout.php
 grep -Fq 'audit.view' includes/admin_layout.php
 grep -Fq 'database.manage' includes/admin_layout.php
+grep -Fq 'finance.account.manage' includes/admin_layout.php
+grep -Fq 'finance.journal.create|finance.journal.review' includes/admin_layout.php
+grep -Fq 'finance.trial_balance' includes/admin_layout.php
 ! grep -Fq ': void' includes/admin_layout.php
 grep -Fq "\$canContact = admin_role_can(\$role, 'contact.manage');" admin/dashboard.php
 grep -Fq '<?php if ($canContact): ?>' admin/dashboard.php
