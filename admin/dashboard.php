@@ -160,7 +160,7 @@ if ($canFinance) {
 <div class="eyebrow">MADOKMUKTO FOUNDATION · ADMIN WORKSPACE</div>
 <h1 id="dashboard-title">স্বাগতম, <?= admin_escape((string) $user['name']) ?></h1>
 <p>আপনার দায়িত্ব ও অনুমতি অনুযায়ী প্রয়োজনীয় তথ্য এবং ব্যবস্থাপনা বিভাগ এখানে সাজানো হয়েছে।</p>
-<div class="hero-meta" aria-label="প্রশাসনিক পরিচিতি"><span class="role-chip">ভূমিকা: <?= admin_escape($dashboardRoleLabel) ?></span><span id="dashboard-date" class="dashboard-date"></span><span class="dashboard-brand-chip">মা.সু · ২০১৫ থেকে</span></div>
+<div class="hero-meta" aria-label="প্রশাসনিক পরিচিতি"><span class="role-chip">ভূমিকা: <?= admin_escape($dashboardRoleLabel) ?></span><span id="dashboard-date" class="dashboard-date"></span><span class="dashboard-brand-chip">মা.সু- ২০১৫</span></div>
 </div>
 </section>
 <section class="grid dashboard-stats" aria-label="সিস্টেমের সারাংশ">
