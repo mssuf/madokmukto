@@ -51,7 +51,7 @@ grep -Fq 'path.replace(/\.php$/i' assets/js/admin-ui.js
 echo "PASS: Admin page identity strips the PHP extension correctly"
 grep -Fq 'mobile-dashboard-dock' admin/dashboard.php
 grep -Fq 'data-dock-action="search"' admin/dashboard.php
-grep -Fq 'admin-dashboard.css?v=20261213-dashboard9' admin/dashboard.php
+grep -Fq 'admin-dashboard.css?v=20261213-dashboard11' admin/dashboard.php
 grep -Fq '@media(max-width:640px)' assets/css/admin-dashboard.css
 grep -Fq 'env(safe-area-inset-bottom)' assets/css/admin-dashboard.css
 echo "PASS: mobile dashboard dock, responsive layout and safe-area contracts"
@@ -101,3 +101,12 @@ grep -Fq 'admin-header-context strong' assets/css/admin-design-system.css
 grep -Fq 'max-width:380px' assets/css/admin-design-system.css
 grep -Fq 'admin-shell-header.is-menu-open .admin-module-nav' assets/css/admin-design-system.css
 echo "PASS: Admin Header v10 desktop hierarchy, mobile breadcrumb, compact actions and expandable navigation"
+
+# Red Team Dashboard v11 — balanced header, compact mobile KPI cards and dock-safe spacing
+grep -Fq 'RED TEAM DASHBOARD v11' assets/css/admin-dashboard.css
+grep -Fq '@media(max-width:760px)' assets/css/admin-dashboard.css
+grep -Fq 'grid-template-columns:repeat(2,minmax(0,1fr))!important' assets/css/admin-dashboard.css
+grep -Fq 'padding-bottom:calc(126px + env(safe-area-inset-bottom))' assets/css/admin-dashboard.css
+grep -Fq 'admin-shell-header.is-menu-open .admin-module-nav' assets/css/admin-dashboard.css
+grep -Fq 'admin-header-context' assets/css/admin-dashboard.css
+echo "PASS: Dashboard v11 balanced mobile header, compact KPI grid, expandable navigation and dock-safe content spacing"
