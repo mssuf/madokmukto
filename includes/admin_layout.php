@@ -52,6 +52,7 @@ if (!function_exists('admin_render_header')) {
                 ['অ্যাডমিন অ্যাকাউন্ট', 'users.php', 'admin_users.manage', 'users'],
                 ['ডেটাবেজ আপডেট', 'database-update.php', 'database.manage', 'database'],
                 ['ওয়েবসাইট সেটিংস', 'site-settings.php', 'website.settings.manage', 'site-settings'],
+                ['Header / Footer Menu', 'site-menu.php', 'website.navigation.manage', 'site-menu'],
             ]],
         ];
 
