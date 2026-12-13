@@ -28,6 +28,7 @@ if (!function_exists('admin_render_header')) {
                 ['সংবাদ', 'news.php', 'content.manage', 'news'],
                 ['কার্যক্রম', 'activities.php', 'content.manage', 'activities'],
                 ['প্রকল্প ও তহবিল', 'campaigns.php', 'content.manage', 'campaigns'],
+                ['নোটিশ', 'notices.php', 'content.manage', 'notices'],
                 ['ওয়েব পেজ', 'pages.php', 'content.manage', 'pages'],
                 ['মিডিয়া', 'gallery.php', 'content.manage', 'gallery'],
             ]],
