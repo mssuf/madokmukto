@@ -18,7 +18,7 @@ grep -Fq 'function admin_render_header' includes/admin_layout.php
 grep -Fq 'admin-menu-toggle' includes/admin_layout.php
 grep -Fq 'admin-header-actions' includes/admin_layout.php
 ! grep -Fq "echo '<button class=\"admin-menu-toggle\"" includes/admin_layout.php
-grep -Fq 'admin-design-system.css?v=20261213-header8' includes/admin_layout.php
+grep -Fq 'admin-design-system.css?v=20261213-header9' includes/admin_layout.php
 grep -Fq 'function initNavigation' assets/js/admin-ui.js
 grep -Fq 'aria-expanded' assets/js/admin-ui.js
 grep -Fq '.admin-menu-toggle' assets/css/admin-design-system.css
@@ -40,7 +40,7 @@ echo "PASS: dashboard contact-message visibility follows contact.manage permissi
 echo "PASS: shared navigation permission, CSRF logout and PHP 7.0 contracts"
 
 test -f assets/js/admin-ui.js
-grep -Fq 'assets/js/admin-ui.js?v=20261213-admin-rebuild2' includes/admin_layout.php
+grep -Fq 'assets/js/admin-ui.js?v=20261213-admin-rebuild3' includes/admin_layout.php
 grep -Fq 'admin-table-toolbar' assets/js/admin-ui.js
 grep -Fq 'pageSize = 20' assets/js/admin-ui.js
 grep -Fq 'admin-table-pagination' assets/css/admin-ui.css
@@ -51,7 +51,7 @@ grep -Fq 'path.replace(/\.php$/i' assets/js/admin-ui.js
 echo "PASS: Admin page identity strips the PHP extension correctly"
 grep -Fq 'mobile-dashboard-dock' admin/dashboard.php
 grep -Fq 'data-dock-action="search"' admin/dashboard.php
-grep -Fq 'admin-dashboard.css?v=20261213-mobile6' admin/dashboard.php
+grep -Fq 'admin-dashboard.css?v=20261213-dashboard9' admin/dashboard.php
 grep -Fq '@media(max-width:640px)' assets/css/admin-dashboard.css
 grep -Fq 'env(safe-area-inset-bottom)' assets/css/admin-dashboard.css
 echo "PASS: mobile dashboard dock, responsive layout and safe-area contracts"
