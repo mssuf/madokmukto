@@ -71,7 +71,9 @@ jobs:
           grep -Fq 'rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261213-brand1"' "$tmp/home.html"
           curl --fail --silent --show-error --location --max-time 25 "$base/admin/index.php" -o "$tmp/admin-login.html"
           grep -Fq 'rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261213-brand1"' "$tmp/admin-login.html"
-          echo "PASS: branded SVG favicon is served and linked by public homepage and Admin login"
+          curl --silent --show-error --max-time 25 --dump-header "$tmp/admin-protected.headers" --output /dev/null "$base/admin/members.php"
+          grep -Eiq '^link:.*</favicon.svg>.*rel="icon"' "$tmp/admin-protected.headers"
+          echo "PASS: favicon asset and public, login and protected Admin response integration"
 
       - name: Verify one protected Admin route enforces authentication
         shell: bash
