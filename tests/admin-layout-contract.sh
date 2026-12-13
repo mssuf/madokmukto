@@ -30,6 +30,10 @@ grep -Fq 'admin_users.manage' includes/admin_layout.php
 grep -Fq 'audit.view' includes/admin_layout.php
 grep -Fq 'database.manage' includes/admin_layout.php
 ! grep -Fq ': void' includes/admin_layout.php
+grep -Fq "\$canContact = admin_role_can(\$role, 'contact.manage');" admin/dashboard.php
+grep -Fq '<?php if ($canContact): ?>' admin/dashboard.php
+echo "PASS: dashboard contact-message visibility follows contact.manage permission"
+
 echo "PASS: shared navigation permission, CSRF logout and PHP 7.0 contracts"
 
 test -f assets/js/admin-ui.js

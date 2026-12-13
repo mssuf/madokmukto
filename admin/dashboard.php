@@ -8,6 +8,7 @@ $role = (string) $user['role'];
 $canContent = admin_role_can($role, 'content.manage');
 $canFinance = admin_role_can($role, 'finance.view');
 $canAudit = admin_role_can($role, 'audit.view');
+$canContact = admin_role_can($role, 'contact.manage');
 
 function dashboard_count(PDO $pdo, string $table)
 {
@@ -30,8 +31,10 @@ if ($canContent) {
         ['তহবিল ও প্রকল্প', 'campaigns', 'folder-kanban'],
         ['পরিবারের সহায়তা তথ্য', 'household_support_cases', 'hand-heart'],
         ['উন্নয়ন সমস্যা', 'development_issues', 'map-pin'],
-        ['যোগাযোগ বার্তা', 'contact_messages', 'mail'],
     ];
+}
+if ($canContact) {
+    $counts[] = ['যোগাযোগ বার্তা', 'contact_messages', 'mail'];
 }
 if ($canFinance) {
     $counts[] = ['অনুদান রেকর্ড', 'donations', 'wallet'];
@@ -82,7 +85,7 @@ if ($canFinance) {
 <section class="module-group"><div class="group-heading"><span class="group-index">02</span><div><h3>প্রতিষ্ঠান ও জনকল্যাণ</h3><p>সদস্য, স্বেচ্ছাসেবক, সংবাদ ও সামাজিক কার্যক্রম</p></div></div><div class="links">
 <a class="link" href="members.php"><strong>সদস্য ব্যবস্থাপনা</strong><span>নিবন্ধন, তালিকা ও অনুমোদন</span></a>
 <a class="link" href="volunteers.php"><strong>স্বেচ্ছাসেবক ব্যবস্থাপনা</strong><span>নিবন্ধন, তালিকা ও অনুমোদন</span></a>
-<a class="link" href="contact-messages.php"><strong>যোগাযোগ বার্তা</strong><span>ওয়েবসাইট থেকে পাওয়া বার্তা দেখুন ও অবস্থা হালনাগাদ করুন</span></a>
+<?php if ($canContact): ?><a class="link" href="contact-messages.php"><strong>যোগাযোগ বার্তা</strong><span>ওয়েবসাইট থেকে পাওয়া বার্তা দেখুন ও অবস্থা হালনাগাদ করুন</span></a><?php endif; ?>
 <a class="link" href="news.php"><strong>সংবাদ ব্যবস্থাপনা</strong><span>সংবাদ ও প্রেস রিলিজ তৈরি</span></a>
 <a class="link" href="activities.php"><strong>কার্যক্রম ব্যবস্থাপনা</strong><span>ইভেন্ট ও সামাজিক কার্যক্রম যুক্ত করুন</span></a>
 <a class="link" href="campaigns.php"><strong>তহবিল ও প্রকল্প ব্যবস্থাপনা</strong><span>তহবিল, প্রকল্প, লক্ষ্যমাত্রা ও প্রকাশের অবস্থা পরিচালনা করুন</span></a>
