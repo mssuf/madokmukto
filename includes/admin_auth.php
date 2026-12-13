@@ -1,9 +1,12 @@
 <?php
 declare(strict_types=1);
 
-// Send the foundation favicon on every protected Admin response, including print views.
+// Apply crawler and cache protections to every Admin response, including login, modules and print views.
 if (!headers_sent()) {
     header('Link: </favicon.svg?v=20261214-brand2>; rel="icon"; type="image/svg+xml"');
+    header('X-Robots-Tag: noindex, nofollow, noarchive, nosnippet');
+    header('Cache-Control: private, no-store, max-age=0');
+    header('Pragma: no-cache');
 }
 
 /** Shared authentication and security helpers for the administration area. */
