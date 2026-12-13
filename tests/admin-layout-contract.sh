@@ -55,7 +55,7 @@ grep -Fq 'বিভাগ</small>' admin/dashboard.php
 grep -Fq 'অনুসন্ধান</small>' admin/dashboard.php
 grep -Fq 'প্রোফাইল</small>' admin/dashboard.php
 grep -Fq 'data-dock-action="search"' admin/dashboard.php
-grep -Fq 'admin-dashboard.css?v=20261213-dashboard12' admin/dashboard.php
+grep -Fq 'admin-dashboard.css?v=20261213-dashboard13' admin/dashboard.php
 grep -Fq '@media(max-width:640px)' assets/css/admin-dashboard.css
 grep -Fq 'env(safe-area-inset-bottom)' assets/css/admin-dashboard.css
 echo "PASS: four-item mobile dashboard navigation, responsive layout and safe-area contracts"
