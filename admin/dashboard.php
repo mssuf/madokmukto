@@ -55,6 +55,7 @@ $dashboardSeries = ['members' => [], 'volunteers' => [], 'activities' => [], 'do
 $dashboardSeriesLabels = [];
 $dashboardRecentAudit = [];
 $dashboardRecentNews = [];
+$dashboardRecentNotices = [];
 $dashboardRangeStart = date('Y-m-d', strtotime('-' . ($dashboardDays - 1) . ' days'));
 try {
     $dashboardSeriesLabels = [];
@@ -117,6 +118,20 @@ if ($canContent) {
         error_log('Dashboard recent publication lookup failed: ' . $error->getMessage());
     }
 }
+if ($canContent) {
+    try {
+        $noticeTable = $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'notices'")->fetchColumn();
+        if ((int) $noticeTable > 0) {
+            $dashboardRecentNotices = $pdo->query(
+                "SELECT id, title_bn, body_bn, published_at FROM notices
+                 WHERE status = 'published' AND (published_at IS NULL OR published_at <= NOW())
+                 ORDER BY COALESCE(published_at, created_at) DESC LIMIT 4"
+            )->fetchAll(PDO::FETCH_ASSOC);
+        }
+    } catch (Throwable $error) {
+        error_log('Dashboard notices lookup failed: ' . $error->getMessage());
+    }
+}
 
 $balance = null;
 if ($canFinance) {
@@ -155,7 +170,7 @@ if ($canFinance) {
 <section class="dashboard-quick-actions" aria-labelledby="quick-actions-title">
 <div class="quick-actions-heading"><div><span class="eyebrow">QUICK ACCESS</span><h2 id="quick-actions-title">দ্রুত কাজ শুরু করুন</h2><p>আপনার অনুমোদিত ব্যবস্থাপনা বিভাগে সরাসরি প্রবেশ করুন।</p></div></div>
 <div class="quick-actions-grid">
-<?php if ($canContent): ?><a class="quick-action" href="members.php"><span class="quick-action-icon" aria-hidden="true">＋</span><span><strong>সদস্য ব্যবস্থাপনা</strong><small>নিবন্ধন ও অনুমোদন</small></span><span class="quick-arrow" aria-hidden="true">↗</span></a><a class="quick-action" href="news.php"><span class="quick-action-icon" aria-hidden="true">▤</span><span><strong>সংবাদ ব্যবস্থাপনা</strong><small>নতুন সংবাদ ও প্রকাশনা</small></span><span class="quick-arrow" aria-hidden="true">↗</span></a><?php endif; ?>
+<?php if ($canContent): ?><a class="quick-action" href="members.php"><span class="quick-action-icon" aria-hidden="true">＋</span><span><strong>সদস্য ব্যবস্থাপনা</strong><small>নিবন্ধন ও অনুমোদন</small></span><span class="quick-arrow" aria-hidden="true">↗</span></a><a class="quick-action" href="notices.php"><span class="quick-action-icon" aria-hidden="true">!</span><span><strong>নোটিশ প্রকাশ</strong><small>ঘোষণা ও বিজ্ঞপ্তি</small></span><span class="quick-arrow" aria-hidden="true">↗</span></a><a class="quick-action" href="news.php"><span class="quick-action-icon" aria-hidden="true">▤</span><span><strong>সংবাদ ব্যবস্থাপনা</strong><small>নতুন সংবাদ ও প্রকাশনা</small></span><span class="quick-arrow" aria-hidden="true">↗</span></a><?php endif; ?>
 <?php if ($canFinance): ?><a class="quick-action" href="finance.php"><span class="quick-action-icon" aria-hidden="true">৳</span><span><strong>আর্থিক ব্যবস্থাপনা</strong><small>অনুদান ও আয়-ব্যয়ের হিসাব</small></span><span class="quick-arrow" aria-hidden="true">↗</span></a><?php endif; ?>
 <?php if ($canContact): ?><a class="quick-action" href="contact-messages.php"><span class="quick-action-icon" aria-hidden="true">✉</span><span><strong>যোগাযোগ বার্তা</strong><small>প্রাপ্ত বার্তা পর্যালোচনা</small></span><span class="quick-arrow" aria-hidden="true">↗</span></a><?php endif; ?>
 <?php if ($canAudit): ?><a class="quick-action" href="audit-logs.php"><span class="quick-action-icon" aria-hidden="true">◷</span><span><strong>নিরাপত্তা অডিট</strong><small>প্রশাসনিক কার্যক্রম দেখুন</small></span><span class="quick-arrow" aria-hidden="true">↗</span></a><?php endif; ?>
@@ -201,6 +216,12 @@ foreach ($chartDefinitions as $chart):
 </div><p class="dashboard-chart-footnote">গ্রাফে প্রতিদিনের নতুন রেকর্ড দেখানো হয়েছে; এটি মোট সদস্য বা আর্থিক ব্যালেন্স নয়।</p>
 </section>
 <?php if ($canContent): ?>
+<section class="dashboard-insight-card dashboard-announcements" aria-labelledby="announcement-title">
+<div class="dashboard-insight-heading"><div><span class="eyebrow">FOUNDATION ANNOUNCEMENTS</span><h2 id="announcement-title">নোটিশ ও ঘোষণা</h2></div><a href="notices.php">সব দেখুন ↗</a></div>
+<?php if ($dashboardRecentNotices): ?><ul class="dashboard-announcement-list"><?php foreach ($dashboardRecentNotices as $notice): ?><li><span class="announcement-icon" aria-hidden="true">!</span><div><strong><?= admin_escape((string) $notice['title_bn']) ?></strong><p><?= admin_escape(mb_strimwidth((string) $notice['body_bn'], 0, 150, '…', 'UTF-8')) ?></p><time><?= !empty($notice['published_at']) ? admin_escape(date('d-m-Y', strtotime((string) $notice['published_at']))) : 'প্রকাশিত' ?></time></div></li><?php endforeach; ?></ul><?php else: ?><div class="dashboard-empty-state">এখনো কোনো প্রকাশিত নোটিশ নেই। <a href="notices.php">নতুন নোটিশ তৈরি করুন</a></div><?php endif; ?>
+</section>
+<?php endif; ?>
+<?php if ($canContent): ?>
 <section class="dashboard-insight-card dashboard-publications" aria-labelledby="publication-title">
 <div class="dashboard-insight-heading"><div><span class="eyebrow">PUBLISHED CONTENT</span><h2 id="publication-title">সাম্প্রতিক প্রকাশনা</h2></div><a href="news.php">সব দেখুন ↗</a></div>
 <?php if ($dashboardRecentNews): ?><ul class="dashboard-publication-list"><?php foreach ($dashboardRecentNews as $news): ?><li><span class="publication-mark" aria-hidden="true">▤</span><div><strong><?= admin_escape((string) $news['title_bn']) ?></strong><time><?= !empty($news['published_at']) ? admin_escape(date('d-m-Y', strtotime((string) $news['published_at']))) : 'প্রকাশের তারিখ নেই' ?></time></div><a href="news.php">দেখুন</a></li><?php endforeach; ?></ul><?php else: ?><div class="dashboard-empty-state">প্রকাশিত সংবাদ পাওয়া যায়নি।</div><?php endif; ?>
@@ -220,6 +241,7 @@ foreach ($chartDefinitions as $chart):
 <a class="link" href="members.php"><strong>সদস্য ব্যবস্থাপনা</strong><span>নিবন্ধন, তালিকা ও অনুমোদন</span></a>
 <a class="link" href="volunteers.php"><strong>স্বেচ্ছাসেবক ব্যবস্থাপনা</strong><span>নিবন্ধন, তালিকা ও অনুমোদন</span></a>
 <?php if ($canContact): ?><a class="link" href="contact-messages.php"><strong>যোগাযোগ বার্তা</strong><span>ওয়েবসাইট থেকে পাওয়া বার্তা দেখুন ও অবস্থা হালনাগাদ করুন</span></a><?php endif; ?>
+<a class="link" href="notices.php"><strong>নোটিশ ব্যবস্থাপনা</strong><span>গুরুত্বপূর্ণ ঘোষণা তৈরি ও প্রকাশ করুন</span></a>
 <a class="link" href="news.php"><strong>সংবাদ ব্যবস্থাপনা</strong><span>সংবাদ ও প্রেস রিলিজ তৈরি</span></a>
 <a class="link" href="activities.php"><strong>কার্যক্রম ব্যবস্থাপনা</strong><span>ইভেন্ট ও সামাজিক কার্যক্রম যুক্ত করুন</span></a>
 <a class="link" href="campaigns.php"><strong>তহবিল ও প্রকল্প ব্যবস্থাপনা</strong><span>তহবিল, প্রকল্প, লক্ষ্যমাত্রা ও প্রকাশের অবস্থা পরিচালনা করুন</span></a>
@@ -255,10 +277,11 @@ foreach ($chartDefinitions as $chart):
 <?php endif; ?>
 </div><div class="empty-filter" id="module-empty" role="status">কোনো বিভাগ পাওয়া যায়নি। অন্য শব্দ দিয়ে খুঁজুন।</div></section>
 <div class="note">আপনার নির্ধারিত দায়িত্ব অনুযায়ী প্রশাসনিক বিভাগ ও সারাংশ দেখানো হচ্ছে। প্রয়োজনীয় কোনো বিভাগের অনুমতি না থাকলে Super Admin-এর সঙ্গে যোগাযোগ করুন।</div>
-<nav class="mobile-dashboard-dock" aria-label="মোবাইল ড্যাশবোর্ড শর্টকাট">
-  <button type="button" class="mobile-dock-action" data-dock-action="top"><span aria-hidden="true">↑</span><small>উপরে</small></button>
+<nav class="mobile-dashboard-dock" aria-label="প্রধান মোবাইল নেভিগেশন">
+  <a class="mobile-dock-action is-active" href="dashboard.php" aria-current="page"><span aria-hidden="true">⌂</span><small>ড্যাশবোর্ড</small></a>
   <button type="button" class="mobile-dock-action" data-dock-action="modules"><span aria-hidden="true">▦</span><small>বিভাগ</small></button>
-  <button type="button" class="mobile-dock-action" data-dock-action="search"><span aria-hidden="true">⌕</span><small>খুঁজুন</small></button>
+  <button type="button" class="mobile-dock-action" data-dock-action="search"><span aria-hidden="true">⌕</span><small>অনুসন্ধান</small></button>
+  <a class="mobile-dock-action" href="account.php"><span aria-hidden="true">◉</span><small>প্রোফাইল</small></a>
 </nav>
 </main><script>
 (function(){
@@ -278,7 +301,6 @@ if(dock){dock.addEventListener("click",function(event){
  var button=event.target.closest("[data-dock-action]");
  if(!button)return;
  var action=button.getAttribute("data-dock-action");
- if(action==="top"){window.scrollTo({top:0,behavior:"smooth"});}
  if(action==="modules"){var target=document.querySelector(".dashboard-section");if(target)target.scrollIntoView({behavior:"smooth",block:"start"});}
  if(action==="search"){var field=document.getElementById("module-search");var section=document.querySelector(".dashboard-section");if(section)section.scrollIntoView({behavior:"smooth",block:"start"});if(field)window.setTimeout(function(){field.focus();},220);}
  });}
