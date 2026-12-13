@@ -38,6 +38,7 @@ if (PHP_SAPI !== 'cli'
             }
             $visitorHash = hash('sha256', $visitorToken);
             $pdo = require __DIR__ . '/db.php';
+            $pdo->exec("SET time_zone = '+06:00'");
             $event = $pdo->prepare('INSERT INTO visitor_events (visitor_hash, page_path, visited_at) VALUES (?, ?, NOW())');
             $event->execute([$visitorHash, $normalizedPath]);
             $session = $pdo->prepare(
