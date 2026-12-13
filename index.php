@@ -74,7 +74,7 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
  <link rel="preconnect" href="https://fonts.googleapis.com">
  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
- <link rel="stylesheet" href="assets/css/style.css?v=20261213-ui1">
+ <link rel="stylesheet" href="assets/css/style.css?v=20261214-brand2">
  <link rel="stylesheet" href="assets/css/ui-modernization.css?v=20261213-sticky1">
 <link rel="stylesheet" href="assets/css/layout-fix.css?v=20261213-sticky1">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"NGO","name":"Madokmukto Foundation","alternateName":"মাদকমুক্ত ফাউন্ডেশন","url":"https://madokmuktofoundation.com/","foundingDate":"2015","email":"info@madokmuktofoundation.com","address":{"@type":"PostalAddress","streetAddress":"Bhutiyarkona Bazar, Mawha Union","addressLocality":"Gauripur","addressRegion":"Mymensingh","addressCountry":"BD"}}</script>
