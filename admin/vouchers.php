@@ -30,7 +30,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $type = (string)($_POST['voucher_type'] ?? 'journal');
                 $description = trim((string)($_POST['description'] ?? ''));
                 $reference = trim((string)($_POST['reference_no'] ?? ''));
-                if (!preg_match('/^\\d{4}-\\d{2}-\\d{2}$/',$date) || !in_array($type,['receipt','payment','journal','contra'],true) || $description === '' || mb_strlen($description)>2000 || mb_strlen($reference)>120) throw new InvalidArgumentException('ভাউচারের তারিখ, ধরন ও বিবরণ সঠিকভাবে দিন।');
+                $dateObject = DateTime::createFromFormat('!Y-m-d', $date);
+                if (!$dateObject || $dateObject->format('Y-m-d') !== $date || !in_array($type,['receipt','payment','journal','contra'],true) || $description === '' || mb_strlen($description)>2000 || mb_strlen($reference)>120) throw new InvalidArgumentException('ভাউচারের তারিখ, ধরন ও বিবরণ সঠিকভাবে দিন।');
                 $ids = $_POST['account_id'] ?? [];
                 $debits = $_POST['debit'] ?? [];
                 $credits = $_POST['credit'] ?? [];
@@ -68,6 +69,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->beginTransaction();$stmt->execute(['id'=>$entryId]);$entry=$stmt->fetch();
                 if(!$entry || $entry['status']!=='pending') throw new InvalidArgumentException('এই ভাউচারটি আর পর্যালোচনার জন্য অপেক্ষমাণ নয়।');
                 if((int)$entry['created_by']===(int)$user['id']) throw new InvalidArgumentException('নিজের তৈরি ভাউচার নিজে অনুমোদন করা যাবে না।');
+                $balanceCheck=$pdo->prepare('SELECT COUNT(*) AS line_count,CAST(COALESCE(SUM(debit_amount),0)*100 AS UNSIGNED) AS debit_paisa,CAST(COALESCE(SUM(credit_amount),0)*100 AS UNSIGNED) AS credit_paisa FROM journal_lines WHERE journal_entry_id=:id');
+                $balanceCheck->execute(['id'=>$entryId]);$balance=$balanceCheck->fetch();
+                if(!$balance || (int)$balance['line_count']<2 || (int)$balance['debit_paisa']<1 || (int)$balance['debit_paisa']!==(int)$balance['credit_paisa']) throw new InvalidArgumentException('ভাউচারের Debit/Credit সমতা যাচাই হয়নি; অনুমোদন বন্ধ রাখা হয়েছে।');
                 $newStatus=$action==='approve'?'posted':'rejected';
                 $update=$pdo->prepare('UPDATE journal_entries SET status=:status,reviewed_by=:reviewer,review_note=:note,reviewed_at=NOW(),posted_at=IF(:posted_status="posted",NOW(),NULL) WHERE id=:id AND status="pending"');
                 $update->execute(['status'=>$newStatus,'reviewer'=>(int)$user['id'],'note'=>$note?:null,'posted_status'=>$newStatus,'id'=>$entryId]);
