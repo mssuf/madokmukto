@@ -1,0 +1,164 @@
+# RED TEAM — Record-Level Access Control Design (Phase 0)
+
+**Project:** Madokmukto Foundation  
+**Repository:** `mssuf/madokmukto`  
+**Branch:** `red-team/phase-0-dependency-matrix`  
+**Status:** Design proposal only — not approved for runtime enforcement  
+**Date:** 2026-12-14
+
+## 1. Mission and safety boundary
+
+Define a safe, testable path from the current role-wide Admin permissions to least-privilege record-level access for Community Data, private evidence, and Finance receipts.
+
+This document is a source-informed design proposal. It does not change permissions, database schema, records, public pages, Admin UI, or production behavior. No assignment semantics are assumed to be approved merely because a proposal appears here.
+
+## 2. Verified current-state facts
+
+- Admin identities use the existing five-role model: `super_admin`, `admin`, `editor`, `accounts`, and `reviewer`.
+- The central permission resolver is deny-by-default for unknown roles and permission names.
+- The current RBAC contract contains **44** explicit allow/deny cases.
+- Community Data uses locality records, household cases, development issues, inspections, progress history, and private evidence. Household and issue records carry locality relationships; evidence is attached to a development issue.
+- The Community Data route currently permits role-wide reads under `community.view`; action checks use `community.manage` and `community.verify`.
+- The evidence download route checks `evidence.view`, validates stored filename/MIME/path/size/hash, and writes an audit event. It does not currently apply a locality or case assignment filter.
+- The receipt route checks `finance.view` and retrieves a donation by receipt number. A separate receipt-specific permission or donor/record ownership scope is not currently established by the inspected route.
+- Existing source-level contracts do not prove authenticated runtime authorization or database transaction behavior.
+
+## 3. Proposed additive scope model — pending owner approval
+
+Do not add these tables until the Foundation approves the business rules and a staging migration plan.
+
+### A. Locality assignment
+
+Proposed table concept: `admin_user_locality_assignments`
+
+Candidate fields:
+- `id`
+- `admin_user_id` → `admin_users.id`
+- `locality_id` → `community_localities.id`
+- `scope_mode` — exact locality or include descendants
+- `assigned_by` → `admin_users.id`
+- `starts_at`, `ends_at` (nullable)
+- `status` (active/revoked)
+- `created_at`, `updated_at`
+
+Required constraints:
+- Unique active assignment for the same user/locality/scope combination.
+- Foreign keys and indexes for user, locality, status, and effective dates.
+- No implicit assignment from a user's name, phone, profile area, or role.
+- Revocation must be auditable and must take effect on the next protected request.
+
+### B. Case assignment
+
+Proposed table concept: `admin_user_case_assignments`
+
+Candidate fields:
+- `id`
+- `admin_user_id` → `admin_users.id`
+- `case_type` and `case_id` (or separate typed foreign-key tables if polymorphic references are not accepted)
+- `assigned_by`
+- `starts_at`, `ends_at`
+- `status`
+- `created_at`, `updated_at`
+
+A typed relational design is preferred over an unenforced polymorphic foreign key if the existing schema supports separate assignment tables cleanly. Case assignment must never grant access to a different case type by ID collision.
+
+### C. Scope evaluation
+
+Proposed evaluation order:
+1. Authenticate the Admin account and re-check active status.
+2. Check the existing route/action permission.
+3. Resolve the requested record from the database using a prepared query.
+4. Determine the record's authoritative locality and/or case relationship from stored foreign keys.
+5. Apply the approved global-role bypass or active assignment rule.
+6. Deny by default if the record is missing, assignment is inactive/expired, locality ancestry is invalid, or scope cannot be resolved.
+7. Audit denied sensitive access without leaking record contents to the requester.
+
+Do not trust locality IDs, case IDs, hidden form fields, query-string parameters, or client-side visibility as proof of assignment.
+
+## 4. Role policy decisions requiring explicit approval
+
+The following are proposals, not current grants:
+
+| Role | Proposed Community scope | Required decision |
+|---|---|---|
+| `super_admin` | Global administrative bypass | Confirm whether bypass is unconditional and audited |
+| `admin` | Global or assigned locality/case scope | Choose global administrator or least-privilege assignment |
+| `editor` | Assigned locality/case only for management actions | Confirm whether editors may manage household/case records |
+| `reviewer` | Assigned locality/case only for verification actions | Confirm who assigns reviewers and whether case assignment overrides locality scope |
+| `accounts` | No Community access unless separately approved | Confirm any operational need |
+
+Do not silently narrow existing access: current users may rely on role-wide visibility. Before enforcement, inventory active accounts and obtain approved assignments for every account that needs access.
+
+## 5. Finance receipt scope — unresolved governance choice
+
+The current schema records donation donor information and the Admin user who recorded a donation. The inspected receipt route does not establish a donor-owner relationship or a finance-unit assignment model.
+
+Choose and document one approved policy before implementation:
+
+- **Finance-unit scope:** access follows an explicitly assigned finance unit or organization-wide finance responsibility.
+- **Creator/recorder scope:** access is limited to the Admin who recorded the donation plus explicitly authorized finance reviewers.
+- **Donor-consent scope:** access is mediated by a verified donor identity/claim workflow; a receipt number alone is not authentication.
+- **Hybrid scope:** define exactly which role may view all receipts, which may view assigned records, and how corrections/reviews work.
+
+A receipt number is an identifier, not an authorization secret. Do not expose private donor data through guessable or enumerable receipt numbers. Do not add a new receipt permission or deny existing Finance users until the owner approves the policy and migration/backfill plan.
+
+## 6. Migration and rollout safeguards
+
+1. Create a staging clone and a verified backup/restore point.
+2. Confirm actual deployed migration versions; never infer installation from repository files.
+3. Add assignment schema only after policy approval.
+4. Backfill only from authoritative, reviewed records. Never infer assignments from free-text area fields.
+5. Run a dry-run report showing every Admin account that would lose or retain access.
+6. Test active, expired, revoked, duplicate, missing, cross-locality, and cross-case assignments.
+7. Test parent-locality and descendant rules against actual locality hierarchy data.
+8. Add server-side checks to list, detail, update, verification, inspection, progress, and evidence-download queries.
+9. Confirm audit events and denied responses do not disclose sensitive household or donor data.
+10. Enable enforcement in staging first. Keep production behavior unchanged until acceptance and rollback are approved.
+
+## 7. Required automated and authenticated tests
+
+### Static/source contracts
+- Every protected record query uses prepared statements.
+- Every record-level mutation checks route permission and record scope server-side.
+- Evidence download resolves the evidence → issue → locality chain before streaming.
+- Receipt access applies the approved Finance policy before rendering donor fields.
+- No hidden-button or navigation-only authorization.
+- Unknown scope, invalid ancestry, revoked assignment, and expired assignment deny by default.
+
+### Authenticated staging matrix
+- All five existing roles.
+- Assigned and unassigned locality.
+- Parent locality and descendant locality.
+- Assigned and unassigned household case.
+- Assigned and unassigned development issue.
+- Evidence attached to assigned and unassigned issues.
+- Finance receipt access under each approved Finance policy.
+- Direct URL, altered IDs, cross-record ID substitution, and stale session.
+- Successful and denied access audit behavior.
+- No production records used or changed.
+
+## 8. Acceptance gates
+
+- [ ] Foundation approves Community role/scope policy.
+- [ ] Foundation approves Finance receipt scope.
+- [ ] Assignment ownership and revocation workflow defined.
+- [ ] Staging schema and migration replay pass.
+- [ ] Backfill dry-run reviewed.
+- [ ] Positive/negative authenticated tests pass for all five roles.
+- [ ] Evidence and receipt privacy tests pass.
+- [ ] Audit and rollback tests pass.
+- [ ] Issue #7 evidence attached and reviewed.
+
+## 9. Explicit non-goals
+
+- No production permission changes.
+- No production database migration or data mutation.
+- No broad role grant expansion.
+- No guessed user-to-locality assignments.
+- No public homepage or Admin interface redesign.
+- No change to existing routes, schema, or feature behavior in this design-only mission.
+- No PR merge or deployment.
+
+## 10. Decision
+
+**Design artifact complete; implementation is blocked on policy approval and authenticated staging access.** Continue Phase 0 with non-destructive source audit and staging QA preparation. Phase 1 Admin Website Settings/Builder work must not begin until Phase 0 acceptance is complete.
