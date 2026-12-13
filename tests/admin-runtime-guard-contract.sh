@@ -18,8 +18,8 @@ fi
 grep -Fq "Madokmukto Admin session validation failed ref=" "$AUTH"
 grep -Fq "http_response_code(503);" "$AUTH"
 grep -Fq "admin_role_can" "$AUTH"
-grep -Fq "function admin_require_permission(array $user, string $permission)" "$AUTH"
-if grep -Fq "function admin_require_permission(array $user, string $permission): void" "$AUTH"; then
+grep -Fq "function admin_require_permission(array \$user, string \$permission)" "$AUTH"
+if grep -Fq "function admin_require_permission(array \$user, string \$permission): void" "$AUTH"; then
   echo "Admin permission helper must remain compatible with PHP 7.0."
   exit 1
 fi
