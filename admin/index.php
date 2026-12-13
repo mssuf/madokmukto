@@ -119,7 +119,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px;background:linear-gradient(135deg,#edf3eb,#f8faf6);font-family:system-ui,"Noto Sans Bengali",sans-serif;color:#17372e}
 .panel{width:min(100%,430px);background:#fff;border:1px solid #e0e9df;border-radius:20px;padding:32px;box-shadow:0 20px 60px #153d2b12}
-.mark{width:54px;height:54px;border-radius:16px;background:#103b31;color:#c9e879;display:grid;place-items:center;font-size:25px;font-weight:800}
+.mark{width:54px;height:54px;border-radius:16px;background:#103b31;color:#c9e879;display:grid;place-items:center;overflow:hidden}.mark img{display:block;width:100%;height:100%;object-fit:cover}
 h1{font-size:25px;margin:18px 0 4px}p{color:#718078;margin:0 0 24px;line-height:1.6}
 label{display:block;font-weight:650;margin:16px 0 7px}input{width:100%;padding:13px 14px;border:1px solid #d5e0d5;border-radius:10px;font:inherit}input:focus{outline:3px solid #c9e87966;border-color:#73984a}
 button{width:100%;border:0;border-radius:10px;background:#176344;color:#fff;padding:14px;font:inherit;font-weight:750;margin-top:22px;cursor:pointer}
@@ -128,7 +128,7 @@ button{width:100%;border:0;border-radius:10px;background:#176344;color:#fff;padd
 <link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-admin-shell1">
 </head>
 <body><main class="panel">
-<div class="mark">মু</div><h1>অ্যাডমিন লগইন</h1><p>মাদকমুক্ত ফাউন্ডেশন প্রশাসনিক প্যানেল</p>
+<div class="mark"><img src="../assets/images/foundation-mark.svg?v=20261214-brand2" width="54" height="54" alt="মাদকমুক্ত ফাউন্ডেশন"></div><h1>অ্যাডমিন লগইন</h1><p>মাদকমুক্ত ফাউন্ডেশন প্রশাসনিক প্যানেল</p>
 <div class="status <?= admin_escape($databaseStatusClass) ?>" role="status"><?= admin_escape($databaseStatusText) ?></div>
 <?php if ($error !== ''): ?><div class="error" role="alert"><?= admin_escape($error) ?></div><?php endif; ?>
 <form method="post" autocomplete="on">
