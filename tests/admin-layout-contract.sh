@@ -81,3 +81,12 @@ grep -Fq 'admin-shell-header.is-menu-open .admin-module-nav' assets/css/admin-de
 grep -Fq '@media(max-width:760px)' assets/css/admin-design-system.css
 grep -Fq 'admin-header-context' includes/admin_layout.php
 echo "PASS: Header v8 workspace hierarchy, desktop actions and responsive mobile navigation"
+
+# Red Team v9 visual hierarchy contracts
+grep -Fq 'RED TEAM ADMIN VISUAL REFRESH v9' assets/css/admin-design-system.css
+grep -Fq 'grid-template-columns:minmax(220px,1fr) minmax(170px,.8fr) auto!important' assets/css/admin-design-system.css
+grep -Fq 'RED TEAM DASHBOARD VISUAL REFRESH v9' assets/css/admin-dashboard.css
+grep -Fq 'dashboard-hero:before' assets/css/admin-dashboard.css
+grep -Fq 'grid-template-columns:repeat(2,minmax(0,1fr))!important' assets/css/admin-dashboard.css
+grep -Fq 'admin-header-context{display:flex!important' assets/css/admin-design-system.css
+echo "PASS: Admin Header v9 and Dashboard v9 responsive visual contracts"
