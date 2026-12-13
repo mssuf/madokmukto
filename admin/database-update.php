@@ -34,6 +34,7 @@ $migrations = [
     '020' => '020_double_entry_accounting.sql',
     '021' => '021_notices_management.sql',
     '022' => '022_organization_structure.sql',
+    '023' => '023_admin_notifications.sql',
 ];
 $requiredTables = [
     '002' => ['media_gallery'],
@@ -57,6 +58,7 @@ $requiredTables = [
     '020' => ['chart_of_accounts', 'journal_entries', 'journal_lines'],
     '021' => ['notices'],
     '022' => ['departments', 'committee_members'],
+    '023' => ['admin_notifications'],
 ];
 
 function db_update_table_exists(PDO $pdo, string $table): bool
