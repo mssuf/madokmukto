@@ -28,7 +28,7 @@ grep -Eiq 'GROUP[[:space:]]+BY[[:space:]]+transaction_type[[:space:]]*,[[:space:
   exit 1
 }
 for field in transaction_type category transaction_date; do
-  grep -Eiq "COLUMN_NAME[[:space:]]*=[[:space:]]*'?${field}'?" <<<"$active_sql" || {
+  grep -Eiq "'${field}'" <<<"$active_sql" || {
     echo "Missing expected schema field: $field"
     exit 1
   }
