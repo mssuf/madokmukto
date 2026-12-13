@@ -62,7 +62,7 @@ A second action-level review identified that `admin/finance.php` exposed donatio
 - Extended the central RBAC matrix with negative cases for `reviewer` and `editor`.
 - Extended static action-gate assertions for donation channel management/review, adjustment request/review, notification sending, and journal create/review.
 
-This is a source-level correction only. No database, public UI, Admin UI, production data, or deployment was changed. CI Run #855 passed on code head `4f0ddfb` (all 21 workflow steps). A further source-level regression assertion for successful login session-ID rotation and CSRF-token regeneration was then added; CI for that new commit is pending. Authenticated staging verification remains pending.
+This is a source-level correction only. No database, public UI, Admin UI, production data, or deployment was changed. CI Run #858 passed all 21 workflow steps on code head `78ed567`, including the new login session-ID rotation and CSRF-token regeneration assertion, as well as the logout session contract. Authenticated staging verification remains pending.
 
 ## High-priority verification gaps
 
