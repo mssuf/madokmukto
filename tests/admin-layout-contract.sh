@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 pages=(
-  admin/dashboard.php admin/notices.php admin/organization.php admin/members.php admin/volunteers.php admin/news.php
+  admin/dashboard.php admin/notices.php admin/notifications.php admin/organization.php admin/members.php admin/volunteers.php admin/news.php
   admin/activities.php admin/campaigns.php admin/finance.php admin/finance-report.php
   admin/donation-payments.php admin/community-data.php admin/contact-messages.php
   admin/pages.php admin/gallery.php admin/users.php admin/audit-logs.php
@@ -18,7 +18,7 @@ grep -Fq 'function admin_render_header' includes/admin_layout.php
 grep -Fq 'admin-menu-toggle' includes/admin_layout.php
 grep -Fq 'admin-header-actions' includes/admin_layout.php
 ! grep -Fq "echo '<button class=\"admin-menu-toggle\"" includes/admin_layout.php
-grep -Fq 'admin-design-system.css?v=20261213-header11' includes/admin_layout.php
+grep -Fq 'admin-design-system.css?v=20261213-header12' includes/admin_layout.php
 grep -Fq 'function initNavigation' assets/js/admin-ui.js
 grep -Fq 'aria-expanded' assets/js/admin-ui.js
 grep -Fq '.admin-menu-toggle' assets/css/admin-design-system.css
@@ -76,6 +76,8 @@ echo "PASS: responsive header identity, mobile page context, keyboard skip link 
 grep -Fq 'admin-site-link' includes/admin_layout.php
 grep -Fq 'সুপার অ্যাডমিন' includes/admin_layout.php
 grep -Fq 'admin-header-context' includes/admin_layout.php
+grep -Fq 'admin-notification-link' includes/admin_layout.php
+grep -Fq 'notificationCountStmt' includes/admin_layout.php
 grep -Fq 'admin-design-system.css?v=20261213-header11' includes/admin_layout.php
 grep -Fq '.admin-site-link:focus-visible' assets/css/admin-design-system.css
 echo "PASS: Header v7 role labels, page context, public-site shortcut and responsive focus states"
