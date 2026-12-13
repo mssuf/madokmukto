@@ -315,7 +315,8 @@ php tests/admin-permission-contract.php
 
 check admin/finance.php 'Cache-Control: private, no-store' 'Finance register prevents private financial data caching'
 check admin/finance.php 'transactionCount' 'Finance register uses accurate transaction count'
-check admin/finance.php 'LIMIT .\$perPage. OFFSET' 'Finance register uses bounded pagination'
+check admin/finance.php 'perPage=25' 'Finance register fixes a bounded page size'
+check admin/finance.php 'LIMIT.*OFFSET' 'Finance register SQL uses bounded pagination'
 check admin/finance.php 'category LIKE :category' 'Finance register supports parameterized category filtering'
 check admin/finance.php 'finance-reconciliation.php' 'Finance register links reconciliation'
 check admin/finance.php 'finance-adjustments.php' 'Finance register links maker-checker adjustments'
