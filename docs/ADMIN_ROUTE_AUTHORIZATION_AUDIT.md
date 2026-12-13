@@ -30,7 +30,7 @@ This is a source-level inventory of the first authorization boundary and visible
 | `finance-adjustments.php` | Yes | Conditional `finance.adjustment.request` / `finance.adjustment.review` | POST + CSRF | Maker/checker separation requires runtime tests. |
 | `finance-reconciliation.php` | Yes | `finance.view` | No POST handler observed | Read-only reconciliation view at route boundary. |
 | `finance-report.php` | Yes | `finance.view` | No POST handler observed | Read-only reporting view. |
-| `finance.php` | Yes | `finance.view` | POST + CSRF | Verify every financial mutation has its own permission gate. |
+| `finance.php` | Yes | `finance.view`; POST mutations additionally require `finance.journal.create` | POST + CSRF | Follow-up fix adds an explicit write gate; staging role tests remain required. |
 | `gallery.php` | Yes | `content.manage` | POST + CSRF | Upload/delete and file validation need staging tests. |
 | `index.php` | No (login entry) | Login flow | POST + CSRF | Verify invalid credentials, session rotation, throttling and logout. |
 | `logout.php` | Yes / session-aware | Logout endpoint | No POST handler observed in source scan | Verify CSRF-safe logout and session invalidation. |
@@ -50,7 +50,19 @@ This is a source-level inventory of the first authorization boundary and visible
 
 Current role names: `super_admin`, `admin`, `editor`, `accounts`, `reviewer`.
 
-The central permission resolver in `includes/admin_auth.php` is deny-by-default for unknown roles and unknown permission names. The current contract contains 42 allow/deny cases. Community Data route/action checks were centralized in PR #8.
+The central permission resolver in `includes/admin_auth.php` is deny-by-default for unknown roles and unknown permission names. The current contract contains 44 allow/deny cases, including explicit denial of `finance.journal.create` to `reviewer` and `editor`. Community Data route/action checks were centralized in PR #8.
+
+## Follow-up source audit — 2026-12-14
+
+A second action-level review identified that `admin/finance.php` exposed donation and income/expense creation through a route-level `finance.view` check alone. Because the `accounts` role is allowed to view finance data, route access alone was too broad for these write actions.
+
+- Added a server-side `finance.journal.create` permission check before processing any Finance POST action.
+- Preserved the existing permission grants: `super_admin`, `admin`, and `accounts` can create; `editor` and `reviewer` cannot.
+- Extended the route authorization regression contract to require this action-level gate.
+- Extended the central RBAC matrix with negative cases for `reviewer` and `editor`.
+- Extended static action-gate assertions for donation channel management/review, adjustment request/review, notification sending, and journal create/review.
+
+This is a source-level correction only. No database, public UI, Admin UI, production data, or deployment was changed. CI and authenticated staging verification are still pending.
 
 ## High-priority verification gaps
 
