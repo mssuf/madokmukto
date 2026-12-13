@@ -9,7 +9,7 @@ header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 $pdo=admin_pdo();$rows=[];$debitTotal=0.0;$creditTotal=0.0;$error='';
 try{
-    $rows=$pdo->query("SELECT a.account_code,a.name_bn,a.account_type,COALESCE(SUM(l.debit_amount),0) AS debit_total,COALESCE(SUM(l.credit_amount),0) AS credit_total FROM chart_of_accounts a LEFT JOIN journal_lines l ON l.account_id=a.id LEFT JOIN journal_entries j ON j.id=l.journal_entry_id AND j.status='posted' WHERE a.is_group=0 GROUP BY a.id ORDER BY a.account_code")->fetchAll();
+    $rows=$pdo->query("SELECT a.account_code,a.name_bn,a.account_type,COALESCE(SUM(CASE WHEN j.status='posted' THEN l.debit_amount ELSE 0 END),0) AS debit_total,COALESCE(SUM(CASE WHEN j.status='posted' THEN l.credit_amount ELSE 0 END),0) AS credit_total FROM chart_of_accounts a LEFT JOIN journal_lines l ON l.account_id=a.id LEFT JOIN journal_entries j ON j.id=l.journal_entry_id WHERE a.is_group=0 GROUP BY a.id ORDER BY a.account_code")->fetchAll();
     foreach($rows as $row){$debitTotal+=(float)$row['debit_total'];$creditTotal+=(float)$row['credit_total'];}
 }catch(Throwable $e){$error='Accounting Migration 020 এখনো প্রয়োগ হয়নি। Super Admin-এর Database Update থেকে প্রয়োগ করুন।';}
 ?><!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Trial Balance | Admin</title><link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-admin-shell1"></head><body class="admin-module-page">
