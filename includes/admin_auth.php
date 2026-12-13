@@ -194,6 +194,7 @@ function admin_role_can(string $role, string $permission): bool
         'content.manage' => ['super_admin', 'admin', 'editor'],
         'community.view' => ['super_admin', 'admin', 'editor', 'reviewer'],
         'community.manage' => ['super_admin', 'admin', 'editor'],
+        'community.verify' => ['super_admin', 'admin', 'reviewer'],
         'finance.view' => ['super_admin', 'admin', 'accounts'],
         'finance.account.manage' => ['super_admin', 'admin'],
         'finance.journal.create' => ['super_admin', 'admin', 'accounts'],
