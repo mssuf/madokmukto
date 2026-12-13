@@ -64,7 +64,7 @@ if ($canFinance) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>অ্যাডমিন ড্যাশবোর্ড | মাদকমুক্ত ফাউন্ডেশন</title>
-<link rel="stylesheet" href="../assets/css/admin-dashboard.css?v=20261213-dashboard9">
+<link rel="stylesheet" href="../assets/css/admin-dashboard.css?v=20261213-dashboard11">
 <link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-admin-shell1">
 </head>
 <body class="dashboard-page admin-module-page">
