@@ -65,8 +65,20 @@ PY
 curl --fail --silent --show-error --location --max-time 20 --retry 3 --retry-all-errors --retry-delay 2 \
   "$BASE_URL/robots.txt" -o "$TMP_DIR/robots.txt"
 grep -Fq "Sitemap: $BASE_URL/sitemap.php" "$TMP_DIR/robots.txt"
-grep -Fq 'Disallow: /admin/' "$TMP_DIR/robots.txt"
-echo "PASS: live robots.txt rules and sitemap declaration"
+if grep -Fq 'Disallow: /admin/' "$TMP_DIR/robots.txt"; then
+  echo "FAIL: /admin/ must be crawlable so crawlers can read its noindex response header"
+  exit 1
+fi
+admin_status="$(curl --silent --show-error --max-time 20 -D "$TMP_DIR/admin-headers.txt" -o /dev/null --write-out '%{http_code}' "$BASE_URL/admin/members.php")"
+if [[ "$admin_status" != 3* ]]; then
+  echo "FAIL: unauthenticated Admin route should redirect to login (got HTTP $admin_status)"
+  exit 1
+fi
+grep -Eiq '^X-Robots-Tag:[[:space:]]*noindex,[[:space:]]*nofollow,[[:space:]]*noarchive,[[:space:]]*nosnippet' "$TMP_DIR/admin-headers.txt" || {
+  echo "FAIL: Admin response missing X-Robots-Tag noindex header"
+  exit 1
+}
+echo "PASS: live robots rules, Admin login redirect, noindex response header and sitemap declaration"
 
 curl --fail --silent --show-error --location --max-time 30 --retry 3 --retry-all-errors --retry-delay 2 \
   "$BASE_URL/sitemap.php" -o "$TMP_DIR/sitemap.xml"
