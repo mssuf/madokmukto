@@ -194,7 +194,7 @@ echo "PASS: Dashboard reuses the exact shared Admin header without page-specific
 ! grep -Eq 'body\.dashboard-page\{[^}]*font-family:' assets/css/admin-dashboard.css
 grep -Fq '.dashboard-page main.wrap{' assets/css/admin-dashboard.css
 grep -Fq 'font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif!important' assets/css/admin-dashboard.css
-grep -Fq 'admin-dashboard.css?v=20261214-dashboard14' admin/dashboard.php
+grep -Fq 'admin-dashboard.css?v=20261214-dashboard15' admin/dashboard.php
 echo "PASS: Dashboard inherits the exact shared Admin header typography and cache-busted CSS"
 
 
