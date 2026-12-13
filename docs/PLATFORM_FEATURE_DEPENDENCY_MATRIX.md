@@ -1,0 +1,159 @@
+# Red Team — Platform Feature Dependency Matrix
+
+**Project:** Madokmukto Foundation  
+**Repository:** `mssuf/madokmukto`  
+**Baseline branch:** `main`  
+**Baseline commit:** `e3e06451c3d6dece29dfdade16674fa798d50b23`  
+**Audit date:** 2026-12-14  
+**Technology baseline:** Existing PHP + MySQL; Bangla + English  
+**Decision:** Preserve → Audit → Plan → Implement → Test → Verify → Deploy
+
+> This is a repository-level dependency and preservation baseline. A route or static contract does not prove authenticated runtime CRUD, production database migration state, or real-world workflow completion. Those remain explicitly marked as pending until verified in an authorized staging environment with synthetic data.
+
+## 1. Non-negotiable preservation baseline
+
+- Keep the current Admin Dashboard, shared Header, Sidebar/Navigation, typography, favicon, and existing page layouts unchanged unless a separate approved change explicitly requires it.
+- Keep the current public homepage, public page routes, existing content, SEO endpoints, and all working public forms online and unchanged during Admin Control Center work.
+- Retain the existing PHP + MySQL architecture, current tables and records, routes, bilingual content, and working modules. Extend additively; do not replace or rebuild them from scratch.
+- New Admin modules must use the shared authentication, permission policy, shared layout, database connection, audit writer, and existing visual system.
+- Homepage Builder release 1 is content/section control only: Draft → Preview → Approval → Publish → Live Verification → Rollback. No arbitrary PHP, JavaScript, CSS, SQL, or executable HTML from Admin content.
+- Never run destructive CRUD or financial tests against live production records. Use staging and synthetic test records.
+- No production deployment until tests pass, backups and rollback are verified, and the release gate is met.
+
+## 2. Current Admin module dependency matrix
+
+| Admin route / capability | Existing state from repository inspection | Database dependency | Access boundary | Public / platform dependency | Required verification |
+|---|---|---|---|---|---|
+| `index.php` Login | Existing login, CSRF, rate limiting, session ID rotation, audit | `admin_users`, `admin_login_limits`, `audit_logs` | Public login endpoint; authenticated session after success | Admin entry point | Valid/invalid login, rate limits, fixation, audit, logout/session invalidation |
+| `logout.php` | POST + CSRF logout | Admin session and audit log | Authenticated session | Ends Admin access | POST-only, CSRF, session invalidation |
+| `dashboard.php` | Dashboard summaries, charts, period filters, permission-aware links | Members, volunteers, CMS, donations, finance, audit, notices, notifications | Per-summary permission checks | Admin control overview | Real DB counts, all role views, missing-table behavior, mobile rendering |
+| `account.php` | Own password change and logout entry | `admin_users`, `audit_logs` | Own authenticated account | Account security | Password policy, current-password check, session fingerprint refresh, audit |
+| `users.php` | Create Admin, role/status changes, protect active Super Admin | `admin_users`, audit | `admin_users.manage` (Super Admin) | Admin identity and RBAC | Role escalation denial, last Super Admin protection, disabled-session revocation |
+| `members.php` | Create/edit/status/search/list | `members`, audit | `content.manage` | Member directory and organizational workflows | CRUD, validation, duplicate handling, privacy, role matrix |
+| `volunteers.php` | Create/edit/status/search/list | `volunteers`, audit | `content.manage` | Volunteer intake and engagement | CRUD, validation, consent/privacy, role matrix |
+| `organization.php` | Departments and committee members | Migrations 022: `departments`, `committee_members` | `content.manage` | Public leadership/organization content (public binding not yet proven) | CRUD, term/status/order, public rendering, migration readiness |
+| `community-data.php` | Locality registry, household support cases, verification, support status/history, development issue workflow, progress/inspection/evidence | Migrations 007–018; locality, household, issue, history, evidence tables | Route roles plus action-specific role checks; granular route/action matrix needs QA | Public community submissions and consent-based aggregate impact display | Role/action matrix, consent, locality validation, evidence privacy, history integrity, synthetic end-to-end |
+| `evidence-download.php` | Private evidence download with integrity metadata and audit | `development_issue_evidence`, private file storage | `evidence.view` | Private case evidence only; not public media | Path traversal, authorization, MIME, hash, no-store, audit |
+| `news.php` | Bilingual news CRUD, draft/published/archive | `news_posts`, audit | `content.manage` | Public news list/detail and sitemap | CRUD, slug collision, scheduled/published visibility, XSS, public cache/SEO |
+| `notices.php` | Bilingual notice CRUD and filters | Migration 021: `notices` | `content.manage` | Public notice listing/detail (public integration needs runtime check) | CRUD, publication dates, route, migration, role checks |
+| `activities.php` | Bilingual activity CRUD and status | `activities`, audit | `content.manage` | Homepage activity section | CRUD, status/date handling, public rendering |
+| `campaigns.php` | Project/fund campaign CRUD, dates, target, status, featured/order | Migration 006: `campaigns` | `content.manage` | Public campaign cards and donation CTA | CRUD, active date window, public visibility, financial wording/data integrity |
+| `pages.php` | Bilingual page CRUD, slug/status | `pages`, audit | `content.manage` | Public page routes | CRUD, slug collision, safe content rendering, route and sitemap |
+| `gallery.php` | Image upload, status, delete | Migration 002: `media_gallery`; private/public file storage | `content.manage` | Public gallery section | MIME/content validation, size, random names, path safety, cleanup, consent |
+| `contact-messages.php` | Read/filter/status update | `contact_messages`, audit | `contact.manage` | Public contact form | CSRF, access, status transition, PII handling, spam/rate-limit |
+| `notifications.php` | Recipient inbox, read/unread, send to Admin(s), priority | Migration 023: `admin_notifications` | Own inbox; send requires `notification.manage` | Internal Admin communications | Recipient isolation, role matrix, unread count, delivery and audit |
+| `analytics.php` / `analytics-live.php` | Visitor totals, page reports, CSV, live count | Migration 024: `visitor_events`, `visitor_sessions` | `analytics.view` | Public tracking and privacy page | Consent/privacy, retention, heartbeat, time-window consistency, CSV, authenticated report |
+| `finance.php` | Donations, receipts, income/expense ledger and filters | `donations`, `finance_transactions` | `finance.view` | Public donations and receipt data | Synthetic transactions, duplicates, atomicity, audit, privacy |
+| `donation-payments.php` | Manual bKash/Nagad channel settings and submission review | Migration 005: `donation_payment_channels`, `donation_payment_submissions`, donations and ledger | Separate channel-manage and donation-review permissions | Public manual payment instructions/form | Explicitly not a live payment gateway; review evidence, duplicate txid, atomic ledger and audit |
+| `finance-adjustments.php` | Maker/reviewer correction request, reversal and replacement | Migration 004: `finance_adjustment_requests`, finance ledger | `finance.adjustment.request` / `finance.adjustment.review` | Internal financial control | Maker-checker, locking, duplicate approval, immutable original, rollback |
+| `finance-reconciliation.php` | Read-only donation-to-ledger reconciliation | Donations and finance ledger | `finance.view` | Financial transparency | Missing/duplicate/orphan records, date range, read-only guarantee |
+| `finance-report.php` | Date-filtered report, CSV, print | Finance ledger | `finance.view` | Aggregate transparency reports | Date validation, CSV injection, aggregate-only export |
+| `accounts.php` | Chart of accounts | Migration 020: `chart_of_accounts` | `finance.account.manage` | Accounting foundation | Unique codes, hierarchy, group posting restrictions |
+| `vouchers.php` | Journal voucher create/review, debit-credit balance, maker-checker | Migration 020: `journal_entries`, `journal_lines`, chart | Create/review permissions | Accounting ledger | Unbalanced/invalid references, own-review denial, row locks, atomic post |
+| `trial-balance.php` | Posted-only trial balance | Migration 020 accounting tables | `finance.trial_balance` | Financial statements | Debit-credit equality, date scope, posted-only, reconciliation |
+| `audit-logs.php` | Audit event listing | `audit_logs`, Admin users | `audit.view` | Accountability | Read-only, role denial, pagination, private cache |
+| `audit-integrity.php` | Hash-chain integrity verification | Migration 019: `audit_log_chain`, `audit_chain_state` | `audit.view` | Tamper-evidence | Backfill, concurrency, tamper detection, consistency |
+| `database-update.php` | Base-table check, migration registry, required-object checks | Base schema + migrations 002–024 + `schema_migrations` | `database.manage` (Super Admin) | All Admin/public modules | Staging clone, partial failure, rerun, drift, backup and rollback |
+
+## 3. Public Website and Admin dependency map
+
+| Public route / surface | Current public dependency | Admin source | Database source | Status / next QA |
+|---|---|---|---|---|
+| `/` homepage | Existing bilingual PHP homepage and section template | Existing content modules; no Homepage Builder confirmed | `site_settings`, news, activities, campaigns, gallery, pages, community aggregates | Preserve current layout; record visual baseline; later controlled section management |
+| News listing/detail | `news.php` | `admin/news.php` | `news_posts` | Verify published-only and slug behavior |
+| Public pages | `page.php` | `admin/pages.php` | `pages` | Verify safe rendering and route resolution |
+| Notices | Public notice rendering must be confirmed against current routes | `admin/notices.php` | `notices` | Verify actual public binding before enabling publication |
+| Activities | Homepage activity section | `admin/activities.php` | `activities` | Verify statuses and dates |
+| Campaigns/donations | Existing public donation route and campaign sections | `admin/campaigns.php`, `finance.php`, `donation-payments.php` | `campaigns`, donations, payment submissions, finance ledger | Manual payment review only; no gateway claim |
+| Gallery | Homepage gallery section | `admin/gallery.php` | `media_gallery` | Verify published media and safe file paths |
+| Member/volunteer forms | `join.php` | `members.php`, `volunteers.php` | `members`, `volunteers` | Verify public intake to Admin review |
+| Contact form | `contact.php` | `contact-messages.php` | `contact_messages` | Verify intake, rate limiting and Admin handling |
+| Community submissions | Existing public community issue/household intake components | `community-data.php` | Localities, household cases, issues, support/history/evidence | Verify consent, privacy and verified aggregate-only public output |
+| Privacy / terms / SEO | `privacy.php`, `terms.php`, `robots.txt`, `sitemap.php` | SEO manager not found | Mostly route/template-driven | SEO control panel is a future gap; retain current endpoints |
+
+## 4. Central RBAC baseline
+
+Existing role names:
+- `super_admin`
+- `admin`
+- `editor`
+- `accounts`
+- `reviewer`
+
+Existing central permission identifiers include:
+`dashboard.view`, `analytics.view`, `notification.manage`, `content.manage`, `community.view`, `community.manage`, `finance.view`, `finance.account.manage`, `finance.journal.create`, `finance.journal.review`, `finance.trial_balance`, `finance.adjustment.request`, `finance.adjustment.review`, `donation.review`, `donation.channels.manage`, `audit.view`, `contact.manage`, `evidence.view`, `admin_users.manage`, `database.manage`.
+
+The current role contract has 35 explicit allow/deny cases. The navigation filters links by permission; this is not a substitute for server-side authorization. Modules with action-specific role checks (community data, notifications, finance adjustments, vouchers, payment channels) require full route-and-action negative testing. Dynamic role/permission editing is not present in the audited baseline.
+
+## 5. Database and migration findings
+
+- Base schema: `database/schema.sql`; versioned migration files: 002–024.
+- The migration manager maintains an allowlist and checks required tables/selected columns/seeds. Production applied versions are not observable from repository files.
+- Migrations 008–011 include seed data and ALTER operations; migration 020 creates accounting tables and seed accounts; migrations 021–024 add notices, organization structure, notifications and visitor analytics.
+- **Priority migration risk:** migration 010 adds four columns to `community_localities` with unconditional `ALTER TABLE ... ADD COLUMN`. If a previous run applied only some columns, or the SQL was applied before its version was recorded, a retry can fail on duplicate columns. The manager's comment describing the allowlisted migrations as idempotent CREATE TABLE statements is too broad for the actual migration set. Make migration 010 safely re-runnable and test partial-application recovery before further database expansion.
+- Migration 011 guards each `ward_id` addition with `information_schema`; 008 uses existence checks for seed rows; 009 requires explicit idempotency review.
+- Never infer that a migration is installed just because its file exists or CI passes.
+
+## 6. Confirmed engineering and QA baseline
+
+### Repository-level controls observed
+- PHP syntax and contract workflow.
+- Shared Admin layout, dashboard data, route/navigation, role permission, security, members, volunteers, organization, notifications, accounting, visitor analytics and SEO contract scripts.
+- HostNin FTP deployment workflow.
+- Production unauthenticated public route/security-header smoke.
+- One protected Admin route authentication redirect check.
+- SEO endpoint/sitemap audit workflow and PageSpeed mobile workflow.
+
+### Tests that remain unproven
+- Authenticated Admin browser journeys and all CRUD operations.
+- Full negative RBAC testing for every role/action.
+- Production DB migration status and migration recovery.
+- Finance maker-checker and transaction rollback against staging records.
+- Browser-rendered visual QA at 320/360/390/430px, tablet and desktop.
+- Accessibility keyboard/focus/menu behavior.
+- Live PageSpeed score/metrics (workflow may skip without API key).
+- Production server log review during authenticated test window.
+- Backup restore rehearsal and recovery-time evidence.
+
+## 7. Priority queue — execute in this order
+
+| Priority | Work item | Reason | Acceptance evidence |
+|---|---|---|---|
+| P0 | Preserve and freeze UI/public route baseline | Prevent regression while extending | Screenshots/route inventory and regression checks |
+| P0 | Fix migration 010 partial-rerun safety; correct migration-runner assumptions | Avoid failed or partially applied DB upgrades | Idempotency contract + staging replay test |
+| P0 | Finish route/action RBAC matrix | Prevent direct URL/action privilege gaps | Positive and negative tests for all five roles |
+| P0 | Complete Issue #7 authenticated staging QA | Existing release gate remains open | Redacted test evidence for login, CRUD, finance, audit |
+| P1 | Build Website Settings control on existing `site_settings` | Required Admin foundation | Schema mapping, permissions, audit, validation |
+| P1 | Header/Footer/Menu management | Current website content control gap | Draft/preview/publish/rollback, public regression |
+| P1 | Homepage Content & Section Control Builder | Required first builder release | Allowlisted sections only; no executable content |
+| P1 | Content revision/approval and rollback | Safe publishing workflow | Immutable revisions and verified restore |
+| P1 | SEO settings and sitemap controls | Existing SEO routes need central control | Canonical/meta/robots validation and sitemap checks |
+| P1 | Media Library expansion from existing gallery | Reuse current media storage | Upload validation, metadata, usage tracking, safe delete |
+| P2 | System health, backup/restore and retention | Operational resilience | Encrypted backup and successful isolated restore |
+| P2 | Email delivery/queue and payment gateway assessment | Integration gap | Provider-independent queue; gateway only after lawful merchant integration |
+| P2 | Community/social mission workflow expansion | Specialized case management gap | Consent, verification, referral and privacy boundaries |
+| P2 | Social enterprise/e-commerce | Future platform scope | Separate ledgers, inventory/order workflow, tax/legal review |
+
+## 8. Release gates
+
+A feature is not complete until all relevant gates pass:
+
+1. **Preservation:** existing routes, UI, records and working behavior remain intact.
+2. **Backend:** validated inputs, prepared SQL, correct transactions and failure rollback.
+3. **Authorization:** every route and state-changing action denies unauthorized roles server-side.
+4. **Audit:** sensitive changes produce required audit records atomically.
+5. **Database:** migration is reviewed, rerunnable, reversible where possible, and verified on a staging clone.
+6. **Frontend:** Bangla/English, responsive, accessible, no broken navigation or horizontal overflow.
+7. **Integration:** Admin content appears publicly only through the approved publication workflow.
+8. **Security:** CSRF, XSS, upload validation, session controls, privacy and cache policy pass.
+9. **Live verification:** smoke tests and logs are checked after release.
+10. **Rollback:** tested recovery path exists before production change.
+
+## 9. Current decision
+
+- Phase 0 repository inventory and initial module dependency inspection: **completed**.
+- Full authenticated/runtime and production database verification: **pending / environment-dependent**.
+- Dependency matrix baseline: **this document**.
+- First code-level correction selected: **make migration 010 safely re-runnable and add a regression contract**.
+- Do not start unrestricted Homepage Builder or redesign Admin/Public interfaces.
+- Continue on a feature branch and submit changes through a reviewable pull request. Do not merge or deploy until CI and required review gates pass.
