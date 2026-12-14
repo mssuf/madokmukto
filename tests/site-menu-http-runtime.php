@@ -275,7 +275,7 @@ try {
     // Public homepage must read active DB menu items while preserving inactive records in Admin.
     // Request English explicitly because the public homepage defaults to Bangla.
     $homepage = $request('/?lang=en', []);
-    if ($homepage['status'] !== 200 || strpos($homepage['body'], 'পরীক্ষিত লিংক') === false) {
+    if ($homepage['status'] !== 200 || strpos($homepage['body'], 'Verified Link') === false) {
         throw new RuntimeException('Public homepage did not render the active DB-managed menu item: HTTP ' . $homepage['status']);
     }
     $page = $request('/admin/site-menu.php', $admin);
