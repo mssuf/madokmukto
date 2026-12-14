@@ -32,8 +32,8 @@ function madokmukto_homepage_copy_registry(): array
 }
 
 /**
- * Fixed, code-owned homepage section registry. Admin can only change visibility;
- * markup, order, icons, media, CSS and behavior remain owned by the existing templates.
+ * Fixed, code-owned section registry and allowlisted bilingual plain-text copy fields.
+ * Markup, order, icons, media, CSS and behavior remain owned by existing templates.
  */
 function madokmukto_homepage_section_registry(): array
 {
