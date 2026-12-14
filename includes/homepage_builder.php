@@ -95,7 +95,8 @@ function madokmukto_homepage_validate_payload($payload): array
         }
         foreach ($translations as $language => $value) {
             $max = madokmukto_homepage_copy_registry()[$key]['max'];
-            if (!is_string($value) || strlen($value) > $max || preg_match('/[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]/', $value)) {
+            $length = is_string($value) && function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : (is_string($value) ? strlen($value) : 0);
+            if (!is_string($value) || $length > $max || preg_match('/[<>\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]/', $value)) {
                 throw new InvalidArgumentException('Invalid text value: ' . $key);
             }
             $clean['copy'][$key][$language] = trim($value);
