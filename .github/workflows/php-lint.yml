@@ -616,6 +616,39 @@ jobs:
           NOTIFICATIONS_TEST_DB_PASSWORD: ci-notifications-password
         run: php tests/notifications-http-runtime.php
 
+  visitor-analytics-http-runtime:
+    name: Visitor Analytics authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-analytics-password
+          MYSQL_DATABASE: visitor_analytics_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-analytics-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Exercise visitor privacy tracking, report filters, live JSON and CSV
+        env:
+          ANALYTICS_TEST_DB_HOST: 127.0.0.1
+          ANALYTICS_TEST_DB_NAME: visitor_analytics_http_test
+          ANALYTICS_TEST_DB_USER: root
+          ANALYTICS_TEST_DB_PASSWORD: ci-analytics-password
+        run: php tests/visitor-analytics-http-runtime.php
+
   production-responsive-browser-qa:
     name: Production responsive browser QA (read-only)
     runs-on: ubuntu-24.04
