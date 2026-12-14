@@ -80,8 +80,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!$revision) throw new InvalidArgumentException('Revision পাওয়া যায়নি।');
                 if ($action === 'approve') {
                     if (!$canApprove) throw new RuntimeException('আপনার অনুমোদনের অনুমতি নেই।');
-                    if ($revision['status'] !== 'draft') throw new InvalidArgumentException('শুধু Draft অনুমোদন করা যাবে।');
-                    if ((int) $revision['created_by'] === (int) $user['id']) throw new RuntimeException('নিজের তৈরি Revision নিজে অনুমোদন করা যাবে না।');
+                    if (!madokmukto_homepage_revision_can_be_approved_by($revision, (int) $user['id'])) {
+                        throw new RuntimeException('শুধু অন্য Admin-এর তৈরি Draft অনুমোদন করা যাবে।');
+                    }
                     $update = $pdo->prepare("UPDATE homepage_revisions SET status='approved',approved_by=:actor,approved_at=NOW() WHERE id=:id AND status='draft'");
                     $update->execute(['actor' => (int) $user['id'], 'id' => $id]);
                     if ($update->rowCount() !== 1) throw new RuntimeException('Revision অনুমোদন করা যায়নি।');
@@ -89,7 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $success = 'Revision #' . (int) $revision['revision_no'] . ' অনুমোদিত হয়েছে।';
                 } elseif ($action === 'publish') {
                     if (!$canPublish) throw new RuntimeException('আপনার প্রকাশের অনুমতি নেই।');
-                    if ($revision['status'] !== 'approved' || (int) ($revision['approved_by'] ?? 0) === (int) $user['id']) {
+                    if (!madokmukto_homepage_revision_can_be_published_by($revision, (int) $user['id'])) {
                         throw new RuntimeException('অন্য অনুমোদকের অনুমোদিত Revision ছাড়া প্রকাশ করা যাবে না।');
                     }
                     $payload = madokmukto_homepage_validate_payload(json_decode((string) $revision['payload_json'], true));
@@ -107,7 +108,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $success = 'Revision #' . (int) $revision['revision_no'] . ' প্রকাশের জন্য সংরক্ষিত হয়েছে। Live verification আলাদা করে সম্পন্ন করতে হবে।';
                 } else {
                     if (!$canManage) throw new RuntimeException('আপনার Rollback draft তৈরির অনুমতি নেই।');
-                    if ($revision['status'] !== 'published') throw new InvalidArgumentException('Rollback-এর জন্য পূর্বে প্রকাশিত Revision নির্বাচন করুন।');
+                    if (!madokmukto_homepage_revision_can_be_rolled_back($revision)) {
+                        throw new InvalidArgumentException('Rollback-এর জন্য পূর্বে প্রকাশিত Revision নির্বাচন করুন।');
+                    }
                     $payload = madokmukto_homepage_validate_payload(json_decode((string) $revision['payload_json'], true));
                     $pdo->query('SELECT id FROM homepage_publication WHERE id=1 FOR UPDATE')->fetchColumn();
                     $next = (int) $pdo->query('SELECT COALESCE(MAX(revision_no),0)+1 FROM homepage_revisions')->fetchColumn();
