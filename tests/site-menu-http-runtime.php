@@ -127,8 +127,10 @@ try {
         }
         return $result['cookies'];
     };
-    $assertRedirect = static function (array $response, string $label): void {
-        if ($response['status'] !== 302) throw new RuntimeException($label . ' did not redirect: HTTP ' . $response['status'] . '; ' . substr(strip_tags($response['body']), 0, 300));
+    $assertPostSuccess = static function (array $response, string $label): void {
+        if ($response['status'] !== 200 || strpos($response['body'], 'site-menu-alert success') === false) {
+            throw new RuntimeException($label . ' did not render its success state: HTTP ' . $response['status'] . '; ' . substr(strip_tags($response['body']), 0, 1200));
+        }
     };
 
     $ready = false;
@@ -153,7 +155,7 @@ try {
         'label_bn' => 'পরীক্ষামূলক লিংক', 'label_en' => 'Runtime Test Link',
         'href' => 'runtime-test.php', 'sort_order' => '125',
     ]);
-    $assertRedirect($added, 'Site Menu add');
+    $assertPostSuccess($added, 'Site Menu add');
     $item = $pdo->query("SELECT id,menu_location,label_bn,label_en,href,sort_order,is_active,is_cta FROM site_menu_items WHERE href='runtime-test.php'")->fetch();
     if (!$item || $item['menu_location'] !== 'header' || $item['label_bn'] !== 'পরীক্ষামূলক লিংক'
         || $item['label_en'] !== 'Runtime Test Link' || (int) $item['sort_order'] !== 125) {
@@ -195,7 +197,7 @@ try {
             ],
         ],
     ]);
-    $assertRedirect($saved, 'Site Menu save');
+    $assertPostSuccess($saved, 'Site Menu save');
     $updated = $pdo->query('SELECT label_bn,label_en,href,sort_order,is_active,is_cta FROM site_menu_items WHERE id=' . $itemId)->fetch();
     if (!$updated || $updated['label_bn'] !== 'পরীক্ষিত লিংক' || $updated['label_en'] !== 'Verified Link'
         || $updated['href'] !== 'verified-link.php' || (int) $updated['sort_order'] !== 130
