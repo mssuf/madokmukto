@@ -106,7 +106,7 @@ try {
         throw new RuntimeException('Could not start isolated Members/Volunteers HTTP server.');
     }
 
-    $request = static function (string $path, array $cookies = [], ?array $post = null): array {
+    $request = static function (string $path, array $cookies = [], $post = null): array {
         $headers = [];
         if ($cookies) {
             $pairs = [];
