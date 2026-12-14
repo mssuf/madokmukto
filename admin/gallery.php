@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once dirname(__DIR__).'/includes/admin_auth.php';
 require_once dirname(__DIR__) . '/includes/admin_layout.php';
+require_once dirname(__DIR__) . '/includes/media_gallery.php';
 $user=admin_require_login();
 admin_require_permission($user, 'content.manage');
 $pdo=admin_pdo();$error='';$success='';$deleteAfterCommit=null;$uploadedFilePath=null;
@@ -51,13 +52,16 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    admin_audit_required($pdo,(int)$user['id'],'gallery_image_deleted','media_gallery',$id);$success='ছবি মুছে ফেলা হয়েছে।';
   }else{
   $title=trim((string)($_POST['title_bn']??''));$en=trim((string)($_POST['title_en']??''));$alt=trim((string)($_POST['alt_text']??''));$status=(string)($_POST['status']??'draft');
-  if($title===''||mb_strlen($title)>255||mb_strlen($en)>255||mb_strlen($alt)>255||!in_array($status,['draft','published','archived'],true))throw new InvalidArgumentException('শিরোনাম বা অবস্থা সঠিক নয়।');
-  if(!isset($_FILES['image'])||$_FILES['image']['error']!==UPLOAD_ERR_OK)throw new InvalidArgumentException('একটি ছবি নির্বাচন করুন।');
-  $file=$_FILES['image'];if($file['size']>5*1024*1024)throw new InvalidArgumentException('ছবির সর্বোচ্চ সাইজ ৫ MB।');
-  $finfo=new finfo(FILEINFO_MIME_TYPE);$mime=$finfo->file($file['tmp_name']);
-  $allowed=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'];
-  if(!isset($allowed[$mime])||@getimagesize($file['tmp_name'])===false)throw new InvalidArgumentException('শুধু JPG, PNG অথবা WebP ছবি গ্রহণযোগ্য।');
-  $name=bin2hex(random_bytes(18)).'.'.$allowed[$mime];$dest=$uploadDir.'/'.$name;
+  if($title===''||madokmukto_media_text_length($title)>255||madokmukto_media_text_length($en)>255||madokmukto_media_text_length($alt)>255||!in_array($status,['draft','published','archived'],true))throw new InvalidArgumentException('শিরোনাম বা অবস্থা সঠিক নয়।');
+  if(!isset($_FILES['image'])||!is_array($_FILES['image']))throw new InvalidArgumentException('একটি ছবি নির্বাচন করুন।');
+  $file=$_FILES['image'];$uploadError=(int)($file['error']??UPLOAD_ERR_NO_FILE);
+  if($uploadError!==UPLOAD_ERR_OK)throw new InvalidArgumentException(madokmukto_media_upload_error_message($uploadError));
+  $tmpPath=(string)($file['tmp_name']??'');$fileSize=(int)($file['size']??0);
+  if(!class_exists('finfo'))throw new RuntimeException('PHP fileinfo extension is required for secure image uploads.');
+  $finfo=new finfo(FILEINFO_MIME_TYPE);$mime=$finfo->file($tmpPath);
+  if(!is_string($mime))throw new InvalidArgumentException('ছবির ফাইলটি বৈধ নয়।');
+  $extension=madokmukto_media_validate_image($tmpPath,$mime,$fileSize);
+  $name=bin2hex(random_bytes(18)).'.'.$extension;$dest=$uploadDir.'/'.$name;
   if(!move_uploaded_file($file['tmp_name'],$dest))throw new RuntimeException('ছবি আপলোড করা যায়নি。');$uploadedFilePath=$dest;
   $path='uploads/gallery/'.$name;
   try{$q=$pdo->prepare('INSERT INTO media_gallery(title_bn,title_en,file_path,alt_text,status,uploaded_by) VALUES(?,?,?,?,?,?)');$q->execute([$title,$en?:null,$path,$alt?:$title,$status,(int)$user['id']]);$id=(int)$pdo->lastInsertId();admin_audit_required($pdo,(int)$user['id'],'gallery_image_uploaded','media_gallery',$id);$success='ছবি গ্যালারিতে যুক্ত হয়েছে।';}
