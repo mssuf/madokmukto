@@ -5,6 +5,7 @@ require_once dirname(__DIR__) . '/includes/admin_layout.php';
 require_once dirname(__DIR__) . '/includes/homepage_builder.php';
 
 $user = admin_require_login();
+admin_require_permission($user, 'homepage.content.manage');
 $pdo = admin_pdo();
 $error = '';
 $success = '';
@@ -34,7 +35,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 $payload = madokmukto_homepage_validate_payload(['schema_version' => 1, 'sections' => $sections]);
                 $pdo->beginTransaction();
-                $next = (int) $pdo->query('SELECT COALESCE(MAX(revision_no),0)+1 FROM homepage_revisions FOR UPDATE')->fetchColumn();
+                $pdo->query('SELECT id FROM homepage_publication WHERE id=1 FOR UPDATE')->fetchColumn();
+                $next = (int) $pdo->query('SELECT COALESCE(MAX(revision_no),0)+1 FROM homepage_revisions')->fetchColumn();
                 $insert = $pdo->prepare('INSERT INTO homepage_revisions (revision_no,payload_json,status,created_by) VALUES (:revision,:payload,\'draft\',:actor)');
                 $insert->execute(['revision' => $next, 'payload' => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'actor' => (int) $user['id']]);
                 $id = (int) $pdo->lastInsertId();
@@ -79,7 +81,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if (!$canManage) throw new RuntimeException('আপনার Rollback draft তৈরির অনুমতি নেই।');
                     if ($revision['status'] !== 'published') throw new InvalidArgumentException('Rollback-এর জন্য পূর্বে প্রকাশিত Revision নির্বাচন করুন।');
                     $payload = madokmukto_homepage_validate_payload(json_decode((string) $revision['payload_json'], true));
-                    $next = (int) $pdo->query('SELECT COALESCE(MAX(revision_no),0)+1 FROM homepage_revisions FOR UPDATE')->fetchColumn();
+                    $pdo->query('SELECT id FROM homepage_publication WHERE id=1 FOR UPDATE')->fetchColumn();
+                    $next = (int) $pdo->query('SELECT COALESCE(MAX(revision_no),0)+1 FROM homepage_revisions')->fetchColumn();
                     $insert = $pdo->prepare("INSERT INTO homepage_revisions (revision_no,payload_json,status,created_by,source_revision_id) VALUES (:revision,:payload,'draft',:actor,:source)");
                     $insert->execute(['revision' => $next, 'payload' => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'actor' => (int) $user['id'], 'source' => $id]);
                     $newId = (int) $pdo->lastInsertId();
@@ -107,7 +110,7 @@ $currentId = null;
 try {
     $revisions = $pdo->query('SELECT r.id,r.revision_no,r.status,r.created_by,r.approved_by,r.created_at,r.approved_at,r.published_at,r.source_revision_id,c.name AS creator_name,a.name AS approver_name FROM homepage_revisions r LEFT JOIN admin_users c ON c.id=r.created_by LEFT JOIN admin_users a ON a.id=r.approved_by ORDER BY r.revision_no DESC LIMIT 100')->fetchAll(PDO::FETCH_ASSOC);
     $currentValue = $pdo->query('SELECT revision_id FROM homepage_publication WHERE id=1')->fetchColumn();
-    $currentId = $currentValue !== false && $currentValue !== null ? (int) $currentValue : null;
+    $currentId = ($currentValue !== false && $currentValue !== null) ? (int) $currentValue : null;
 } catch (Throwable $exception) {
     error_log('Homepage builder read failed: ' . $exception->getMessage());
     $error = $error ?: 'Homepage Builder-এর ডেটাবেজ প্রস্তুত নয়। Database Update থেকে Migration 026 প্রয়োগ করুন।';
