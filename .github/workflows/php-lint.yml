@@ -248,7 +248,7 @@ jobs:
         run: php tests/homepage-builder-mysql-integration.php
 
   homepage-builder-http-runtime:
-    name: Homepage Builder isolated HTTP runtime
+    name: Homepage Builder and SEO isolated HTTP runtime
     runs-on: ubuntu-latest
     services:
       mysql:
@@ -274,7 +274,7 @@ jobs:
           extensions: pdo_mysql
           coverage: none
 
-      - name: Exercise authenticated Admin and Homepage Builder over HTTP
+      - name: Exercise authenticated Admin, Homepage Builder and SEO Settings over HTTP
         env:
           HOMEPAGE_TEST_DB_HOST: 127.0.0.1
           HOMEPAGE_TEST_DB_PORT: '3306'
