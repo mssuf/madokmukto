@@ -19,6 +19,8 @@ $unknown = $valid; $unknown['copy']['unlisted_field'] = ['bn' => 'test'];
 expect_homepage_exception(static function () use ($unknown) { madokmukto_homepage_validate_payload($unknown); }, 'unknown field');
 $markup = $valid; $markup['copy']['hero_text']['bn'] = '<script>alert(1)</script>';
 expect_homepage_exception(static function () use ($markup) { madokmukto_homepage_validate_payload($markup); }, 'markup');
+$unicodeLimit = $valid; $unicodeLimit['copy']['hero_text']['bn'] = str_repeat('ক', 500);
+if (madokmukto_homepage_validate_payload($unicodeLimit)['copy']['hero_text']['bn'] !== str_repeat('ক', 500)) throw new RuntimeException('500 Bengali characters should fit the Unicode limit.');
 $tooLong = $valid; $tooLong['copy']['hero_text']['bn'] = str_repeat('ক', 501);
 expect_homepage_exception(static function () use ($tooLong) { madokmukto_homepage_validate_payload($tooLong); }, 'unicode length');
 $badSection = $valid; $badSection['sections']['hero']['visible'] = 'yes';
