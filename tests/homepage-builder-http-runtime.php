@@ -137,7 +137,7 @@ try {
 
     $creatorCookies = $login('creator@example.invalid');
     $builder = $request('/admin/homepage-builder.php', $creatorCookies);
-    if ($builder['status'] !== 200 || strpos($builder['body'], 'Homepage Content &amp; Section Control') === false) {
+    if ($builder['status'] !== 200 || strpos($builder['body'], 'Homepage Content & Section Control') === false) {
         throw new RuntimeException('Authenticated Homepage Builder GET failed: HTTP ' . $builder['status']);
     }
     $token = $csrf($builder['body']);
