@@ -38,6 +38,7 @@ $routes = [
     'trial-balance.php' => ["admin_require_permission(\$user, 'finance.trial_balance')"],
     'users.php' => ["admin_require_permission(\$user, 'admin_users.manage')"],
     'site-settings.php' => ["admin_require_permission(\$user, 'website.settings.manage')", "admin_verify_csrf()", "admin_audit_required(\$pdo"],
+    'homepage-builder.php' => ["admin_require_login()", "admin_verify_csrf()", "admin_audit_required(\\$pdo", "homepage.content.manage", "homepage.content.approve", "homepage.content.publish"],
     'site-menu.php' => ["admin_require_permission(\$user, 'website.navigation.manage')", "admin_verify_csrf()", "admin_audit_required(\$pdo"],
     'volunteers.php' => ["admin_require_permission(\$user, 'content.manage')"],
     'donation-payments.php' => [
