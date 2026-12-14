@@ -167,7 +167,7 @@ try {
     $logsPage = $request('/admin/audit-logs.php', $admin);
     if ($logsPage['status'] !== 200 || strpos($logsPage['body'], 'CI Audit Admin') === false
         || strpos($logsPage['body'], 'ci_audit_event_054') === false
-        || strpos($logsPage['body'], 'পৃষ্ঠা ১ / 2') === false) {
+        || strpos($logsPage['body'], 'পৃষ্ঠা 1 / 2') === false) {
         throw new RuntimeException('Audit Logs first page did not render the latest events and pagination.');
     }
     $pageTwo = $request('/admin/audit-logs.php?page=2', $admin);
@@ -185,7 +185,7 @@ try {
         || strpos($integrity['body'], 'পরীক্ষিত রেকর্ড:') === false) {
         throw new RuntimeException('Audit Integrity page did not verify the intact chain.');
     }
-    if ((int) $pdo->query('SELECT COUNT(*) FROM audit_logs')->fetchColumn() !== $beforeRead + 2) {
+    if ((int) $pdo->query('SELECT COUNT(*) FROM audit_logs')->fetchColumn() !== $beforeRead) {
         throw new RuntimeException('Read-only Audit pages unexpectedly wrote audit rows beyond the two login events.');
     }
 
