@@ -715,6 +715,39 @@ jobs:
           CONTACT_MESSAGES_TEST_DB_PASSWORD: ci-contact-password
         run: php tests/contact-messages-http-runtime.php
 
+  news-activities-http-runtime:
+    name: News and Activities authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-content-password
+          MYSQL_DATABASE: content_crud_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-content-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO and mbstring
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring
+          coverage: none
+      - name: Exercise News and Activities bilingual CRUD, public rendering and transaction safety
+        env:
+          CONTENT_CRUD_TEST_DB_HOST: 127.0.0.1
+          CONTENT_CRUD_TEST_DB_NAME: content_crud_http_test
+          CONTENT_CRUD_TEST_DB_USER: root
+          CONTENT_CRUD_TEST_DB_PASSWORD: ci-content-password
+        run: php tests/news-activities-http-runtime.php
+
   production-responsive-browser-qa:
     name: Production responsive browser QA (read-only)
     runs-on: ubuntu-24.04
