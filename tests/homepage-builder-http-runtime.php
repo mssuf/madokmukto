@@ -221,10 +221,10 @@ try {
         throw new RuntimeException('Rollback revision authenticated preview failed: HTTP ' . $rollbackPreview['status']);
     }
 
-    $auditCount = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action IN ('admin_login','homepage_revision_created','homepage_revision_approved','homepage_revision_published')")->fetchColumn();
-    if ($auditCount < 6) throw new RuntimeException('Expected login and Builder audit events were not persisted.');
+    $auditCount = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action IN ('admin_login','homepage_revision_created','homepage_revision_approved','homepage_revision_published','homepage_rollback_draft_created')")->fetchColumn();
+    if ($auditCount < 9) throw new RuntimeException('Expected login, publication and rollback audit events were not persisted.');
 
-    echo "PASS: isolated HTTP login/session, authenticated Builder GET, draft CRUD, distinct maker-checker approval, publication pointer/history, authenticated public preview and audit events.\n";
+    echo "PASS: isolated HTTP login/session, draft CRUD, distinct maker-checker approval, publication pointer/history, authenticated previews, rollback draft/approval/publication and audit events.\n";
 } finally {
     if (is_resource($server)) proc_terminate($server);
     if (is_file($configPath)) unlink($configPath);
