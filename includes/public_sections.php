@@ -12,7 +12,14 @@ try {
  try {$publicCampaigns=$pdo->query("SELECT id,campaign_type,slug,title_bn,title_en,description_bn,description_en,target_amount,starts_on,ends_on,status,is_featured,sort_order FROM campaigns WHERE status='active' AND (starts_on IS NULL OR starts_on<=CURDATE()) AND (ends_on IS NULL OR ends_on>=CURDATE()) ORDER BY is_featured DESC,sort_order ASC,id DESC LIMIT 12")->fetchAll();} catch (Throwable $ignored) {}
  $publicNews=$pdo->query("SELECT slug,title_bn,title_en,summary_bn,summary_en,published_at FROM news_posts WHERE status='published' AND published_at IS NOT NULL AND published_at<=NOW() ORDER BY published_at DESC LIMIT 3")->fetchAll();
  $publicActivities=$pdo->query("SELECT title_bn,title_en,description_bn,description_en,event_date,location FROM activities WHERE status IN ('planned','completed') ORDER BY event_date DESC,id DESC LIMIT 4")->fetchAll();
- try {$publicGallery=$pdo->query("SELECT title_bn,title_en,file_path,alt_text FROM media_gallery WHERE status='published' ORDER BY id DESC LIMIT 6")->fetchAll();} catch (Throwable $ignored) {}
+ try {
+  try {
+   $publicGallery=$pdo->query("SELECT g.title_bn,g.title_en,g.file_path,g.alt_text FROM media_gallery g WHERE g.status='published' AND NOT EXISTS (SELECT 1 FROM media_gallery_trash t WHERE t.media_id=g.id) ORDER BY g.id DESC LIMIT 6")->fetchAll();
+  } catch (Throwable $lifecycleUnavailable) {
+   // Backward compatibility before Migration 027; no trash rows can exist yet.
+   $publicGallery=$pdo->query("SELECT title_bn,title_en,file_path,alt_text FROM media_gallery WHERE status='published' ORDER BY id DESC LIMIT 6")->fetchAll();
+  }
+ } catch (Throwable $ignored) {}
  try {$publicPages=$pdo->query("SELECT slug,title_bn,title_en FROM pages WHERE status='published' AND published_at IS NOT NULL AND published_at<=NOW() ORDER BY title_bn LIMIT 12")->fetchAll();} catch (Throwable $ignored) {}
  try {
   $communityDashboard=[
