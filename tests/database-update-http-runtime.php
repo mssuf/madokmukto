@@ -209,7 +209,7 @@ try {
     if ($chainCount !== $auditCount) throw new RuntimeException('Database Update did not chain all audit records after migration 019.');
 
     $statusPage = $request('/admin/database-update.php?saved=1', $super);
-    if ($statusPage['status'] !== 200 || strpos($statusPage['body'], 'সব নির্ধারিত ডেটাবেজ আপডেট') === false) {
+    if ($statusPage['status'] !== 200 || strpos($statusPage['body'], 'ডেটাবেজ আপডেট প্রক্রিয়া সম্পন্ন হয়েছে') === false) {
         throw new RuntimeException('Database Update status page did not report a completed migration state.');
     }
     $replayToken = $csrf($statusPage['body']);
