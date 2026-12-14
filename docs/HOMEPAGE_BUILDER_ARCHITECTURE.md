@@ -20,7 +20,7 @@ The Public Homepage is currently a PHP-rendered composition, not a builder-drive
 2. A fixed section registry defines known keys, labels, field types, limits, defaults and whether a section is safe to hide. Unknown section keys and unknown payload fields are rejected.
 3. Initial editable content is limited to text fields and visibility/order metadata for existing sections. Existing icon keys, image assets, markup and layout remain code-owned until separately reviewed.
 4. A published-revision pointer selects one approved revision. Public rendering reads only that published revision and escapes text output. Missing table, invalid JSON, unknown fields or DB errors fall back to current hard-coded content.
-5. Preview is authenticated and read-only; it renders a selected draft revision through the same existing public markup and does not alter the live published pointer.
+5. Preview is authenticated and read-only; it renders a selected draft revision through the existing `index.php` public template, CSS, icons and media in a same-origin Admin session. It injects the selected revision only for that request and does not alter the live published pointer. The preview includes Bengali/English switching and disables public form/button interactions.
 
 ## Required lifecycle
 - Draft: author creates a new immutable revision.
