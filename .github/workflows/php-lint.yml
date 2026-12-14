@@ -140,6 +140,9 @@ jobs:
           php -l tests/community-data-http-runtime.php
           php tests/community-data-contract.php
 
+      - name: Verify nationwide locality import preview contracts
+        run: php tests/locality-import-preview-contract.php
+
       - name: Verify centralized role permissions
         run: php tests/admin-permission-contract.php
 
