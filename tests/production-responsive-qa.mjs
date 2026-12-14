@@ -27,8 +27,21 @@ try {
 
     const home = await page.goto(base + '/', { waitUntil: 'domcontentloaded', timeout: 45000 });
     if (!home || home.status() !== 200) failures.push(`${viewport.name}: homepage HTTP ${home?.status() ?? 'no response'}`);
-    await page.locator('.site-header').waitFor({ state: 'visible', timeout: 15000 });
-    await page.locator('.main-nav').waitFor({ state: 'attached', timeout: 10000 });
+    try {
+      await page.locator('header.site-header').waitFor({ state: 'visible', timeout: 15000 });
+      await page.locator('.main-nav').waitFor({ state: 'attached', timeout: 10000 });
+    } catch (error) {
+      const diagnostic = await page.evaluate(() => ({
+        url: location.href,
+        title: document.title,
+        htmlLang: document.documentElement.lang,
+        bodyText: (document.body?.innerText || '').slice(0, 700),
+        bodyStart: (document.body?.innerHTML || '').slice(0, 1200),
+        headers: Array.from(document.querySelectorAll('header')).map(node => ({ className: node.className, display: getComputedStyle(node).display, visibility: getComputedStyle(node).visibility })),
+      }));
+      await page.screenshot({ path: `${output}/homepage-${viewport.name}-diagnostic.png`, fullPage: true }).catch(() => {});
+      throw new Error(`${viewport.name}: expected public header/navigation missing; ${JSON.stringify(diagnostic)}; original=${error.message}`);
+    }
 
     const overflow = await page.evaluate(() => ({
       viewport: window.innerWidth,
