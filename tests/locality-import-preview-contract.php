@@ -18,7 +18,7 @@ $checks = [
     [$script, "if (PHP_SAPI !== 'cli')", 'CLI-only import runner'],
     [$script, 'hash_file(', 'input checksum'],
     [$script, "locality_import_parent_key(\$record, \$type)", 'source-aware immediate parent resolver'],
-    [$adapter, "'village' => ['unionKey', 'wardKey', 'mouzaKey']", 'village parent prioritizes union-level relationship'],
+    [$adapter, "'village' => ['mouzaKey', 'wardKey', 'unionKey']", 'village flat parent keys prefer the closest locality level'],
     [$script, 'is_link(', 'reject symlink input'],
     [$script, "validation_status='duplicate_batch'", 'same-batch duplicate detection'],
     [$script, 'duplicate_existing', 'existing source-key duplicate detection'],
@@ -66,7 +66,23 @@ $parentCases = [
             'localArea' => ['kind' => 'union', 'key' => 'union:1'],
         ],
     ], 'village', 'union:1'],
-    ['village direct unionKey beats ancestor keys', [
+    ['village localArea ward beats flattened union ancestor', [
+        'relations' => ['localArea' => ['kind' => 'ward', 'key' => 'ward:1']],
+        'unionKey' => 'union:1',
+    ], 'village', 'ward:1'],
+    ['village localArea mouza beats flattened union ancestor', [
+        'relations' => ['localArea' => ['kind' => 'mouza', 'key' => 'mouza:1']],
+        'unionKey' => 'union:1',
+    ], 'village', 'mouza:1'],
+    ['village flat mouza key beats union ancestor', [
+        'mouzaKey' => 'mouza:1',
+        'unionKey' => 'union:1',
+    ], 'village', 'mouza:1'],
+    ['mouza flat ward key beats union ancestor', [
+        'wardKey' => 'ward:1',
+        'unionKey' => 'union:1',
+    ], 'mouza', 'ward:1'],
+    ['village direct unionKey remains fallback', [
         'upazilaKey' => 'upazila:1',
         'unionKey' => 'union:1',
     ], 'village', 'union:1'],
