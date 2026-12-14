@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/admin_auth.php';
 require_once dirname(__DIR__) . '/includes/admin_layout.php';
+require_once dirname(__DIR__) . '/includes/backup_operations.php';
 
 $user = admin_require_login();
 admin_require_permission($user, 'backup.manage');
@@ -92,9 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $backup = $lock->fetch(PDO::FETCH_ASSOC);
                 if (!$backup || $backup['status'] !== 'recorded') throw new InvalidArgumentException('শুধু Recorded backup-এর verification status পরিবর্তন করা যাবে।');
                 if ($action === 'verify_backup') {
-                    $complete = (int)$backup['includes_database'] && (int)$backup['includes_application_files']
-                        && (int)$backup['includes_uploads'] && (int)$backup['includes_private_evidence']
-                        && (int)$backup['includes_server_config'];
+                    $complete = backup_ops_has_required_coverage($backup);
                     if (!$complete || !(int)$backup['is_encrypted'] || !(int)$backup['is_offsite']
                         || (int)$backup['archive_size_bytes'] < 1 || !preg_match('/^[a-f0-9]{64}$/', (string)$backup['checksum_sha256'])) {
                         throw new InvalidArgumentException('Verified করতে Database, application files, uploads, private evidence, server config, encryption, offsite copy, archive size এবং SHA-256 checksum আবশ্যক।');
