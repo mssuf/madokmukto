@@ -107,6 +107,22 @@ The following official government sources have now been identified for the next 
 4. Keep Village, Mauza, Ward, Union, Municipality, and Metropolitan Thana as distinct entity types. In particular, a mauza must not be silently converted to a village.
 5. If the official export cannot be accessed or its terms are unclear, retain it as a source lead only and keep the existing isolated Preview-only policy. No canonical writes, publication, or Production changes.
 
+
+### Additional BBS geocode structure reference
+
+A BBS-published 2026 user guide explains the standard geocode levels as Division (2 digits), Zila (2), Upazila/Thana/Pourashava/City Corporation (2), Union/Ward (2), and Mauza/Mahallah (3). Its example uses an 11-digit code through Mauza/Mahallah. This is important because the documented BBS geocode sequence does not itself establish a separate village-code segment. The platform must not manufacture a village identifier by appending digits or by treating a Mauza code as a Village code.
+
+- BBS user guide (2026): https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bbs/2026/4/ffc348ca-0f64-4883-a727-c8a739fe1842.pdf
+- BBS ECDS/BDGIS platform describes authorized shapefile and administrative-boundary downloads, but its availability and access rules must be checked per layer: https://ecds.bbs.gov.bd/Home/AboutUs
+- A public BBS Geocode attachment is referenced by the DGHS Shared Health Record location-registry documentation; it is a lead for codebook retrieval, not proof that the attachment is the latest release: https://en.info.shr.dghs.gov.bd/technical-support/location-registry/
+
+### Boundary-data cross-check (not a village-name substitute)
+
+The HDX/OCHA Bangladesh Subnational Administrative Boundaries catalogue describes a BBS-published administrative boundary dataset with 8 divisions, 64 districts, and 507 admin-3 features (495 upazilas plus 12 city corporations), reviewed in June 2025. It is useful as a boundary-level cross-check only; it does not supply a complete village gazetteer and must not be used to fill village names or immediate parent relations.
+
+- Dataset catalogue: https://data.humdata.org/dataset/cod-ab-bgd
+- Catalogue metadata mirror: https://geodiscovery.uwm.edu/catalog/hdx-401d3fae-4262-48c9-891f-461fd776d49b
+
 References:
 - BGISP portal: https://gis.gov.bd/
 - BBS geographic code page: https://bbs.gov.bd/pages/static-pages/6922dce2933eb65569e128ee
