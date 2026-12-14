@@ -781,6 +781,39 @@ jobs:
           PAGES_TEST_DB_PASSWORD: ci-pages-password
         run: php tests/pages-http-runtime.php
 
+  notices-http-runtime:
+    name: Notices authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-notices-password
+          MYSQL_DATABASE: notices_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-notices-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO and mbstring
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring
+          coverage: none
+      - name: Exercise Notices bilingual CRUD, filters and transaction safety
+        env:
+          NOTICES_TEST_DB_HOST: 127.0.0.1
+          NOTICES_TEST_DB_NAME: notices_http_test
+          NOTICES_TEST_DB_USER: root
+          NOTICES_TEST_DB_PASSWORD: ci-notices-password
+        run: php tests/notices-http-runtime.php
+
   production-responsive-browser-qa:
     name: Production responsive browser QA (read-only)
     runs-on: ubuntu-24.04
