@@ -135,6 +135,9 @@ jobs:
       - name: Verify Admin route authorization regression contracts
         run: php tests/admin-route-authorization-contract.php
 
+      - name: Verify Community Data privacy, integrity and history contracts
+        run: php tests/community-data-contract.php
+
       - name: Verify centralized role permissions
         run: php tests/admin-permission-contract.php
 
