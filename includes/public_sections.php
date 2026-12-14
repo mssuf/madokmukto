@@ -135,60 +135,105 @@ $communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়�
       });
     }
     document.querySelectorAll('[data-community-location]').forEach(function(box){
-      var root=box.querySelector('.community-root'),village=box.querySelector('.community-village'),ward=box.querySelector('.community-ward');
+      var division=box.querySelector('.community-division'),district=box.querySelector('.community-district');
+      var admin=box.querySelector('.community-upazila'),root=box.querySelector('.community-root');
+      var rootWrap=box.querySelector('.community-root-wrap'),village=box.querySelector('.community-village'),ward=box.querySelector('.community-ward');
       var hidden=box.querySelector('input[name="locality_id"]'),rootHidden=box.querySelector('input[name="root_id"]');
-      var search=box.querySelector('.community-root-search'),summary=box.querySelector('.community-location-summary');
-      var help=box.querySelector('.community-location-help'),steps=box.querySelectorAll('.community-location-steps span');
-      var roots=[],children=[],searchSequence=0,searchTimer=null;
+      var summary=box.querySelector('.community-location-summary'),help=box.querySelector('.community-location-help');
+      var steps=box.querySelectorAll('.community-location-steps span');
+      var divisions=[],districts=[],admins=[],roots=[],places=[],sequence={district:0,admin:0,root:0,places:0};
       function find(items,id){return items.find(function(item){return Number(item.id)===Number(id);});}
+      function fill(select,items,label){select.innerHTML='';option(select,'',label);items.forEach(function(item){option(select,String(item.id),item.name);});select.disabled=items.length===0;}
+      function resetAfterDivision(){
+        reset(district,'প্রথমে বিভাগ নির্বাচন করুন');reset(admin,'প্রথমে জেলা নির্বাচন করুন');
+        reset(root,'প্রথমে উপজেলা নির্বাচন করুন');reset(village,'প্রথমে প্রশাসনিক এলাকা নির্বাচন করুন');
+        reset(ward,'প্রথমে প্রশাসনিক এলাকা নির্বাচন করুন');roots=[];places=[];rootHidden.value='';hidden.value='0';
+        root.required=true;if(rootWrap)rootWrap.style.display='';
+      }
+      function resetAfterDistrict(){
+        reset(admin,'উপজেলা / সিটি কর্পোরেশন নির্বাচন করুন');reset(root,'প্রথমে উপজেলা নির্বাচন করুন');
+        reset(village,'প্রথমে প্রশাসনিক এলাকা নির্বাচন করুন');reset(ward,'প্রথমে প্রশাসনিক এলাকা নির্বাচন করুন');
+        roots=[];places=[];rootHidden.value='';hidden.value='0';root.required=true;if(rootWrap)rootWrap.style.display='';
+      }
       function updateSummary(){
-        var rid=Number(root.value||0),vid=Number(village.value||0),wid=Number(ward.value||0);
-        var r=find(roots,rid),v=find(children,vid),w=find(children,wid);
-        rootHidden.value=rid?String(rid):'';
-        hidden.value=vid?String(vid):'0';
-        var labels=[];if(r)labels.push(r.name);if(v)labels.push(v.name);if(w)labels.push(w.name);
+        var divisionItem=find(divisions,division.value),districtItem=find(districts,district.value);
+        var adminItem=find(admins,admin.value),rootItem=find(roots,root.value);
+        var villageItem=find(places,village.value),wardItem=find(places,ward.value);
+        var labels=[];
+        if(divisionItem)labels.push(divisionItem.name);if(districtItem)labels.push(districtItem.name);
+        if(adminItem)labels.push(adminItem.name);if(rootItem&&rootWrap&&rootWrap.style.display!=='none')labels.push(rootItem.name);
+        if(villageItem)labels.push(villageItem.name);if(wardItem)labels.push(wardItem.name);
         summary.textContent=labels.length?'নির্বাচিত: '+labels.join(' › '):'এখনো কোনো এলাকা নির্বাচন করা হয়নি।';
-        if(steps.length){steps[0].classList.toggle('is-active',!!rid);steps[1].classList.toggle('is-active',!!vid);steps[2].classList.toggle('is-active',!!wid);}
+        if(steps.length){
+          var active=[!!division.value,!!district.value,!!admin.value,!!rootHidden.value,!!village.value,!!ward.value];
+          steps.forEach(function(step,index){step.classList.toggle('is-active',active[index]);});
+        }
       }
-      function searchRoots(term){
-        var sequence=++searchSequence;
-        roots=[];children=[];root.innerHTML='';option(root,'','এলাকা খুঁজে ফলাফল নির্বাচন করুন');
-        reset(village,'প্রথমে প্রশাসনিক এলাকা নির্বাচন করুন');reset(ward,'ওয়ার্ড নম্বর নির্বাচন করুন');
-        rootHidden.value='';hidden.value='0';updateSummary();
-        if(term.length<2){if(help)help.textContent='কমপক্ষে ২ অক্ষর লিখে ইউনিয়ন, পৌরসভা বা সিটি কর্পোরেশন খুঁজুন।';return;}
-        if(help)help.textContent='এলাকার তালিকা খোঁজা হচ্ছে…';
-        request('locality-options.php?mode=roots&q='+encodeURIComponent(term)).then(function(data){
-          if(sequence!==searchSequence)return;
-          roots=data.items||[];
-          roots.forEach(function(item){option(root,String(item.id),item.name);});
-          root.disabled=roots.length===0;
-          if(help)help.textContent=roots.length?'মিল পাওয়া '+roots.length+'টি এলাকার মধ্য থেকে নির্বাচন করুন।':'কোনো মিল পাওয়া যায়নি; বানান বা নামের অংশ পরিবর্তন করে খুঁজুন।';
-        }).catch(function(error){if(sequence===searchSequence&&help)help.textContent=error.message;});
+      function loadChildren(parentId,target,expected,label,key){
+        var token=++sequence[key];reset(target,label);
+        if(!parentId)return Promise.resolve([]);
+        return request('locality-options.php?mode=children&parent_id='+encodeURIComponent(parentId)).then(function(data){
+          if(token!==sequence[key])return [];
+          var items=(data.items||[]).filter(function(item){return expected.indexOf(item.type)!==-1;});
+          fill(target,items,label);
+          if(data.truncated&&help)help.textContent='এই স্তরের তালিকা ১,০০০ রেকর্ডে সীমিত হয়েছে; প্রশাসনিক উৎস যাচাই প্রয়োজন।';
+          return items;
+        }).catch(function(error){if(token===sequence[key]&&help)help.textContent=error.message;return [];});
       }
-      function loadChildren(rootId){
-        children=[];reset(village,'গ্রাম / মৌজা / মহল্লার নাম নির্বাচন করুন');reset(ward,'ওয়ার্ড নম্বর নির্বাচন করুন');
+      function loadPlaces(rootId){
+        var token=++sequence.places;places=[];reset(village,'গ্রাম / মৌজা / মহল্লা নির্বাচন করুন');reset(ward,'ওয়ার্ড নম্বর নির্বাচন করুন');
+        rootHidden.value=rootId?String(rootId):'';hidden.value='0';
         if(!rootId){updateSummary();return;}
         if(help)help.textContent='নির্বাচিত এলাকার অধীন গ্রাম ও ওয়ার্ড লোড হচ্ছে…';
-        request('locality-options.php?mode=children&parent_id='+encodeURIComponent(rootId)).then(function(data){
-          children=data.items||[];
-          children.filter(function(item){return ['village','mouza','neighbourhood'].indexOf(item.type)!==-1;}).forEach(function(item){
+        request('locality-options.php?mode=places&parent_id='+encodeURIComponent(rootId)).then(function(data){
+          if(token!==sequence.places)return;
+          places=data.items||[];
+          places.filter(function(item){return ['village','mouza','neighbourhood'].indexOf(item.type)!==-1;}).forEach(function(item){
             var label=item.type==='mouza'?'মৌজা':(item.type==='neighbourhood'?'মহল্লা':'গ্রাম');
             option(village,String(item.id),item.name+' · '+label);
           });
-          children.filter(function(item){return item.type==='ward';}).forEach(function(item){option(ward,String(item.id),item.name);});
+          places.filter(function(item){return item.type==='ward';}).forEach(function(item){option(ward,String(item.id),item.name);});
           village.disabled=village.options.length===1;ward.disabled=ward.options.length===1;
-          if(help)help.textContent=data.truncated?'এই এলাকার অধীন তালিকা ১,০০০ রেকর্ডে সীমিত হয়েছে; আরও পৃষ্ঠা প্রয়োজন।':'গ্রাম/মৌজা/মহল্লা এবং ওয়ার্ড আলাদাভাবে নির্বাচন করুন।';
+          if(help)help.textContent=data.truncated?'এই এলাকার তালিকা ১,০০০ রেকর্ডে সীমিত হয়েছে; আরও পৃষ্ঠা প্রয়োজন।':'গ্রাম/মৌজা/মহল্লা এবং সংশ্লিষ্ট ওয়ার্ড নির্বাচন করুন।';
           updateSummary();
-        }).catch(function(error){if(help)help.textContent=error.message;updateSummary();});
+        }).catch(function(error){if(token===sequence.places&&help)help.textContent=error.message;});
       }
-      root.disabled=true;option(root,'','২ বা ততোধিক অক্ষর লিখে এলাকা খুঁজুন');
-      reset(village,'প্রথমে প্রশাসনিক এলাকা নির্বাচন করুন');reset(ward,'ওয়ার্ড নম্বর নির্বাচন করুন');
-      if(search)search.addEventListener('input',function(){
-        if(searchTimer)clearTimeout(searchTimer);
-        searchTimer=setTimeout(function(){searchRoots(search.value.trim());},250);
+      function chooseAdmin(){
+        var selected=find(admins,admin.value);
+        roots=[];places=[];reset(root,'ইউনিয়ন / পৌরসভা নির্বাচন করুন');
+        reset(village,'প্রথমে প্রশাসনিক এলাকা নির্বাচন করুন');reset(ward,'প্রথমে প্রশাসনিক এলাকা নির্বাচন করুন');
+        rootHidden.value='';hidden.value='0';
+        if(rootWrap)rootWrap.style.display='';
+        if(!selected){updateSummary();return;}
+        if(selected.type==='city_corporation'||selected.type==='municipality'){
+          if(rootWrap)rootWrap.style.display='none';
+          root.required=false;root.disabled=true;option(root,String(selected.id),selected.name);root.value=String(selected.id);
+          loadPlaces(Number(selected.id));
+        }else{
+          root.required=true;
+          loadChildren(selected.id,root,['union','municipality'],'ইউনিয়ন / পৌরসভা নির্বাচন করুন','root').then(function(items){roots=items;updateSummary();});
+        }
+        updateSummary();
+      }
+      reset(district,'প্রথমে বিভাগ নির্বাচন করুন');reset(admin,'প্রথমে জেলা নির্বাচন করুন');
+      reset(root,'প্রথমে উপজেলা নির্বাচন করুন');reset(village,'প্রথমে প্রশাসনিক এলাকা নির্বাচন করুন');reset(ward,'প্রথমে প্রশাসনিক এলাকা নির্বাচন করুন');
+      request('locality-options.php?mode=top').then(function(data){
+        divisions=data.items||[];fill(division,divisions,'বিভাগ নির্বাচন করুন');
+      }).catch(function(error){if(help)help.textContent=error.message;});
+      division.addEventListener('change',function(){
+        resetAfterDivision();districts=[];admins=[];var id=Number(division.value||0);
+        loadChildren(id,district,['district'],'জেলা নির্বাচন করুন','district').then(function(items){districts=items;updateSummary();});
+        updateSummary();
       });
-      root.addEventListener('change',function(){loadChildren(Number(root.value||0));updateSummary();});
-      village.addEventListener('change',updateSummary);ward.addEventListener('change',updateSummary);
+      district.addEventListener('change',function(){
+        resetAfterDistrict();admins=[];var id=Number(district.value||0);
+        loadChildren(id,admin,['upazila','city_corporation','municipality'],'উপজেলা / সিটি কর্পোরেশন নির্বাচন করুন','admin').then(function(items){admins=items;updateSummary();});
+        updateSummary();
+      });
+      admin.addEventListener('change',chooseAdmin);
+      root.addEventListener('change',function(){loadPlaces(Number(root.value||0));updateSummary();});
+      village.addEventListener('change',function(){hidden.value=village.value||'0';updateSummary();});
+      ward.addEventListener('change',updateSummary);
       updateSummary();
     });
   })();
