@@ -143,15 +143,16 @@ try {
         return $result['cookies'];
     };
 
-    $startParallelPost = static function (array $cookies, array $post): array {
+    $startParallelPost = static function (array $cookies, array $post, string $path = '/admin/donation-payments.php'): array {
         $pairs = [];
         foreach ($cookies as $key => $value) $pairs[] = $key . '=' . $value;
+        if (!preg_match('#^/admin/[a-z0-9-]+\.php$#', $path)) throw new InvalidArgumentException('Unsafe isolated Finance test path.');
         $command = [
             'curl', '--silent', '--show-error', '--max-time', '20',
             '--write-out', "\\n__HTTP_STATUS__:%{http_code}",
             '-H', 'Cookie: ' . implode('; ', $pairs),
             '--data', http_build_query($post),
-            'http://127.0.0.1:18766/admin/donation-payments.php',
+            'http://127.0.0.1:18766' . $path,
         ];
         $pipes = [];
         $process = proc_open($command, [0 => ['pipe','r'], 1 => ['pipe','w'], 2 => ['pipe','w']], $pipes);
@@ -440,6 +441,55 @@ try {
     if ($trialBalance['status'] !== 200 || strpos($trialBalance['body'], 'Trial Balance') === false) throw new RuntimeException('Authorized Trial Balance runtime read failed.');
     $totals = $pdo->query("SELECT COALESCE(SUM(debit_amount),0) debit_total,COALESCE(SUM(credit_amount),0) credit_total FROM journal_lines l JOIN journal_entries j ON j.id=l.journal_entry_id WHERE j.status='posted'")->fetch();
     if (number_format((float) $totals['debit_total'], 2, '.', '') !== number_format((float) $totals['credit_total'], 2, '.', '')) throw new RuntimeException('Posted Trial Balance is not balanced.');
+
+    // Two overlapping reviewers must not post the same journal voucher twice.
+    $page = $request('/admin/vouchers.php', $makerCookies);
+    $concurrentVoucher = $request('/admin/vouchers.php', $makerCookies, [
+        'csrf' => $csrf($page['body']), 'action' => 'create', 'voucher_type' => 'journal',
+        'entry_date' => date('Y-m-d'), 'description' => 'CI synthetic concurrent journal approval',
+        'reference_no' => 'CI-VOUCHER-CONCURRENT-001',
+        'account_id' => [(string) $cashAccount, (string) $incomeAccount],
+        'line_description' => ['CI concurrent debit', 'CI concurrent credit'],
+        'debit' => ['77.75', ''], 'credit' => ['', '77.75'],
+    ]);
+    if ($concurrentVoucher['status'] !== 200 || strpos($concurrentVoucher['body'], 'অনুমোদনের জন্য জমা হয়েছে') === false) {
+        throw new RuntimeException('Could not create pending voucher for concurrent posting test.');
+    }
+    $concurrentEntryId = (int) $pdo->query("SELECT id FROM journal_entries WHERE reference_no='CI-VOUCHER-CONCURRENT-001' ORDER BY id DESC LIMIT 1")->fetchColumn();
+    if ($concurrentEntryId < 1) throw new RuntimeException('Concurrent journal voucher was not persisted.');
+    $reviewerSessionB = $login('finance-reviewer@example.invalid');
+    $reviewPageA = $request('/admin/vouchers.php', $reviewerCookies);
+    $reviewPageB = $request('/admin/vouchers.php', $reviewerSessionB);
+    $reviewPost = static function (string $token, int $id): array {
+        return ['csrf' => $token, 'action' => 'approve', 'entry_id' => (string)$id, 'review_note' => 'CI concurrent journal review'];
+    };
+    $journalParallelA = $startParallelPost($reviewerCookies, $reviewPost($csrf($reviewPageA['body']), $concurrentEntryId), '/admin/vouchers.php');
+    $journalParallelB = $startParallelPost($reviewerSessionB, $reviewPost($csrf($reviewPageB['body']), $concurrentEntryId), '/admin/vouchers.php');
+    $journalResultA = $finishParallelPost($journalParallelA);
+    $journalResultB = $finishParallelPost($journalParallelB);
+    if ($journalResultA['status'] !== 200 || $journalResultB['status'] !== 200) {
+        throw new RuntimeException('Concurrent journal review requests did not return controlled HTTP responses.');
+    }
+    $journalSuccesses = (int)(strpos($journalResultA['body'], 'ভাউচার অনুমোদিত ও পোস্ট হয়েছে') !== false)
+        + (int)(strpos($journalResultB['body'], 'ভাউচার অনুমোদিত ও পোস্ট হয়েছে') !== false);
+    $journalRejections = (int)(strpos($journalResultA['body'], 'এই ভাউচারটি আর পর্যালোচনার জন্য অপেক্ষমাণ নয়') !== false)
+        + (int)(strpos($journalResultB['body'], 'এই ভাউচারটি আর পর্যালোচনার জন্য অপেক্ষমাণ নয়') !== false);
+    if ($journalSuccesses !== 1 || $journalRejections !== 1) {
+        throw new RuntimeException(
+            'Concurrent journal posting outcome mismatch: success=' . $journalSuccesses
+            . ', rejected=' . $journalRejections
+            . ', A=[' . substr(trim(strip_tags($journalResultA['body'])), -700) . ']'
+            . ', B=[' . substr(trim(strip_tags($journalResultB['body'])), -700) . ']'
+        );
+    }
+    $journalConcurrentState = $pdo->query('SELECT status,reviewed_by FROM journal_entries WHERE id=' . $concurrentEntryId)->fetch();
+    $journalPostedLines = (int)$pdo->query("SELECT COUNT(*) FROM journal_lines WHERE journal_entry_id=" . $concurrentEntryId)->fetchColumn();
+    $journalAuditCount = (int)$pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action='journal_voucher_posted' AND entity_type='journal_entry' AND entity_id=" . $concurrentEntryId)->fetchColumn();
+    if (!$journalConcurrentState || $journalConcurrentState['status'] !== 'posted'
+        || (int)$journalConcurrentState['reviewed_by'] !== $reviewerId
+        || $journalPostedLines !== 2 || $journalAuditCount !== 1) {
+        throw new RuntimeException('Concurrent journal approval created duplicate posting state, lines or audit events.');
+    }
 
     // Read-only reconciliation: matched, missing, duplicate, mismatched and orphaned legacy rows.
     $pdo->exec("INSERT INTO donations(receipt_no,donor_name,amount,currency,received_at,recorded_by) VALUES
