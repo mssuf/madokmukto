@@ -81,6 +81,20 @@ try {
         CONSTRAINT fk_notices_creator FOREIGN KEY(created_by) REFERENCES admin_users(id) ON DELETE SET NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
+    // Minimal public sitemap dependencies are isolated fixtures for this runtime.
+    $pdo->exec("CREATE TABLE pages (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, slug VARCHAR(160) NOT NULL,
+        status ENUM('draft','published','archived') NOT NULL DEFAULT 'draft',
+        published_at DATETIME NULL, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY(id), UNIQUE KEY uq_pages_slug(slug)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE news_posts (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, slug VARCHAR(180) NOT NULL,
+        status ENUM('draft','published','archived') NOT NULL DEFAULT 'draft',
+        published_at DATETIME NULL, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY(id), UNIQUE KEY uq_news_slug(slug)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
     $syntheticPassword = 'CI-NOTICES-' . bin2hex(random_bytes(18));
     $hash = password_hash($syntheticPassword, PASSWORD_DEFAULT);
     $insert = $pdo->prepare('INSERT INTO admin_users(name,email,password_hash,role,status) VALUES(?,?,?,?,?)');
