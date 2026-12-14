@@ -17,6 +17,8 @@ $migration = file_get_contents(__DIR__ . '/../database/migrations/010_locality_p
 if (!is_string($migration) || trim($migration) === '') {
     throw new RuntimeException('Migration 010 is empty or unreadable.');
 }
+// The migration is a standalone SQL file; strip its line comments before statement parsing.
+$migration = preg_replace('/^\\s*--.*$/m', '', $migration) ?? $migration;
 $splitSqlStatements = static function (string $sql): array {
     $statements = [];
     $buffer = '';
