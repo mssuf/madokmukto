@@ -18,6 +18,10 @@ function madokmukto_public_site_settings(): array
         'contact_phone' => '',
         'address_bn' => 'ভূটিয়ারকোনা বাজার, মাওহা ইউনিয়ন, গৌরীপুর, ময়মনসিংহ, বাংলাদেশ',
         'address_en' => 'Bhutiyarkona Bazar, Mawha Union, Gauripur, Mymensingh, Bangladesh',
+        'seo_title_bn' => 'মাদকমুক্ত ফাউন্ডেশন | গৌরীপুর, ময়মনসিংহ',
+        'seo_title_en' => 'Madokmukto Foundation | Gauripur, Mymensingh',
+        'seo_description_bn' => 'মাদকমুক্ত ফাউন্ডেশন—যুব উন্নয়ন, শিক্ষা, ক্রীড়া ও সামাজিক সচেতনতায় স্বেচ্ছাসেবী উদ্যোগ।',
+        'seo_description_en' => 'Madokmukto Foundation in Gauripur, Mymensingh, Bangladesh supports youth development, education, sports and community awareness.',
     ];
 
     try {
@@ -49,6 +53,21 @@ function madokmukto_public_site_settings(): array
     }
     if (!filter_var($defaults['contact_email'], FILTER_VALIDATE_EMAIL)) {
         $defaults['contact_email'] = 'info@madokmuktofoundation.com';
+    }
+
+    $textLength = static function (string $value): int {
+        if (function_exists('mb_strlen')) return mb_strlen($value, 'UTF-8');
+        $count = preg_match_all('/./us', $value, $matches);
+        return $count === false ? PHP_INT_MAX : $count;
+    };
+    foreach (['seo_title_bn' => 120, 'seo_title_en' => 120, 'seo_description_bn' => 320, 'seo_description_en' => 320] as $key => $maxLength) {
+        if (trim((string) $defaults[$key]) === '' || $textLength((string) $defaults[$key]) > $maxLength) {
+            $defaults[$key] = $key === 'seo_title_bn' ? 'মাদকমুক্ত ফাউন্ডেশন | গৌরীপুর, ময়মনসিংহ'
+                : ($key === 'seo_title_en' ? 'Madokmukto Foundation | Gauripur, Mymensingh'
+                : ($key === 'seo_description_bn'
+                    ? 'মাদকমুক্ত ফাউন্ডেশন—যুব উন্নয়ন, শিক্ষা, ক্রীড়া ও সামাজিক সচেতনতায় স্বেচ্ছাসেবী উদ্যোগ।'
+                    : 'Madokmukto Foundation in Gauripur, Mymensingh, Bangladesh supports youth development, education, sports and community awareness.'));
+        }
     }
 
     return $defaults;
