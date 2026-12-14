@@ -6,12 +6,19 @@ declare(strict_types=1);
  * Prefer the closest supported parent for the entity kind; never select an
  * ancestor (for example, an upazila) when a village's union is available.
  */
+function locality_import_text_length(string $value): int
+{
+    if ($value === '') return 0;
+    $length = preg_match_all('/./us', $value, $matches);
+    return $length === false ? PHP_INT_MAX : $length;
+}
+
 function locality_import_parent_key(array $record, string $type): string
 {
-    $explicit = trim((string) ($record['parentKey'] ?? ''));
+    $relations = is_array($record['relations'] ?? null) ? $record['relations'] : [];
+    $explicit = trim((string) ($record['parentKey'] ?? $relations['parentKey'] ?? ''));
     if ($explicit !== '') return $explicit;
 
-    $relations = is_array($record['relations'] ?? null) ? $record['relations'] : [];
     $flatKeysByType = [
         'district' => ['divisionKey'],
         'upazila' => ['zillaKey', 'districtKey'],
