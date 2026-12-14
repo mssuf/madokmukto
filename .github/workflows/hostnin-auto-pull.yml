@@ -59,6 +59,9 @@ jobs:
       - name: Block deployment on Admin runtime diagnostics regressions
         run: bash tests/admin-runtime-guard-contract.sh
 
+      - name: Block deployment on read-only database preflight regressions
+        run: bash tests/database-preflight-contract.sh
+
       - name: Block deployment on SEO regressions
         shell: bash
         run: bash tests/seo-contract.sh
