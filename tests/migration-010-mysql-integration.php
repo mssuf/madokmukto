@@ -17,7 +17,44 @@ $migration = file_get_contents(__DIR__ . '/../database/migrations/010_locality_p
 if (!is_string($migration) || trim($migration) === '') {
     throw new RuntimeException('Migration 010 is empty or unreadable.');
 }
-$statements = array_filter(array_map('trim', explode(';', $migration)));
+$splitSqlStatements = static function (string $sql): array {
+    $statements = [];
+    $buffer = '';
+    $quote = null;
+    $length = strlen($sql);
+    for ($i = 0; $i < $length; $i++) {
+        $char = $sql[$i];
+        if ($quote !== null) {
+            $buffer .= $char;
+            if ($char === '\\\\' && $quote !== '`' && $i + 1 < $length) {
+                $buffer .= $sql[++$i];
+                continue;
+            }
+            if ($char === $quote) {
+                if ($i + 1 < $length && $sql[$i + 1] === $quote) {
+                    $buffer .= $sql[++$i];
+                    continue;
+                }
+                $quote = null;
+            }
+            continue;
+        }
+        if ($char === "'" || $char === '"' || $char === '`') {
+            $quote = $char;
+            $buffer .= $char;
+            continue;
+        }
+        if ($char === ';') {
+            if (trim($buffer) !== '') $statements[] = trim($buffer);
+            $buffer = '';
+            continue;
+        }
+        $buffer .= $char;
+    }
+    if (trim($buffer) !== '') $statements[] = trim($buffer);
+    return $statements;
+};
+$statements = $splitSqlStatements($migration);
 $runMigration = static function () use ($pdo, $statements): void {
     foreach ($statements as $statement) {
         if ($statement !== '') {
