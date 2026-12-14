@@ -26,6 +26,7 @@ if (!function_exists('admin_render_header')) {
                 ['স্বেচ্ছাসেবক', 'volunteers.php', 'content.manage', 'volunteers'],
                 ['সাংগঠনিক কাঠামো', 'organization.php', 'content.manage', 'organization'],
                 ['জনকল্যাণ', 'community-data.php', 'community.view', 'community'],
+                ['জাতীয় এলাকার ডেটা যাচাই', 'locality-import.php', 'community.import', 'locality-import'],
             ]],
             ['label' => 'কনটেন্ট', 'items' => [
                 ['সংবাদ', 'news.php', 'content.manage', 'news'],
