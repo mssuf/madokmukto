@@ -61,6 +61,9 @@ function madokmukto_homepage_validate_payload($payload): array
 function madokmukto_homepage_public_payload(): array
 {
     static $payload = null;
+    if (isset($GLOBALS['MADOKMUKTO_HOMEPAGE_PREVIEW_PAYLOAD']) && is_array($GLOBALS['MADOKMUKTO_HOMEPAGE_PREVIEW_PAYLOAD'])) {
+        return madokmukto_homepage_validate_payload($GLOBALS['MADOKMUKTO_HOMEPAGE_PREVIEW_PAYLOAD']);
+    }
     if (is_array($payload)) return $payload;
     $payload = madokmukto_homepage_default_payload();
     try {
