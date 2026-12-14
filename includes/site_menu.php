@@ -10,6 +10,7 @@ function madokmukto_site_menu_items(string $location): array
             ['label_bn'=>'আমাদের সম্পর্কে','label_en'=>'About','href'=>'#about','sort_order'=>20,'is_cta'=>0],
             ['label_bn'=>'কার্যক্রম','label_en'=>'Our Work','href'=>'#work','sort_order'=>30,'is_cta'=>0],
             ['label_bn'=>'সংবাদ','label_en'=>'News','href'=>'#news','sort_order'=>40,'is_cta'=>0],
+            ['label_bn'=>'নোটিশ','label_en'=>'Notices','href'=>'notices.php','sort_order'=>45,'is_cta'=>0],
             ['label_bn'=>'কার্যক্রম','label_en'=>'Activities','href'=>'#activities','sort_order'=>50,'is_cta'=>0],
             ['label_bn'=>'গ্যালারি','label_en'=>'Gallery','href'=>'#gallery','sort_order'=>60,'is_cta'=>0],
             ['label_bn'=>'তথ্য','label_en'=>'Info','href'=>'#pages','sort_order'=>70,'is_cta'=>0],
@@ -22,6 +23,7 @@ function madokmukto_site_menu_items(string $location): array
             ['label_bn'=>'আমাদের সম্পর্কে','label_en'=>'About','href'=>'#about','sort_order'=>10,'is_cta'=>0],
             ['label_bn'=>'আমাদের কার্যক্রম','label_en'=>'Our Work','href'=>'#work','sort_order'=>20,'is_cta'=>0],
             ['label_bn'=>'সংবাদ','label_en'=>'News','href'=>'#news','sort_order'=>30,'is_cta'=>0],
+            ['label_bn'=>'নোটিশ','label_en'=>'Notices','href'=>'notices.php','sort_order'=>35,'is_cta'=>0],
             ['label_bn'=>'কার্যক্রম','label_en'=>'Activities','href'=>'#activities','sort_order'=>40,'is_cta'=>0],
             ['label_bn'=>'সাধারণ জিজ্ঞাসা','label_en'=>'FAQs','href'=>'#faq','sort_order'=>50,'is_cta'=>0],
             ['label_bn'=>'গোপনীয়তা নীতি','label_en'=>'Privacy policy','href'=>'privacy.php','sort_order'=>60,'is_cta'=>0],
@@ -45,7 +47,22 @@ function madokmukto_site_menu_items(string $location): array
         $stmt = $pdo->prepare('SELECT label_bn,label_en,href,sort_order,is_cta FROM site_menu_items WHERE menu_location = ? AND is_active = 1 ORDER BY sort_order ASC,id ASC');
         $stmt->execute([$location]);
         $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        if ($items) return $filterVisibleSections($items);
+        if ($items) {
+            $hasNoticesLink = false;
+            foreach ($items as $item) {
+                if ((string)($item['href'] ?? '') === 'notices.php') { $hasNoticesLink = true; break; }
+            }
+            if (!$hasNoticesLink) {
+                $items[] = [
+                    'label_bn' => 'নোটিশ', 'label_en' => 'Notices',
+                    'href' => 'notices.php', 'sort_order' => $location === 'header' ? 45 : 35, 'is_cta' => 0,
+                ];
+                usort($items, static function (array $a, array $b): int {
+                    return ((int)($a['sort_order'] ?? 0)) <=> ((int)($b['sort_order'] ?? 0));
+                });
+            }
+            return $filterVisibleSections($items);
+        }
     } catch (Throwable $error) {
         error_log('Public menu unavailable; original menu fallback retained: ' . $error->getMessage());
     }
