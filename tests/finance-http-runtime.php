@@ -82,10 +82,12 @@ try {
     $password = 'CI-Finance-' . bin2hex(random_bytes(16));
     $hash = password_hash($password, PASSWORD_DEFAULT);
     $insert = $pdo->prepare('INSERT INTO admin_users(name,email,password_hash,role,status) VALUES(?,?,?,?,?)');
-    $insert->execute(['CI Finance Maker', 'finance-maker@example.invalid', $hash, 'accounts', 'active']);
+    $insert->execute(['CI Finance Maker', 'finance-maker@example.invalid', $hash, 'admin', 'active']);
     $makerId = (int) $pdo->lastInsertId();
     $insert->execute(['CI Finance Reviewer', 'finance-reviewer@example.invalid', $hash, 'admin', 'active']);
     $reviewerId = (int) $pdo->lastInsertId();
+    $insert->execute(['CI Finance Accounts', 'finance-accounts@example.invalid', $hash, 'accounts', 'active']);
+    $accountsId = (int) $pdo->lastInsertId();
     $insert->execute(['CI Finance Restricted', 'finance-restricted@example.invalid', $hash, 'editor', 'active']);
     $restrictedId = (int) $pdo->lastInsertId();
 
@@ -149,6 +151,7 @@ try {
 
     $makerCookies = $login('finance-maker@example.invalid');
     $reviewerCookies = $login('finance-reviewer@example.invalid');
+    $accountsCookies = $login('finance-accounts@example.invalid');
     $restrictedCookies = $login('finance-restricted@example.invalid');
 
     // Permission boundaries: Editor is denied; Accounts can create/request but cannot review.
@@ -156,15 +159,15 @@ try {
     if ($request('/admin/finance-adjustments.php', $restrictedCookies)['status'] !== 403) throw new RuntimeException('Editor unexpectedly accessed Finance adjustments.');
     if ($request('/admin/vouchers.php', $restrictedCookies)['status'] !== 403) throw new RuntimeException('Editor unexpectedly accessed vouchers.');
     if ($request('/admin/donation-payments.php')['status'] !== 302) throw new RuntimeException('Unauthenticated donation review was not redirected.');
-    if ($request('/admin/finance.php', $makerCookies)['status'] !== 200) throw new RuntimeException('Accounts role could not read Finance register.');
-    if ($request('/admin/vouchers.php', $makerCookies)['status'] !== 200) throw new RuntimeException('Accounts role could not create vouchers.');
+    if ($request('/admin/finance.php', $accountsCookies)['status'] !== 200) throw new RuntimeException('Accounts role could not read Finance register.');
+    if ($request('/admin/vouchers.php', $accountsCookies)['status'] !== 200) throw new RuntimeException('Accounts role could not create vouchers.');
 
     // Payment review: one approval creates exactly one donation + one legacy income row.
     $submission = $pdo->prepare("INSERT INTO donation_payment_submissions(donor_name,donor_phone,amount,purpose,provider,account_type,transaction_id,status) VALUES('Synthetic Donor','0000000000',125.50,'CI test donation','bkash','personal','CI-TX-APPROVE-001','pending')");
     $submission->execute();
     $submissionId = (int) $pdo->lastInsertId();
-    $page = $request('/admin/donation-payments.php', $makerCookies);
-    $approved = $request('/admin/donation-payments.php', $makerCookies, [
+    $page = $request('/admin/donation-payments.php', $accountsCookies);
+    $approved = $request('/admin/donation-payments.php', $accountsCookies, [
         'csrf' => $csrf($page['body']), 'action' => 'review', 'submission_id' => (string) $submissionId,
         'decision' => 'approve', 'admin_note' => 'CI synthetic verification',
     ]);
@@ -175,7 +178,7 @@ try {
     $incomeCount = (int) $pdo->query('SELECT COUNT(*) FROM finance_transactions WHERE reference_no=(SELECT receipt_no FROM donations WHERE id=' . (int) $approvedState['donation_id'] . ') AND transaction_type="income"')->fetchColumn();
     if ($donationCount !== 1 || $incomeCount !== 1) throw new RuntimeException('Donation approval did not create exactly one donation and one income entry.');
     $page = $request('/admin/donation-payments.php', $makerCookies);
-    $duplicateApproval = $request('/admin/donation-payments.php', $makerCookies, [
+    $duplicateApproval = $request('/admin/donation-payments.php', $accountsCookies, [
         'csrf' => $csrf($page['body']), 'action' => 'review', 'submission_id' => (string) $submissionId,
         'decision' => 'approve', 'admin_note' => 'Duplicate CI attempt',
     ]);
@@ -208,10 +211,10 @@ try {
     if (!$duplicateBlocked) throw new RuntimeException('Provider transaction ID uniqueness was not enforced by MySQL.');
 
     // Adjustment workflow: request by Accounts, approve by a different Admin, preserve source.
-    $pdo->exec("INSERT INTO finance_transactions(transaction_type,category,amount,description,transaction_date,reference_no,recorded_by) VALUES('expense','CI original expense',200.00,'Original synthetic record',CURDATE(),'CI-ADJ-001'," . $makerId . ")");
+    $pdo->exec("INSERT INTO finance_transactions(transaction_type,category,amount,description,transaction_date,reference_no,recorded_by) VALUES('expense','CI original expense',200.00,'Original synthetic record',CURDATE(),'CI-ADJ-001'," . $accountsId . ")");
     $sourceId = (int) $pdo->lastInsertId();
-    $page = $request('/admin/finance-adjustments.php', $makerCookies);
-    $adjustment = $request('/admin/finance-adjustments.php', $makerCookies, [
+    $page = $request('/admin/finance-adjustments.php', $accountsCookies);
+    $adjustment = $request('/admin/finance-adjustments.php', $accountsCookies, [
         'csrf' => $csrf($page['body']), 'action' => 'request', 'transaction_id' => (string) $sourceId,
         'proposed_type' => 'expense', 'proposed_category' => 'CI corrected expense',
         'proposed_amount' => '175.25', 'proposed_date' => date('Y-m-d'),
@@ -253,6 +256,11 @@ try {
         'csrf' => $csrf($page['body']), 'action' => 'approve', 'entry_id' => (string) $entryId,
     ]);
     if ($selfApproval['status'] !== 200 || $pdo->query('SELECT status FROM journal_entries WHERE id=' . $entryId)->fetchColumn() !== 'pending') throw new RuntimeException('Voucher maker was able to approve their own voucher.');
+    $accountsPage = $request('/admin/vouchers.php', $accountsCookies);
+    $accountsReviewDenied = $request('/admin/vouchers.php', $accountsCookies, [
+        'csrf' => $csrf($accountsPage['body']), 'action' => 'approve', 'entry_id' => (string) $entryId,
+    ]);
+    if ($accountsReviewDenied['status'] !== 200 || $pdo->query('SELECT status FROM journal_entries WHERE id=' . $entryId)->fetchColumn() !== 'pending') throw new RuntimeException('Accounts role unexpectedly reviewed a voucher.');
     $page = $request('/admin/vouchers.php', $reviewerCookies);
     $posted = $request('/admin/vouchers.php', $reviewerCookies, [
         'csrf' => $csrf($page['body']), 'action' => 'approve', 'entry_id' => (string) $entryId,
