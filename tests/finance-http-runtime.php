@@ -289,6 +289,51 @@ try {
         throw new RuntimeException('Audit failure did not atomically roll back the pending payment, donation and income ledger.');
     }
 
+    // Journal maker-checker and audit-failure rollback acceptance.
+    $cashAccount = (int)$pdo->query("SELECT id FROM chart_of_accounts WHERE account_code='1100' AND is_active=1 AND is_group=0")->fetchColumn();
+    $incomeAccount = (int)$pdo->query("SELECT id FROM chart_of_accounts WHERE account_code='4100' AND is_active=1 AND is_group=0")->fetchColumn();
+    if ($cashAccount < 1 || $incomeAccount < 1) throw new RuntimeException('Seeded posting accounts are unavailable for journal acceptance.');
+    $pdo->prepare("INSERT INTO journal_entries(voucher_no,voucher_type,entry_date,description,status,created_by) VALUES('CI-JRN-SELF-REVIEW','journal',CURDATE(),'CI maker-checker self-review test','pending',?)")->execute([$makerId]);
+    $selfReviewEntryId=(int)$pdo->lastInsertId();
+    $journalLine=$pdo->prepare('INSERT INTO journal_lines(journal_entry_id,account_id,line_description,debit_amount,credit_amount,line_no) VALUES(?,?,?,?,?,?)');
+    $journalLine->execute([$selfReviewEntryId,$cashAccount,'CI debit',50.00,0.00,1]);
+    $journalLine->execute([$selfReviewEntryId,$incomeAccount,'CI credit',0.00,50.00,2]);
+    $selfReviewPage=$request('/admin/vouchers.php',$makerCookies);
+    $selfReview=$request('/admin/vouchers.php',$makerCookies,[
+        'csrf'=>$csrf($selfReviewPage['body']),'action'=>'approve','entry_id'=>(string)$selfReviewEntryId,
+        'review_note'=>'CI self-review must be denied',
+    ]);
+    if ($selfReview['status']!==200 || strpos($selfReview['body'],'নিজের তৈরি ভাউচার নিজে অনুমোদন করা যাবে না')===false
+        || $pdo->query('SELECT status FROM journal_entries WHERE id='.$selfReviewEntryId)->fetchColumn()!=='pending') {
+        throw new RuntimeException('Journal maker was able to approve their own voucher or state changed unexpectedly.');
+    }
+
+    $pdo->prepare("INSERT INTO journal_entries(voucher_no,voucher_type,entry_date,description,status,created_by) VALUES('CI-JRN-AUDIT-ROLLBACK','journal',CURDATE(),'CI journal audit rollback test','pending',?)")->execute([$makerId]);
+    $journalRollbackId=(int)$pdo->lastInsertId();
+    $journalLine->execute([$journalRollbackId,$cashAccount,'CI rollback debit',75.00,0.00,1]);
+    $journalLine->execute([$journalRollbackId,$incomeAccount,'CI rollback credit',0.00,75.00,2]);
+    $pdo->exec("CREATE TRIGGER finance_ci_fail_journal_audit BEFORE INSERT ON audit_logs FOR EACH ROW BEGIN IF NEW.action='journal_voucher_posted' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='CI forced journal audit failure'; END IF; END");
+    try {
+        $journalReviewPage=$request('/admin/vouchers.php',$reviewerCookies);
+        $journalReview=$request('/admin/vouchers.php',$reviewerCookies,[
+            'csrf'=>$csrf($journalReviewPage['body']),'action'=>'approve','entry_id'=>(string)$journalRollbackId,
+            'review_note'=>'CI forced journal audit rollback',
+        ]);
+        if ($journalReview['status']!==200 || strpos($journalReview['body'],'ভাউচার অনুমোদিত ও পোস্ট হয়েছে')!==false) {
+            throw new RuntimeException('Journal audit failure injection did not stop posting.');
+        }
+    } finally {
+        $pdo->exec('DROP TRIGGER IF EXISTS finance_ci_fail_journal_audit');
+    }
+    $journalRollbackState=$pdo->query('SELECT status,reviewed_by,posted_at FROM journal_entries WHERE id='.$journalRollbackId)->fetch();
+    $journalRollbackAudit=(int)$pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action='journal_voucher_posted' AND entity_id=".$journalRollbackId)->fetchColumn();
+    if (!$journalRollbackState || $journalRollbackState['status']!=='pending'
+        || $journalRollbackState['reviewed_by']!==null || $journalRollbackState['posted_at']!==null
+        || $journalRollbackAudit!==0
+        || (int)$pdo->query('SELECT COUNT(*) FROM journal_lines WHERE journal_entry_id='.$journalRollbackId)->fetchColumn()!==2) {
+        throw new RuntimeException('Journal audit failure did not preserve the pending voucher and its immutable draft lines atomically.');
+    }
+
     // A rejected submission must not enter either donation or income ledger.
     $pdo->exec("INSERT INTO donation_payment_submissions(donor_name,donor_phone,amount,purpose,provider,account_type,transaction_id,status) VALUES('Synthetic Reject','0000000000',80.00,'CI rejected donation','nagad','agent','CI-TX-REJECT-001','pending')");
     $rejectedId = (int) $pdo->lastInsertId();
