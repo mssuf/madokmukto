@@ -42,7 +42,7 @@ try {
         bucket_hash CHAR(64) NOT NULL,
         window_started_at DATETIME NOT NULL,
         attempts SMALLINT UNSIGNED NOT NULL DEFAULT 0,
-        updated_at DATETIME NOT NULL,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         PRIMARY KEY(action_key,bucket_hash),
         KEY idx_public_rate_updated(updated_at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
