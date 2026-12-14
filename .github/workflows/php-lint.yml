@@ -847,6 +847,39 @@ jobs:
           CAMPAIGNS_TEST_DB_PASSWORD: ci-campaigns-password
         run: php tests/campaigns-http-runtime.php
 
+  admin-core-http-runtime:
+    name: Admin Core login, dashboard, account and logout HTTP runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-admin-core-password
+          MYSQL_DATABASE: admin_core_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-admin-core-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Exercise login, session rotation, role-aware dashboard, account password and logout
+        env:
+          ADMIN_CORE_TEST_DB_HOST: 127.0.0.1
+          ADMIN_CORE_TEST_DB_NAME: admin_core_http_test
+          ADMIN_CORE_TEST_DB_USER: root
+          ADMIN_CORE_TEST_DB_PASSWORD: ci-admin-core-password
+        run: php tests/admin-core-http-runtime.php
+
   production-responsive-browser-qa:
     name: Production responsive browser QA (read-only)
     runs-on: ubuntu-24.04
