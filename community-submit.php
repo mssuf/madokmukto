@@ -23,7 +23,7 @@ try {
     $localityId = (int)($_POST['locality_id'] ?? 0);
     $rootId = (int)($_POST['root_id'] ?? 0);
     $wardId = (int)($_POST['ward_id'] ?? 0);
-    if ($localityId < 1 || $rootId < 1 || $wardId < 1) pc_fail('ইউনিয়ন/পৌরসভা, গ্রাম/মহল্লা ও ওয়ার্ড নম্বর—তিনটিই নির্বাচন করুন।');
+    if ($localityId < 1 || $rootId < 1 || $wardId < 1) pc_fail('ইউনিয়ন/পৌরসভা, গ্রাম/মৌজা/মহল্লা ও ওয়ার্ড নম্বর—তিনটিই নির্বাচন করুন।');
     $rootCheck = $pdo->prepare("SELECT l.id,l.parent_id,l.locality_type,p.locality_type AS parent_type,g.locality_type AS grand_type,h.locality_type AS great_type FROM community_localities l LEFT JOIN community_localities p ON p.id=l.parent_id LEFT JOIN community_localities g ON g.id=p.parent_id LEFT JOIN community_localities h ON h.id=g.parent_id WHERE l.id=? AND l.is_active=1");
     $rootCheck->execute([$rootId]);
     $rootRow = $rootCheck->fetch(PDO::FETCH_ASSOC);
@@ -40,9 +40,21 @@ try {
     $wardCheck = $pdo->prepare("SELECT id FROM community_localities WHERE id=? AND parent_id=? AND locality_type='ward' AND is_active=1");
     $wardCheck->execute([$wardId,$rootId]);
     if (!$wardCheck->fetchColumn()) pc_fail('নির্বাচিত ওয়ার্ডটি এই ইউনিয়ন/পৌরসভার অন্তর্ভুক্ত নয়।');
-    $villageCheck = $pdo->prepare("SELECT l.id FROM community_localities l LEFT JOIN community_localities p ON p.id=l.parent_id LEFT JOIN community_localities g ON g.id=p.parent_id WHERE l.id=? AND l.is_active=1 AND l.locality_type IN ('village','neighbourhood') AND ((l.parent_id=? AND p.locality_type IN ('union','municipality','city_corporation')) OR (p.locality_type='ward' AND p.parent_id=? AND g.locality_type IN ('union','municipality','city_corporation'))) LIMIT 1");
-    $villageCheck->execute([$localityId,$rootId,$rootId]);
-    if (!$villageCheck->fetchColumn()) pc_fail('নির্বাচিত গ্রাম/মহল্লা এই ইউনিয়ন/পৌরসভার তালিকায় নেই।');
+    $placeCheck = $pdo->prepare("SELECT id,parent_id,locality_type FROM community_localities WHERE id=? AND is_active=1");
+    $placeCheck->execute([$localityId]);
+    $placeRow = $placeCheck->fetch(PDO::FETCH_ASSOC);
+    if (!$placeRow || !in_array((string)$placeRow['locality_type'], ['village','mouza','neighbourhood'], true)) pc_fail('গ্রাম/মৌজা/মহল্লার নির্বাচন সঠিক নয়।');
+    $ancestorId = (int)($placeRow['parent_id'] ?? 0);
+    $belongsToRoot = false;
+    $ancestorCheck = $pdo->prepare("SELECT parent_id FROM community_localities WHERE id=? AND is_active=1");
+    for ($depth = 0; $depth < 12 && $ancestorId > 0; $depth++) {
+        if ($ancestorId === $rootId) { $belongsToRoot = true; break; }
+        $ancestorCheck->execute([$ancestorId]);
+        $ancestorParent = $ancestorCheck->fetchColumn();
+        if ($ancestorParent === false || $ancestorParent === null) break;
+        $ancestorId = (int)$ancestorParent;
+    }
+    if (!$belongsToRoot) pc_fail('নির্বাচিত গ্রাম/মৌজা/মহল্লা এই প্রশাসনিক এলাকার অন্তর্ভুক্ত নয়।');
     $ref = static function(string $prefix): string { return $prefix . '-' . strtoupper(bin2hex(random_bytes(5))); };
     if ($action === 'household') {
         $name = trim((string)($_POST['contact_name'] ?? ''));
