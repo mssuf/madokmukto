@@ -21,6 +21,8 @@ $checks = [
     [$script, 'duplicate_existing', 'existing source-key duplicate detection'],
     [$script, 'Parent record batch-এ নেই', 'parent hierarchy validation'],
     [$script, 'sourceRefs', 'source evidence inspection'],
+    [$script, 'low_confidence_name_match', 'low-confidence source matches remain review warnings'],
+    [$script, 'legacy_without_bbs_code', 'legacy rows without BBS codes remain review warnings'],
     [$script, 'Canonical locality table was not changed.', 'preview does not write canonical localities'],
     [$page, "admin_require_permission(\$user, 'community.import')", 'permission-protected preview dashboard'],
     [$page, 'LIMIT 50 OFFSET', 'candidate pagination'],
