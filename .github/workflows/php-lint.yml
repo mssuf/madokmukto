@@ -814,6 +814,39 @@ jobs:
           NOTICES_TEST_DB_PASSWORD: ci-notices-password
         run: php tests/notices-http-runtime.php
 
+  campaigns-http-runtime:
+    name: Campaigns and Funds authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-campaigns-password
+          MYSQL_DATABASE: campaigns_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-campaigns-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO and mbstring
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring
+          coverage: none
+      - name: Exercise fund/project CRUD, target validation and transaction safety
+        env:
+          CAMPAIGNS_TEST_DB_HOST: 127.0.0.1
+          CAMPAIGNS_TEST_DB_NAME: campaigns_http_test
+          CAMPAIGNS_TEST_DB_USER: root
+          CAMPAIGNS_TEST_DB_PASSWORD: ci-campaigns-password
+        run: php tests/campaigns-http-runtime.php
+
   production-responsive-browser-qa:
     name: Production responsive browser QA (read-only)
     runs-on: ubuntu-24.04
