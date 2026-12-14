@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/homepage_builder.php';
 
-function preview_copy_assert($condition, string $message): void
+function preview_copy_assert($condition, string $message)
 {
     if (!$condition) {
         throw new RuntimeException('Homepage preview/copy contract failed: ' . $message);
