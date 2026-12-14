@@ -53,6 +53,7 @@ if (!function_exists('admin_render_header')) {
                 ['ডেটাবেজ আপডেট', 'database-update.php', 'database.manage', 'database'],
                 ['ওয়েবসাইট সেটিংস', 'site-settings.php', 'website.settings.manage', 'site-settings'],
                 ['Header / Footer Menu', 'site-menu.php', 'website.navigation.manage', 'site-menu'],
+                ['Homepage Builder', 'homepage-builder.php', 'homepage.content.manage|homepage.content.approve|homepage.content.publish', 'homepage-builder'],
             ]],
         ];
 
