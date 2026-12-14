@@ -455,7 +455,7 @@ try {
     if ($postedRollbackLines !== 0) throw new RuntimeException('Failed voucher posting leaked into posted ledger lines.');
 
     $auditCount = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action IN ('donation_submission_approve','donation_submission_reject','finance_adjustment_requested','finance_adjustment_approved','journal_voucher_submitted','journal_voucher_posted')")->fetchColumn();
-    if ($auditCount !== 8) throw new RuntimeException('Expected Finance audit events were not persisted; found ' . $auditCount . '.');
+    if ($auditCount !== 9) throw new RuntimeException('Expected Finance audit events were not persisted; found ' . $auditCount . '.');
 
     echo "PASS: isolated Finance HTTP login, role boundaries, payment approve/reject and deduplication, adjustment maker-checker/reversal, balanced voucher posting, Trial Balance and audit events.\n";
 } finally {
