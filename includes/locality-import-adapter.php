@@ -53,16 +53,7 @@ function locality_import_parent_key(array $record, string $type): string
         }
     }
 
-    // Last-resort ancestor fields are accepted only when no closer relation
-    // was supplied; the preview's parent-type validation still applies.
-    foreach (['zillaKey', 'districtKey', 'upazilaKey', 'unionKey', 'municipalityKey', 'cityCorporationKey', 'wardKey', 'mouzaKey', 'divisionKey'] as $field) {
-        foreach ([$relations, $record] as $source) {
-            if (isset($source[$field]) && is_string($source[$field])) {
-                $value = trim($source[$field]);
-                if ($value !== '') return $value;
-            }
-        }
-    }
-
+    // Do not substitute an ancestor when the immediate parent relation is
+    // missing. The preview must flag incomplete hierarchy instead.
     return '';
 }
