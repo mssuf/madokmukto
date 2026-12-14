@@ -68,6 +68,9 @@ jobs:
       - name: Verify Admin runtime diagnostics contract
         run: bash tests/admin-runtime-guard-contract.sh
 
+      - name: Verify Admin System Health read-only contract
+        run: bash tests/admin-system-health-contract.sh
+
       - name: Verify Admin navigation and dashboard routes
         run: bash tests/admin-route-contract.sh
 
