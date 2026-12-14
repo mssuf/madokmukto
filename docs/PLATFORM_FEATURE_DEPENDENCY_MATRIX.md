@@ -54,7 +54,7 @@
 | `audit-logs.php` | Audit event listing | `audit_logs`, Admin users | `audit.view` | Accountability | Read-only, role denial, pagination, private cache |
 | `audit-integrity.php` | Hash-chain integrity verification | Migration 019: `audit_log_chain`, `audit_chain_state` | `audit.view` | Tamper-evidence | Backfill, concurrency, tamper detection, consistency |
 | `database-update.php` | Base-table check, migration registry, required-object checks | Base schema + migrations 002–024 + `schema_migrations` | `database.manage` (Super Admin) | All Admin/public modules | Staging clone, partial failure, rerun, drift, backup and rollback |
-| `system-health.php` | Read-only PHP/runtime, MySQL `SELECT 1`, required-table, Gallery storage and disk-capacity diagnostics; no repair/write actions | Existing MySQL metadata and filesystem APIs; no migration | `system.health.view` (Super Admin only) | Operational visibility; does not replace HostNin logs, backup restore or end-to-end QA | Source/role contracts added; isolated HTTP and responsive staging acceptance pending |
+| `backup-operations.php` | Backup inventory, scope/security evidence, retention dates and isolated staging restore-test register; no archive execution or deletion | Migration 028: `backup_operations`, `backup_restore_tests` | `backup.manage` (Super Admin only) | HostNin control-panel backup and external offsite storage; operational evidence only | Isolated MySQL replay, authenticated HTTP record/verify/restore evidence, role denial and audit; actual HostNin archive/restore remains operator-verified |\n| `system-health.php` | Read-only PHP/runtime, MySQL `SELECT 1`, required-table, Gallery storage and disk-capacity diagnostics; no repair/write actions | Existing MySQL metadata and filesystem APIs; no migration | `system.health.view` (Super Admin only) | Operational visibility; does not replace HostNin logs, backup restore or end-to-end QA | Source/role contracts added; isolated HTTP and responsive staging acceptance pending |
 
 ## 3. Public Website and Admin dependency map
 
@@ -180,3 +180,13 @@ A feature is not complete until all relevant gates pass:
 - Checks cover PHP runtime/extensions, error-display/logging configuration, MySQL `SELECT 1`, a fixed allowlist of required tables, Gallery storage presence/writability and available disk capacity.
 - Added `tests/admin-system-health-contract.sh`, RBAC cases, route authorization coverage and CI workflow wiring.
 - CI for the latest branch head has not yet been observed. Authenticated isolated HTTP execution, real HostNin runtime behavior and responsive browser QA remain pending. This module is not deployed to Production.
+
+
+## Backup Operations Management — 2026-12-14
+
+- Added Migration 028 with append-oriented backup inventory and isolated restore-test evidence tables. Backup records cannot be deleted while restore evidence references them.
+- Added Super Admin-only `admin/backup-operations.php`, using existing authentication, RBAC, CSRF, InnoDB transactions and required audit events.
+- Backup records start as Recorded. The operator attestation checklist requires full database/application/uploads/private-evidence/server-config coverage, encryption, offsite copy, positive archive size and a SHA-256 value before marking the record Verified.
+- **Verified is an operator-entered metadata attestation, not independent archive verification:** the application does not open the archive, recompute its checksum, confirm its remote existence, or run a restore.
+- Restore-test evidence is accepted only for a Verified backup and the fixed `isolated_staging` environment. Production restore and destructive archive deletion are not available.
+- Retention dates are reminders only; no archive is automatically deleted or purged. HostNin backup controls remain external and require an authorized operator.
