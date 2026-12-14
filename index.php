@@ -137,10 +137,10 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
 <?php endif; ?>
 <?php if (madokmukto_homepage_section_visible('quick-links')): ?>
 <section class="quick-links"><div class="container quick-links-inner">
-<a href="#work"><span>01</span><?= e($lang === 'bn' ? 'আমাদের উদ্যোগ' : 'Our focus areas') ?><b>↗</b></a>
-<a href="#news"><span>02</span><?= e($lang === 'bn' ? 'সংবাদ' : 'News') ?><b>↗</b></a>
-<a href="#activities"><span>03</span><?= e($lang === 'bn' ? 'কার্যক্রম' : 'Activities') ?><b>↗</b></a>
-<a href="#gallery"><span>04</span><?= e($lang === 'bn' ? 'গ্যালারি' : 'Gallery') ?><b>↗</b></a>
+<?php if (madokmukto_homepage_section_visible('work')): ?><a href="#work"><span>01</span><?= e($lang === 'bn' ? 'আমাদের উদ্যোগ' : 'Our focus areas') ?><b>↗</b></a><?php endif; ?>
+<?php if (madokmukto_homepage_section_visible('news')): ?><a href="#news"><span>02</span><?= e($lang === 'bn' ? 'সংবাদ' : 'News') ?><b>↗</b></a><?php endif; ?>
+<?php if (madokmukto_homepage_section_visible('activities')): ?><a href="#activities"><span>03</span><?= e($lang === 'bn' ? 'কার্যক্রম' : 'Activities') ?><b>↗</b></a><?php endif; ?>
+<?php if (madokmukto_homepage_section_visible('gallery')): ?><a href="#gallery"><span>04</span><?= e($lang === 'bn' ? 'গ্যালারি' : 'Gallery') ?><b>↗</b></a><?php endif; ?>
 </div></section>
 <?php endif; ?>
 <?php if (madokmukto_homepage_section_visible('about')): ?>
