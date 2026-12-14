@@ -26,6 +26,29 @@ try {
     $extension = madokmukto_media_validate_image($tmp, 'image/png', strlen($png));
     media_assert($extension === 'png', 'Valid PNG should return canonical extension.');
 
+    // getimagesize() reads PNG IHDR dimensions without decoding image pixels.
+    $widePng = substr_replace($png, pack('N', 8001), 16, 4);
+    file_put_contents($tmp, $widePng);
+    $rejected = false;
+    try {
+        madokmukto_media_validate_image($tmp, 'image/png', strlen($widePng));
+    } catch (InvalidArgumentException $error) {
+        $rejected = true;
+    }
+    media_assert($rejected, 'Image width above 8000 pixels must be rejected.');
+
+    $pixelLimitPng = substr_replace($png, pack('N', 5000), 16, 4);
+    $pixelLimitPng = substr_replace($pixelLimitPng, pack('N', 5000), 20, 4);
+    file_put_contents($tmp, $pixelLimitPng);
+    $rejected = false;
+    try {
+        madokmukto_media_validate_image($tmp, 'image/png', strlen($pixelLimitPng));
+    } catch (InvalidArgumentException $error) {
+        $rejected = true;
+    }
+    media_assert($rejected, 'Image above 20 megapixels must be rejected.');
+
+    file_put_contents($tmp, $png);
     $rejected = false;
     try {
         madokmukto_media_validate_image($tmp, 'image/jpeg', strlen($png));
