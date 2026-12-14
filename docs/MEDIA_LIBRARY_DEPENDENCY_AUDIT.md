@@ -74,3 +74,10 @@ Current scope is a recent-image gallery (maximum 100 Admin rows; six published p
 - CI run #987's production responsive browser job did not pass because the live origin presented a Security Verification challenge; responsive layout is therefore not verified.
 - No production migration, production DB write, PR merge or deployment was performed.
 - Gallery multipart runtime, real HostNin storage behavior, production Admin CRUD and backup/restore remain unverified.
+
+
+## Follow-up implementation — Media Library lifecycle
+
+Migration 027 and the Gallery integration now provide additive `media_gallery_usage` and `media_gallery_trash` tables. Published Homepage Gallery media is tracked as a `homepage_gallery/published-feed` reference. Trash is blocked while references exist; the operator must archive the image first. Moving an unreferenced image to trash retains its database record and uploaded file. Restore removes the trash marker and returns the item as a draft. The public Homepage excludes trashed items when Migration 027 is present, while the old published-only query remains available before the migration is installed.
+
+The implementation intentionally has no permanent purge endpoint. Future purge must have a retention policy, separate permission, backup/restore evidence, usage recheck, file-path allowlisting and post-commit cleanup. HostNin storage, `.htaccess` execution rules and production database migration state remain unverified.
