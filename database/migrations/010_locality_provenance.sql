@@ -11,7 +11,7 @@ SET @has_source_title = (
 SET @sql_source_title = IF(
   @has_source_title = 0,
   'ALTER TABLE community_localities ADD COLUMN source_title VARCHAR(255) NULL AFTER code',
-  'SELECT 1'
+  'SET @migration_010_noop = 1'
 );
 PREPARE stmt_source_title FROM @sql_source_title;
 EXECUTE stmt_source_title;
@@ -24,7 +24,7 @@ SET @has_source_url = (
 SET @sql_source_url = IF(
   @has_source_url = 0,
   'ALTER TABLE community_localities ADD COLUMN source_url VARCHAR(500) NULL AFTER source_title',
-  'SELECT 1'
+  'SET @migration_010_noop = 1'
 );
 PREPARE stmt_source_url FROM @sql_source_url;
 EXECUTE stmt_source_url;
@@ -37,7 +37,7 @@ SET @has_relationship_status = (
 SET @sql_relationship_status = IF(
   @has_relationship_status = 0,
   'ALTER TABLE community_localities ADD COLUMN relationship_status ENUM(\'verified\',\'unverified\',\'pending\',\'not_applicable\') NOT NULL DEFAULT \'pending\' AFTER source_url',
-  'SELECT 1'
+  'SET @migration_010_noop = 1'
 );
 PREPARE stmt_relationship_status FROM @sql_relationship_status;
 EXECUTE stmt_relationship_status;
@@ -50,7 +50,7 @@ SET @has_source_checked_on = (
 SET @sql_source_checked_on = IF(
   @has_source_checked_on = 0,
   'ALTER TABLE community_localities ADD COLUMN source_checked_on DATE NULL AFTER relationship_status',
-  'SELECT 1'
+  'SET @migration_010_noop = 1'
 );
 PREPARE stmt_source_checked_on FROM @sql_source_checked_on;
 EXECUTE stmt_source_checked_on;
