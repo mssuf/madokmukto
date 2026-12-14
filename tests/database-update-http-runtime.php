@@ -176,7 +176,7 @@ try {
         throw new RuntimeException('Super Admin could not apply the allowlisted database migrations: HTTP ' . $applied['status'] . '; ' . substr(strip_tags($applied['body']), 0, 800));
     }
     $versions = $pdo->query('SELECT version,migration_name FROM schema_migrations ORDER BY version')->fetchAll();
-    if (count($versions) !== 27 || $versions[0]['version'] !== '002' || $versions[count($versions)-1]['version'] !== '028') {
+    if (count($versions) !== 28 || $versions[0]['version'] !== '002' || $versions[count($versions)-1]['version'] !== '029') {
         throw new RuntimeException('Database Update did not track all 27 allowlisted migration versions.');
     }
     $required = [
@@ -204,6 +204,16 @@ try {
         || (int) $pdo->query('SELECT COUNT(*) FROM news_posts')->fetchColumn() !== $beforeNews) {
         throw new RuntimeException('Database Update altered or removed pre-existing synthetic content records.');
     }
+    $localityTypes = $pdo->query("SELECT COLUMN_TYPE FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='community_localities' AND column_name='locality_type'")->fetchColumn();
+    foreach (['division','district','upazila','city_corporation'] as $type) {
+        if (strpos((string)$localityTypes, "'" . $type . "'") === false) throw new RuntimeException('Nationwide locality type missing after migration 029: ' . $type);
+    }
+    foreach (['source_publisher','source_record_key','dataset_version','verification_note'] as $column) {
+        $exists = $pdo->prepare("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='community_localities' AND column_name=?");
+        $exists->execute([$column]);
+        if ((int)$exists->fetchColumn() !== 1) throw new RuntimeException('Nationwide locality provenance column missing: ' . $column);
+    }
+
     $chainCount = (int) $pdo->query('SELECT COUNT(*) FROM audit_log_chain')->fetchColumn();
     $auditCount = (int) $pdo->query('SELECT COUNT(*) FROM audit_logs')->fetchColumn();
     if ($chainCount !== $auditCount) throw new RuntimeException('Database Update did not chain all audit records after migration 019.');
