@@ -171,6 +171,42 @@ jobs:
           echo "Public form SQL and base schema contracts verified."
 
 
+  migration-010-mysql-integration:
+    name: Migration 010 isolated MySQL replay and partial-schema integration
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-migration-password
+          MYSQL_DATABASE: migration_010_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-migration-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+
+      - name: Verify fresh apply, replay, curated-value preservation and partial-schema recovery
+        env:
+          MIGRATION_TEST_DB_HOST: 127.0.0.1
+          MIGRATION_TEST_DB_PORT: '3306'
+          MIGRATION_TEST_DB_NAME: migration_010_test
+          MIGRATION_TEST_DB_USER: root
+          MIGRATION_TEST_DB_PASSWORD: ci-migration-password
+        run: php tests/migration-010-mysql-integration.php
+
   homepage-builder-mysql-integration:
     name: Homepage Builder isolated MySQL integration
     runs-on: ubuntu-latest
