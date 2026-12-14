@@ -69,7 +69,7 @@
 | Member/volunteer forms | `join.php` | `members.php`, `volunteers.php` | `members`, `volunteers` | Verify public intake to Admin review |
 | Contact form | `contact.php` | `contact-messages.php` | `contact_messages` | Verify intake, rate limiting and Admin handling |
 | Community submissions | Existing public community issue/household intake components | `community-data.php` | Localities, household cases, issues, support/history/evidence | Verify consent, privacy and verified aggregate-only public output |
-| Privacy / terms / SEO | `privacy.php`, `terms.php`, `robots.txt`, `sitemap.php` | SEO manager not found | Mostly route/template-driven | SEO control panel is a future gap; retain current endpoints |
+| Privacy / terms / SEO | `privacy.php`, `terms.php`, `robots.txt`, `sitemap.php` | `site_settings` allowlisted SEO keys | `website.seo.manage` (Super Admin/Admin) | SEO Settings controls bilingual homepage title/description; existing canonical, robots, hreflang and sitemap behavior retained | Validate bilingual metadata output, safe fallback, RBAC, audit, sitemap regression and live indexing separately |
 
 ## 4. Central RBAC baseline
 
@@ -81,16 +81,16 @@ Existing role names:
 - `reviewer`
 
 Existing central permission identifiers include:
-`dashboard.view`, `analytics.view`, `notification.manage`, `content.manage`, `community.view`, `community.manage`, `community.verify`, `finance.view`, `finance.account.manage`, `finance.journal.create`, `finance.journal.review`, `finance.trial_balance`, `finance.adjustment.request`, `finance.adjustment.review`, `donation.review`, `donation.channels.manage`, `audit.view`, `contact.manage`, `evidence.view`, `admin_users.manage`, `database.manage`.
+`dashboard.view`, `analytics.view`, `notification.manage`, `content.manage`, `community.view`, `community.manage`, `community.verify`, `finance.view`, `finance.account.manage`, `finance.journal.create`, `finance.journal.review`, `finance.trial_balance`, `finance.adjustment.request`, `finance.adjustment.review`, `donation.review`, `donation.channels.manage`, `audit.view`, `contact.manage`, `evidence.view`, `admin_users.manage`, `database.manage`, `website.settings.manage`, `website.navigation.manage`, `website.seo.manage`, `homepage.content.manage`, `homepage.content.approve`, `homepage.content.publish`.
 
-The current role contract has 44 explicit allow/deny cases, including community verification access. The community data route now delegates its route and action authorization to the central permission policy rather than maintaining duplicate hard-coded role allowlists. The navigation filters links by permission; this is not a substitute for server-side authorization. Modules with action-specific role checks (community data, notifications, finance adjustments, vouchers, payment channels) require full route-and-action negative testing. Dynamic role/permission editing is not present in the audited baseline.
+The current role contract has 49 explicit allow/deny cases, including community verification and SEO-settings access. The community data route now delegates its route and action authorization to the central permission policy rather than maintaining duplicate hard-coded role allowlists. The navigation filters links by permission; this is not a substitute for server-side authorization. Modules with action-specific role checks (community data, notifications, finance adjustments, vouchers, payment channels) require full route-and-action negative testing. Dynamic role/permission editing is not present in the audited baseline.
 
 ## 5. Database and migration findings
 
 - Base schema: `database/schema.sql`; versioned migration files: 002–024.
 - The migration manager maintains an allowlist and checks required tables/selected columns/seeds. Production applied versions are not observable from repository files.
 - Migrations 008–011 include seed data and ALTER operations; migration 020 creates accounting tables and seed accounts; migrations 021–024 add notices, organization structure, notifications and visitor analytics.
-- **Priority migration risk (hardened on feature branch):** migration 010 now checks each of its four `community_localities` columns independently before adding it, so partial column application can recover. Its metadata backfill now fills only missing source title/URL values, preserves existing relationship decisions and review dates, and no longer infers a verified village-to-ward relationship from `parent_id` alone. Static and isolated MySQL tests cover fresh apply, exact replay, curated-value preservation and a partially pre-existing schema. Production migration state remains unknown; staging replay is still required. The manager's comment describing the allowlisted migrations as idempotent CREATE TABLE statements is too broad for the actual migration set.
+- **Priority migration risk (hardened on feature branch):** migration 010 independently guards all four `community_localities` columns; its backfill fills only missing source title/URL values, preserves existing relationship decisions and review dates, and does not infer a verified village-to-ward relationship from `parent_id` alone. CI #968 isolated MySQL integration passed fresh apply, exact replay, curated-value preservation and partial-schema recovery. A replay no-op was also changed to avoid leaving an unconsumed result set. Production migration state remains unknown; staging replay is still required. The migration manager's claim that every allowlisted migration is CREATE TABLE-only remains inaccurate.
 - Migration 011 guards each `ward_id` addition with `information_schema`; 008 uses existence checks for seed rows; 009 requires explicit idempotency review.
 - Never infer that a migration is installed just because its file exists or CI passes.
 
@@ -120,14 +120,14 @@ The current role contract has 44 explicit allow/deny cases, including community 
 | Priority | Work item | Reason | Acceptance evidence |
 |---|---|---|---|
 | P0 | Preserve and freeze UI/public route baseline | Prevent regression while extending | Screenshots/route inventory and regression checks |
-| P0 | Fix migration 010 partial-rerun safety; correct migration-runner assumptions | Avoid failed or partially applied DB upgrades | Implemented on this feature branch; CI contract and staging replay still required |
+| P0 | Verify migration 010 partial-rerun safety; correct migration-runner assumptions | Avoid failed or partially applied DB upgrades and preserve curated provenance | CI #968 isolated MySQL integration passed; latest CI #980 and staging replay remain gates |
 | P0 | Finish route/action RBAC matrix | Prevent direct URL/action privilege gaps | Positive and negative tests for all five roles |
 | P0 | Complete Issue #7 authenticated staging QA | Existing release gate remains open | Redacted test evidence for login, CRUD, finance, audit |
 | P1 | Build Website Settings control on existing `site_settings` | Required Admin foundation | Schema mapping, permissions, audit, validation |
 | P1 | Header/Footer/Menu management | Current website content control gap | Draft/preview/publish/rollback, public regression |
 | P1 | Homepage Content & Section Control Builder | Required first builder release | Allowlisted sections only; no executable content |
 | P1 | Content revision/approval and rollback | Safe publishing workflow | Immutable revisions and verified restore |
-| P1 | SEO settings and sitemap controls | Existing SEO routes need central control | Canonical/meta/robots validation and sitemap checks |
+| P1 | SEO settings and sitemap controls | Existing SEO routes need central control | Bilingual homepage title/description Admin module implemented on feature branch using `site_settings`; RBAC, CSRF, audit and responsive UI contracts added; CI #980 pending. Existing canonical/meta/robots/sitemap routes retained. |
 | P1 | Media Library expansion from existing gallery | Reuse current media storage | Upload validation, metadata, usage tracking, safe delete |
 | P2 | System health, backup/restore and retention | Operational resilience | Encrypted backup and successful isolated restore |
 | P2 | Email delivery/queue and payment gateway assessment | Integration gap | Provider-independent queue; gateway only after lawful merchant integration |
@@ -152,10 +152,11 @@ A feature is not complete until all relevant gates pass:
 ## 9. Current decision
 
 - Phase 0 repository inventory and initial module dependency inspection: **completed**.
+- Phase 1 SEO Settings: **implemented on feature branch; CI/runtime verification pending**. It controls only bilingual homepage title and description; no arbitrary metadata, robots, canonical, or executable content overrides.
 - Full authenticated/runtime and production database verification: **pending / environment-dependent**.
 - Dependency matrix baseline: **this document**.
 - First code-level correction: **implemented on this feature branch** — migration 010 independently guards all four provenance columns; its backfill preserves existing source metadata, verification decisions and review dates, and does not auto-verify a village-to-ward relationship from hierarchy alone. Static regression checks and a dedicated isolated MySQL integration test cover fresh apply, replay, curated-value preservation and partial-column recovery. The migration-runner comment was corrected so it no longer incorrectly describes every migration as CREATE TABLE-only. CI and staging evidence remain release gates.
 - Community action authorization has also been centralized without changing the existing role sets: `community.view` (read), `community.manage` (editor/admin management), and `community.verify` (admin/reviewer verification, support, progress, evidence and inspections). RBAC contract coverage now includes allow/deny cases and verifies the route uses central gates.
-- This is not yet production-verified: actual MySQL partial-application replay and authenticated negative RBAC tests must pass on a staging clone before merge/deployment.
+- This is not yet production-verified: migration 010 passed isolated CI MySQL replay, but production/staging migration state remains unknown. Authenticated negative RBAC, SEO Admin CRUD, browser rendering and backup/restore still require staging evidence before merge/deployment.
 - Do not start unrestricted Homepage Builder or redesign Admin/Public interfaces.
 - Continue on a feature branch and submit changes through a reviewable pull request. Do not merge or deploy until CI and required review gates pass.
