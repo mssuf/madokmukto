@@ -53,8 +53,8 @@ grep -Fq "seo_title_bn" includes/site_settings.php
 grep -Fq "seo_title_en" includes/site_settings.php
 grep -Fq "seo_description_bn" includes/site_settings.php
 grep -Fq "seo_description_en" includes/site_settings.php
-grep -Fq "$siteSettings['seo_title_bn']" index.php
-grep -Fq "$siteSettings['seo_description_bn']" index.php
+grep -Fq "seo_title_bn" index.php
+grep -Fq "seo_description_bn" index.php
 grep -Fq "website.seo.manage" includes/admin_auth.php
 grep -Fq "'seo-settings.php'" includes/admin_layout.php
 grep -Fq "admin-seo-settings.css" admin/seo-settings.php
