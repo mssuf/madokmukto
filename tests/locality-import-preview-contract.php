@@ -78,6 +78,9 @@ $parentCases = [
         'parentKey' => 'union:explicit',
         'unionKey' => 'union:fallback',
     ], 'village', 'union:explicit'],
+    ['relations parentKey is preserved', [
+        'relations' => ['parentKey' => 'union:relation-parent'],
+    ], 'village', 'union:relation-parent'],
     ['missing immediate parent is not guessed', [
         'relations' => ['administrativeArea' => ['kind' => 'upazila', 'key' => 'upazila:4']],
     ], 'village', ''],
@@ -89,5 +92,9 @@ foreach ($parentCases as $case) {
         exit(1);
     }
 }
-echo "PASS: " . count($checks) . " locality import preview/public lazy-loading contracts and "
-    . count($parentCases) . " immediate-parent resolution cases\\n";
+if (locality_import_text_length(str_repeat('ক', 181)) !== 181) {
+    fwrite(STDERR, "FAIL: Bengali character length must count Unicode characters, not bytes.\\n");
+    exit(1);
+}
+echo "PASS: " . count($checks) . " locality import preview/public lazy-loading contracts, "
+    . count($parentCases) . " immediate-parent resolution cases, and Unicode name-length validation\\n";
