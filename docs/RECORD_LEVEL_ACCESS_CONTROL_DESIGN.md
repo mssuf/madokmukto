@@ -193,3 +193,90 @@ No schema or enforcement is authorized by this source audit. If the Foundation a
 **Source audit completed; policy and implementation remain unapproved.** The current evidence-to-issue relationship is suitable for inherited evidence scope, but role bypass, locality inheritance, direct case-assignment precedence, unscoped-record handling and assignment governance remain owner decisions. Finance receipt scope remains a separate unresolved policy and must not be inferred from the Community Data model.
 
 Continue non-destructive source review and staging preparation only. No assignment migration, permission change, production data change, merge or deployment is authorized by this document.
+
+
+## 14. RED TEAM decision — National operating model (recommended baseline)
+
+**Decision status:** Architecture decision recommended by Red Team on 2026-12-14. This is the target policy for implementation planning. It does not itself authorize a production migration, change existing permissions, or grant any Admin account new access.
+
+### 14.1 Organization and geographic model
+
+Madokmukto Foundation is treated as one national organization operating throughout Bangladesh. Community Data must not be permanently tied to Gauripur, Mymensingh, Mawha Union, or any single pilot locality.
+
+Adopt one canonical geographic hierarchy:
+
+`Bangladesh → Division → District → Upazila/Thana → Union or Municipality → Ward → Village/Neighbourhood`
+
+- Use one canonical locality tree for the whole country; do not create separate, disconnected locality lists for each module.
+- A parent assignment includes its descendants by default: Bangladesh includes all divisions and localities; a district includes its upazilas and lower levels; a union/municipality includes its wards and villages; a ward includes its villages/neighbourhoods.
+- Exact-only assignment is available when a role must be limited to one locality node.
+- The hierarchy must support both Union Parishad and municipality/city-corporation areas. Do not force urban localities into a union-only structure.
+- Preserve existing locality IDs and records. Any missing national levels or locality-type support must be introduced additively, with migration replay and parent/child integrity tests. Do not rewrite or renumber existing locality data.
+- A national root record and authoritative Bangladesh administrative reference data should be established through a reviewed, idempotent seed/import process; do not fabricate localities or infer parentage from free text.
+
+### 14.2 Authorization rule: capability × geographic scope
+
+Every protected action must pass both independent checks:
+
+1. **Capability:** the existing role/permission system says the user may perform the action (view, create, edit, verify, manage, finance, etc.).
+2. **Scope:** the authenticated user has an active assignment covering the target record's authoritative locality, or an explicit narrowly-scoped case assignment.
+
+A geographic assignment never grants a capability the role does not have. A role never grants access to every locality merely because the user has that role. List queries must be scoped in SQL; detail, mutation, verification, export, and evidence-download requests must re-check scope server-side.
+
+### 14.3 Recommended role baseline
+
+| Existing role | National target policy |
+|---|---|
+| `super_admin` | Organization-wide administrative authority across Bangladesh; all sensitive access and privilege changes audited. Keep this role rare and tightly controlled. |
+| `admin` | May administer only the geographic jurisdiction explicitly assigned to the account. A national administrator receives an explicit Bangladesh-root assignment; a district administrator receives that district and descendants, etc. No implicit global bypass. |
+| `editor` | May create/update only the Community records and content allowed by existing permissions within assigned locality scope; cannot verify/approve unless separately granted by the existing permission policy. |
+| `reviewer` | May review/verify only records within assigned locality scope and only the actions already allowed by the role's permissions. |
+| `accounts` | No Community household/case/evidence access by default. Finance access is governed by a separate finance-unit scope, not Community locality scope. |
+
+Do not silently change the existing five-role permission matrix during the first implementation. First inventory real accounts and existing role grants; then add scope checks without broadening capabilities. Any change to role capabilities requires a separate regression-tested decision.
+
+### 14.4 Case and evidence assignment
+
+- Phase 1 should use locality assignments as the default operating model. It is simpler to administer nationally and naturally covers routine work in a jurisdiction.
+- Add typed direct assignments for a household case or development issue only when cross-jurisdiction specialist work genuinely requires it.
+- A direct case assignment grants access to that exact case only, not the entire locality, neighbouring cases, or unrelated records. It may permit access outside the user's normal locality only as an explicit, time-bounded exception.
+- Evidence inherits access from its parent development issue. Never grant evidence access through a standalone evidence ID assignment.
+- Inspections, progress updates and other child records inherit the parent issue/case scope. Their routes still resolve and verify the parent relationship before returning or changing data.
+- Case assignments require a reason, assigner, start/end time, active/revoked state and audit event. No self-assignment. Cross-jurisdiction assignments expire by default and require renewal.
+
+### 14.5 Assignment governance
+
+- A user cannot assign or expand their own scope.
+- A jurisdiction administrator may assign only within the jurisdiction they are authorized to administer and may not create a country-wide assignment.
+- Bangladesh-wide assignments, role elevation, emergency access, and Finance-wide scope require a separate authorized super-admin approval and an audit record.
+- Revocation takes effect on the next protected request. Expired/revoked assignments deny by default.
+- Emergency access is time-limited, reason-coded, prominently audited and reviewed after use; it is not a permanent hidden bypass.
+- Maintain an auditable assignment history; never overwrite the only evidence of who granted/revoked access and when.
+
+### 14.6 Finance receipt decision
+
+Use a **separate Finance-unit/geographic scope**, not Community locality assignments and not creator-only access.
+
+- Finance staff can view/manage only the finance unit or geographic financial jurisdiction assigned to them, subject to their existing Finance permissions.
+- A national Finance officer receives an explicit Bangladesh-wide Finance assignment; a district Finance officer receives the district's Finance scope.
+- The original recorder does not retain indefinite access solely because they created a receipt. Record creator remains provenance/audit data, not the authorization rule.
+- Donor-facing receipt verification must not reveal private donor information based only on a receipt number. Public verification, if present, should disclose only a minimal non-sensitive validity/status result.
+- Finance-wide access, refunds/adjustments, and sensitive donor-data exports require stronger permissions and explicit audit. Do not assume Community locality assignments authorize Finance access.
+- Before enforcement, inventory current Finance roles and pages and produce a dry-run showing exactly which accounts/receipts would remain accessible. Preserve current production behavior until the new scope is fully tested and approved for release.
+
+### 14.7 Rollout decision
+
+1. Keep current production behavior unchanged while building the national hierarchy and scope service on the PR branch.
+2. Audit existing locality data and current accounts; report missing/invalid parents, null locality links, duplicate assignments and unscoped records without changing them.
+3. Confirm HostNin MySQL/MariaDB version and supported recursive-query strategy. Scope evaluation must detect cycles and invalid ancestry and fail closed.
+4. Implement additive typed assignment tables and a central authorization service only after schema compatibility review.
+5. Add authenticated disposable-MySQL runtime tests for all five roles, national/district/upazila/union/municipality/ward/village scopes, descendants, exact-only assignments, expiry, revocation, cross-jurisdiction case exception, evidence inheritance, and Finance-unit isolation.
+6. Produce a no-write account/record access impact report and obtain review before enabling enforcement.
+7. Run migration, backup/restore, rollback and responsive/authenticated browser acceptance in isolated staging.
+8. Enable production enforcement only through a separately authorized release after all acceptance gates pass.
+
+### 14.8 Red Team conclusion
+
+**Adopt the national hierarchy and capability × scope model as the platform's target architecture. Do not choose either unrestricted role-wide access or a single-union restriction.** This supports nationwide growth while keeping household, evidence and donor information limited to people with a legitimate role and an explicit jurisdiction or case assignment.
+
+This is an architecture decision for the target design, not permission to alter production. Existing accounts, permissions, schema and records remain unchanged until the non-destructive inventory, implementation, tests, and release gates are complete.
