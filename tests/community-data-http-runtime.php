@@ -354,11 +354,25 @@ try {
     ], ['path' => $pdfPath, 'name' => 'synthetic-evidence.pdf']);
     unlink($pdfPath);
     if ($uploadResult['status'] !== 302) throw new RuntimeException('Valid private evidence upload failed: HTTP ' . $uploadResult['status'] . '; ' . substr(strip_tags($uploadResult['body']), 0, 600));
-    $evidence = $pdo->query('SELECT storage_name,sha256,file_size,mime_type FROM development_issue_evidence WHERE development_issue_id=' . $issueId . ' ORDER BY id DESC LIMIT 1')->fetch();
+    $evidence = $pdo->query('SELECT id,storage_name,sha256,file_size,mime_type FROM development_issue_evidence WHERE development_issue_id=' . $issueId . ' ORDER BY id DESC LIMIT 1')->fetch();
     if (!$evidence || $evidence['mime_type'] !== 'application/pdf' || strlen((string) $evidence['sha256']) !== 64) throw new RuntimeException('Evidence MIME/SHA-256 metadata was not stored.');
     $evidencePath = dirname($root) . '/madokmukto-private/evidence/' . $evidence['storage_name'];
     if (!is_file($evidencePath)) throw new RuntimeException('Evidence file was not stored outside the application document root.');
     $createdEvidence[] = $evidencePath;
+
+    // Evidence download must enforce its route permission and verify the bytes before streaming.
+    $downloadUrl = '/admin/evidence-download.php?id=' . (int) $evidence['id'];
+    $download = $request($downloadUrl, $admin);
+    if ($download['status'] !== 200 || strpos(implode("\\n", $download['headers']), 'Content-Type: application/pdf') === false || $download['body'] !== "%PDF-1.4\\nSynthetic CI evidence\\n%%EOF\\n") {
+        throw new RuntimeException('Authorized Admin evidence download did not return the verified PDF.');
+    }
+    if ($request($downloadUrl, $editor)['status'] !== 403) throw new RuntimeException('Editor unexpectedly passed the evidence.view download permission gate.');
+    if ($request($downloadUrl, $accounts)['status'] !== 403) throw new RuntimeException('Accounts unexpectedly passed the evidence.view download permission gate.');
+    $tamperedBytes = file_get_contents($evidencePath);
+    file_put_contents($evidencePath, $tamperedBytes . "tampered");
+    $tamperedDownload = $request($downloadUrl, $admin);
+    file_put_contents($evidencePath, $tamperedBytes);
+    if ($tamperedDownload['status'] !== 404) throw new RuntimeException('Tampered private evidence was streamed instead of rejected.');
 
     $spoofPath = tempnam(sys_get_temp_dir(), 'community-spoof-');
     file_put_contents($spoofPath, "not a PDF");
