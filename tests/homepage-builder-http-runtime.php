@@ -185,6 +185,42 @@ try {
     if ($preview['status'] !== 200 || strpos($preview['body'], 'মাদকমুক্ত ফাউন্ডেশন') === false) {
         throw new RuntimeException('Authenticated public Homepage Preview HTTP request failed: HTTP ' . $preview['status']);
     }
+    // Exercise the real Admin rollback action, followed by separate approval and publication.
+    $rollbackPage = $request('/admin/homepage-builder.php', $creatorCookies);
+    $rollbackToken = $csrf($rollbackPage['body']);
+    $rollbackResponse = $request('/admin/homepage-builder.php', $creatorCookies, [
+        'csrf' => $rollbackToken, 'action' => 'rollback', 'revision_id' => (string) $revision['id'],
+    ]);
+    if ($rollbackResponse['status'] !== 302) throw new RuntimeException('Rollback draft POST failed: HTTP ' . $rollbackResponse['status']);
+    $rollback = $pdo->query('SELECT id,revision_no,status,created_by,source_revision_id FROM homepage_revisions ORDER BY id DESC LIMIT 1')->fetch();
+    if (!$rollback || $rollback['status'] !== 'draft'
+        || (int) $rollback['created_by'] !== $creatorId
+        || (int) $rollback['source_revision_id'] !== (int) $revision['id']) {
+        throw new RuntimeException('Rollback draft provenance did not persist.');
+    }
+
+    $rollbackApprovalPage = $request('/admin/homepage-builder.php', $approverCookies);
+    $rollbackApproveToken = $csrf($rollbackApprovalPage['body']);
+    $rollbackApproved = $request('/admin/homepage-builder.php', $approverCookies, [
+        'csrf' => $rollbackApproveToken, 'action' => 'approve', 'revision_id' => (string) $rollback['id'],
+    ]);
+    if ($rollbackApproved['status'] !== 302) throw new RuntimeException('Rollback maker-checker approval failed: HTTP ' . $rollbackApproved['status']);
+    $rollbackPublisherPage = $request('/admin/homepage-builder.php', $publisherCookies);
+    $rollbackPublishToken = $csrf($rollbackPublisherPage['body']);
+    $rollbackPublished = $request('/admin/homepage-builder.php', $publisherCookies, [
+        'csrf' => $rollbackPublishToken, 'action' => 'publish', 'revision_id' => (string) $rollback['id'],
+    ]);
+    if ($rollbackPublished['status'] !== 302) throw new RuntimeException('Rollback publication POST failed: HTTP ' . $rollbackPublished['status']);
+    $rollbackPointer = (int) $pdo->query('SELECT revision_id FROM homepage_publication WHERE id=1')->fetchColumn();
+    $rollbackHistoryCount = (int) $pdo->query("SELECT COUNT(*) FROM homepage_publication_history WHERE revision_id=" . (int) $rollback['id'] . " AND previous_revision_id=" . (int) $revision['id'] . " AND action='rollback_publish'")->fetchColumn();
+    if ($rollbackPointer !== (int) $rollback['id'] || $rollbackHistoryCount !== 1) {
+        throw new RuntimeException('Rollback publication pointer/history did not persist atomically.');
+    }
+    $rollbackPreview = $request('/index.php?homepage_preview=' . (int) $rollback['id'] . '&lang=en', $publisherCookies);
+    if ($rollbackPreview['status'] !== 200 || strpos($rollbackPreview['body'], 'Drug-free') === false) {
+        throw new RuntimeException('Rollback revision authenticated preview failed: HTTP ' . $rollbackPreview['status']);
+    }
+
     $auditCount = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action IN ('admin_login','homepage_revision_created','homepage_revision_approved','homepage_revision_published')")->fetchColumn();
     if ($auditCount < 6) throw new RuntimeException('Expected login and Builder audit events were not persisted.');
 
