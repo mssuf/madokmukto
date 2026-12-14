@@ -301,6 +301,40 @@ jobs:
           BACKUP_TEST_DB_PASSWORD: ci-backup-password
         run: php tests/backup-operations-mysql-integration.php
 
+  media-library-mysql-integration:
+    name: Media Library usage and reversible trash MySQL integration
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-media-password
+          MYSQL_DATABASE: media_library_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-media-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Verify Media Library migration replay, usage protection and restore lifecycle
+        env:
+          MEDIA_TEST_DB_HOST: 127.0.0.1
+          MEDIA_TEST_DB_PORT: '3306'
+          MEDIA_TEST_DB_NAME: media_library_test
+          MEDIA_TEST_DB_USER: root
+          MEDIA_TEST_DB_PASSWORD: ci-media-password
+        run: php tests/media-library-mysql-integration.php
+
   homepage-builder-http-runtime:
     name: Homepage Builder and SEO isolated HTTP runtime
     runs-on: ubuntu-latest
