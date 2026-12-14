@@ -304,8 +304,8 @@ try {
             'submission_id' => (string) $rollbackSubmissionId, 'decision' => 'approve',
             'admin_note' => 'CI forced rollback verification',
         ]);
-        if ($rollbackApproval['status'] !== 200 || strpos($rollbackApproval['body'], 'কাজটি সম্পন্ন হয়নি') === false) {
-            throw new RuntimeException('Forced payment audit failure did not return the expected safe error: HTTP ' . $rollbackApproval['status'] . '; body=' . substr(trim(strip_tags((string) $rollbackApproval['body'])), -1000));
+        if ($rollbackApproval['status'] !== 200 || strpos($rollbackApproval['body'], 'কাজটি সম্পন্ন হয়নি') === false || strpos($rollbackApproval['body'], 'পেমেন্ট যাচাই করে অনুমোদন করা হয়েছে') !== false) {
+            throw new RuntimeException('Forced payment audit failure did not show only the safe error: HTTP ' . $rollbackApproval['status'] . '; body=' . substr(trim(strip_tags((string) $rollbackApproval['body'])), -1000));
         }
     } finally {
         $pdo->exec('DROP TRIGGER IF EXISTS finance_ci_fail_donation_audit');
