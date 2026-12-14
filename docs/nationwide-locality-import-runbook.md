@@ -42,6 +42,36 @@ The CLI accepts UTF-8 JSONL: one entity object per line, not a collection envelo
 
 Do not merge unlike code systems. Preserve the complete original record in the preview candidate payload for later review.
 
+## Independent Address BD release adapter notes
+
+The inspected `data-2026.08.04` release manifest reports 23 collections and 346,880 total records across its assets. The JSONL builder creates a separate path for each source collection under `jsonl/`, mirroring the `entities/`, `facts/`, `national-portal/`, `official-source/`, `reports/`, and `review/` directories. It is not one flat locality-only file.
+
+**Never pass the whole JSONL archive or concatenate every collection into the locality importer.** Fact rows, source observations, demographic rows and review rows are not canonical locality entities. Only inspect candidate files under `jsonl/entities/`; preserve other collections as evidence/review material, not locality rows.
+
+The source entity schema uses a discriminated `kind` and `relations`. For a village, `relations.administrativeArea` can point to its upazila while `relations.localArea` points to its union (or another local-area kind). The immediate parent is the local-area key when present. The Madokmukto adapter therefore resolves village/ward/mouza/neighbourhood local-area relations before administrative ancestors, and also checks type-specific direct keys such as `unionKey`. It must never attach a village directly to its upazila when a union key is available.
+
+The release schema also describes a separate metropolitan-thana branch. A metropolitan thana is not a city corporation, union, ward, or village. Since the current Madokmukto locality enum does not provide a verified metropolitan-thana type, those records must remain unsupported/review candidates; do not map them to another type. Likewise, a nested `mauza` attribute on a village record is not a standalone mauza entity.
+
+The JSONL builder creates one JSONL file for each JSON collection that has a `records` array. Before staging import, list the archive's actual `jsonl/entities/` filenames, confirm their `entityType`/record `kind`, then create a filtered entity-only JSONL stream in parent-reference-complete scope. Preserve source collection filenames and the original release checksum in the batch evidence. Do not invent a filename or assume every entity collection is supported.
+
+The release's publisher-reported verification manifest says `valid=true`, 95,495 canonical entity keys, and no verification errors; it also warns that National Portal village observations are not all machine-readable/reconciled and some police rows remain observations. These are upstream claims, not a substitute for Madokmukto-side checksum, schema, hierarchy, duplicate, and source-term review.
+
+The release manifest inspected from the repository reports:
+- Version: `2026.08.04`
+- JSONL archive: `address-bd-data-2026.08.04-jsonl.tar.zst`
+- Size: 8,825,445 bytes
+- SHA-256: `a2121917f5303560add8a4d11b404f4b0b8fcb457f926637163441906695308f`
+
+The binary asset itself has not yet been downloaded and checksum-verified in the Madokmukto build environment. Do not claim it has been imported or validated locally.
+
+## Importer safeguards added
+
+- Immediate-parent resolution is now source-aware: village local-area/union relationships take precedence over upazila ancestors.
+- Direct relation keys can be read from either the `relations` object or the entity record, matching the upstream documented variants.
+- Explicit `parentKey` and `relations.parentKey` remain supported.
+- Name limits are checked as Unicode characters against the 180-character database columns, rather than using UTF-8 byte length.
+- Parent-type validation remains mandatory; missing or unsupported parents are not guessed.
+
 ## Build a preview batch
 
 Run from the repository root on a secured server CLI after Migration 030 has been applied. Keep the source file outside the public document root and do not place credentials in command arguments.
