@@ -293,6 +293,35 @@ try {
     $totals = $pdo->query("SELECT COALESCE(SUM(debit_amount),0) debit_total,COALESCE(SUM(credit_amount),0) credit_total FROM journal_lines l JOIN journal_entries j ON j.id=l.journal_entry_id WHERE j.status='posted'")->fetch();
     if (number_format((float) $totals['debit_total'], 2, '.', '') !== number_format((float) $totals['credit_total'], 2, '.', '')) throw new RuntimeException('Posted Trial Balance is not balanced.');
 
+    // Read-only reconciliation: matched, missing, duplicate, mismatched and orphaned legacy rows.
+    $pdo->exec("INSERT INTO donations(receipt_no,donor_name,amount,currency,received_at,recorded_by) VALUES
+        ('MMF-DON-CI-MISSING-001','Synthetic Missing',21.00,'BDT',NOW()," . $accountsId . "),
+        ('MMF-DON-CI-DUPLICATE-001','Synthetic Duplicate',22.00,'BDT',NOW()," . $accountsId . "),
+        ('MMF-DON-CI-MISMATCH-001','Synthetic Mismatch',23.00,'BDT',NOW()," . $accountsId . ")");
+    $pdo->exec("INSERT INTO finance_transactions(transaction_type,category,amount,description,transaction_date,reference_no,recorded_by) VALUES
+        ('income','CI duplicate ledger',22.00,'First matching entry',CURDATE(),'MMF-DON-CI-DUPLICATE-001'," . $accountsId . "),
+        ('income','CI duplicate ledger',22.00,'Second duplicate entry',CURDATE(),'MMF-DON-CI-DUPLICATE-001'," . $accountsId . "),
+        ('income','CI mismatch ledger',24.00,'Wrong amount',CURDATE(),'MMF-DON-CI-MISMATCH-001'," . $accountsId . "),
+        ('income','CI orphan ledger',31.00,'No donation row',CURDATE(),'MMF-DON-CI-ORPHAN-001'," . $accountsId . ")");
+    $reconciliationBefore = [
+        'donations' => (int) $pdo->query("SELECT COUNT(*) FROM donations WHERE receipt_no LIKE 'MMF-DON-CI-%'")->fetchColumn(),
+        'ledger' => (int) $pdo->query("SELECT COUNT(*) FROM finance_transactions WHERE reference_no LIKE 'MMF-DON-CI-%'")->fetchColumn(),
+    ];
+    $reconciliation = $request('/admin/finance-reconciliation.php?from=' . date('Y-m-d') . '&to=' . date('Y-m-d'), $accountsCookies);
+    if ($reconciliation['status'] !== 200
+        || strpos($reconciliation['body'], 'অনুদান ও আয়-খাতার মিল যাচাই') === false
+        || strpos($reconciliation['body'], 'MMF-DON-CI-MISSING-001') === false
+        || strpos($reconciliation['body'], 'MMF-DON-CI-DUPLICATE-001') === false
+        || strpos($reconciliation['body'], 'MMF-DON-CI-MISMATCH-001') === false
+        || strpos($reconciliation['body'], 'MMF-DON-CI-ORPHAN-001') === false) {
+        throw new RuntimeException('Finance reconciliation report did not identify all synthetic exception classes.');
+    }
+    $reconciliationAfter = [
+        'donations' => (int) $pdo->query("SELECT COUNT(*) FROM donations WHERE receipt_no LIKE 'MMF-DON-CI-%'")->fetchColumn(),
+        'ledger' => (int) $pdo->query("SELECT COUNT(*) FROM finance_transactions WHERE reference_no LIKE 'MMF-DON-CI-%'")->fetchColumn(),
+    ];
+    if ($reconciliationBefore !== $reconciliationAfter) throw new RuntimeException('Read-only reconciliation report mutated Finance data.');
+
     // Fault injection: audit failure during payment approval must roll back every ledger write.
     $pdo->exec("INSERT INTO donation_payment_submissions(donor_name,donor_phone,amount,purpose,provider,account_type,transaction_id,status) VALUES('Synthetic Rollback','0000000000',63.25,'CI rollback donation','bkash','personal','CI-TX-ROLLBACK-001','pending')");
     $rollbackSubmissionId = (int) $pdo->lastInsertId();
