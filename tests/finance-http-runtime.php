@@ -293,6 +293,63 @@ try {
     $totals = $pdo->query("SELECT COALESCE(SUM(debit_amount),0) debit_total,COALESCE(SUM(credit_amount),0) credit_total FROM journal_lines l JOIN journal_entries j ON j.id=l.journal_entry_id WHERE j.status='posted'")->fetch();
     if (number_format((float) $totals['debit_total'], 2, '.', '') !== number_format((float) $totals['credit_total'], 2, '.', '')) throw new RuntimeException('Posted Trial Balance is not balanced.');
 
+    // Fault injection: audit failure during payment approval must roll back every ledger write.
+    $pdo->exec("INSERT INTO donation_payment_submissions(donor_name,donor_phone,amount,purpose,provider,account_type,transaction_id,status) VALUES('Synthetic Rollback','0000000000',63.25,'CI rollback donation','bkash','personal','CI-TX-ROLLBACK-001','pending')");
+    $rollbackSubmissionId = (int) $pdo->lastInsertId();
+    $pdo->exec("CREATE TRIGGER finance_ci_fail_donation_audit BEFORE INSERT ON audit_logs FOR EACH ROW BEGIN IF NEW.action = 'donation_submission_approve' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'CI forced audit failure'; END IF; END");
+    try {
+        $rollbackPage = $request('/admin/donation-payments.php', $accountsCookies);
+        $rollbackApproval = $request('/admin/donation-payments.php', $accountsCookies, [
+            'csrf' => $csrf($rollbackPage['body']), 'action' => 'review',
+            'submission_id' => (string) $rollbackSubmissionId, 'decision' => 'approve',
+            'admin_note' => 'CI forced rollback verification',
+        ]);
+        if ($rollbackApproval['status'] !== 200 || strpos($rollbackApproval['body'], 'কাজটি সম্পন্ন হয়নি') === false) {
+            throw new RuntimeException('Forced payment audit failure did not return the expected safe error.');
+        }
+    } finally {
+        $pdo->exec('DROP TRIGGER IF EXISTS finance_ci_fail_donation_audit');
+    }
+    if ($pdo->query('SELECT status FROM donation_payment_submissions WHERE id=' . $rollbackSubmissionId)->fetchColumn() !== 'pending'
+        || (int) $pdo->query("SELECT COUNT(*) FROM donations WHERE payment_reference='CI-TX-ROLLBACK-001'")->fetchColumn() !== 0
+        || (int) $pdo->query("SELECT COUNT(*) FROM finance_transactions WHERE reference_no LIKE 'MMF-DON-%' AND description LIKE '%CI-TX-ROLLBACK-001%'")->fetchColumn() !== 0) {
+        throw new RuntimeException('Payment approval failure left partial donation or ledger writes; transaction rollback failed.');
+    }
+
+    // Fault injection: journal posting audit failure must leave the voucher pending and unposted.
+    $page = $request('/admin/vouchers.php', $makerCookies);
+    $rollbackVoucher = $request('/admin/vouchers.php', $makerCookies, [
+        'csrf' => $csrf($page['body']), 'action' => 'create', 'voucher_type' => 'journal',
+        'entry_date' => date('Y-m-d'), 'description' => 'CI synthetic posting rollback voucher',
+        'reference_no' => 'CI-VOUCHER-ROLLBACK-001',
+        'account_id' => [(string) $cashAccount, (string) $incomeAccount],
+        'line_description' => ['CI rollback debit', 'CI rollback credit'],
+        'debit' => ['63.25', ''], 'credit' => ['', '63.25'],
+    ]);
+    if ($rollbackVoucher['status'] !== 200 || strpos($rollbackVoucher['body'], 'অনুমোদনের জন্য জমা হয়েছে') === false) {
+        throw new RuntimeException('Could not create pending voucher for posting rollback test.');
+    }
+    $rollbackEntryId = (int) $pdo->query("SELECT id FROM journal_entries WHERE reference_no='CI-VOUCHER-ROLLBACK-001' ORDER BY id DESC LIMIT 1")->fetchColumn();
+    if ($rollbackEntryId < 1) throw new RuntimeException('Rollback voucher record was not persisted.');
+    $pdo->exec("CREATE TRIGGER finance_ci_fail_voucher_audit BEFORE INSERT ON audit_logs FOR EACH ROW BEGIN IF NEW.action = 'journal_voucher_posted' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'CI forced voucher audit failure'; END IF; END");
+    try {
+        $reviewPage = $request('/admin/vouchers.php', $reviewerCookies);
+        $rollbackPosting = $request('/admin/vouchers.php', $reviewerCookies, [
+            'csrf' => $csrf($reviewPage['body']), 'action' => 'approve',
+            'entry_id' => (string) $rollbackEntryId, 'review_note' => 'CI forced posting rollback',
+        ]);
+        if ($rollbackPosting['status'] !== 200 || strpos($rollbackPosting['body'], 'ভাউচার প্রক্রিয়া সম্পন্ন হয়নি') === false) {
+            throw new RuntimeException('Forced voucher audit failure did not return the expected safe error.');
+        }
+    } finally {
+        $pdo->exec('DROP TRIGGER IF EXISTS finance_ci_fail_voucher_audit');
+    }
+    if ($pdo->query('SELECT status FROM journal_entries WHERE id=' . $rollbackEntryId)->fetchColumn() !== 'pending') {
+        throw new RuntimeException('Voucher posting failure changed pending status; transaction rollback failed.');
+    }
+    $postedRollbackLines = (int) $pdo->query("SELECT COUNT(*) FROM journal_lines l JOIN journal_entries j ON j.id=l.journal_entry_id WHERE j.id=" . $rollbackEntryId . " AND j.status='posted'")->fetchColumn();
+    if ($postedRollbackLines !== 0) throw new RuntimeException('Failed voucher posting leaked into posted ledger lines.');
+
     $auditCount = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action IN ('donation_submission_approve','donation_submission_reject','finance_adjustment_requested','finance_adjustment_approved','journal_voucher_submitted','journal_voucher_posted')")->fetchColumn();
     if ($auditCount !== 7) throw new RuntimeException('Expected Finance audit events were not persisted; found ' . $auditCount . '.');
 
