@@ -93,6 +93,14 @@ try {
 
     $backupMigration = file_get_contents($root . '/database/migrations/028_backup_operations.sql');
     if (!is_string($backupMigration) || trim($backupMigration) === '') throw new RuntimeException('Migration 028 is unavailable.');
+    $backupStatements = array_filter(array_map('trim', explode(';', preg_replace('/^\s*--.*$/m', '', $backupMigration))));
+    foreach ($backupStatements as $backupStatement) $pdo->exec($backupStatement);
+    foreach ($backupStatements as $backupStatement) $pdo->exec($backupStatement);
+    $backupTables = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('backup_operations','backup_restore_tests')")->fetchColumn();
+    if ($backupTables !== 2) throw new RuntimeException('Migration 028 backup tables are missing after exact replay.');
+
+    $backupMigration = file_get_contents($root . '/database/migrations/028_backup_operations.sql');
+    if (!is_string($backupMigration) || trim($backupMigration) === '') throw new RuntimeException('Migration 028 is unavailable.');
     $backupStatements = array_filter(array_map('trim', explode(';', preg_replace('/^\\s*--.*$/m', '', $backupMigration))));
     foreach ($backupStatements as $backupStatement) $pdo->exec($backupStatement);
     foreach ($backupStatements as $backupStatement) $pdo->exec($backupStatement);
@@ -216,6 +224,46 @@ try {
         || strpos($healthPage['body'], '11/11 টেবিল পাওয়া গেছে') === false) {
         throw new RuntimeException('Super Admin System Health runtime check failed: HTTP ' . $healthPage['status'] . '; body=' . substr(strip_tags($healthPage['body']), 0, 700));
     }
+    // Backup Operations: Super Admin only; synthetic inventory and isolated restore evidence only.
+    $backupDenied = $request('/admin/backup-operations.php', $creatorCookies);
+    if ($backupDenied['status'] !== 403) throw new RuntimeException('Editor unexpectedly accessed Backup Operations: HTTP ' . $backupDenied['status']);
+    $backupPage = $request('/admin/backup-operations.php', $healthSuperCookies);
+    if ($backupPage['status'] !== 200 || strpos($backupPage['body'], 'Backup ও Restore Management') === false
+        || strpos($backupPage['body'], 'HostNin backup job চালায় না') === false) {
+        throw new RuntimeException('Super Admin Backup Operations page failed: HTTP ' . $backupPage['status']);
+    }
+    $backupToken = $csrf($backupPage['body']);
+    $checksum = str_repeat('a', 64);
+    $backupPost = $request('/admin/backup-operations.php', $healthSuperCookies, [
+        'csrf'=>$backupToken,'action'=>'record_backup','backup_type'=>'full','storage_location'=>'encrypted_offsite',
+        'completed_at'=>date('Y-m-d\\TH:i'),'retention_until'=>date('Y-m-d',strtotime('+30 days')),
+        'archive_size_bytes'=>'123456','checksum_sha256'=>$checksum,
+        'includes_database'=>'1','includes_application_files'=>'1','includes_uploads'=>'1',
+        'includes_private_evidence'=>'1','includes_server_config'=>'1','is_encrypted'=>'1','is_offsite'=>'1',
+        'operator_notes'=>'CI synthetic backup inventory record'
+    ]);
+    if ($backupPost['status'] !== 302) throw new RuntimeException('Backup inventory POST failed: HTTP ' . $backupPost['status'] . '; ' . substr(strip_tags($backupPost['body']),0,500));
+    $backupId = (int)$pdo->query("SELECT id FROM backup_operations ORDER BY id DESC LIMIT 1")->fetchColumn();
+    if ($backupId < 1) throw new RuntimeException('Backup inventory record was not persisted.');
+    $backupPage = $request('/admin/backup-operations.php', $healthSuperCookies);
+    $verifyPost = $request('/admin/backup-operations.php', $healthSuperCookies, [
+        'csrf'=>$csrf($backupPage['body']),'action'=>'verify_backup','backup_id'=>(string)$backupId
+    ]);
+    if ($verifyPost['status'] !== 302 || $pdo->query('SELECT status FROM backup_operations WHERE id=' . $backupId)->fetchColumn() !== 'verified') {
+        throw new RuntimeException('Backup verification workflow did not persist verified status.');
+    }
+    $backupPage = $request('/admin/backup-operations.php', $healthSuperCookies);
+    $restorePost = $request('/admin/backup-operations.php', $healthSuperCookies, [
+        'csrf'=>$csrf($backupPage['body']),'action'=>'record_restore_test','backup_id'=>(string)$backupId,
+        'environment_type'=>'isolated_staging','tested_at'=>date('Y-m-d\\TH:i'),'result'=>'passed',
+        'test_summary'=>'CI synthetic isolated staging restore acceptance passed.'
+    ]);
+    if ($restorePost['status'] !== 302) throw new RuntimeException('Restore rehearsal evidence POST failed: HTTP ' . $restorePost['status']);
+    if ((int)$pdo->query('SELECT COUNT(*) FROM backup_restore_tests WHERE backup_id=' . $backupId . " AND result='passed'")->fetchColumn() !== 1) {
+        throw new RuntimeException('Restore rehearsal evidence was not persisted.');
+    }
+    $backupAudit = (int)$pdo->query("SELECT COUNT(*) FROM audit_logs WHERE entity_type IN ('backup_operations','backup_restore_tests')")->fetchColumn();
+    if ($backupAudit !== 3) throw new RuntimeException('Backup inventory, verification and restore test audit events missing.');
     // Backup Operations: Super Admin only; synthetic inventory and isolated restore evidence only.
     $backupDenied = $request('/admin/backup-operations.php', $creatorCookies);
     if ($backupDenied['status'] !== 403) throw new RuntimeException('Editor unexpectedly accessed Backup Operations: HTTP ' . $backupDenied['status']);
