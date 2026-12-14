@@ -74,6 +74,7 @@ $copy['bn']['address'] = $siteSettings['address_bn'];
 $copy['en']['address'] = $siteSettings['address_en'];
 $copy['bn']['footer'] = '© ' . date('Y') . ' ' . $siteSettings['site_name_bn'] . '। সর্বস্বত্ব সংরক্ষিত।';
 $copy['en']['footer'] = '© ' . date('Y') . ' ' . $siteSettings['site_name_en'] . '. All rights reserved.';
+$copy = madokmukto_homepage_apply_copy($copy);
 $t = $copy[$lang];
 if ($homepagePreviewMode) { $t['homepage_preview_banner'] = $lang === 'bn' ? 'এটি ব্যক্তিগত Draft Preview — Live Homepage অপরিবর্তিত।' : 'Private draft preview — the live homepage is unchanged.'; }
 $headerMenu = madokmukto_site_menu_items('header');
