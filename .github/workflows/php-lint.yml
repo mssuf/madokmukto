@@ -468,12 +468,14 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
 
-      - name: Verify live Public Homepage and Admin login at mobile, tablet and desktop widths
+      - name: Require approved staging URL for responsive browser QA
+        if: ${{ vars.RESPONSIVE_QA_BASE_URL == '' }}
+        run: echo "::warning::Responsive browser QA is safely skipped until the repository Actions variable RESPONSIVE_QA_BASE_URL points to an approved HostNin staging or temporary URL. Production WAF checks must not be bypassed."
+
+      - name: Verify Public Homepage and Admin login at mobile, tablet and desktop widths
+        if: ${{ vars.RESPONSIVE_QA_BASE_URL != '' }}
         env:
-          # Set the repository Actions variable RESPONSIVE_QA_BASE_URL to an approved
-          # Hostnin temporary/staging URL for security-compatible browser acceptance.
-          # Falls back to the production hostname until that URL is configured.
-          RESPONSIVE_QA_BASE_URL: ${{ vars.RESPONSIVE_QA_BASE_URL || 'https://madokmuktofoundation.com' }}
+          RESPONSIVE_QA_BASE_URL: ${{ vars.RESPONSIVE_QA_BASE_URL }}
           RESPONSIVE_ARTIFACT_DIR: responsive-artifacts
         run: node tests/production-responsive-qa.mjs
 
