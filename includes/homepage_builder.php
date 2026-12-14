@@ -1,6 +1,26 @@
 <?php
 declare(strict_types=1);
 
+/** Enforce the maker-checker boundary independently of UI visibility. */
+function madokmukto_homepage_revision_can_be_approved_by(array $revision, int $actorId): bool
+{
+    return ($revision['status'] ?? '') === 'draft'
+        && (int) ($revision['created_by'] ?? 0) !== $actorId;
+}
+
+/** The approver must not publish the revision they approved. */
+function madokmukto_homepage_revision_can_be_published_by(array $revision, int $actorId): bool
+{
+    return ($revision['status'] ?? '') === 'approved'
+        && (int) ($revision['approved_by'] ?? 0) !== $actorId;
+}
+
+/** Rollback drafts may only be created from an already published revision. */
+function madokmukto_homepage_revision_can_be_rolled_back(array $revision): bool
+{
+    return ($revision['status'] ?? '') === 'published';
+}
+
 /**
  * Explicitly allowlisted plain-text fields. Markup, URLs, media and executable
  * content are intentionally excluded from Admin editing.
