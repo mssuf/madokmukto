@@ -273,7 +273,8 @@ try {
     $triggerCreated = false;
 
     // Public homepage must read active DB menu items while preserving inactive records in Admin.
-    $homepage = $request('/', []);
+    // Request English explicitly because the public homepage defaults to Bangla.
+    $homepage = $request('/?lang=en', []);
     if ($homepage['status'] !== 200 || strpos($homepage['body'], 'Verified Link') === false) {
         throw new RuntimeException('Public homepage did not render the active DB-managed menu item: HTTP ' . $homepage['status']);
     }
