@@ -214,7 +214,7 @@ try {
         'href' => 'no-csrf.php', 'sort_order' => '140',
     ]);
     if ($noCsrf['status'] !== 200 || strpos($noCsrf['body'], 'সেশন যাচাই হয়নি') === false
-        || (int) $pdo->query('SELECT COUNT(*) FROM site_menu_items')->fetchColumn() !== $before + 1) {
+        || (int) $pdo->query('SELECT COUNT(*) FROM site_menu_items')->fetchColumn() !== $before) {
         throw new RuntimeException('Site Menu accepted missing CSRF or mutated rows.');
     }
 
