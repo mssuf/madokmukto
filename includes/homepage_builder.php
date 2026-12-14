@@ -66,6 +66,15 @@ function madokmukto_homepage_default_payload(): array
     return ['schema_version' => 1, 'sections' => $sections, 'copy' => []];
 }
 
+/** Count Unicode code points even when the host PHP runtime lacks mbstring. */
+function madokmukto_homepage_text_length(string $value): int
+{
+    if (function_exists('mb_strlen')) return mb_strlen($value, 'UTF-8');
+    $count = preg_match_all('/./us', $value, $matches);
+    if ($count === false) throw new InvalidArgumentException('Homepage text must be valid UTF-8.');
+    return $count;
+}
+
 function madokmukto_homepage_validate_payload($payload): array
 {
     $registry = madokmukto_homepage_section_registry();
@@ -95,7 +104,7 @@ function madokmukto_homepage_validate_payload($payload): array
         }
         foreach ($translations as $language => $value) {
             $max = madokmukto_homepage_copy_registry()[$key]['max'];
-            $length = is_string($value) && function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : (is_string($value) ? strlen($value) : 0);
+            $length = is_string($value) ? madokmukto_homepage_text_length($value) : 0;
             if (!is_string($value) || $length > $max || preg_match('/[<>\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]/', $value)) {
                 throw new InvalidArgumentException('Invalid text value: ' . $key);
             }
