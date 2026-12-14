@@ -1,0 +1,92 @@
+import { chromium } from 'playwright';
+import fs from 'node:fs/promises';
+
+const base = (process.env.PRODUCTION_BASE_URL || 'https://madokmuktofoundation.com').replace(/\/$/, '');
+const output = process.env.RESPONSIVE_ARTIFACT_DIR || 'responsive-artifacts';
+await fs.mkdir(output, { recursive: true });
+
+const browser = await chromium.launch({ headless: true });
+const failures = [];
+try {
+  const checks = [
+    { name: 'mobile', width: 360, height: 800 },
+    { name: 'tablet', width: 768, height: 1024 },
+    { name: 'desktop', width: 1440, height: 900 },
+  ];
+
+  for (const viewport of checks) {
+    const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height }, deviceScaleFactor: 1 });
+    const assetFailures = [];
+    page.on('response', response => {
+      const request = response.request();
+      if (new URL(response.url()).origin === base && ['stylesheet', 'script'].includes(request.resourceType()) && response.status() >= 400) {
+        assetFailures.push({ url: response.url(), status: response.status() });
+      }
+    });
+    page.on('pageerror', error => failures.push(`${viewport.name}: browser error: ${error.message}`));
+
+    const home = await page.goto(base + '/', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    if (!home || home.status() !== 200) failures.push(`${viewport.name}: homepage HTTP ${home?.status() ?? 'no response'}`);
+    await page.locator('.site-header').waitFor({ state: 'visible', timeout: 15000 });
+    await page.locator('.main-nav').waitFor({ state: 'attached', timeout: 10000 });
+
+    const overflow = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+      body: document.body.scrollWidth,
+    }));
+    if (overflow.document > overflow.viewport + 1 || overflow.body > overflow.viewport + 1) {
+      failures.push(`${viewport.name}: homepage horizontal overflow ${JSON.stringify(overflow)}`);
+    }
+
+    if (viewport.width <= 640) {
+      const toggle = page.locator('.menu-toggle');
+      const nav = page.locator('.main-nav');
+      if (!(await toggle.isVisible())) failures.push('mobile: navigation toggle is not visible');
+      else {
+        await toggle.click();
+        if ((await toggle.getAttribute('aria-expanded')) !== 'true' || !(await nav.isVisible())) {
+          failures.push('mobile: navigation did not open accessibly');
+        }
+        await toggle.click();
+        if ((await toggle.getAttribute('aria-expanded')) !== 'false') failures.push('mobile: navigation did not close');
+      }
+    }
+
+    if (assetFailures.length) failures.push(`${viewport.name}: failed same-origin assets ${JSON.stringify(assetFailures)}`);
+    await page.screenshot({ path: `${output}/homepage-${viewport.name}.png`, fullPage: true });
+    console.log(`PASS: public homepage ${viewport.name} (${viewport.width}px), responsive overflow and local asset checks`);
+    await page.close();
+  }
+
+  for (const viewport of checks) {
+    const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
+    const assetFailures = [];
+    page.on('response', response => {
+      if (new URL(response.url()).origin === base && ['stylesheet', 'script'].includes(response.request().resourceType()) && response.status() >= 400) {
+        assetFailures.push({ url: response.url(), status: response.status() });
+      }
+    });
+    page.on('pageerror', error => failures.push(`admin ${viewport.name}: browser error: ${error.message}`));
+    const response = await page.goto(base + '/admin/index.php', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    if (!response || response.status() !== 200) failures.push(`admin ${viewport.name}: login page HTTP ${response?.status() ?? 'no response'}`);
+    await page.locator('input[type="password"]').waitFor({ state: 'visible', timeout: 15000 });
+    const overflow = await page.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth }));
+    if (overflow.document > overflow.viewport + 1 || overflow.body > overflow.viewport + 1) {
+      failures.push(`admin ${viewport.name}: horizontal overflow ${JSON.stringify(overflow)}`);
+    }
+    if (assetFailures.length) failures.push(`admin ${viewport.name}: failed same-origin assets ${JSON.stringify(assetFailures)}`);
+    await page.screenshot({ path: `${output}/admin-login-${viewport.name}.png`, fullPage: true });
+    console.log(`PASS: Admin login ${viewport.name} (${viewport.width}px), responsive overflow and local asset checks`);
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}
+
+if (failures.length) {
+  for (const failure of failures) console.error('FAIL: ' + failure);
+  process.exitCode = 1;
+} else {
+  console.log('PASS: production responsive browser QA across mobile, tablet and desktop; no login or production data was submitted.');
+}
