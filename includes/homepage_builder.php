@@ -2,6 +2,36 @@
 declare(strict_types=1);
 
 /**
+ * Explicitly allowlisted plain-text fields. Markup, URLs, media and executable
+ * content are intentionally excluded from Admin editing.
+ */
+function madokmukto_homepage_copy_registry(): array
+{
+    return [
+        'hero_tag' => ['label' => 'Hero eyebrow', 'max' => 100],
+        'hero_text' => ['label' => 'Hero description', 'max' => 500],
+        'about_kicker' => ['label' => 'About eyebrow', 'max' => 120],
+        'about_title' => ['label' => 'About heading', 'max' => 240],
+        'about_text' => ['label' => 'About description', 'max' => 600],
+        'mission_title' => ['label' => 'Mission heading', 'max' => 160],
+        'mission_text' => ['label' => 'Mission description', 'max' => 500],
+        'work_kicker' => ['label' => 'Work eyebrow', 'max' => 120],
+        'work_title' => ['label' => 'Work heading', 'max' => 240],
+        'w1' => ['label' => 'Focus 1 title', 'max' => 120],
+        'w1d' => ['label' => 'Focus 1 description', 'max' => 300],
+        'w2' => ['label' => 'Focus 2 title', 'max' => 120],
+        'w2d' => ['label' => 'Focus 2 description', 'max' => 300],
+        'w3' => ['label' => 'Focus 3 title', 'max' => 120],
+        'w3d' => ['label' => 'Focus 3 description', 'max' => 300],
+        'w4' => ['label' => 'Focus 4 title', 'max' => 120],
+        'w4d' => ['label' => 'Focus 4 description', 'max' => 300],
+        'join_title' => ['label' => 'Participation heading', 'max' => 240],
+        'join_text' => ['label' => 'Participation description', 'max' => 500],
+        'contact_title' => ['label' => 'Contact heading', 'max' => 160],
+    ];
+}
+
+/**
  * Fixed, code-owned homepage section registry. Admin can only change visibility;
  * markup, order, icons, media, CSS and behavior remain owned by the existing templates.
  */
@@ -33,13 +63,13 @@ function madokmukto_homepage_default_payload(): array
     foreach (madokmukto_homepage_section_registry() as $key => $definition) {
         $sections[$key] = ['visible' => (bool) $definition['default']];
     }
-    return ['schema_version' => 1, 'sections' => $sections];
+    return ['schema_version' => 1, 'sections' => $sections, 'copy' => []];
 }
 
 function madokmukto_homepage_validate_payload($payload): array
 {
     $registry = madokmukto_homepage_section_registry();
-    if (!is_array($payload) || array_keys($payload) !== ['schema_version', 'sections']
+    if (!is_array($payload) || !in_array(array_keys($payload), [['schema_version', 'sections'], ['schema_version', 'sections', 'copy']], true)
         || (int) ($payload['schema_version'] ?? 0) !== 1 || !is_array($payload['sections'])
         || array_diff(array_keys($payload['sections']), array_keys($registry))
         || array_diff(array_keys($registry), array_keys($payload['sections']))) {
@@ -54,7 +84,36 @@ function madokmukto_homepage_validate_payload($payload): array
         }
         $clean['sections'][$key] = ['visible' => $section['visible']];
     }
+    $copy = $payload['copy'] ?? [];
+    if (!is_array($copy) || array_diff(array_keys($copy), array_keys(madokmukto_homepage_copy_registry()))) {
+        throw new InvalidArgumentException('Homepage copy fields are invalid.');
+    }
+    $clean['copy'] = [];
+    foreach ($copy as $key => $translations) {
+        if (!is_array($translations) || array_diff(array_keys($translations), ['bn', 'en'])) {
+            throw new InvalidArgumentException('Invalid translation field: ' . $key);
+        }
+        foreach ($translations as $language => $value) {
+            $max = madokmukto_homepage_copy_registry()[$key]['max'];
+            if (!is_string($value) || strlen($value) > $max || preg_match('/[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]/', $value)) {
+                throw new InvalidArgumentException('Invalid text value: ' . $key);
+            }
+            $clean['copy'][$key][$language] = trim($value);
+        }
+    }
     return $clean;
+}
+
+/** Apply only allowlisted plain-text overrides to the existing translation dictionary. */
+function madokmukto_homepage_apply_copy(array $translations): array
+{
+    $payload = madokmukto_homepage_public_payload();
+    foreach ($payload['copy'] as $key => $values) {
+        foreach (['bn', 'en'] as $language) {
+            if (isset($values[$language])) $translations[$language][$key] = $values[$language];
+        }
+    }
+    return $translations;
 }
 
 /** Public rendering reads only the approved publication pointer; failures preserve current markup. */
