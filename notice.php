@@ -3,7 +3,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/visitor_tracking.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 if (isset($_GET['lang']) && in_array($_GET['lang'], ['bn','en'], true)) $_SESSION['site_lang'] = $_GET['lang'];
-$lang = in_array($_SESSION['site_lang'] ?? 'bn', ['bn','en'], true) ? $_SESSION['site_lang'] : 'bn';
+$lang = $_SESSION['site_lang'] ?? 'bn';
+if (!in_array($lang, ['bn','en'], true)) $lang = 'bn';
 function notice_public_escape($value): string { return htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8'); }
 $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 if (!$id) { http_response_code(404); exit($lang==='bn'?'নোটিশ পাওয়া যায়নি।':'Notice not found.'); }
