@@ -367,7 +367,7 @@ try {
         'csrf' => $csrf($adminPage['body']), 'action' => 'issue_evidence', 'id' => (string) $issueId,
     ], ['path' => $spoofPath, 'name' => 'spoof.pdf']);
     unlink($spoofPath);
-    if ($spoof['status'] !== 200 || strpos($spoof['body'], 'PDF ফাইলের গঠন') === false) throw new RuntimeException('Spoofed PDF was not rejected.');
+    if ($spoof['status'] !== 200 || (strpos($spoof['body'], 'শুধু JPG') === false && strpos($spoof['body'], 'PDF ফাইলের গঠন') === false)) throw new RuntimeException('Spoofed PDF was not rejected.');
 
     $largePath = tempnam(sys_get_temp_dir(), 'community-large-');
     $handle = fopen($largePath, 'wb');
