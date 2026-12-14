@@ -76,6 +76,12 @@ Current scope is a recent-image gallery (maximum 100 Admin rows; six published p
 - Gallery multipart runtime, real HostNin storage behavior, production Admin CRUD and backup/restore remain unverified.
 
 
+## Image resource-limit verification — 2026-12-14
+
+- The shared upload validator enforces a maximum dimension of 8,000 pixels per side and a maximum total image area of 20 megapixels before the uploaded file is moved into the Gallery storage directory.
+- Added regression fixtures that mutate PNG IHDR width/height values to verify both the per-side ceiling and total-pixel ceiling. The tests run in the existing PHP security-contract step both with normal PHP configuration and with `php -n` (no ini/extension loading).
+- These are source-level/CI checks only. They do not replace HostNin staging checks for actual upload directory permissions, web-server script execution denial, or image delivery behavior.
+
 ## Follow-up implementation — Media Library lifecycle
 
 Migration 027 and the Gallery integration now provide additive `media_gallery_usage` and `media_gallery_trash` tables. Published Homepage Gallery media is tracked as a `homepage_gallery/published-feed` reference. Trash is blocked while references exist; the operator must archive the image first. Moving an unreferenced image to trash retains its database record and uploaded file. Restore removes the trash marker and returns the item as a draft. The public Homepage excludes trashed items when Migration 027 is present, while the old published-only query remains available before the migration is installed.
