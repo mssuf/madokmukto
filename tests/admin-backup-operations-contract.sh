@@ -19,6 +19,8 @@ grep -Fq "SHA-256" "$PAGE"
 grep -Fq "HostNin backup job চালায় না" "$PAGE"
 grep -Fq "ON DELETE RESTRICT" "$MIGRATION"
 grep -Fq "backup_restore_tests" "$MIGRATION"
+# Restore history must display the newest test result, not lexical MAX(result).
+grep -Fq "ORDER BY t.tested_at DESC, t.id DESC LIMIT 1) AS last_restore_result" "$PAGE"
 grep -Fq "backup_operations" "$DBUPDATE"
 grep -Fq "'028' => '028_backup_operations.sql'" "$DBUPDATE"
 grep -Fq "'backup.manage' => ['super_admin']" "$AUTH"
