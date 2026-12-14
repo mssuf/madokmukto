@@ -224,3 +224,8 @@ grep -Fq 'grid-row:1!important' assets/css/admin-dashboard.css
 grep -Fq 'font-size:clamp(6px,1.9vw,9px)!important' assets/css/admin-dashboard.css
 grep -Fq 'font-size:clamp(5.5px,1.75vw,7px)!important' assets/css/admin-dashboard.css
 echo "PASS: all three dashboard identity chips stay on one compact row at mobile widths"
+
+# Backup Operations must appear exactly once in the shared navigation.
+backup_nav_count=$(grep -Fc "['Backup ও Restore', 'backup-operations.php', 'backup.manage', 'backup-operations']" includes/admin_layout.php)
+[[ "$backup_nav_count" -eq 1 ]] || { echo "FAIL: expected one Backup Operations navigation entry, found $backup_nav_count"; exit 1; }
+echo "PASS: Backup Operations appears exactly once in shared navigation"
