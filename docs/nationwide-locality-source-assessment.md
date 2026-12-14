@@ -78,3 +78,37 @@ Therefore:
 ## Status
 
 Assessment documented only. No external dataset asset has been added to the repository, no preview batch has been created, no canonical locality data has been written, and Production has not been changed.
+
+
+## Additional official Bangladesh sources identified — 2026-12-14
+
+The following official government sources have now been identified for the next source-validation pass. Their existence and published descriptions are verified; no export file has yet been downloaded or schema-validated.
+
+### Bangladesh GIS Platform (BGISP)
+
+- Portal: https://gis.gov.bd/
+- The portal describes an administrative geocode explorer from Division to Village, hierarchical map filtering, and Excel geocode download.
+- It also advertises Village Name Verification, village boundaries, boundary review, and data verification.
+- This makes BGISP the first-choice official source to inspect for a nationwide village-level export. The landing page is dynamically rendered and did not expose a readable export endpoint or file in the current inspection. Do not infer an API route or claim that an export has been obtained.
+
+### Bangladesh Bureau of Statistics (BBS)
+
+- Official code/classification page: https://bbs.gov.bd/pages/static-pages/6922dce2933eb65569e128ee
+- The page labels the geographic-code dataset as extending through Union/Ward level. The page content reports a 2016 update, so it is a historical reference until a current codebook is obtained and reconciled.
+- BBS e-service geocode listing: https://eservice.bbs.gov.bd/service/1?page=14
+- BBS public service form: https://eservicedev.bbs.gov.bd/application/create
+- The public form exposes a cascading Division → District → Upazila → Union → Mauza selection. This confirms a BBS-operated locality hierarchy interface, but it does not establish that its underlying dataset is downloadable or current.
+
+### Source handling decision
+
+1. Prioritize obtaining the actual BGISP Excel export and its metadata, then verify file integrity, date, field definitions, codes, and hierarchy before writing an adapter.
+2. Obtain the latest BBS geocode codebook/export where available; do not treat the 2016 page as a current authoritative snapshot.
+3. Compare BBS codes with BGISP and the independent registry using exact identifiers and explicit parent relations. Name similarity alone is never an identity match.
+4. Keep Village, Mauza, Ward, Union, Municipality, and Metropolitan Thana as distinct entity types. In particular, a mauza must not be silently converted to a village.
+5. If the official export cannot be accessed or its terms are unclear, retain it as a source lead only and keep the existing isolated Preview-only policy. No canonical writes, publication, or Production changes.
+
+References:
+- BGISP portal: https://gis.gov.bd/
+- BBS geographic code page: https://bbs.gov.bd/pages/static-pages/6922dce2933eb65569e128ee
+- BBS e-service geocode listing: https://eservice.bbs.gov.bd/service/1?page=14
+- BBS locality selection form: https://eservicedev.bbs.gov.bd/application/create
