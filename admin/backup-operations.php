@@ -149,7 +149,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $saved = (string) ($_GET['saved'] ?? '');
 if (in_array($saved,['recorded','verified','failed','restore_test'],true)) {
-    $success = ['recorded'=>'Backup record সংরক্ষিত হয়েছে; এটি এখনো যাচাইকৃত নয়।','verified'=>'Backup metadata ও integrity checklist যাচাই করে Verified হিসেবে চিহ্নিত হয়েছে।','failed'=>'Backup record Failed হিসেবে চিহ্নিত হয়েছে।','restore_test'=>'Isolated restore-test evidence সংরক্ষিত হয়েছে।'][$saved];
+    $success = ['recorded'=>'Backup record সংরক্ষিত হয়েছে; এটি এখনো যাচাইকৃত নয়।','verified'=>'Operator-এর পূরণ করা metadata checklist অনুযায়ী Verified হিসেবে চিহ্নিত হয়েছে; archive integrity আলাদাভাবে পরীক্ষা করা হয়নি।','failed'=>'Backup record Failed হিসেবে চিহ্নিত হয়েছে।','restore_test'=>'Isolated restore-test evidence সংরক্ষিত হয়েছে।'][$saved];
 }
 $records = $pdo->query(
     'SELECT b.*,u.name AS operator_name,
@@ -178,7 +178,7 @@ function backup_ops_checked($value): string { return (int)$value === 1 ? 'হ্
 <?php admin_render_header($user,'Backup ও Restore','backup-operations'); ?>
 <main id="admin-main-content" class="wrap backup-page" tabindex="-1">
 <section class="backup-intro"><span class="eyebrow">OPERATIONAL RESILIENCE</span><h1>Backup ও Restore Management</h1>
-<p>Backup inventory, coverage, retention এবং isolated restore-test evidence পরিচালনা করুন। এই মডিউল HostNin backup job চালায় না, archive আপলোড/ডাউনলোড করে না এবং কোনো backup মুছে ফেলে না।</p>
+<p>Backup inventory, coverage, retention এবং isolated restore-test evidence পরিচালনা করুন। এই মডিউল HostNin backup job চালায় না, archive আপলোড/ডাউনলোড বা checksum পুনর্গণনা করে না এবং কোনো backup মুছে ফেলে না।</p>
 <div class="backup-warning"><strong>গুরুত্বপূর্ণ:</strong> শুধু record তৈরি করলেই backup সম্পন্ন বা recoverable প্রমাণিত হয় না। HostNin control panel-এ বাস্তব backup তৈরি এবং আলাদা staging database/site-এ restore পরীক্ষা করতে হবে।</div></section>
 <?php if($error!==''): ?><div class="backup-alert error" role="alert"><?=backup_ops_e($error)?></div><?php endif; ?>
 <?php if($success!==''): ?><div class="backup-alert success" role="status"><?=backup_ops_e($success)?></div><?php endif; ?>
@@ -207,7 +207,7 @@ function backup_ops_checked($value): string { return (int)$value === 1 ? 'হ্
 <label><input type="checkbox" name="is_offsite" value="1"> Separate offsite copy</label>
 </div></fieldset>
 <label class="backup-notes">Operator notes<textarea name="operator_notes" maxlength="1000" rows="3"></textarea></label>
-<div class="backup-actions"><button type="submit">Backup record সংরক্ষণ</button><span>প্রাথমিক অবস্থা Recorded থাকবে; verification আলাদা ধাপে করতে হবে।</span></div>
+<div class="backup-actions"><button type="submit">Backup record সংরক্ষণ</button><span>প্রাথমিক অবস্থা Recorded থাকবে; Verified মানে operator attestation, archive integrity নয়।</span></div>
 </form></section>
 <section class="backup-card"><div class="backup-card-head"><span aria-hidden="true">↻</span><div><h2>Restore rehearsal record</h2><p>শুধু Verified backup-এর isolated staging restore test নথিভুক্ত করুন। Production restore এখানে নেই।</p></div></div>
 <form method="post" class="backup-form"><input type="hidden" name="csrf" value="<?=backup_ops_e(admin_csrf_token())?>"><input type="hidden" name="action" value="record_restore_test">
