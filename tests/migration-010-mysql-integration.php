@@ -90,12 +90,11 @@ $columns = $pdo->query("SELECT column_name FROM information_schema.columns
 foreach (['source_title', 'source_url', 'relationship_status', 'source_checked_on'] as $column) {
     $assert(in_array($column, $columns, true), 'Missing migration 010 column: ' . $column);
 }
-$unionStatement = $pdo->query("SELECT relationship_status FROM community_localities WHERE id=1");
-$union = $unionStatement->fetchColumn();
-$unionStatement->closeCursor();
-$villageStatement = $pdo->query("SELECT relationship_status FROM community_localities WHERE id=2");
-$village = $villageStatement->fetchColumn();
-$villageStatement->closeCursor();
+$statusStatement = $pdo->query("SELECT id, relationship_status FROM community_localities WHERE id IN (1,2)");
+$statusRows = $statusStatement->fetchAll(PDO::FETCH_KEY_PAIR);
+$statusStatement->closeCursor();
+$union = $statusRows[1] ?? null;
+$village = $statusRows[2] ?? null;
 $assert($union === 'not_applicable', 'Union relationship status should be not_applicable.');
 $assert($village === 'unverified', 'Village-to-union relationship must remain unverified.');
 
