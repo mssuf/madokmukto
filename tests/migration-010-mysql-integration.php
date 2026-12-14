@@ -90,8 +90,12 @@ $columns = $pdo->query("SELECT column_name FROM information_schema.columns
 foreach (['source_title', 'source_url', 'relationship_status', 'source_checked_on'] as $column) {
     $assert(in_array($column, $columns, true), 'Missing migration 010 column: ' . $column);
 }
-$union = $pdo->query("SELECT relationship_status FROM community_localities WHERE id=1")->fetchColumn();
-$village = $pdo->query("SELECT relationship_status FROM community_localities WHERE id=2")->fetchColumn();
+$unionStatement = $pdo->query("SELECT relationship_status FROM community_localities WHERE id=1");
+$union = $unionStatement->fetchColumn();
+$unionStatement->closeCursor();
+$villageStatement = $pdo->query("SELECT relationship_status FROM community_localities WHERE id=2");
+$village = $villageStatement->fetchColumn();
+$villageStatement->closeCursor();
 $assert($union === 'not_applicable', 'Union relationship status should be not_applicable.');
 $assert($village === 'unverified', 'Village-to-union relationship must remain unverified.');
 
@@ -103,8 +107,10 @@ $pdo->exec("UPDATE community_localities SET
     source_checked_on='2026-12-01'
     WHERE id=2");
 $runMigration();
-$curated = $pdo->query("SELECT source_title,source_url,relationship_status,source_checked_on
-    FROM community_localities WHERE id=2")->fetch();
+$curatedStatement = $pdo->query("SELECT source_title,source_url,relationship_status,source_checked_on
+    FROM community_localities WHERE id=2");
+$curated = $curatedStatement->fetch();
+$curatedStatement->closeCursor();
 $assert($curated['source_title'] === 'Locally reviewed source', 'Replay overwrote curated source_title.');
 $assert($curated['source_url'] === 'https://example.invalid/verified-source', 'Replay overwrote curated source_url.');
 $assert($curated['relationship_status'] === 'verified', 'Replay overwrote an approved verification decision.');
@@ -123,7 +129,9 @@ $pdo->exec("CREATE TABLE community_localities (
 $pdo->exec("INSERT INTO community_localities (id,parent_id,locality_type,code,source_title)
     VALUES (1,NULL,'union','GPR-02','Pre-existing curated source')");
 $runMigration();
-$partial = $pdo->query("SELECT source_title,relationship_status FROM community_localities WHERE id=1")->fetch();
+$partialStatement = $pdo->query("SELECT source_title,relationship_status FROM community_localities WHERE id=1");
+$partial = $partialStatement->fetch();
+$partialStatement->closeCursor();
 $assert($partial['source_title'] === 'Pre-existing curated source', 'Partial rerun overwrote a pre-existing source_title.');
 $assert($partial['relationship_status'] === 'not_applicable', 'Partial rerun did not backfill relationship status.');
 
