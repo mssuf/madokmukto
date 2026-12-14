@@ -61,6 +61,11 @@ try {
         id TINYINT UNSIGNED NOT NULL, last_audit_log_id BIGINT UNSIGNED NULL, last_hash CHAR(64) NULL,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, PRIMARY KEY(id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS site_settings (
+        setting_key VARCHAR(100) NOT NULL,
+        setting_value TEXT NULL,
+        PRIMARY KEY(setting_key)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $migration = file_get_contents($root . '/database/migrations/026_homepage_builder.sql');
     if (!is_string($migration) || trim($migration) === '') throw new RuntimeException('Migration 026 is unavailable.');
     foreach (array_filter(array_map('trim', explode(';', $migration))) as $statement) $pdo->exec($statement);
@@ -221,10 +226,57 @@ try {
         throw new RuntimeException('Rollback revision authenticated preview failed: HTTP ' . $rollbackPreview['status']);
     }
 
-    $auditCount = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action IN ('admin_login','homepage_revision_created','homepage_revision_approved','homepage_revision_published','homepage_rollback_draft_created')")->fetchColumn();
+    // SEO Settings: role denial, authenticated read, markup rejection, audited save and public metadata.
+    $seoDenied = $request('/admin/seo-settings.php', $creatorCookies);
+    if ($seoDenied['status'] !== 403) throw new RuntimeException('Editor unexpectedly accessed SEO Settings: HTTP ' . $seoDenied['status']);
+    $seoPage = $request('/admin/seo-settings.php', $publisherCookies);
+    if ($seoPage['status'] !== 200 || strpos($seoPage['body'], 'SEO সেটিংস') === false) {
+        throw new RuntimeException('Authorized SEO Settings GET failed: HTTP ' . $seoPage['status']);
+    }
+    $seoToken = $csrf($seoPage['body']);
+    $seoInvalid = $request('/admin/seo-settings.php', $publisherCookies, [
+        'csrf' => $seoToken,
+        'seo_title_bn' => '<script>bad</script>',
+        'seo_title_en' => 'Invalid markup title',
+        'seo_description_bn' => 'Invalid description',
+        'seo_description_en' => 'Invalid description',
+    ]);
+    if ($seoInvalid['status'] !== 200 || strpos($seoInvalid['body'], 'HTML চিহ্ন ব্যবহার করা যাবে না') === false) {
+        throw new RuntimeException('SEO Settings accepted HTML markup or failed to report validation: HTTP ' . $seoInvalid['status']);
+    }
+    $seoToken = $csrf($seoInvalid['body']);
+    $seoSaved = $request('/admin/seo-settings.php', $publisherCookies, [
+        'csrf' => $seoToken,
+        'seo_title_bn' => 'SEO QA বাংলা শিরোনাম',
+        'seo_title_en' => 'SEO QA English title',
+        'seo_description_bn' => 'SEO QA বাংলা বিবরণ—যুব উন্নয়ন ও শিক্ষা।',
+        'seo_description_en' => 'SEO QA English description for youth development and education.',
+    ]);
+    if ($seoSaved['status'] !== 200 || strpos($seoSaved['body'], 'SEO সেটিংস সংরক্ষিত হয়েছে') === false) {
+        throw new RuntimeException('SEO Settings save failed: HTTP ' . $seoSaved['status']);
+    }
+    $seoRows = $pdo->query("SELECT setting_key,setting_value FROM site_settings WHERE setting_key LIKE 'seo_%'")->fetchAll(PDO::FETCH_KEY_PAIR);
+    if (($seoRows['seo_title_bn'] ?? '') !== 'SEO QA বাংলা শিরোনাম'
+        || ($seoRows['seo_title_en'] ?? '') !== 'SEO QA English title'
+        || ($seoRows['seo_description_bn'] ?? '') !== 'SEO QA বাংলা বিবরণ—যুব উন্নয়ন ও শিক্ষা.'
+        || ($seoRows['seo_description_en'] ?? '') !== 'SEO QA English description for youth development and education.') {
+        throw new RuntimeException('SEO Settings values did not persist exactly.');
+    }
+    $publicBn = $request('/index.php?lang=bn', $publisherCookies);
+    if ($publicBn['status'] !== 200 || strpos($publicBn['body'], '<title>SEO QA বাংলা শিরোনাম</title>') === false
+        || strpos($publicBn['body'], 'name="description" content="SEO QA বাংলা বিবরণ—যুব উন্নয়ন ও শিক্ষা।"') === false) {
+        throw new RuntimeException('Bengali homepage SEO metadata did not render from saved settings.');
+    }
+    $publicEn = $request('/index.php?lang=en', $publisherCookies);
+    if ($publicEn['status'] !== 200 || strpos($publicEn['body'], '<title>SEO QA English title</title>') === false
+        || strpos($publicEn['body'], 'name="description" content="SEO QA English description for youth development and education."') === false) {
+        throw new RuntimeException('English homepage SEO metadata did not render from saved settings.');
+    }
+
+    $auditCount = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action IN ('admin_login','homepage_revision_created','homepage_revision_approved','homepage_revision_published','homepage_rollback_draft_created','website_seo_settings_updated')")->fetchColumn();
     if ($auditCount < 9) throw new RuntimeException('Expected login, publication and rollback audit events were not persisted.');
 
-    echo "PASS: isolated HTTP login/session, draft CRUD, distinct maker-checker approval, publication pointer/history, authenticated previews, rollback draft/approval/publication and audit events.\n";
+    echo "PASS: isolated HTTP login/session, Homepage Builder publish/preview/rollback, SEO role denial, CSRF-protected validation/save, bilingual public metadata rendering and audit events.\n";
 } finally {
     if (is_resource($server)) proc_terminate($server);
     if (is_file($configPath)) unlink($configPath);
