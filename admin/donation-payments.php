@@ -49,6 +49,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    $pdo->commit();
   }else throw new InvalidArgumentException('অনুরোধটি সঠিক নয়।');
  }catch(InvalidArgumentException $e){if($pdo->inTransaction())$pdo->rollBack();$success='';$error=$e->getMessage();}
+ catch(PDOException $e){if($pdo->inTransaction())$pdo->rollBack();$success='';error_log('Donation admin database error: '.$e->getMessage());$error='কাজটি সম্পন্ন হয়নি। ডেটাবেজ/লেনদেন যাচাই করুন।';}
  catch(RuntimeException $e){if($pdo->inTransaction())$pdo->rollBack();$success='';$error=$e->getMessage();}
  catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();$success='';error_log('Donation admin: '.$e->getMessage());$error='কাজটি সম্পন্ন হয়নি। ডেটাবেজ/লেনদেন যাচাই করুন।';}
 }
