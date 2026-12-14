@@ -55,7 +55,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         if (!is_string($value)) throw new InvalidArgumentException('Homepage text অবশ্যই সাধারণ লেখা হতে হবে।');
                         $value = trim($value);
                         $max = madokmukto_homepage_copy_registry()[$copyKey]['max'];
-                        if (strlen($value) > $max) throw new InvalidArgumentException('Homepage text নির্ধারিত অক্ষরসীমা অতিক্রম করেছে।');
+                        $length = function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value);
+                        if ($length > $max || preg_match('/[<>\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]/', $value)) throw new InvalidArgumentException('Homepage text নির্ধারিত অক্ষরসীমা অতিক্রম করেছে।');
                         if ($value !== '') $copy[$copyKey][$language] = $value;
                     }
                 }
