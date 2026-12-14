@@ -34,3 +34,27 @@ grep -Fq "'unverified'" "$migration"
 grep -Fq "'not_applicable'" "$migration"
 
 echo "PASS: migration 010 retains provenance backfill and explicit unverified locality relationships"
+
+# Re-running migration 010 must preserve operator-entered provenance and review state.
+grep -Fq "WHEN l.source_title IS NULL OR TRIM(l.source_title) = ''" "$migration" || {
+  echo "FAIL: source_title backfill can overwrite an existing value"
+  exit 1
+}
+grep -Fq "WHEN l.source_url IS NULL OR TRIM(l.source_url) = ''" "$migration" || {
+  echo "FAIL: source_url backfill can overwrite an existing value"
+  exit 1
+}
+grep -Fq "ELSE l.relationship_status" "$migration" || {
+  echo "FAIL: relationship status backfill does not preserve existing decisions"
+  exit 1
+}
+if grep -Eq "source_checked_on[[:space:]]*=[[:space:]]*NULL" "$migration"; then
+  echo "FAIL: migration 010 clears source_checked_on"
+  exit 1
+fi
+if grep -Eq "WHEN l\.locality_type='village' AND p\.locality_type='ward' THEN 'verified'" "$migration"; then
+  echo "FAIL: parent ward link must not automatically mark a village relationship verified"
+  exit 1
+fi
+
+echo "PASS: migration 010 preserves curated provenance and does not infer verified village-to-ward relationships"
