@@ -189,11 +189,15 @@ function admin_role_can(string $role, string $permission): bool
 {
     static $grants = [
         'dashboard.view' => ['super_admin', 'admin', 'editor', 'accounts', 'reviewer'],
+        'system.health.view' => ['super_admin'],
+        'backup.manage' => ['super_admin'],
+        'backup.manage' => ['super_admin'],
         'analytics.view' => ['super_admin', 'admin'],
         'notification.manage' => ['super_admin', 'admin'],
         'content.manage' => ['super_admin', 'admin', 'editor'],
         'community.view' => ['super_admin', 'admin', 'editor', 'reviewer'],
         'community.manage' => ['super_admin', 'admin', 'editor'],
+        'community.verify' => ['super_admin', 'admin', 'reviewer'],
         'finance.view' => ['super_admin', 'admin', 'accounts'],
         'finance.account.manage' => ['super_admin', 'admin'],
         'finance.journal.create' => ['super_admin', 'admin', 'accounts'],
@@ -208,6 +212,12 @@ function admin_role_can(string $role, string $permission): bool
         'evidence.view' => ['super_admin', 'admin', 'reviewer'],
         'admin_users.manage' => ['super_admin'],
         'database.manage' => ['super_admin'],
+        'website.settings.manage' => ['super_admin', 'admin'],
+        'website.seo.manage' => ['super_admin', 'admin'],
+        'website.navigation.manage' => ['super_admin', 'admin'],
+        'homepage.content.manage' => ['super_admin', 'admin', 'editor'],
+        'homepage.content.approve' => ['super_admin', 'admin'],
+        'homepage.content.publish' => ['super_admin', 'admin'],
     ];
 
     return isset($grants[$permission]) && in_array($role, $grants[$permission], true);

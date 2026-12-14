@@ -1,11 +1,31 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/includes/visitor_tracking.php';
-session_start();
+require_once __DIR__ . '/includes/site_settings.php';
+require_once __DIR__ . '/includes/site_menu.php';
+require_once __DIR__ . '/includes/homepage_builder.php';
+// Full visual preview is restricted to authenticated Admin users with Builder access.
+$homepagePreviewMode = isset($_GET['homepage_preview']);
+if ($homepagePreviewMode) {
+    require_once __DIR__ . '/includes/admin_auth.php';
+    $homepagePreviewUser = admin_require_login();
+    admin_require_permission($homepagePreviewUser, 'homepage.content.manage');
+    $homepagePreviewId = filter_var($_GET['homepage_preview'], FILTER_VALIDATE_INT);
+    if (!$homepagePreviewId || $homepagePreviewId < 1) { http_response_code(404); exit('Preview Revision পাওয়া যায়নি।'); }
+    $homepagePreviewStmt = admin_pdo()->prepare("SELECT payload_json FROM homepage_revisions WHERE id = :id AND status IN ('draft','approved','published') LIMIT 1");
+    $homepagePreviewStmt->execute(['id' => $homepagePreviewId]);
+    $homepagePreviewJson = $homepagePreviewStmt->fetchColumn();
+    if (!is_string($homepagePreviewJson) || $homepagePreviewJson === '') { http_response_code(404); exit('Preview Revision পাওয়া যায়নি।'); }
+    try { $GLOBALS['MADOKMUKTO_HOMEPAGE_PREVIEW_PAYLOAD'] = madokmukto_homepage_validate_payload(json_decode($homepagePreviewJson, true)); }
+    catch (Throwable $previewError) { http_response_code(422); exit('Preview Revision-এর তথ্য সঠিক নয়।'); }
+}
+$siteSettings = madokmukto_public_site_settings();
+if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 if (isset($_GET['lang']) && in_array($_GET['lang'], ['bn', 'en'], true)) {
     $_SESSION['site_lang'] = $_GET['lang'];
 }
-$lang = $_SESSION['site_lang'] ?? 'bn';
+$lang = $_SESSION['site_lang'] ?? $siteSettings['default_language'];
+if (!in_array($lang, ['bn', 'en'], true)) $lang = 'bn';
 $copy = [
  'bn' => [
   'tag'=>'অরাজনৈতিক, স্বেচ্ছাসেবী ও সামাজিক উন্নয়নমূলক সংগঠন',
@@ -45,8 +65,20 @@ $copy = [
   'email_label'=>'Email','phone_label'=>'Phone','footer'=>'© '.date('Y').' Madokmukto Foundation. All rights reserved.',
   'nonprofit'=>'A voluntary initiative for social good'
  ]
-];
+ ];
+$copy['bn']['tag'] = $siteSettings['site_tagline_bn'];
+$copy['en']['tag'] = $siteSettings['site_tagline_en'];
+$copy['bn']['hero_tag'] = 'স্থাপিত: ' . $siteSettings['established_year'];
+$copy['en']['hero_tag'] = 'Established: ' . $siteSettings['established_year'];
+$copy['bn']['address'] = $siteSettings['address_bn'];
+$copy['en']['address'] = $siteSettings['address_en'];
+$copy['bn']['footer'] = '© ' . date('Y') . ' ' . $siteSettings['site_name_bn'] . '। সর্বস্বত্ব সংরক্ষিত।';
+$copy['en']['footer'] = '© ' . date('Y') . ' ' . $siteSettings['site_name_en'] . '. All rights reserved.';
+$copy = madokmukto_homepage_apply_copy($copy);
 $t = $copy[$lang];
+if ($homepagePreviewMode) { $t['homepage_preview_banner'] = $lang === 'bn' ? 'এটি ব্যক্তিগত Draft Preview — Live Homepage অপরিবর্তিত।' : 'Private draft preview — the live homepage is unchanged.'; }
+$headerMenu = madokmukto_site_menu_items('header');
+$footerMenu = madokmukto_site_menu_items('footer');
 $homeCanonical = $lang === 'en' ? 'https://madokmuktofoundation.com/?lang=en' : 'https://madokmuktofoundation.com/';
 function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
 ?>
@@ -55,13 +87,13 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
 <head>
  <meta charset="utf-8"><meta name="google-site-verification" content="rx4LIlgBPd-w63LjS8rxWBBNyrdNfCbG85Rs-XadW7E">
  <meta name="viewport" content="width=device-width, initial-scale=1">
- <meta name="description" content="<?= e($lang === 'bn' ? 'মাদকমুক্ত ফাউন্ডেশন—যুব উন্নয়ন, শিক্ষা, ক্রীড়া ও সামাজিক সচেতনতায় স্বেচ্ছাসেবী উদ্যোগ।' : 'Madokmukto Foundation in Gauripur, Mymensingh, Bangladesh supports youth development, education, sports and community awareness.') ?>">
+ <meta name="description" content="<?= e($lang === 'bn' ? $siteSettings['seo_description_bn'] : $siteSettings['seo_description_en']) ?>">
  <meta name="theme-color" content="#103b31">
  <meta name="robots" content="index,follow,max-image-preview:large">
  <meta property="og:type" content="website">
- <meta property="og:site_name" content="Madokmukto Foundation">
- <meta property="og:title" content="<?= e($lang === 'bn' ? 'মাদকমুক্ত ফাউন্ডেশন | গৌরীপুর, ময়মনসিংহ' : 'Madokmukto Foundation | Gauripur, Mymensingh') ?>">
- <meta property="og:description" content="<?= e($lang === 'bn' ? 'যুব উন্নয়ন, শিক্ষা, ক্রীড়া ও সামাজিক সচেতনতায় ২০১৫ সাল থেকে স্বেচ্ছাসেবী উদ্যোগ।' : 'A volunteer-led initiative in Gauripur, Mymensingh, Bangladesh for youth development, education, sports and community awareness since 2015.') ?>">
+ <meta property="og:site_name" content="<?= e($siteSettings['site_name_en']) ?>">
+ <meta property="og:title" content="<?= e($lang === 'bn' ? $siteSettings['seo_title_bn'] : $siteSettings['seo_title_en']) ?>">
+ <meta property="og:description" content="<?= e($lang === 'bn' ? $siteSettings['seo_description_bn'] : $siteSettings['seo_description_en']) ?>">
  <meta property="og:url" content="<?= e($homeCanonical) ?>">
  <link rel="canonical" href="<?= e($homeCanonical) ?>">
  <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg?v=20261214-brand2">
@@ -71,25 +103,30 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
  <link rel="alternate" hreflang="bn-BD" href="https://madokmuktofoundation.com/">
  <link rel="alternate" hreflang="en" href="https://madokmuktofoundation.com/?lang=en">
  <link rel="alternate" hreflang="x-default" href="https://madokmuktofoundation.com/">
- <title><?= e($lang === 'bn' ? 'মাদকমুক্ত ফাউন্ডেশন | গৌরীপুর, ময়মনসিংহ' : 'Madokmukto Foundation | Gauripur, Mymensingh') ?></title>
+ <title><?= e($lang === 'bn' ? $siteSettings['seo_title_bn'] : $siteSettings['seo_title_en']) ?></title>
  <link rel="preconnect" href="https://fonts.googleapis.com">
  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
  <link rel="stylesheet" href="assets/css/style.css?v=20261214-brand2">
- <link rel="stylesheet" href="assets/css/ui-modernization.css?v=20261213-sticky1">
+ <link rel="stylesheet" href="assets/css/ui-modernization.css?v=20261214-homepage-v1">
 <link rel="stylesheet" href="assets/css/layout-fix.css?v=20261213-sticky1">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"NGO","name":"Madokmukto Foundation","alternateName":"মাদকমুক্ত ফাউন্ডেশন","url":"https://madokmuktofoundation.com/","foundingDate":"2015","email":"info@madokmuktofoundation.com","address":{"@type":"PostalAddress","streetAddress":"Bhutiyarkona Bazar, Mawha Union","addressLocality":"Gauripur","addressRegion":"Mymensingh","addressCountry":"BD"}}</script>
+<script type="application/ld+json"><?= json_encode(['@context' => 'https://schema.org', '@type' => 'NGO', 'name' => $siteSettings['site_name_en'], 'alternateName' => $siteSettings['site_name_bn'], 'url' => 'https://madokmuktofoundation.com/', 'foundingDate' => $siteSettings['established_year'], 'email' => $siteSettings['contact_email'], 'telephone' => $siteSettings['contact_phone'], 'address' => ['@type' => 'PostalAddress', 'streetAddress' => 'Bhutiyarkona Bazar, Mawha Union', 'addressLocality' => 'Gauripur', 'addressRegion' => 'Mymensingh', 'addressCountry' => 'BD']], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?></script>
 </head>
-<body>
+<body class="<?= $homepagePreviewMode ? 'homepage-preview-mode' : '' ?>">
+<?php if ($homepagePreviewMode): ?><div class="homepage-preview-banner" role="status"><strong><?= e($t['homepage_preview_banner']) ?></strong><a href="/admin/homepage-builder.php">Admin Builder</a><a href="?homepage_preview=<?= (int)$homepagePreviewId ?>&amp;lang=bn">বাংলা</a><a href="?homepage_preview=<?= (int)$homepagePreviewId ?>&amp;lang=en">English</a></div><style>.homepage-preview-banner{position:sticky;top:0;z-index:99999;display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px 14px;background:#173f32;color:#fff;font:600 14px/1.5 system-ui}.homepage-preview-banner a{color:#fff;text-decoration:underline}.homepage-preview-mode form,.homepage-preview-mode button{pointer-events:none}</style><?php endif; ?>
 <a class="skip-link" href="#main-content"><?= e($lang === 'bn' ? 'মূল কনটেন্টে যান' : 'Skip to content') ?></a>
-<div class="utility-bar"><div class="container utility-inner"><span><?= e($lang === 'bn' ? 'ভূটিয়ারকোনা বাজার, মাওহা, গৌরীপুর, ময়মনসিংহ' : 'Bhutiyarkona Bazar, Mawha, Gauripur, Mymensingh') ?></span><span><?= e($lang === 'bn' ? 'অরাজনৈতিক · স্বেচ্ছাসেবী · সামাজিক উন্নয়ন' : 'Non-political · Volunteer-led · Social development') ?></span></div></div>
+<div class="utility-bar"><div class="container utility-inner"><span><?= e($t['address']) ?></span><span><?= e($lang === 'bn' ? 'অরাজনৈতিক · স্বেচ্ছাসেবী · সামাজিক উন্নয়ন' : 'Non-political · Volunteer-led · Social development') ?></span></div></div>
 <header class="site-header"><div class="container nav-wrap">
-<a class="brand" href="#home" aria-label="Madokmukto Foundation home"><span class="brand-mark"><img src="assets/images/foundation-mark.svg?v=20261214-brand2" width="49" height="49" alt="" aria-hidden="true"></span><span class="brand-name">মাদকমুক্ত <small>FOUNDATION <i>·</i> EST. 2015</small></span></a>
+<a class="brand" href="#home" aria-label="Madokmukto Foundation home"><span class="brand-mark"><img src="assets/images/foundation-mark.svg?v=20261214-brand2" width="49" height="49" alt="" aria-hidden="true"></span><span class="brand-name"><?= e($siteSettings['site_name_bn']) ?> <small>FOUNDATION <i>·</i> EST. <?= e($siteSettings['established_year']) ?></small></span></a>
 <button class="menu-toggle" type="button" aria-label="<?= e($lang === 'bn' ? 'মেনু খুলুন' : 'Open menu') ?>" aria-expanded="false">☰</button>
 <nav class="main-nav" aria-label="Main navigation">
-<a href="#home"><?= e($t['nav_home']) ?></a><a href="#about"><?= e($t['nav_about']) ?></a><a href="#work"><?= e($t['nav_work']) ?></a><a href="#news"><?= e($lang === 'bn' ? 'সংবাদ' : 'News') ?></a><a href="#activities"><?= e($lang === 'bn' ? 'কার্যক্রম' : 'Activities') ?></a><a href="#gallery"><?= e($lang === 'bn' ? 'গ্যালারি' : 'Gallery') ?></a><a href="#pages"><?= e($lang === 'bn' ? 'তথ্য' : 'Info') ?></a><a href="#community-submit"><?= e($lang === 'bn' ? 'জনকল্যাণ তথ্য' : 'Community data') ?></a><a href="join.php">যুক্ত হোন</a><a href="donate.php">সহযোগিতা</a><a class="nav-cta" href="contact.php"><?= e($t['nav_contact']) ?> <span>↗</span></a><a class="lang-switch" href="?lang=<?= $lang === 'bn' ? 'en' : 'bn' ?>"><?= $lang === 'bn' ? 'EN' : 'বাংলা' ?></a>
+<?php foreach ($headerMenu as $menuItem): ?>
+<a<?= (int)($menuItem['is_cta'] ?? 0) === 1 ? ' class="nav-cta"' : '' ?> href="<?= e((string)$menuItem['href']) ?>"><?= e((string)($lang === 'bn' ? $menuItem['label_bn'] : $menuItem['label_en'])) ?><?= (int)($menuItem['is_cta'] ?? 0) === 1 ? ' <span>↗</span>' : '' ?></a>
+<?php endforeach; ?>
+<a class="lang-switch" href="?lang=<?= $lang === 'bn' ? 'en' : 'bn' ?>"><?= $lang === 'bn' ? 'EN' : 'বাংলা' ?></a>
 </nav></div></header>
 <main id="main-content">
+<?php if (madokmukto_homepage_section_visible('hero')): ?>
 <section class="hero" id="home">
  <div class="hero-pattern"></div><div class="container hero-content">
   <span class="eyebrow"><?= e($t['hero_tag']) ?></span><p class="hero-org"><?= e($t['tag']) ?></p>
@@ -106,6 +143,8 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
   <span class="side-label">COMMUNITY · CARE · CHANGE</span>
  </div>
 </section>
+<?php endif; ?>
+<?php if (madokmukto_homepage_section_visible('impact')): ?>
 <section class="impact-strip" aria-label="<?= e($lang === 'bn' ? 'ফাউন্ডেশনের পরিচিতি' : 'Foundation at a glance') ?>">
  <div class="container impact-grid">
   <div class="impact-item"><span class="impact-symbol">✦</span><div><strong><?= e($lang === 'bn' ? '২০১৫ সাল থেকে' : 'Since 2015') ?></strong><small><?= e($lang === 'bn' ? 'সামাজিক উন্নয়নে অঙ্গীকার' : 'Committed to social development') ?></small></div></div>
@@ -113,23 +152,31 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
   <div class="impact-item"><span class="impact-symbol">↗</span><div><strong><?= e($lang === 'bn' ? 'চারটি অগ্রাধিকার ক্ষেত্র' : 'Four focus areas') ?></strong><small><?= e($lang === 'bn' ? 'সচেতনতা · শিক্ষা · ক্রীড়া · সহায়তা' : 'Awareness · Education · Sports · Support') ?></small></div></div>
  </div>
 </section>
+<?php endif; ?>
+<?php if (madokmukto_homepage_section_visible('quick-links')): ?>
 <section class="quick-links"><div class="container quick-links-inner">
-<a href="#work"><span>01</span><?= e($lang === 'bn' ? 'আমাদের উদ্যোগ' : 'Our focus areas') ?><b>↗</b></a>
-<a href="#news"><span>02</span><?= e($lang === 'bn' ? 'সংবাদ' : 'News') ?><b>↗</b></a>
-<a href="#activities"><span>03</span><?= e($lang === 'bn' ? 'কার্যক্রম' : 'Activities') ?><b>↗</b></a>
-<a href="#gallery"><span>04</span><?= e($lang === 'bn' ? 'গ্যালারি' : 'Gallery') ?><b>↗</b></a>
+<?php if (madokmukto_homepage_section_visible('work')): ?><a href="#work"><span>01</span><?= e($lang === 'bn' ? 'আমাদের উদ্যোগ' : 'Our focus areas') ?><b>↗</b></a><?php endif; ?>
+<?php if (madokmukto_homepage_section_visible('news')): ?><a href="#news"><span>02</span><?= e($lang === 'bn' ? 'সংবাদ' : 'News') ?><b>↗</b></a><?php endif; ?>
+<?php if (madokmukto_homepage_section_visible('activities')): ?><a href="#activities"><span>03</span><?= e($lang === 'bn' ? 'কার্যক্রম' : 'Activities') ?><b>↗</b></a><?php endif; ?>
+<?php if (madokmukto_homepage_section_visible('gallery')): ?><a href="#gallery"><span>04</span><?= e($lang === 'bn' ? 'গ্যালারি' : 'Gallery') ?><b>↗</b></a><?php endif; ?>
 </div></section>
+<?php endif; ?>
+<?php if (madokmukto_homepage_section_visible('about')): ?>
 <section class="about section" id="about"><div class="container about-grid">
  <div class="section-heading"><span class="kicker"><?= e($t['about_kicker']) ?></span><h2><?= e($t['about_title']) ?></h2><div class="heading-line"></div></div>
  <div class="about-copy"><p><?= e($t['about_text']) ?></p><div class="mission-card"><span class="mission-icon">◎</span><div><h3><?= e($t['mission_title']) ?></h3><p><?= e($t['mission_text']) ?></p></div></div></div>
 </div></section>
+<?php endif; ?>
+<?php if (madokmukto_homepage_section_visible('work')): ?>
 <section class="work section" id="work"><div class="container"><div class="section-heading centered"><span class="kicker"><?= e($t['work_kicker']) ?></span><h2><?= e($t['work_title']) ?></h2></div>
  <div class="work-grid">
  <?php foreach ([['01','w1','w1d','◈'],['02','w2','w2d','⌘'],['03','w3','w3d','⚽'],['04','w4','w4d','♡']] as $item): ?>
  <article class="work-card"><div class="card-top"><span class="card-icon"><?= e($item[3]) ?></span><span class="card-number"><?= e($item[0]) ?></span></div><h3><?= e($t[$item[1]]) ?></h3><p><?= e($t[$item[2]]) ?></p></article>
  <?php endforeach; ?>
  </div></div></section>
+<?php endif; ?>
 <?php require __DIR__."/includes/public_sections.php"; ?>
+<?php if (madokmukto_homepage_section_visible('participate')): ?>
 <section class="participate section" id="participate">
  <div class="container">
   <div class="section-heading centered">
@@ -145,6 +192,8 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
   <div class="trust-note"><span>✓</span><p><?= e($lang === 'bn' ? 'আমাদের অঙ্গীকার: অরাজনৈতিক অবস্থান, স্বেচ্ছাসেবী অংশগ্রহণ, মানবিক মর্যাদা এবং দায়িত্বশীল কার্যক্রম।' : 'Our commitment: non-political values, voluntary participation, human dignity and responsible community work.') ?></p></div>
  </div>
 </section>
+<?php endif; ?>
+<?php if (madokmukto_homepage_section_visible('faq')): ?>
 <section class="faq-section section" id="faq">
 <div class="container faq-layout">
 <div class="section-heading"><span class="kicker"><?= e($lang === 'bn' ? 'সাধারণ জিজ্ঞাসা' : 'Good to know') ?></span><h2><?= e($lang === 'bn' ? 'আপনার কিছু প্রশ্নের উত্তর' : 'Frequently asked questions') ?></h2><p class="faq-intro"><?= e($lang === 'bn' ? 'ফাউন্ডেশন, আমাদের কাজ এবং অংশগ্রহণ সম্পর্কে প্রয়োজনীয় তথ্য।' : 'Helpful information about the foundation, our work and ways to participate.') ?></p><a class="faq-contact-link" href="#contact"><?= e($lang === 'bn' ? 'আরও জানতে যোগাযোগ করুন' : 'Contact us for more information') ?> ↗</a></div>
@@ -154,15 +203,20 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
 <details class="faq-item"><summary><?= e($lang === 'bn' ? 'আমার এলাকার জন্য নতুন উদ্যোগের প্রস্তাব দিতে পারি?' : 'Can I suggest a community initiative?') ?></summary><p><?= e($lang === 'bn' ? 'অবশ্যই। এলাকার প্রয়োজন, সম্ভাব্য উপকারিতা ও আপনার প্রস্তাবের সংক্ষিপ্ত বিবরণ ইমেইলে পাঠাতে পারেন।' : 'Yes. You can email a brief description of the community need, your idea and its potential benefit.') ?></p></details>
 <details class="faq-item"><summary><?= e($lang === 'bn' ? 'ফাউন্ডেশন কি রাজনৈতিক সংগঠন?' : 'Is the foundation a political organization?') ?></summary><p><?= e($lang === 'bn' ? 'না। ফাউন্ডেশন অরাজনৈতিক এবং সামাজিক কল্যাণমূলক কার্যক্রমে স্বেচ্ছাসেবী অংশগ্রহণকে গুরুত্ব দেয়।' : 'No. The foundation is non-political and focuses on voluntary participation in community and social development.') ?></p></details>
 </div></div></section>
+<?php endif; ?>
+<?php if (madokmukto_homepage_section_visible('callout')): ?>
 <section class="callout"><div class="container callout-inner"><div><span class="kicker light"><?= e($t['nonprofit']) ?></span><h2><?= e($t['join_title']) ?></h2><p><?= e($t['join_text']) ?></p></div><a class="btn btn-light" href="join.php"><?= e($lang === 'bn' ? 'অংশগ্রহণের উপায়' : 'Get involved') ?> <span>↗</span></a></div></section>
+<?php endif; ?>
+<?php if (madokmukto_homepage_section_visible('contact')): ?>
 <section class="contact section" id="contact"><div class="container contact-grid"><div class="section-heading"><span class="kicker"><?= e($t['nav_contact']) ?></span><h2><?= e($t['contact_title']) ?></h2><p class="contact-intro"><?= e($t['tag']) ?></p></div>
- <div class="contact-details"><div class="contact-item"><span class="contact-icon">⌖</span><div><small><?= e($t['address_label']) ?></small><p><?= e($t['address']) ?></p></div></div><div class="contact-item"><span class="contact-icon">@</span><div><small><?= e($t['email_label']) ?></small><p><a href="mailto:info@madokmuktofoundation.com">info@madokmuktofoundation.com</a></p></div></div><div class="contact-item"><span class="contact-icon">↗</span><div><small>Website</small><p><a href="https://madokmuktofoundation.com">madokmuktofoundation.com</a></p></div></div></div>
+ <div class="contact-details"><div class="contact-item"><span class="contact-icon">⌖</span><div><small><?= e($t['address_label']) ?></small><p><?= e($t['address']) ?></p></div></div><div class="contact-item"><span class="contact-icon">@</span><div><small><?= e($t['email_label']) ?></small><p><a href="mailto:<?= e($siteSettings['contact_email']) ?>"><?= e($siteSettings['contact_email']) ?></a><?php if ($siteSettings['contact_phone'] !== ''): ?> · <a href="tel:<?= e($siteSettings['contact_phone']) ?>"><?= e($siteSettings['contact_phone']) ?></a><?php endif; ?></p></div></div><div class="contact-item"><span class="contact-icon">↗</span><div><small>Website</small><p><a href="https://madokmuktofoundation.com">madokmuktofoundation.com</a></p></div></div></div>
 </div></section>
+<?php endif; ?>
 </main>
 <footer class="site-footer"><div class="container footer-main">
-<div class="footer-about"><a class="footer-brand" href="#home">মাদকমুক্ত ফাউন্ডেশন</a><p><?= e($lang === 'bn' ? 'অরাজনৈতিক, স্বেচ্ছাসেবী ও সামাজিক উন্নয়নমূলক সংগঠন। ২০১৫ সাল থেকে সচেতন, মানবিক ও মাদকমুক্ত সমাজ গঠনে কাজ করছে।' : 'A non-political, voluntary and social development organization working towards an aware, compassionate and drug-free society since 2015.') ?></p></div>
-<div class="footer-nav"><strong><?= e($lang === 'bn' ? 'দ্রুত লিংক' : 'Quick links') ?></strong><a href="#about"><?= e($t['nav_about']) ?></a><a href="#work"><?= e($t['nav_work']) ?></a><a href="#news"><?= e($lang === 'bn' ? 'সংবাদ' : 'News') ?></a><a href="#activities"><?= e($lang === 'bn' ? 'কার্যক্রম' : 'Activities') ?></a><a href="#faq"><?= e($lang === 'bn' ? 'সাধারণ জিজ্ঞাসা' : 'FAQs') ?></a><a href="privacy.php">গোপনীয়তা নীতি</a><a href="terms.php">ব্যবহারের শর্তাবলি</a></div>
-<div class="footer-contact"><strong><?= e($t['nav_contact']) ?></strong><span><?= e($t['address']) ?></span><a href="mailto:info@madokmuktofoundation.com">info@madokmuktofoundation.com</a><a href="contact.php">যোগাযোগ ফর্ম</a><a href="join.php">সদস্য/স্বেচ্ছাসেবক আবেদন</a><a href="donate.php">সহযোগিতা ও অনুদান</a></div>
+<div class="footer-about"><a class="footer-brand" href="#home"><?= e($siteSettings['site_name_bn']) ?></a><p><?= e($lang === 'bn' ? 'অরাজনৈতিক, স্বেচ্ছাসেবী ও সামাজিক উন্নয়নমূলক সংগঠন। ২০১৫ সাল থেকে সচেতন, মানবিক ও মাদকমুক্ত সমাজ গঠনে কাজ করছে।' : 'A non-political, voluntary and social development organization working towards an aware, compassionate and drug-free society since 2015.') ?></p></div>
+<div class="footer-nav"><strong><?= e($lang === 'bn' ? 'দ্রুত লিংক' : 'Quick links') ?></strong><?php foreach ($footerMenu as $menuItem): ?><a href="<?= e((string)$menuItem['href']) ?>"><?= e((string)($lang === 'bn' ? $menuItem['label_bn'] : $menuItem['label_en'])) ?></a><?php endforeach; ?></div>
+<div class="footer-contact"><strong><?= e($t['nav_contact']) ?></strong><span><?= e($t['address']) ?></span><a href="mailto:<?= e($siteSettings['contact_email']) ?>"><?= e($siteSettings['contact_email']) ?></a><?php if ($siteSettings['contact_phone'] !== ''): ?><a href="tel:<?= e($siteSettings['contact_phone']) ?>"><?= e($siteSettings['contact_phone']) ?></a><?php endif; ?><a href="contact.php">যোগাযোগ ফর্ম</a><a href="join.php">সদস্য/স্বেচ্ছাসেবক আবেদন</a><a href="donate.php">সহযোগিতা ও অনুদান</a></div>
 </div><div class="container footer-bottom"><p><?= e($t['footer']) ?></p><a href="#home"><?= e($lang === 'bn' ? 'উপরে ফিরে যান ↑' : 'Back to top ↑') ?></a></div></footer>
 <div class="reading-progress" aria-hidden="true"><span></span></div><button class="back-to-top" type="button" aria-label="<?= e($lang === 'bn' ? 'উপরে ফিরে যান' : 'Back to top') ?>">↑</button>
 <script src="assets/js/main.js"></script>

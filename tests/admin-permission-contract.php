@@ -4,6 +4,16 @@ require_once dirname(__DIR__) . '/includes/admin_auth.php';
 
 $cases = [
     ['super_admin', 'dashboard.view', true],
+    ['super_admin', 'system.health.view', true],
+    ['super_admin', 'backup.manage', true],
+    ['admin', 'system.health.view', false],
+    ['admin', 'backup.manage', false],
+    ['editor', 'system.health.view', false],
+    ['editor', 'backup.manage', false],
+    ['accounts', 'system.health.view', false],
+    ['accounts', 'backup.manage', false],
+    ['reviewer', 'system.health.view', false],
+    ['reviewer', 'backup.manage', false],
     ['super_admin', 'analytics.view', true],
     ['admin', 'analytics.view', true],
     ['editor', 'analytics.view', false],
@@ -14,11 +24,20 @@ $cases = [
     ['accounts', 'content.manage', false],
     ['reviewer', 'community.view', true],
     ['reviewer', 'community.manage', false],
+    ['editor', 'community.manage', true],
+    ['reviewer', 'community.manage', false],
+    ['super_admin', 'community.verify', true],
+    ['admin', 'community.verify', true],
+    ['reviewer', 'community.verify', true],
+    ['editor', 'community.verify', false],
+    ['accounts', 'community.verify', false],
     ['accounts', 'finance.view', true],
     ['super_admin', 'finance.account.manage', true],
     ['admin', 'finance.account.manage', true],
     ['accounts', 'finance.account.manage', false],
     ['accounts', 'finance.journal.create', true],
+    ['reviewer', 'finance.journal.create', false],
+    ['editor', 'finance.journal.create', false],
     ['accounts', 'finance.journal.review', false],
     ['admin', 'finance.journal.review', true],
     ['accounts', 'finance.trial_balance', true],
@@ -36,6 +55,36 @@ $cases = [
     ['admin', 'admin_users.manage', false],
     ['super_admin', 'database.manage', true],
     ['admin', 'database.manage', false],
+    ['super_admin', 'website.settings.manage', true],
+    ['admin', 'website.settings.manage', true],
+    ['editor', 'website.settings.manage', false],
+    ['accounts', 'website.settings.manage', false],
+    ['reviewer', 'website.settings.manage', false],
+    ['super_admin', 'website.seo.manage', true],
+    ['admin', 'website.seo.manage', true],
+    ['editor', 'website.seo.manage', false],
+    ['accounts', 'website.seo.manage', false],
+    ['reviewer', 'website.seo.manage', false],
+    ['super_admin', 'website.navigation.manage', true],
+    ['admin', 'website.navigation.manage', true],
+    ['editor', 'website.navigation.manage', false],
+    ['accounts', 'website.navigation.manage', false],
+    ['reviewer', 'website.navigation.manage', false],
+    ['super_admin', 'homepage.content.manage', true],
+    ['admin', 'homepage.content.manage', true],
+    ['editor', 'homepage.content.manage', true],
+    ['accounts', 'homepage.content.manage', false],
+    ['reviewer', 'homepage.content.manage', false],
+    ['super_admin', 'homepage.content.approve', true],
+    ['admin', 'homepage.content.approve', true],
+    ['editor', 'homepage.content.approve', false],
+    ['accounts', 'homepage.content.approve', false],
+    ['reviewer', 'homepage.content.approve', false],
+    ['super_admin', 'homepage.content.publish', true],
+    ['admin', 'homepage.content.publish', true],
+    ['editor', 'homepage.content.publish', false],
+    ['accounts', 'homepage.content.publish', false],
+    ['reviewer', 'homepage.content.publish', false],
     ['unknown_role', 'dashboard.view', false],
     ['super_admin', 'unknown.permission', false],
 ];
@@ -49,3 +98,24 @@ foreach ($cases as $case) {
     }
 }
 echo 'PASS: ' . count($cases) . " central RBAC permission cases\n";
+
+$communitySource = file_get_contents(dirname(__DIR__) . '/admin/community-data.php');
+if (!is_string($communitySource)) {
+    fwrite(STDERR, "FAIL: community-data route source could not be read\\n");
+    exit(1);
+}
+foreach ([
+    "admin_require_permission(\$user, 'community.view')",
+    "admin_role_can((string) \$user['role'], 'community.manage')",
+    "admin_role_can((string) \$user['role'], 'community.verify')",
+] as $requiredGate) {
+    if (strpos($communitySource, $requiredGate) === false) {
+        fwrite(STDERR, "FAIL: community route is missing central permission gate: {$requiredGate}\\n");
+        exit(1);
+    }
+}
+if (strpos($communitySource, "in_array((string)\$user['role']") !== false) {
+    fwrite(STDERR, "FAIL: community route retains a hard-coded role allowlist\\n");
+    exit(1);
+}
+echo "PASS: community route and action checks use the central RBAC policy\\n";

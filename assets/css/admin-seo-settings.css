@@ -1,0 +1,26 @@
+.seo-settings-page{max-width:1120px;padding-top:30px;padding-bottom:64px}
+.seo-settings-intro{margin-bottom:24px}
+.seo-settings-intro .eyebrow{font-size:11px;letter-spacing:.16em;font-weight:800;color:#43805e}
+.seo-settings-intro h1{margin:8px 0;font-size:clamp(25px,3vw,34px);color:#173d30}
+.seo-settings-intro p{max-width:760px;color:#687b70;line-height:1.7}
+.seo-settings-form{display:grid;gap:18px}
+.seo-settings-card{background:#fff;border:1px solid #e0e9e2;border-radius:16px;padding:22px;box-shadow:0 8px 26px #173d3008;display:grid;gap:16px}
+.seo-settings-card-head{display:flex;align-items:center;gap:13px;margin-bottom:2px}
+.seo-settings-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#eaf5ec;color:#176344;font-size:24px}
+.seo-settings-card-head h2{margin:0 0 4px;font-size:19px;color:#173d30}
+.seo-settings-card-head p{margin:0;color:#7b8980;font-size:13px}
+.seo-setting-field{min-width:0}
+.seo-setting-field label{display:block;margin:0 0 7px;font-weight:700;font-size:14px;color:#29483a}
+.seo-setting-field input,.seo-setting-field textarea{display:block;width:100%;min-height:46px;border:1px solid #d6e2d8;border-radius:10px;padding:10px 12px;background:#fff;color:#193d30;font:inherit}
+.seo-setting-field textarea{min-height:112px;resize:vertical;line-height:1.65}
+.seo-setting-field input:focus,.seo-setting-field textarea:focus{outline:3px solid #b7dfc366;border-color:#43805e}
+.seo-setting-field small{display:block;margin-top:6px;color:#77877c;font-size:12px}
+.seo-settings-alert{padding:13px 16px;border-radius:10px;margin:0 0 18px;line-height:1.6}
+.seo-settings-alert.error{background:#fff0ed;color:#923e2b}
+.seo-settings-alert.success{background:#eaf7ed;color:#205b32}
+.seo-settings-actions{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:4px 2px}
+.seo-settings-actions span{font-size:13px;color:#728177;line-height:1.6}
+.seo-settings-actions button{border:0;border-radius:10px;padding:13px 22px;background:#176344;color:#fff;font:inherit;font-weight:750;cursor:pointer}
+.seo-settings-actions button:hover{background:#104d35}
+.seo-settings-actions button:focus-visible{outline:3px solid #b7dfc3;outline-offset:3px}
+@media(max-width:640px){.seo-settings-page{padding-top:20px}.seo-settings-card{padding:17px}.seo-settings-actions{align-items:stretch;flex-direction:column}.seo-settings-actions button{width:100%}}

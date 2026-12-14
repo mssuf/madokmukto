@@ -17,7 +17,7 @@ $urls = array(
     )
 );
 
-foreach (array('contact.php', 'join.php', 'donate.php', 'privacy.php', 'terms.php') as $publicPath) {
+foreach (array('contact.php', 'join.php', 'donate.php', 'privacy.php', 'terms.php', 'notices.php', 'organization.php') as $publicPath) {
     $urls[] = array('loc' => $baseUrl . '/' . $publicPath, 'lastmod' => '', 'alternates' => array());
 }
 
@@ -40,6 +40,24 @@ try {
     }
 
     $news = $pdo->query("SELECT slug, updated_at FROM news_posts WHERE status = 'published' AND published_at IS NOT NULL AND published_at <= NOW() ORDER BY published_at DESC");
+    $noticeTable = $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'notices'");
+    if ((int)$noticeTable->fetchColumn() > 0) {
+        $notices = $pdo->query("SELECT id, updated_at FROM notices WHERE status = 'published' AND published_at IS NOT NULL AND published_at <= NOW() ORDER BY published_at DESC");
+        foreach ($notices->fetchAll(PDO::FETCH_ASSOC) as $notice) {
+            $baseNoticeUrl = $baseUrl . '/notice.php?id=' . (int)$notice['id'];
+            $lastmod = !empty($notice['updated_at']) ? date('Y-m-d', strtotime((string)$notice['updated_at'])) : '';
+            $urls[] = array(
+                'loc' => $baseNoticeUrl,
+                'lastmod' => $lastmod,
+                'alternates' => array(
+                    'bn-BD' => $baseNoticeUrl,
+                    'en' => $baseNoticeUrl . '&lang=en',
+                    'x-default' => $baseNoticeUrl
+                )
+            );
+        }
+    }
+
     foreach ($news->fetchAll(PDO::FETCH_ASSOC) as $post) {
         $baseNewsUrl = $baseUrl . '/news.php?slug=' . rawurlencode((string)$post['slug']);
         $lastmod = !empty($post['updated_at']) ? date('Y-m-d', strtotime((string)$post['updated_at'])) : '';

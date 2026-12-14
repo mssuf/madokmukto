@@ -63,9 +63,11 @@ check admin/finance-adjustments.php 'reversal_transaction_id' 'Finance correctio
 check admin/finance-adjustments.php 'admin_audit_required' 'Finance correction uses the central hash-chain audit helper'
 check admin/finance-adjustments.php 'admin_audit_required.*finance_adjustment_requested' 'Finance correction audit is called inside transaction flow'
 
-check admin/gallery.php '5\*1024\*1024' 'Gallery upload size limit'
-check admin/gallery.php 'finfo\(FILEINFO_MIME_TYPE\)' 'Gallery MIME inspection'
-check admin/gallery.php 'getimagesize' 'Gallery image-content validation'
+check admin/gallery.php 'includes/media_gallery.php' 'Gallery shared upload validation helper'
+check includes/media_gallery.php '5 \* 1024 \* 1024' 'Gallery upload size limit'
+check admin/gallery.php 'FILEINFO_MIME_TYPE' 'Gallery MIME inspection'
+check includes/media_gallery.php 'getimagesize' 'Gallery image-content validation'
+check includes/media_gallery.php '20000000' 'Gallery image pixel ceiling'
 check admin/gallery.php 'random_bytes' 'Gallery randomized filename'
 check admin/index.php 'session_regenerate_id\(true\)' 'Session ID rotation after login'
 check admin/index.php 'information_schema.tables' 'Admin login database schema readiness check'
@@ -307,7 +309,7 @@ done
 # Role isolation and sensitive household-data visibility contracts.
 check admin/dashboard.php 'admin_role_can' 'Dashboard role summaries use the central permission resolver'
 check admin/dashboard.php 'admin_role_can' 'Dashboard finance summaries use the central permission resolver'
-check admin/community-data.php 'canViewSensitive=in_array' 'Household private data is limited to privileged review roles'
+check admin/community-data.php 'canViewSensitive[[:space:]]*=[[:space:]]*admin_role_can.*community.verify' 'Household private data is limited by the central community verification permission'
 check admin/community-data.php "caseNameSql=.*NULL" 'Household names are excluded from non-sensitive database result sets'
 check admin/community-data.php "casePhoneSql=.*NULL" 'Household phone numbers are excluded from non-sensitive database result sets'
 check admin/users.php 'role.*super_admin' 'Admin account management is restricted to Super Admin'
@@ -320,6 +322,7 @@ check admin/finance.php 'finance.view' 'Finance route uses central permission en
 check admin/users.php 'admin_users.manage' 'Admin user management uses Super Admin permission'
 check admin/database-update.php 'database.manage' 'Database update uses Super Admin permission'
 check admin/community-data.php 'community.manage' 'Locality creation uses central community permission'
+check admin/community-data.php 'community.verify' 'Community verification and sensitive-data actions use central RBAC'
 php tests/admin-permission-contract.php
 
 check admin/finance.php 'Cache-Control: private, no-store' 'Finance register prevents private financial data caching'

@@ -1,4 +1,4 @@
-name: PHP syntax check
+name: PHP syntax check # Homepage Builder bilingual validation included
 
 on:
   push:
@@ -46,6 +46,14 @@ jobs:
       - name: Verify shared Admin layout contracts
         run: bash tests/admin-layout-contract.sh
 
+      - name: Verify Website Settings module contracts
+        shell: bash
+        run: bash tests/admin-site-settings-contract.sh
+
+      - name: Verify Header and Footer Menu Management contracts
+        shell: bash
+        run: bash tests/admin-site-menu-contract.sh
+
       - name: Verify Admin dashboard data and UI contracts
         run: bash tests/admin-dashboard-data-contract.sh
 
@@ -59,6 +67,14 @@ jobs:
 
       - name: Verify Admin runtime diagnostics contract
         run: bash tests/admin-runtime-guard-contract.sh
+
+      - name: Verify Admin System Health read-only contract
+        run: bash tests/admin-system-health-contract.sh
+
+      - name: Verify Backup Operations management contracts
+        run: bash tests/admin-backup-operations-contract.sh
+      - name: Verify Backup coverage policy by backup type
+        run: php tests/backup-coverage-policy-contract.php
 
       - name: Verify Admin navigation and dashboard routes
         run: bash tests/admin-route-contract.sh
@@ -76,8 +92,75 @@ jobs:
         shell: bash
         run: bash tests/accounting-contract.sh
 
+      - name: Verify finance integrity and transaction safety contracts
+        shell: bash
+        run: bash tests/finance-integrity-contract.sh
+
+      - name: Verify staging Finance inventory is read-only
+        shell: bash
+        run: bash tests/finance-category-inventory-readonly-contract.sh
+
+      - name: Verify migration 010 partial-rerun safety contract
+        shell: bash
+        run: bash tests/migration-010-idempotency-contract.sh
+
+      - name: Verify migration 020 source safety contract
+        shell: bash
+        run: bash tests/migration-020-idempotency-contract.sh
+
+      - name: Verify migration 025 site menu idempotency contract
+        shell: bash
+        run: bash tests/migration-025-idempotency-contract.sh
+
+      - name: Verify Homepage Builder bilingual payload contract
+        run: php tests/homepage-builder-payload-contract.php
+      - name: Verify Homepage Builder Unicode fallback without mbstring
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -n tests/homepage-builder-payload-contract.php
+
+      - name: Verify Homepage Builder source contracts
+        shell: bash
+        run: bash tests/admin-homepage-builder-contract.sh
+      - name: Verify Homepage Builder maker-checker workflow policies
+        run: php tests/homepage-builder-workflow-policy-contract.php
+      - name: Verify Homepage Builder preview and bilingual rendering contracts
+        run: php tests/homepage-builder-preview-copy-contract.php
+
+      - name: Verify migration 026 Homepage Builder idempotency
+        shell: bash
+        run: bash tests/migration-026-idempotency-contract.sh
+
+      - name: Verify Admin route authorization regression contracts
+        run: php tests/admin-route-authorization-contract.php
+
+      - name: Verify Community Data privacy, integrity and history contracts
+        run: |
+          php -l tests/community-data-http-runtime.php
+          php tests/community-data-contract.php
+
       - name: Verify centralized role permissions
         run: php tests/admin-permission-contract.php
+
+      - name: Verify Admin SEO Settings module contracts
+        shell: bash
+        run: bash tests/admin-seo-settings-contract.sh
+
+      - name: Verify Media Gallery upload security contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          php tests/media-gallery-security-contract.php
+          php -n tests/media-gallery-security-contract.php
+
+      - name: Verify Media Library usage and reversible trash contracts
+        shell: bash
+        run: bash tests/migration-027-media-library-contract.sh
+
+      - name: Verify Media Library Admin integration contracts
+        shell: bash
+        run: php tests/media-gallery-admin-contract.php
 
       - name: Verify SEO verification and sitemap contracts
         shell: bash
@@ -118,3 +201,850 @@ jobs:
           grep -Fq 'INSERT INTO volunteers(full_name,phone,email,area,interests,status)' "$join"
           grep -Fq 'INSERT INTO contact_messages' "$contact"
           echo "Public form SQL and base schema contracts verified."
+
+
+  migration-010-mysql-integration:
+    name: Migration 010 isolated MySQL replay and partial-schema integration
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-migration-password
+          MYSQL_DATABASE: migration_010_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-migration-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+
+      - name: Verify fresh apply, replay, curated-value preservation and partial-schema recovery
+        env:
+          MIGRATION_TEST_DB_HOST: 127.0.0.1
+          MIGRATION_TEST_DB_PORT: '3306'
+          MIGRATION_TEST_DB_NAME: migration_010_test
+          MIGRATION_TEST_DB_USER: root
+          MIGRATION_TEST_DB_PASSWORD: ci-migration-password
+        run: php tests/migration-010-mysql-integration.php
+
+  homepage-builder-mysql-integration:
+    name: Homepage Builder isolated MySQL integration
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-homepage-password
+          MYSQL_DATABASE: homepage_builder_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-homepage-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+
+      - name: Run Homepage Builder migration and persistence integration
+        env:
+          HOMEPAGE_TEST_DB_HOST: 127.0.0.1
+          HOMEPAGE_TEST_DB_PORT: '3306'
+          HOMEPAGE_TEST_DB_NAME: homepage_builder_test
+          HOMEPAGE_TEST_DB_USER: root
+          HOMEPAGE_TEST_DB_PASSWORD: ci-homepage-password
+        run: php tests/homepage-builder-mysql-integration.php
+
+
+  backup-operations-mysql-integration:
+    name: Backup Operations isolated MySQL migration and retention integration
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-backup-password
+          MYSQL_DATABASE: backup_operations_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-backup-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Run Backup Operations migration replay and restore-evidence integrity tests
+        env:
+          BACKUP_TEST_DB_HOST: 127.0.0.1
+          BACKUP_TEST_DB_PORT: '3306'
+          BACKUP_TEST_DB_NAME: backup_operations_test
+          BACKUP_TEST_DB_USER: root
+          BACKUP_TEST_DB_PASSWORD: ci-backup-password
+        run: php tests/backup-operations-mysql-integration.php
+
+  media-library-mysql-integration:
+    name: Media Library usage and reversible trash MySQL integration
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-media-password
+          MYSQL_DATABASE: media_library_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-media-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Verify Media Library migration replay, usage protection and restore lifecycle
+        env:
+          MEDIA_TEST_DB_HOST: 127.0.0.1
+          MEDIA_TEST_DB_PORT: '3306'
+          MEDIA_TEST_DB_NAME: media_library_test
+          MEDIA_TEST_DB_USER: root
+          MEDIA_TEST_DB_PASSWORD: ci-media-password
+        run: php tests/media-library-mysql-integration.php
+
+  homepage-builder-http-runtime:
+    name: Homepage Builder and SEO isolated HTTP runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-homepage-http-password
+          MYSQL_DATABASE: homepage_builder_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-homepage-http-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+
+      - name: Exercise authenticated Admin, Homepage Builder and SEO Settings over HTTP
+        env:
+          HOMEPAGE_TEST_DB_HOST: 127.0.0.1
+          HOMEPAGE_TEST_DB_PORT: '3306'
+          HOMEPAGE_TEST_DB_NAME: homepage_builder_http_test
+          HOMEPAGE_TEST_DB_USER: root
+          HOMEPAGE_TEST_DB_PASSWORD: ci-homepage-http-password
+        run: php tests/homepage-builder-http-runtime.php
+
+
+  finance-http-runtime:
+    name: Finance authenticated HTTP and MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-finance-http-password
+          MYSQL_DATABASE: finance_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-finance-http-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Exercise authenticated Finance payment, adjustment and voucher workflows
+        env:
+          FINANCE_TEST_DB_HOST: 127.0.0.1
+          FINANCE_TEST_DB_PORT: '3306'
+          FINANCE_TEST_DB_NAME: finance_http_test
+          FINANCE_TEST_DB_USER: root
+          FINANCE_TEST_DB_PASSWORD: ci-finance-http-password
+        run: php tests/finance-http-runtime.php
+
+
+  community-data-http-runtime:
+    name: Community Data authenticated HTTP and MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-community-password
+          MYSQL_DATABASE: community_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-community-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO and fileinfo
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, fileinfo
+          coverage: none
+      - name: Exercise Community Data role gates, CRUD, history and private evidence over HTTP
+        env:
+          COMMUNITY_TEST_DB_HOST: 127.0.0.1
+          COMMUNITY_TEST_DB_PORT: '3306'
+          COMMUNITY_TEST_DB_NAME: community_http_test
+          COMMUNITY_TEST_DB_USER: root
+          COMMUNITY_TEST_DB_PASSWORD: ci-community-password
+        run: php tests/community-data-http-runtime.php
+
+  members-volunteers-http-runtime:
+    name: Members and Volunteers authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-members-volunteers-password
+          MYSQL_DATABASE: members_volunteers_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-members-volunteers-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO and mbstring
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring
+          coverage: none
+      - name: Exercise authenticated Members and Volunteers CRUD, role gates and transaction safety
+        env:
+          MEMBERS_VOLUNTEERS_TEST_DB_HOST: 127.0.0.1
+          MEMBERS_VOLUNTEERS_TEST_DB_NAME: members_volunteers_http_test
+          MEMBERS_VOLUNTEERS_TEST_DB_USER: root
+          MEMBERS_VOLUNTEERS_TEST_DB_PASSWORD: ci-members-volunteers-password
+        run: php tests/members-volunteers-http-runtime.php
+
+  organization-http-runtime:
+    name: Organization Management authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-organization-password
+          MYSQL_DATABASE: organization_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-organization-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO and mbstring
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring
+          coverage: none
+      - name: Exercise authenticated Organization CRUD, migration 022 and transaction safety
+        env:
+          ORGANIZATION_TEST_DB_HOST: 127.0.0.1
+          ORGANIZATION_TEST_DB_NAME: organization_http_test
+          ORGANIZATION_TEST_DB_USER: root
+          ORGANIZATION_TEST_DB_PASSWORD: ci-organization-password
+        run: php tests/organization-http-runtime.php
+
+  site-menu-http-runtime:
+    name: Site Menu authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-site-menu-password
+          MYSQL_DATABASE: site_menu_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-site-menu-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Exercise Header and Footer Menu authenticated CRUD, validation and public integration
+        env:
+          SITE_MENU_TEST_DB_HOST: 127.0.0.1
+          SITE_MENU_TEST_DB_PORT: '3306'
+          SITE_MENU_TEST_DB_NAME: site_menu_http_test
+          SITE_MENU_TEST_DB_USER: root
+          SITE_MENU_TEST_DB_PASSWORD: ci-site-menu-password
+        run: php tests/site-menu-http-runtime.php
+
+  site-settings-http-runtime:
+    name: Website Settings authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-site-settings-password
+          MYSQL_DATABASE: site_settings_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-site-settings-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO and mbstring
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring
+          coverage: none
+      - name: Exercise authenticated Website Settings persistence and public fallback
+        env:
+          SITE_SETTINGS_TEST_DB_HOST: 127.0.0.1
+          SITE_SETTINGS_TEST_DB_NAME: site_settings_http_test
+          SITE_SETTINGS_TEST_DB_USER: root
+          SITE_SETTINGS_TEST_DB_PASSWORD: ci-site-settings-password
+        run: php tests/site-settings-http-runtime.php
+
+  notifications-http-runtime:
+    name: Admin Notifications authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-notifications-password
+          MYSQL_DATABASE: notifications_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-notifications-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO and mbstring
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring
+          coverage: none
+      - name: Exercise private inbox isolation, recipient ownership and manager-only sending
+        env:
+          NOTIFICATIONS_TEST_DB_HOST: 127.0.0.1
+          NOTIFICATIONS_TEST_DB_NAME: notifications_http_test
+          NOTIFICATIONS_TEST_DB_USER: root
+          NOTIFICATIONS_TEST_DB_PASSWORD: ci-notifications-password
+        run: php tests/notifications-http-runtime.php
+
+  visitor-analytics-http-runtime:
+    name: Visitor Analytics authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-analytics-password
+          MYSQL_DATABASE: visitor_analytics_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-analytics-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Exercise visitor privacy tracking, report filters, live JSON and CSV
+        env:
+          ANALYTICS_TEST_DB_HOST: 127.0.0.1
+          ANALYTICS_TEST_DB_NAME: visitor_analytics_http_test
+          ANALYTICS_TEST_DB_USER: root
+          ANALYTICS_TEST_DB_PASSWORD: ci-analytics-password
+        run: php tests/visitor-analytics-http-runtime.php
+
+  admin-users-http-runtime:
+    name: Admin User Management authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-admin-users-password
+          MYSQL_DATABASE: admin_users_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-admin-users-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO and mbstring
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring
+          coverage: none
+      - name: Exercise Super Admin account management, session revocation and transaction safety
+        env:
+          ADMIN_USERS_TEST_DB_HOST: 127.0.0.1
+          ADMIN_USERS_TEST_DB_NAME: admin_users_http_test
+          ADMIN_USERS_TEST_DB_USER: root
+          ADMIN_USERS_TEST_DB_PASSWORD: ci-admin-users-password
+        run: php tests/admin-users-http-runtime.php
+
+  contact-messages-http-runtime:
+    name: Contact Messages authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-contact-password
+          MYSQL_DATABASE: contact_messages_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-contact-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Exercise private contact-message access, status transitions and audit safety
+        env:
+          CONTACT_MESSAGES_TEST_DB_HOST: 127.0.0.1
+          CONTACT_MESSAGES_TEST_DB_NAME: contact_messages_http_test
+          CONTACT_MESSAGES_TEST_DB_USER: root
+          CONTACT_MESSAGES_TEST_DB_PASSWORD: ci-contact-password
+        run: php tests/contact-messages-http-runtime.php
+
+  news-activities-http-runtime:
+    name: News and Activities authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-content-password
+          MYSQL_DATABASE: content_crud_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-content-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO and mbstring
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring
+          coverage: none
+      - name: Exercise News and Activities bilingual CRUD, public rendering and transaction safety
+        env:
+          CONTENT_CRUD_TEST_DB_HOST: 127.0.0.1
+          CONTENT_CRUD_TEST_DB_NAME: content_crud_http_test
+          CONTENT_CRUD_TEST_DB_USER: root
+          CONTENT_CRUD_TEST_DB_PASSWORD: ci-content-password
+        run: php tests/news-activities-http-runtime.php
+
+  pages-http-runtime:
+    name: Public Pages authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-pages-password
+          MYSQL_DATABASE: pages_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-pages-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO and mbstring
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring
+          coverage: none
+      - name: Exercise public Page publishing, slug controls and audit safety
+        env:
+          PAGES_TEST_DB_HOST: 127.0.0.1
+          PAGES_TEST_DB_NAME: pages_http_test
+          PAGES_TEST_DB_USER: root
+          PAGES_TEST_DB_PASSWORD: ci-pages-password
+        run: php tests/pages-http-runtime.php
+
+  notices-http-runtime:
+    name: Notices authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-notices-password
+          MYSQL_DATABASE: notices_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-notices-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO and mbstring
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring
+          coverage: none
+      - name: Exercise Notices bilingual CRUD, filters and transaction safety
+        env:
+          NOTICES_TEST_DB_HOST: 127.0.0.1
+          NOTICES_TEST_DB_NAME: notices_http_test
+          NOTICES_TEST_DB_USER: root
+          NOTICES_TEST_DB_PASSWORD: ci-notices-password
+        run: php tests/notices-http-runtime.php
+
+  campaigns-http-runtime:
+    name: Campaigns and Funds authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-campaigns-password
+          MYSQL_DATABASE: campaigns_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-campaigns-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO and mbstring
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring
+          coverage: none
+      - name: Exercise fund/project CRUD, target validation and transaction safety
+        env:
+          CAMPAIGNS_TEST_DB_HOST: 127.0.0.1
+          CAMPAIGNS_TEST_DB_NAME: campaigns_http_test
+          CAMPAIGNS_TEST_DB_USER: root
+          CAMPAIGNS_TEST_DB_PASSWORD: ci-campaigns-password
+        run: php tests/campaigns-http-runtime.php
+
+  admin-core-http-runtime:
+    name: Admin Core login, dashboard, account and logout HTTP runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-admin-core-password
+          MYSQL_DATABASE: admin_core_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-admin-core-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Exercise login, session rotation, role-aware dashboard, account password and logout
+        env:
+          ADMIN_CORE_TEST_DB_HOST: 127.0.0.1
+          ADMIN_CORE_TEST_DB_NAME: admin_core_http_test
+          ADMIN_CORE_TEST_DB_USER: root
+          ADMIN_CORE_TEST_DB_PASSWORD: ci-admin-core-password
+        run: php tests/admin-core-http-runtime.php
+
+  public-forms-http-runtime:
+    name: Public Contact and Join form HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-public-forms-password
+          MYSQL_DATABASE: public_forms_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-public-forms-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO and mbstring
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring
+          coverage: none
+      - name: Exercise public contact/member/volunteer intake and anti-spam controls
+        env:
+          PUBLIC_FORMS_TEST_DB_HOST: 127.0.0.1
+          PUBLIC_FORMS_TEST_DB_NAME: public_forms_http_test
+          PUBLIC_FORMS_TEST_DB_USER: root
+          PUBLIC_FORMS_TEST_DB_PASSWORD: ci-public-forms-password
+        run: php tests/public-forms-http-runtime.php
+
+  audit-integrity-http-runtime:
+    name: Audit Logs and Integrity authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-audit-password
+          MYSQL_DATABASE: audit_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-audit-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Exercise audit pagination, legacy backfill and hash-chain tamper detection
+        env:
+          AUDIT_TEST_DB_HOST: 127.0.0.1
+          AUDIT_TEST_DB_NAME: audit_http_test
+          AUDIT_TEST_DB_USER: root
+          AUDIT_TEST_DB_PASSWORD: ci-audit-password
+        run: php tests/audit-integrity-http-runtime.php
+
+  public-donation-http-runtime:
+    name: Public Donation authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-public-donation-password
+          MYSQL_DATABASE: public_donation_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-public-donation-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO and mbstring
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring
+          coverage: none
+      - name: Exercise public payment-channel, fund-purpose and pending-submission safeguards
+        env:
+          PUBLIC_DONATION_TEST_DB_HOST: 127.0.0.1
+          PUBLIC_DONATION_TEST_DB_NAME: public_donation_http_test
+          PUBLIC_DONATION_TEST_DB_USER: root
+          PUBLIC_DONATION_TEST_DB_PASSWORD: ci-public-donation-password
+        run: php tests/public-donation-http-runtime.php
+
+  database-update-http-runtime:
+    name: Super Admin Database Update authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-db-update-password
+          MYSQL_DATABASE: database_update_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-db-update-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Exercise guarded schema import, allowlisted migrations and idempotent replay
+        env:
+          DB_UPDATE_TEST_DB_HOST: 127.0.0.1
+          DB_UPDATE_TEST_DB_NAME: database_update_http_test
+          DB_UPDATE_TEST_DB_USER: root
+          DB_UPDATE_TEST_DB_PASSWORD: ci-db-update-password
+        run: php tests/database-update-http-runtime.php
+
+  production-responsive-browser-qa:
+    name: Production responsive browser QA (read-only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Require approved staging URL for responsive browser QA
+        if: ${{ vars.RESPONSIVE_QA_BASE_URL == '' }}
+        run: echo "::warning::Responsive browser QA is safely skipped until the repository Actions variable RESPONSIVE_QA_BASE_URL points to an approved HostNin staging or temporary URL. Production WAF checks must not be bypassed."
+
+      - name: Verify Public Homepage and Admin login at mobile, tablet and desktop widths
+        if: ${{ vars.RESPONSIVE_QA_BASE_URL != '' }}
+        env:
+          RESPONSIVE_QA_BASE_URL: ${{ vars.RESPONSIVE_QA_BASE_URL }}
+          RESPONSIVE_ARTIFACT_DIR: responsive-artifacts
+        run: node tests/production-responsive-qa.mjs
+
+      - name: Upload responsive QA screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-responsive-qa-screenshots
+          path: responsive-artifacts/
+          if-no-files-found: ignore

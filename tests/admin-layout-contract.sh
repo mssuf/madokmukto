@@ -6,7 +6,7 @@ pages=(
   admin/donation-payments.php admin/community-data.php admin/contact-messages.php
   admin/pages.php admin/gallery.php admin/users.php admin/audit-logs.php
   admin/account.php admin/finance-adjustments.php admin/finance-reconciliation.php
-  admin/audit-integrity.php admin/database-update.php admin/analytics.php admin/accounts.php admin/vouchers.php admin/trial-balance.php
+  admin/audit-integrity.php admin/database-update.php admin/analytics.php admin/accounts.php admin/vouchers.php admin/trial-balance.php admin/site-settings.php admin/site-menu.php admin/seo-settings.php admin/system-health.php
 )
 for file in "${pages[@]}"; do
   grep -Fq "admin_layout.php" "$file" || { echo "FAIL: shared layout include missing: $file"; exit 1; }
@@ -224,3 +224,8 @@ grep -Fq 'grid-row:1!important' assets/css/admin-dashboard.css
 grep -Fq 'font-size:clamp(6px,1.9vw,9px)!important' assets/css/admin-dashboard.css
 grep -Fq 'font-size:clamp(5.5px,1.75vw,7px)!important' assets/css/admin-dashboard.css
 echo "PASS: all three dashboard identity chips stay on one compact row at mobile widths"
+
+# Backup Operations must appear exactly once in the shared navigation.
+backup_nav_count=$(grep -Fc "['Backup ও Restore', 'backup-operations.php', 'backup.manage', 'backup-operations']" includes/admin_layout.php)
+[[ "$backup_nav_count" -eq 1 ]] || { echo "FAIL: expected one Backup Operations navigation entry, found $backup_nav_count"; exit 1; }
+echo "PASS: Backup Operations appears exactly once in shared navigation"

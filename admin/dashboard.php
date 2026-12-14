@@ -16,6 +16,12 @@ $canJournalReview = admin_role_can($role, 'finance.journal.review');
 $canTrialBalance = admin_role_can($role, 'finance.trial_balance');
 $canAudit = admin_role_can($role, 'audit.view');
 $canContact = admin_role_can($role, 'contact.manage');
+$canWebsiteSettings = admin_role_can($role, 'website.settings.manage');
+$canNavigationManage = admin_role_can($role, 'website.navigation.manage');
+$canHomepageBuilder = admin_role_can($role, 'homepage.content.manage') || admin_role_can($role, 'homepage.content.approve') || admin_role_can($role, 'homepage.content.publish');
+$canSeoManage = admin_role_can($role, 'website.seo.manage');
+$canSystemHealth = admin_role_can($role, 'system.health.view');
+$canBackupManage = admin_role_can($role, 'backup.manage');
 
 function dashboard_count(PDO $pdo, string $table)
 {
@@ -266,6 +272,20 @@ foreach ($chartDefinitions as $chart):
 <?php if ($canAccountManage): ?><a class="link" href="accounts.php"><strong>হিসাবের খাত (Chart of Accounts)</strong><span>সম্পদ, দায়, তহবিল, আয় ও ব্যয়ের খাত পরিচালনা</span></a><?php endif; ?>
 <?php if ($canJournalCreate || $canJournalReview): ?><a class="link" href="vouchers.php"><strong>ভাউচার ও জার্নাল</strong><span>Debit/Credit জার্নাল জমা, অনুমোদন ও পোস্টিং</span></a><?php endif; ?>
 <?php if ($canTrialBalance): ?><a class="link" href="trial-balance.php"><strong>ট্রায়াল ব্যালেন্স</strong><span>Posted জার্নাল থেকে Debit/Credit যাচাই</span></a><?php endif; ?>
+</div></section>
+<?php endif; ?>
+<?php if ($canWebsiteSettings || $canNavigationManage || $canHomepageBuilder || $canSeoManage): ?>
+<section class="module-group"><div class="group-heading"><span class="group-index">03A</span><div><h3>ওয়েবসাইট ও প্রকাশনা নিয়ন্ত্রণ</h3><p>পাবলিক ওয়েবসাইটের পরিচিতি, নেভিগেশন, হোমপেজ ও সার্চ তথ্য পরিচালনা</p></div></div><div class="links">
+<?php if ($canWebsiteSettings): ?><a class="link" href="site-settings.php"><strong>ওয়েবসাইট সেটিংস</strong><span>প্রতিষ্ঠানের পরিচিতি ও যোগাযোগের তথ্য নিয়ন্ত্রণ</span></a><?php endif; ?>
+<?php if ($canNavigationManage): ?><a class="link" href="site-menu.php"><strong>Header / Footer Menu</strong><span>পাবলিক নেভিগেশনের বাংলা-ইংরেজি লিংক ও ক্রম পরিচালনা</span></a><?php endif; ?>
+<?php if ($canHomepageBuilder): ?><a class="link" href="homepage-builder.php"><strong>Homepage Builder</strong><span>অনুমোদন ও প্রকাশনা workflow-সহ হোমপেজ কনটেন্ট পরিচালনা</span></a><?php endif; ?>
+<?php if ($canSeoManage): ?><a class="link" href="seo-settings.php"><strong>SEO সেটিংস</strong><span>বাংলা ও ইংরেজি হোমপেজ শিরোনাম ও বিবরণ নিয়ন্ত্রণ</span></a><?php endif; ?>
+</div></section>
+<?php endif; ?>
+<?php if ($canSystemHealth || $canBackupManage): ?>
+<section class="module-group"><div class="group-heading"><span class="group-index">04A</span><div><h3>সিস্টেম স্বাস্থ্য ও ব্যাকআপ</h3><p>শুধু অনুমোদিত প্রশাসকের জন্য অপারেশনাল পর্যবেক্ষণ ও রিকভারি প্রমাণ</p></div></div><div class="links">
+<?php if ($canSystemHealth): ?><a class="link" href="system-health.php"><strong>সিস্টেম স্বাস্থ্য</strong><span>PHP, ডেটাবেজ, প্রয়োজনীয় টেবিল ও স্টোরেজের read-only অবস্থা</span></a><?php endif; ?>
+<?php if ($canBackupManage): ?><a class="link" href="backup-operations.php"><strong>Backup ও Restore</strong><span>ব্যাকআপ ইনভেন্টরি, যাচাইকরণ ও isolated restore-test evidence</span></a><?php endif; ?>
 </div></section>
 <?php endif; ?>
 <?php if ($canAudit || $role === 'super_admin'): ?>
