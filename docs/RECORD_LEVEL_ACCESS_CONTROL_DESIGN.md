@@ -162,3 +162,34 @@ A receipt number is an identifier, not an authorization secret. Do not expose pr
 ## 10. Decision
 
 **Design artifact complete; implementation is blocked on policy approval and authenticated staging access.** Continue Phase 0 with non-destructive source audit and staging QA preparation. Phase 1 Admin Website Settings/Builder work must not begin until Phase 0 acceptance is complete.
+
+
+## 11. Follow-up source audit — locality and evidence relationship (2026-12-14)
+
+The following facts were rechecked against migrations 007, 011, 016 and the current Community Data / evidence-download routes on the PR branch:
+
+- `community_localities` is a self-referencing hierarchy through `parent_id`; locality type includes municipality, union, ward, village and neighbourhood.
+- `household_support_cases` and `development_issues` each carry `locality_id` and (from migration 011) an independently stored nullable `ward_id`. Both columns have foreign keys to the locality table, but the database foreign keys alone do not prove that the selected ward belongs to the selected locality. The current Community Data write path performs an application-level root/ward consistency check.
+- The current root resolver in `admin/community-data.php` examines a locality and at most two ancestors. The currently supported locality creation rules constrain the hierarchy, but a future assignment evaluator must not silently assume that every imported or manually repaired row obeys those rules. It must validate ancestry, detect cycles/invalid parents and fail closed.
+- `development_issue_evidence.development_issue_id` has a foreign key to `development_issues.id`. Therefore evidence scope can be derived from the parent issue and its authoritative locality/ward relationship; a separate free-form locality field on evidence would create a second, potentially conflicting source of truth.
+- The current evidence download endpoint authenticates and checks `evidence.view`, validates private storage path, MIME, size and SHA-256, and records an audit event. It does not yet join the evidence row to its issue and apply a locality/case assignment predicate.
+- The Community Data page currently retrieves recent household, issue and evidence rows across all localities for roles with the relevant route/action permissions. This is the existing role-wide behavior; no locality/case assignment filter is currently enforced.
+
+## 12. Refined assignment architecture — still design-only
+
+No schema or enforcement is authorized by this source audit. If the Foundation approves record-level scoping, prefer additive, typed relationships over a polymorphic `case_type + case_id` assignment table:
+
+1. **Locality assignment:** `admin_user_locality_assignments`, with a real FK to `admin_users` and `community_localities`, assigner, effective dates, active/revoked state, reason/reference, timestamps and auditable revocation metadata. Define whether an assignment to a union includes all descendant wards/villages, and whether a ward assignment includes villages beneath that ward.
+2. **Household case assignment:** `admin_user_household_case_assignments`, with FKs to `admin_users` and `household_support_cases`.
+3. **Development issue assignment:** `admin_user_development_issue_assignments`, with FKs to `admin_users` and `development_issues`. Evidence inherits the issue's scope through its mandatory `development_issue_id` FK; it must not be independently assigned to a contradictory locality.
+4. **Single authorization service:** centralize route permission + record resolution + approved scope evaluation + audit. List queries must filter in SQL before rows are loaded; detail/download/mutation routes must independently re-check the same record scope. UI hiding is not an authorization boundary.
+5. **Fail-closed integrity:** reject missing/inactive locality, invalid/cyclic ancestry, mismatched ward/locality, missing parent issue, revoked/expired assignment and unresolvable record scope. Existing rows with NULL locality/ward must be inventoried and explicitly remediated or placed in a separately approved exception queue; do not grant access by guessing.
+6. **Conflict rules requiring owner decision:** whether direct case assignment grants access outside a user's locality assignment; whether locality assignment is inherited by every case in its subtree; whether `admin` and `super_admin` retain global bypass; who can create/revoke assignments; whether assignment changes require dual approval; and how emergency access is time-limited and audited.
+7. **Query implementation:** resolve locality ancestry from stored parent relationships with cycle detection and a documented maximum/recursive strategy compatible with the actual HostNin MySQL/MariaDB version. Do not trust submitted locality/ward IDs as authorization evidence.
+8. **Rollout:** additive migration only after policy approval; staging-only migration replay; read-only inventory of accounts and unscoped records; assignment backfill dry-run; positive/negative tests for list, detail, create, update, verify, progress, inspection and evidence download; backup/restore and rollback rehearsal before any production rollout.
+
+## 13. Updated decision and remaining inputs
+
+**Source audit completed; policy and implementation remain unapproved.** The current evidence-to-issue relationship is suitable for inherited evidence scope, but role bypass, locality inheritance, direct case-assignment precedence, unscoped-record handling and assignment governance remain owner decisions. Finance receipt scope remains a separate unresolved policy and must not be inferred from the Community Data model.
+
+Continue non-destructive source review and staging preparation only. No assignment migration, permission change, production data change, merge or deployment is authorized by this document.
