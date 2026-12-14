@@ -210,6 +210,7 @@ function admin_role_can(string $role, string $permission): bool
         'admin_users.manage' => ['super_admin'],
         'database.manage' => ['super_admin'],
         'website.settings.manage' => ['super_admin', 'admin'],
+        'website.seo.manage' => ['super_admin', 'admin'],
         'website.navigation.manage' => ['super_admin', 'admin'],
         'homepage.content.manage' => ['super_admin', 'admin', 'editor'],
         'homepage.content.approve' => ['super_admin', 'admin'],
