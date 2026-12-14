@@ -13,6 +13,11 @@ $valid['copy'] = ['hero_text' => ['bn' => 'সচেতন সমাজ গড়�
 $clean = madokmukto_homepage_validate_payload($valid);
 if ($clean['copy']['hero_text']['bn'] !== 'সচেতন সমাজ গড়ি') throw new RuntimeException('Bengali text did not round-trip.');
 if ($clean['copy']['hero_text']['en'] !== 'Build an aware community') throw new RuntimeException('English text did not round-trip.');
+// MySQL JSON may normalize object key order; payload validation must be order-independent.
+$mysqlNormalized = ['copy' => $valid['copy'], 'sections' => $valid['sections'], 'schema_version' => 1];
+if (madokmukto_homepage_validate_payload($mysqlNormalized)['copy']['hero_text']['bn'] !== 'সচেতন সমাজ গড়ি') {
+    throw new RuntimeException('MySQL-normalized JSON key order compatibility failed.');
+}
 $legacy = ['schema_version' => 1, 'sections' => $default['sections']];
 if (madokmukto_homepage_validate_payload($legacy)['copy'] !== []) throw new RuntimeException('Legacy visibility-only payload compatibility failed.');
 $unknown = $valid; $unknown['copy']['unlisted_field'] = ['bn' => 'test'];
