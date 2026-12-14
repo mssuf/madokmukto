@@ -146,7 +146,15 @@ try {
     $hash = password_hash($password, PASSWORD_DEFAULT);
     $insert = $pdo->prepare('INSERT INTO admin_users(name,email,password_hash,role,status) VALUES(?,?,?,?,?)');
     $syntheticAccounts = [
+        ['CI Community Super Admin', 'community-super-admin@example.invalid', 'super_admin'],
         ['CI Community Admin', 'community-admin@example.invalid', 'admin'],
+        ['CI Community Editor', 'community-editor@example.invalid', 'editor'],
+        ['CI Community Reviewer', 'community-reviewer@example.invalid', 'reviewer'],
+        ['CI Community Accounts', 'community-accounts@example.invalid', 'accounts'],
+    ];
+    foreach ($syntheticAccounts as $account) $insert->execute([$account[0], $account[1], $hash, $account[2], 'active']);
+
+    $server
         ['CI Community Editor', 'community-editor@example.invalid', 'editor'],
         ['CI Community Reviewer', 'community-reviewer@example.invalid', 'reviewer'],
         ['CI Community Accounts', 'community-accounts@example.invalid', 'accounts'],
@@ -227,6 +235,7 @@ try {
     }
     if (!$ready) throw new RuntimeException('Isolated Community Data HTTP server did not become ready.');
 
+    $superAdmin = $login('community-super-admin@example.invalid');
     $admin = $login('community-admin@example.invalid');
     $editor = $login('community-editor@example.invalid');
     $reviewer = $login('community-reviewer@example.invalid');
@@ -234,6 +243,7 @@ try {
 
     if ($request('/admin/community-data.php')['status'] !== 302) throw new RuntimeException('Unauthenticated Community Data access was not redirected.');
     if ($request('/admin/community-data.php', $accounts)['status'] !== 403) throw new RuntimeException('Accounts role unexpectedly accessed Community Data.');
+    if ($request('/admin/community-data.php', $superAdmin)['status'] !== 200) throw new RuntimeException('Super Admin could not view Community Data.');
     $page = $request('/admin/community-data.php', $editor);
     if ($page['status'] !== 200) throw new RuntimeException('Editor could not view Community Data: HTTP ' . $page['status']);
     if ($request('/admin/community-data.php', $reviewer)['status'] !== 200) throw new RuntimeException('Reviewer could not view Community Data.');
@@ -258,6 +268,16 @@ try {
     $case = $pdo->query("SELECT id,verification_status,consent_data FROM household_support_cases WHERE household_contact_name='Synthetic Household' ORDER BY id DESC LIMIT 1")->fetch();
     if (!$case || $case['verification_status'] !== 'pending' || (int) $case['consent_data'] !== 1) throw new RuntimeException('Household record/consent did not persist as pending.');
     $caseId = (int) $case['id'];
+
+    // Sensitive household contact fields must remain hidden from Editor and visible only to a role with community.verify.
+    $editorSensitivePage = $request('/admin/community-data.php', $editor);
+    if (strpos($editorSensitivePage['body'], 'Synthetic Household') !== false || strpos($editorSensitivePage['body'], '01700000000') !== false) {
+        throw new RuntimeException('Editor unexpectedly received private household contact fields.');
+    }
+    $reviewerSensitivePage = $request('/admin/community-data.php', $reviewer);
+    if (strpos($reviewerSensitivePage['body'], 'Synthetic Household') === false || strpos($reviewerSensitivePage['body'], '01700000000') === false) {
+        throw new RuntimeException('Reviewer did not receive the expected community.verify household contact fields.');
+    }
 
     $editorPage = $request('/admin/community-data.php', $editor);
     $editorToken = $csrf($editorPage['body']);
@@ -368,6 +388,8 @@ try {
     if ($download['status'] !== 200 || !preg_match('/^Content-Type:\s*application\/pdf\s*$/im', $downloadHeaders) || $download['body'] !== $expectedPdf) {
         throw new RuntimeException('Authorized Admin evidence download mismatch: HTTP ' . $download['status'] . '; headers=' . substr($downloadHeaders, 0, 1200) . '; body_sha256=' . hash('sha256', $download['body']) . '; body_length=' . strlen($download['body']));
     }
+    if ($request($downloadUrl, $superAdmin)['status'] !== 200) throw new RuntimeException('Super Admin unexpectedly failed the evidence.view download permission gate.');
+    if ($request($downloadUrl, $reviewer)['status'] !== 200) throw new RuntimeException('Reviewer unexpectedly failed the evidence.view download permission gate.');
     if ($request($downloadUrl, $editor)['status'] !== 403) throw new RuntimeException('Editor unexpectedly passed the evidence.view download permission gate.');
     if ($request($downloadUrl, $accounts)['status'] !== 403) throw new RuntimeException('Accounts unexpectedly passed the evidence.view download permission gate.');
     $tamperedBytes = file_get_contents($evidencePath);
@@ -398,7 +420,7 @@ try {
 
     $auditCount = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action LIKE 'community_%' OR action LIKE 'household_%' OR action LIKE 'development_issue_%'")->fetchColumn();
     if ($auditCount < 8) throw new RuntimeException('Required Community Data audit events were not written.');
-    echo "PASS: Community Data authenticated HTTP/MySQL runtime, role gates, CSRF, household verification history, duplicate support rejection, development workflow, audit events, private evidence MIME/size/SHA-256 checks.\n";
+    echo "PASS: Community Data authenticated HTTP/MySQL runtime, five-role route gates including super_admin, Editor/Reviewer private household field visibility, CSRF, household verification history, duplicate support rejection, development workflow, audit events, private evidence MIME/size/SHA-256 checks.\n";
 } finally {
     foreach ($createdEvidence as $path) if (is_file($path)) @unlink($path);
     if (is_resource($server)) {
