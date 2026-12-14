@@ -234,7 +234,7 @@ try {
     $csvLines = preg_split('/\\r\\n|\\n|\\r/', trim($csvPayload));
     $csvColumns = isset($csvLines[0]) ? str_getcsv($csvLines[0]) : [];
     $expectedColumns = ['Page path', 'Page title', 'Page views', 'Unique visitors', 'Live visitors'];
-    if ($csv['status'] !== 200 || substr($csv['body'], 0, 3) !== "\\xEF\\xBB\\xBF"
+    if ($csv['status'] !== 200 || substr($csv['body'], 0, 3) !== "\xEF\xBB\xBF"
         || $csvColumns !== $expectedColumns || strpos($csv['body'], '/analytics-ci-current') === false) {
         throw new RuntimeException('Analytics CSV export mismatch: HTTP=' . $csv['status']
             . ', prefix=' . bin2hex(substr($csv['body'], 0, 8))
