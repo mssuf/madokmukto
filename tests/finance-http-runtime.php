@@ -171,18 +171,18 @@ try {
         'csrf' => $csrf($page['body']), 'action' => 'review', 'submission_id' => (string) $submissionId,
         'decision' => 'approve', 'admin_note' => 'CI synthetic verification',
     ]);
-    if ($approved['status'] !== 302) { $diagnosticHtml = preg_replace('#<style\\b[^>]*>.*?</style>#is', '', $approved['body']); throw new RuntimeException('Donation approval POST failed: HTTP ' . $approved['status'] . '; response=' . substr(trim(strip_tags((string) $diagnosticHtml)), -1200)); }
+    if ($approved['status'] !== 200 || strpos($approved['body'], 'পেমেন্ট যাচাই করে অনুমোদন করা হয়েছে') === false) { $diagnosticHtml = preg_replace('#<style\\b[^>]*>.*?</style>#is', '', $approved['body']); throw new RuntimeException('Donation approval POST failed: HTTP ' . $approved['status'] . '; response=' . substr(trim(strip_tags((string) $diagnosticHtml)), -1200)); }
     $approvedState = $pdo->query('SELECT status,donation_id FROM donation_payment_submissions WHERE id=' . $submissionId)->fetch();
     if (!$approvedState || $approvedState['status'] !== 'approved' || (int) $approvedState['donation_id'] < 1) throw new RuntimeException('Donation approval state/provenance did not persist.');
     $donationCount = (int) $pdo->query('SELECT COUNT(*) FROM donations WHERE payment_reference="CI-TX-APPROVE-001"')->fetchColumn();
     $incomeCount = (int) $pdo->query('SELECT COUNT(*) FROM finance_transactions WHERE reference_no=(SELECT receipt_no FROM donations WHERE id=' . (int) $approvedState['donation_id'] . ') AND transaction_type="income"')->fetchColumn();
     if ($donationCount !== 1 || $incomeCount !== 1) throw new RuntimeException('Donation approval did not create exactly one donation and one income entry.');
-    $page = $request('/admin/donation-payments.php', $makerCookies);
+    $page = $request('/admin/donation-payments.php', $accountsCookies);
     $duplicateApproval = $request('/admin/donation-payments.php', $accountsCookies, [
         'csrf' => $csrf($page['body']), 'action' => 'review', 'submission_id' => (string) $submissionId,
         'decision' => 'approve', 'admin_note' => 'Duplicate CI attempt',
     ]);
-    if ($duplicateApproval['status'] !== 200 || (int) $pdo->query('SELECT COUNT(*) FROM donations WHERE payment_reference="CI-TX-APPROVE-001"')->fetchColumn() !== 1) {
+    if ($duplicateApproval['status'] !== 200 || strpos($duplicateApproval['body'], 'এই আবেদনটি আর অপেক্ষমাণ নেই') === false || (int) $pdo->query('SELECT COUNT(*) FROM donations WHERE payment_reference="CI-TX-APPROVE-001"')->fetchColumn() !== 1) {
         throw new RuntimeException('Repeated payment approval created a duplicate donation or was not rejected.');
     }
 
@@ -194,7 +194,7 @@ try {
         'csrf' => $csrf($page['body']), 'action' => 'review', 'submission_id' => (string) $rejectedId,
         'decision' => 'reject', 'admin_note' => 'CI synthetic rejection',
     ]);
-    if ($rejected['status'] !== 302 || $pdo->query('SELECT status FROM donation_payment_submissions WHERE id=' . $rejectedId)->fetchColumn() !== 'rejected') {
+    if ($rejected['status'] !== 200 || strpos($rejected['body'], 'জমাটি বাতিল করা হয়েছে') === false || $pdo->query('SELECT status FROM donation_payment_submissions WHERE id=' . $rejectedId)->fetchColumn() !== 'rejected') {
         throw new RuntimeException('Donation rejection workflow did not persist.');
     }
     if ((int) $pdo->query('SELECT COUNT(*) FROM donations WHERE payment_reference="CI-TX-REJECT-001"')->fetchColumn() !== 0) {
