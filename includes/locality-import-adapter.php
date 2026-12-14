@@ -42,8 +42,11 @@ function locality_import_parent_key(array $record, string $type): string
         }
     }
 
+    // Child locality records must use their local parent relation. An
+    // administrativeArea is an ancestor (often an upazila), not a village's
+    // immediate parent, so it must never be used as a fallback.
     $relationOrder = in_array($type, ['ward', 'mouza', 'village', 'neighbourhood'], true)
-        ? ['parent', 'localArea', 'administrativeArea']
+        ? ['parent', 'localArea']
         : ['parent', 'administrativeArea', 'localArea'];
 
     foreach ($relationOrder as $relationName) {
