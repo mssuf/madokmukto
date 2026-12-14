@@ -134,6 +134,13 @@ jobs:
         shell: bash
         run: bash tests/admin-seo-settings-contract.sh
 
+      - name: Verify Media Gallery upload security contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          php tests/media-gallery-security-contract.php
+          php -n tests/media-gallery-security-contract.php
+
       - name: Verify SEO verification and sitemap contracts
         shell: bash
         run: bash tests/seo-contract.sh
