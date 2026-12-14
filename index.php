@@ -4,8 +4,23 @@ require_once __DIR__ . '/includes/visitor_tracking.php';
 require_once __DIR__ . '/includes/site_settings.php';
 require_once __DIR__ . '/includes/site_menu.php';
 require_once __DIR__ . '/includes/homepage_builder.php';
+// Full visual preview is restricted to authenticated Admin users with Builder access.
+$homepagePreviewMode = isset($_GET['homepage_preview']);
+if ($homepagePreviewMode) {
+    require_once __DIR__ . '/includes/admin_auth.php';
+    $homepagePreviewUser = admin_require_login();
+    admin_require_permission($homepagePreviewUser, 'homepage.content.manage');
+    $homepagePreviewId = filter_var($_GET['homepage_preview'], FILTER_VALIDATE_INT);
+    if (!$homepagePreviewId || $homepagePreviewId < 1) { http_response_code(404); exit('Preview Revision পাওয়া যায়নি।'); }
+    $homepagePreviewStmt = admin_pdo()->prepare("SELECT payload_json FROM homepage_revisions WHERE id = :id AND status IN ('draft','approved','published') LIMIT 1");
+    $homepagePreviewStmt->execute(['id' => $homepagePreviewId]);
+    $homepagePreviewJson = $homepagePreviewStmt->fetchColumn();
+    if (!is_string($homepagePreviewJson) || $homepagePreviewJson === '') { http_response_code(404); exit('Preview Revision পাওয়া যায়নি।'); }
+    try { $GLOBALS['MADOKMUKTO_HOMEPAGE_PREVIEW_PAYLOAD'] = madokmukto_homepage_validate_payload(json_decode($homepagePreviewJson, true)); }
+    catch (Throwable $previewError) { http_response_code(422); exit('Preview Revision-এর তথ্য সঠিক নয়।'); }
+}
 $siteSettings = madokmukto_public_site_settings();
-session_start();
+if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 if (isset($_GET['lang']) && in_array($_GET['lang'], ['bn', 'en'], true)) {
     $_SESSION['site_lang'] = $_GET['lang'];
 }
@@ -60,6 +75,7 @@ $copy['en']['address'] = $siteSettings['address_en'];
 $copy['bn']['footer'] = '© ' . date('Y') . ' ' . $siteSettings['site_name_bn'] . '। সর্বস্বত্ব সংরক্ষিত।';
 $copy['en']['footer'] = '© ' . date('Y') . ' ' . $siteSettings['site_name_en'] . '. All rights reserved.';
 $t = $copy[$lang];
+if ($homepagePreviewMode) { $t['homepage_preview_banner'] = $lang === 'bn' ? 'এটি ব্যক্তিগত Draft Preview — Live Homepage অপরিবর্তিত।' : 'Private draft preview — the live homepage is unchanged.'; }
 $headerMenu = madokmukto_site_menu_items('header');
 $footerMenu = madokmukto_site_menu_items('footer');
 $homeCanonical = $lang === 'en' ? 'https://madokmuktofoundation.com/?lang=en' : 'https://madokmuktofoundation.com/';
@@ -96,6 +112,7 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
 <script type="application/ld+json"><?= json_encode(['@context' => 'https://schema.org', '@type' => 'NGO', 'name' => $siteSettings['site_name_en'], 'alternateName' => $siteSettings['site_name_bn'], 'url' => 'https://madokmuktofoundation.com/', 'foundingDate' => $siteSettings['established_year'], 'email' => $siteSettings['contact_email'], 'telephone' => $siteSettings['contact_phone'], 'address' => ['@type' => 'PostalAddress', 'streetAddress' => 'Bhutiyarkona Bazar, Mawha Union', 'addressLocality' => 'Gauripur', 'addressRegion' => 'Mymensingh', 'addressCountry' => 'BD']], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?></script>
 </head>
 <body>
+<?php if ($homepagePreviewMode): ?><div class="homepage-preview-banner" role="status"><strong><?= e($t['homepage_preview_banner']) ?></strong><a href="/admin/homepage-builder.php">Admin Builder</a><a href="?homepage_preview=<?= (int)$homepagePreviewId ?>&amp;lang=bn">বাংলা</a><a href="?homepage_preview=<?= (int)$homepagePreviewId ?>&amp;lang=en">English</a></div><style>.homepage-preview-banner{position:sticky;top:0;z-index:99999;display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px 14px;background:#173f32;color:#fff;font:600 14px/1.5 system-ui}.homepage-preview-banner a{color:#fff;text-decoration:underline}.homepage-preview-mode form,.homepage-preview-mode button{pointer-events:none}</style><?php endif; ?>
 <a class="skip-link" href="#main-content"><?= e($lang === 'bn' ? 'মূল কনটেন্টে যান' : 'Skip to content') ?></a>
 <div class="utility-bar"><div class="container utility-inner"><span><?= e($t['address']) ?></span><span><?= e($lang === 'bn' ? 'অরাজনৈতিক · স্বেচ্ছাসেবী · সামাজিক উন্নয়ন' : 'Non-political · Volunteer-led · Social development') ?></span></div></div>
 <header class="site-header"><div class="container nav-wrap">
