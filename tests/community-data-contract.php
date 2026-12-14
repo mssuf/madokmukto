@@ -21,6 +21,7 @@ $assert = static function (string $source, string $needle, string $label) {
     }
 };
 $route = $read('admin/community-data.php');
+$adminLocality = $route;
 $auth = $read('includes/admin_auth.php');
 $publicSections = $read('includes/public_sections.php');
 $publicSubmit = $read('community-submit.php');
@@ -30,6 +31,11 @@ $locality = $read('database/migrations/010_locality_provenance.sql');
 
 $checks = [
     [$publicSections, "x.type==='city_corporation'", 'public locality picker includes city corporations'],
+    [$adminLocality, "'mouza'=>['union','ward']", 'Admin locality hierarchy keeps mouza as a distinct geographic type'],
+    [$adminLocality, "option value=\"mouza\">মৌজা", 'Admin locality form can register mouza records'],
+    [$publicSections, "x.type==='mouza'", 'public locality picker includes mouza as a distinct place type'],
+    [$publicSubmit, "['village','mouza','neighbourhood']", 'public submissions accept village, mouza and mahalla as distinct types'],
+    [$base, "'union','ward','mouza','village'", 'base locality schema includes a distinct mouza type'],
     [$publicSections, "x.type==='union'||x.type==='municipality'||x.type==='city_corporation'", 'public locality picker supports all three locality roots'],
     [$publicSubmit, "['union','municipality','city_corporation']", 'public submission accepts nationwide administrative roots'],
     [$publicSubmit, "g.locality_type IN ('union','municipality','city_corporation')", 'village/neighbourhood validation accepts city corporation parents'],
