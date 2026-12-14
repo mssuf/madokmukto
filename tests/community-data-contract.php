@@ -39,7 +39,7 @@ $checks = [
     [$publicSections, "x.type==='union'||x.type==='municipality'||x.type==='city_corporation'", 'public locality picker supports all three locality roots'],
     [$publicSubmit, "['union','municipality','city_corporation']", 'public submission accepts nationwide administrative roots'],
     [$publicSubmit, 'if ($ancestorId === $rootId) { $belongsToRoot = true; break; }', 'nested locality validation walks ancestors to the selected administrative root'],
-    [$publicSubmit, "parent_type'] === 'upazila' && \$rootRow['grand_type'] === 'district' && \$rootRow['great_type'] === 'division'", 'parented union/municipality roots require complete administrative ancestry'],
+    [$publicSubmit, "parent_type'] === 'upazila' && \$rootRow['grand_type'] === 'district' && \$rootRow['great_type'] === 'division'", 'parented union/municipality roots require valid administrative ancestry'],
     [$publicSubmit, "\$rootRow['parent_type'] === 'district' && \$rootRow['grand_type'] === 'division'", 'city corporation requires district and division ancestry'],
     [$route, "admin_require_permission(\$user, 'community.view')", 'authenticated Community view gate'],
     [$route, "admin_role_can((string) \$user['role'], 'community.manage')", 'separate Community management permission'],
