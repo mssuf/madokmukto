@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/includes/backup_operations.php';
 
-function backup_coverage_assert(bool $condition, string $message): void
+function backup_coverage_assert(bool $condition, string $message)
 {
     if (!$condition) {
         fwrite(STDERR, "FAIL: {$message}\n");
