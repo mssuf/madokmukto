@@ -748,6 +748,39 @@ jobs:
           CONTENT_CRUD_TEST_DB_PASSWORD: ci-content-password
         run: php tests/news-activities-http-runtime.php
 
+  pages-http-runtime:
+    name: Public Pages authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-pages-password
+          MYSQL_DATABASE: pages_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-pages-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO and mbstring
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring
+          coverage: none
+      - name: Exercise public Page publishing, slug controls and audit safety
+        env:
+          PAGES_TEST_DB_HOST: 127.0.0.1
+          PAGES_TEST_DB_NAME: pages_http_test
+          PAGES_TEST_DB_USER: root
+          PAGES_TEST_DB_PASSWORD: ci-pages-password
+        run: php tests/pages-http-runtime.php
+
   production-responsive-browser-qa:
     name: Production responsive browser QA (read-only)
     runs-on: ubuntu-24.04
