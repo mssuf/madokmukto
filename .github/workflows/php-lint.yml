@@ -913,6 +913,39 @@ jobs:
           PUBLIC_FORMS_TEST_DB_PASSWORD: ci-public-forms-password
         run: php tests/public-forms-http-runtime.php
 
+  audit-integrity-http-runtime:
+    name: Audit Logs and Integrity authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-audit-password
+          MYSQL_DATABASE: audit_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-audit-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Exercise audit pagination, legacy backfill and hash-chain tamper detection
+        env:
+          AUDIT_TEST_DB_HOST: 127.0.0.1
+          AUDIT_TEST_DB_NAME: audit_http_test
+          AUDIT_TEST_DB_USER: root
+          AUDIT_TEST_DB_PASSWORD: ci-audit-password
+        run: php tests/audit-integrity-http-runtime.php
+
   production-responsive-browser-qa:
     name: Production responsive browser QA (read-only)
     runs-on: ubuntu-24.04
