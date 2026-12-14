@@ -7,6 +7,8 @@ grep -Fq "homepage.content.manage" "includes/admin_auth.php"
 grep -Fq "homepage.content.approve" "includes/admin_auth.php"
 grep -Fq "homepage.content.publish" "includes/admin_auth.php"
 grep -Fq "admin_require_login()" "$page"
+grep -Fq "admin_require_permission(\$user, 'homepage.content.manage')" "$page"
+grep -Fq "কমপক্ষে একটি Homepage section দৃশ্যমান রাখতে হবে" "$page"
 grep -Fq "admin_verify_csrf()" "$page"
 grep -Fq "admin_audit_required" "$page"
 grep -Fq "beginTransaction()" "$page"
@@ -27,4 +29,10 @@ grep -Fq "CREATE TABLE IF NOT EXISTS homepage_revisions" "$migration"
 grep -Fq "CREATE TABLE IF NOT EXISTS homepage_publication" "$migration"
 grep -Fq "CREATE TABLE IF NOT EXISTS homepage_publication_history" "$migration"
 ! grep -Eiq 'DROP[[:space:]]+TABLE|TRUNCATE[[:space:]]+TABLE|DELETE[[:space:]]+FROM' "$migration"
-echo "PASS: Homepage Builder RBAC, CSRF, immutable revision workflow, maker-checker, publish history, rollback draft and safe fallback contracts"
+for section in hero impact quick-links about work news activities pages community-impact community-submit funds gallery participate faq callout contact; do
+  grep -Fq "madokmukto_homepage_section_visible('$section')" index.php includes/public_sections.php || {
+    echo "FAIL: public homepage section is not connected to the visibility registry: $section"
+    exit 1
+  }
+done
+echo "PASS: Homepage Builder RBAC, CSRF, immutable revision workflow, maker-checker, publish history, rollback draft, section integration and safe fallback contracts"
