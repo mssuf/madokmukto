@@ -130,6 +130,10 @@ jobs:
       - name: Verify centralized role permissions
         run: php tests/admin-permission-contract.php
 
+      - name: Verify Admin SEO Settings module contracts
+        shell: bash
+        run: bash tests/admin-seo-settings-contract.sh
+
       - name: Verify SEO verification and sitemap contracts
         shell: bash
         run: bash tests/seo-contract.sh
