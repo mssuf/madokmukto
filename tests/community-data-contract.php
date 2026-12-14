@@ -14,7 +14,7 @@ $read = static function (string $path) use ($root): string {
     }
     return $content;
 };
-$assert = static function (string $source, string $needle, string $label): void {
+$assert = static function (string $source, string $needle, string $label) {
     if (strpos($source, $needle) === false) {
         fwrite(STDERR, "FAIL: {$label}\n");
         exit(1);
@@ -60,8 +60,8 @@ $checks = [
     [$locality, 'relationship_status', 'locality provenance keeps relationship verification explicit'],
     [$locality, "l.relationship_status = CASE", 'migration preserves curated provenance while filling only pending metadata'],
 ];
-foreach ($checks as [$source, $needle, $label]) {
-    $assert($source, $needle, $label);
+foreach ($checks as $check) {
+    $assert($check[0], $check[1], $check[2]);
 }
 
 $requiredMigrations = [
