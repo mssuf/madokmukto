@@ -104,6 +104,14 @@ jobs:
         shell: bash
         run: bash tests/migration-025-idempotency-contract.sh
 
+      - name: Verify Homepage Builder source contracts
+        shell: bash
+        run: bash tests/admin-homepage-builder-contract.sh
+
+      - name: Verify migration 026 Homepage Builder idempotency
+        shell: bash
+        run: bash tests/migration-026-idempotency-contract.sh
+
       - name: Verify Admin route authorization regression contracts
         run: php tests/admin-route-authorization-contract.php
 
