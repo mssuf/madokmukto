@@ -154,13 +154,6 @@ try {
     ];
     foreach ($syntheticAccounts as $account) $insert->execute([$account[0], $account[1], $hash, $account[2], 'active']);
 
-    $server
-        ['CI Community Editor', 'community-editor@example.invalid', 'editor'],
-        ['CI Community Reviewer', 'community-reviewer@example.invalid', 'reviewer'],
-        ['CI Community Accounts', 'community-accounts@example.invalid', 'accounts'],
-    ];
-    foreach ($syntheticAccounts as $account) $insert->execute([$account[0], $account[1], $hash, $account[2], 'active']);
-
     $server = proc_open(
         [PHP_BINARY, '-d', 'upload_max_filesize=10M', '-d', 'post_max_size=12M', '-S', '127.0.0.1:18767', '-t', $root],
         [0 => ['pipe', 'r'], 1 => ['file', $logPath, 'a'], 2 => ['file', $logPath, 'a']],
