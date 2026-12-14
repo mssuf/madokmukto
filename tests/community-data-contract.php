@@ -1,0 +1,84 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Community Data preservation/security contract.
+ * Source-level guard only: authenticated MySQL HTTP acceptance is still required.
+ */
+$root = dirname(__DIR__);
+$read = static function (string $path) use ($root): string {
+    $content = file_get_contents($root . '/' . $path);
+    if (!is_string($content)) {
+        fwrite(STDERR, "FAIL: missing source file: {$path}\n");
+        exit(1);
+    }
+    return $content;
+};
+$assert = static function (string $source, string $needle, string $label): void {
+    if (strpos($source, $needle) === false) {
+        fwrite(STDERR, "FAIL: {$label}\n");
+        exit(1);
+    }
+};
+$route = $read('admin/community-data.php');
+$auth = $read('includes/admin_auth.php');
+$evidence = $read('includes/private_evidence.php');
+$base = $read('database/migrations/007_community_welfare.sql');
+$locality = $read('database/migrations/010_locality_provenance.sql');
+
+$checks = [
+    [$route, "admin_require_permission(\$user, 'community.view')", 'authenticated Community view gate'],
+    [$route, "admin_role_can((string) \$user['role'], 'community.manage')", 'separate Community management permission'],
+    [$route, "admin_role_can((string) \$user['role'], 'community.verify')", 'separate Community verification permission'],
+    [$route, 'if(!admin_verify_csrf())', 'POST requests require CSRF validation'],
+    [$route, "if(!$consent)", 'household collection requires explicit data consent'],
+    [$route, 'consent_public_stats', 'public aggregate consent is stored separately'],
+    [$route, "verification_status='verified' AND consent_data=1", 'support records require verified consent'],
+    [$route, "WHERE h.verification_status='verified' AND h.consent_data=1", 'aggregate reports exclude unverified/non-consenting households'],
+    [$route, 'SELECT $caseNameSql', 'sensitive contact fields are selected through role-aware projection'],
+    [$route, "$caseNameSql='h.household_contact_name':'NULL'", 'non-verifier contact name is masked at query level'],
+    [$route, "$casePhoneSql='h.household_contact_phone':'NULL'", 'non-verifier phone is masked at query level'],
+    [$route, "SELECT verification_status FROM household_support_cases WHERE id=? FOR UPDATE", 'household verification is serialized with a row lock'],
+    [$route, 'household_verification_history', 'household verification decisions are historized'],
+    [$route, 'development_issue_status_history', 'development issue status transitions are historized'],
+    [$route, 'development_issue_progress_updates', 'department progress updates are stored separately'],
+    [$route, 'development_issue_inspections', 'field inspection reports are persisted'],
+    [$route, 'community_support_status_history', 'support status transitions are historized'],
+    [$route, 'SELECT id FROM community_support_records WHERE household_case_id=? AND support_source=? AND support_program=? AND support_type <=> ? AND applied_on <=> ? LIMIT 1', 'duplicate support applications are checked with null-safe matching'],
+    [$route, 'admin_audit_required(', 'mutations require audit events'],
+    [$route, '$pdo->rollBack()', 'failed multi-step mutations roll back'],
+    [$route, 'cd_validate_location($pdo,$locality,$ward)', 'household and issue records validate locality/ward relationships'],
+    [$route, 'htmlspecialchars', 'output escaping helper is used through the shared Admin escape helper'],
+    [$evidence, "strpos($candidate, $doc)", 'private evidence storage is rejected inside document root'],
+    [$evidence, '5 * 1024 * 1024', 'evidence upload has a 5 MB cap'],
+    [$evidence, 'new finfo(FILEINFO_MIME_TYPE)', 'evidence upload MIME is detected from file contents'],
+    [$evidence, "hash_file('sha256'", 'evidence file SHA-256 is recorded'],
+    [$base, 'CREATE TABLE IF NOT EXISTS community_localities', 'locality schema exists'],
+    [$base, 'CREATE TABLE IF NOT EXISTS household_support_cases', 'household case schema exists'],
+    [$base, 'CREATE TABLE IF NOT EXISTS community_support_records', 'support record schema exists'],
+    [$base, 'CREATE TABLE IF NOT EXISTS development_issues', 'development issue schema exists'],
+    [$locality, 'relationship_status', 'locality provenance keeps relationship verification explicit'],
+    [$locality, "l.relationship_status = CASE", 'migration preserves curated provenance while filling only pending metadata'],
+];
+foreach ($checks as [$source, $needle, $label]) {
+    $assert($source, $needle, $label);
+}
+
+$requiredMigrations = [
+    '013_development_issue_status_history.sql' => ['development_issue_status_history'],
+    '014_development_issue_progress_updates.sql' => ['development_issue_progress_updates'],
+    '015_development_issue_inspections.sql' => ['development_issue_inspections'],
+    '016_development_issue_evidence.sql' => ['development_issue_evidence'],
+    '017_household_verification_history.sql' => ['household_verification_history'],
+    '018_community_support_status_history.sql' => ['community_support_status_history'],
+];
+foreach ($requiredMigrations as $file => $tables) {
+    $sql = $read('database/migrations/' . $file);
+    foreach ($tables as $table) {
+        $assert($sql, 'CREATE TABLE IF NOT EXISTS ' . $table, $file . ' creates ' . $table);
+    }
+}
+
+echo 'PASS: ' . count($checks) . ' Community Data source/security contracts and '
+    . count($requiredMigrations) . " history/evidence migrations verified.\n";
+echo "NOTE: This source contract does not replace authenticated MySQL HTTP, role-denial, upload, or browser acceptance.\n";
