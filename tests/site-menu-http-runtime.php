@@ -213,9 +213,13 @@ try {
         'action' => 'add', 'menu_location' => 'footer', 'label_bn' => 'No CSRF', 'label_en' => 'No CSRF',
         'href' => 'no-csrf.php', 'sort_order' => '140',
     ]);
-    if ($noCsrf['status'] !== 200 || strpos($noCsrf['body'], 'সেশন যাচাই হয়নি') === false
-        || (int) $pdo->query('SELECT COUNT(*) FROM site_menu_items')->fetchColumn() !== $before) {
-        throw new RuntimeException('Site Menu accepted missing CSRF or mutated rows.');
+    $noCsrfCount = (int) $pdo->query('SELECT COUNT(*) FROM site_menu_items')->fetchColumn();
+    $noCsrfMessageFound = strpos($noCsrf['body'], 'সেশন যাচাই হয়নি') !== false;
+    if ($noCsrf['status'] !== 200 || !$noCsrfMessageFound || $noCsrfCount !== $before) {
+        throw new RuntimeException('Site Menu missing-CSRF check failed: HTTP ' . $noCsrf['status']
+            . '; expected-message=' . ($noCsrfMessageFound ? 'yes' : 'no')
+            . '; rows-before=' . $before . '; rows-after=' . $noCsrfCount
+            . '; response=' . substr(strip_tags($noCsrf['body']), 0, 900));
     }
 
     // A later invalid row must roll back an earlier valid update in the same batch.
