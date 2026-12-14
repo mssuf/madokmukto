@@ -101,6 +101,8 @@ try {
     $approverId = (int) $pdo->lastInsertId();
     $insert->execute(['CI Publisher', 'publisher@example.invalid', $hash, 'admin', 'active']);
     $publisherId = (int) $pdo->lastInsertId();
+    $insert->execute(['CI System Health Super Admin', 'health-super@example.invalid', $hash, 'super_admin', 'active']);
+    $healthSuperAdminId = (int) $pdo->lastInsertId();
 
     $server = proc_open(
         [PHP_BINARY, '-S', '127.0.0.1:18765', '-t', $root],
@@ -194,7 +196,23 @@ try {
     }
     if (!$ready) throw new RuntimeException('Isolated PHP HTTP server did not become ready.');
 
+    // System Health: enforce role boundary and exercise the real authenticated read-only page.
     $creatorCookies = $login('creator@example.invalid');
+    $healthDenied = $request('/admin/system-health.php', $creatorCookies);
+    if ($healthDenied['status'] !== 403) {
+        throw new RuntimeException('Editor unexpectedly accessed System Health: HTTP ' . $healthDenied['status']);
+    }
+    $healthSuperCookies = $login('health-super@example.invalid');
+    $healthPage = $request('/admin/system-health.php', $healthSuperCookies);
+    if ($healthPage['status'] !== 200 || strpos($healthPage['body'], 'সিস্টেম স্বাস্থ্য ও প্রস্তুতি') === false
+        || strpos($healthPage['body'], '9/9 টেবিল পাওয়া গেছে') === false) {
+        throw new RuntimeException('Super Admin System Health runtime check failed: HTTP ' . $healthPage['status'] . '; body=' . substr(strip_tags($healthPage['body']), 0, 700));
+    }
+    $healthHeaders = implode("\\n", $healthPage['headers']);
+    if (stripos($healthHeaders, 'Cache-Control: private, no-store') === false
+        || stripos($healthHeaders, 'X-Content-Type-Options: nosniff') === false) {
+        throw new RuntimeException('System Health security response headers are missing.');
+    }
     $builder = $request('/admin/homepage-builder.php', $creatorCookies);
     if ($builder['status'] !== 200 || strpos($builder['body'], 'Homepage Content & Section Control') === false) {
         throw new RuntimeException('Authenticated Homepage Builder GET failed: HTTP ' . $builder['status']);
