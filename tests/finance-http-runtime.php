@@ -261,6 +261,34 @@ try {
         throw new RuntimeException('Concurrent approval duplicated a donation, income row or approval audit event.');
     }
 
+
+    // Fault injection: required audit failure must roll back approval, donation and income ledger.
+    $pdo->exec("INSERT INTO donation_payment_submissions(donor_name,donor_phone,amount,purpose,provider,account_type,transaction_id,status) VALUES('Audit Failure Donor','0000000000',65.00,'CI audit rollback','bkash','personal','CI-TX-AUDIT-ROLLBACK-001','pending')");
+    $auditFailureId = (int)$pdo->lastInsertId();
+    $pdo->exec("CREATE TRIGGER finance_ci_fail_payment_audit BEFORE INSERT ON audit_logs FOR EACH ROW BEGIN IF NEW.action='donation_submission_approve' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='CI forced payment audit failure'; END IF; END");
+    try {
+        $auditFailurePage = $request('/admin/donation-payments.php', $accountsCookies);
+        $auditFailurePost = $request('/admin/donation-payments.php', $accountsCookies, [
+            'csrf' => $csrf($auditFailurePage['body']), 'action' => 'review',
+            'submission_id' => (string)$auditFailureId, 'decision' => 'approve',
+            'admin_note' => 'CI forced audit rollback',
+        ]);
+        if ($auditFailurePost['status'] !== 200
+            || strpos($auditFailurePost['body'], 'পেমেন্ট যাচাই করে অনুমোদন করা হয়েছে') !== false) {
+            throw new RuntimeException('Audit failure injection did not stop payment approval.');
+        }
+    } finally {
+        $pdo->exec('DROP TRIGGER IF EXISTS finance_ci_fail_payment_audit');
+    }
+    $auditFailureState = $pdo->query('SELECT status,donation_id FROM donation_payment_submissions WHERE id=' . $auditFailureId)->fetch();
+    $auditFailureDonations = (int)$pdo->query("SELECT COUNT(*) FROM donations WHERE payment_reference='CI-TX-AUDIT-ROLLBACK-001'")->fetchColumn();
+    $auditFailureIncome = (int)$pdo->query("SELECT COUNT(*) FROM finance_transactions WHERE description LIKE 'দাতা: Audit Failure Donor%'")->fetchColumn();
+    $auditFailureEvents = (int)$pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action='donation_submission_approve' AND entity_id=" . $auditFailureId)->fetchColumn();
+    if (!$auditFailureState || $auditFailureState['status'] !== 'pending' || (int)($auditFailureState['donation_id'] ?? 0) !== 0
+        || $auditFailureDonations !== 0 || $auditFailureIncome !== 0 || $auditFailureEvents !== 0) {
+        throw new RuntimeException('Audit failure did not atomically roll back the pending payment, donation and income ledger.');
+    }
+
     // A rejected submission must not enter either donation or income ledger.
     $pdo->exec("INSERT INTO donation_payment_submissions(donor_name,donor_phone,amount,purpose,provider,account_type,transaction_id,status) VALUES('Synthetic Reject','0000000000',80.00,'CI rejected donation','nagad','agent','CI-TX-REJECT-001','pending')");
     $rejectedId = (int) $pdo->lastInsertId();
