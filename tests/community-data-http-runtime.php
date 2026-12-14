@@ -56,13 +56,54 @@ try {
         CONSTRAINT fk_community_audit_admin FOREIGN KEY(admin_user_id) REFERENCES admin_users(id) ON DELETE SET NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
-    $apply = static function (string $file) use ($root, $pdo): void {
+    $splitSql = static function ($sql) {
+        $statements = [];
+        $buffer = '';
+        $quote = '';
+        $lineComment = false;
+        $blockComment = false;
+        $length = strlen($sql);
+        for ($i = 0; $i < $length; $i++) {
+            $char = $sql[$i];
+            $next = $i + 1 < $length ? $sql[$i + 1] : '';
+            if ($lineComment) {
+                if ($char === "\n") { $lineComment = false; $buffer .= "\n"; }
+                continue;
+            }
+            if ($blockComment) {
+                if ($char === '*' && $next === '/') { $blockComment = false; $i++; }
+                continue;
+            }
+            if ($quote !== '') {
+                $buffer .= $char;
+                if ($char === "\\" && $i + 1 < $length) { $buffer .= $sql[++$i]; continue; }
+                if ($char === $quote) {
+                    if ($next === $quote) { $buffer .= $sql[++$i]; continue; }
+                    $quote = '';
+                }
+                continue;
+            }
+            if ($char === "'" || $char === '"' || $char === "`") { $quote = $char; $buffer .= $char; continue; }
+            if ($char === '/' && $next === '*') { $blockComment = true; $i++; continue; }
+            if ($char === '#' || ($char === '-' && $next === '-' && ($i + 2 >= $length || ctype_space($sql[$i + 2])))) {
+                $lineComment = true;
+                if ($char === '-') $i++;
+                continue;
+            }
+            if ($char === ';') {
+                if (trim($buffer) !== '') $statements[] = trim($buffer);
+                $buffer = '';
+                continue;
+            }
+            $buffer .= $char;
+        }
+        if (trim($buffer) !== '') $statements[] = trim($buffer);
+        return $statements;
+    };
+    $apply = static function ($file) use ($root, $pdo, $splitSql) {
         $sql = file_get_contents($root . '/database/migrations/' . $file);
         if (!is_string($sql) || trim($sql) === '') throw new RuntimeException('Missing Community migration: ' . $file);
-        $sql = preg_replace('/^\s*--.*$/m', '', $sql);
-        foreach (array_filter(array_map('trim', explode(';', (string) $sql))) as $statement) {
-            $pdo->exec($statement);
-        }
+        foreach ($splitSql($sql) as $statement) $pdo->exec($statement);
     };
     foreach ([
         '007_community_welfare.sql',
@@ -107,7 +148,7 @@ try {
     foreach ($syntheticAccounts as $account) $insert->execute([$account[0], $account[1], $hash, $account[2], 'active']);
 
     $server = proc_open(
-        [PHP_BINARY, '-S', '127.0.0.1:18767', '-t', $root],
+        [PHP_BINARY, '-d', 'upload_max_filesize=10M', '-d', 'post_max_size=12M', '-S', '127.0.0.1:18767', '-t', $root],
         [0 => ['pipe', 'r'], 1 => ['file', $logPath, 'a'], 2 => ['file', $logPath, 'a']],
         $pipes,
         $root
