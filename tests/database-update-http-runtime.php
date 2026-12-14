@@ -205,7 +205,7 @@ try {
         throw new RuntimeException('Database Update altered or removed pre-existing synthetic content records.');
     }
     $localityTypes = $pdo->query("SELECT COLUMN_TYPE FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='community_localities' AND column_name='locality_type'")->fetchColumn();
-    foreach (['division','district','upazila','city_corporation'] as $type) {
+    foreach (['division','district','upazila','city_corporation','mouza'] as $type) {
         if (strpos((string)$localityTypes, "'" . $type . "'") === false) throw new RuntimeException('Nationwide locality type missing after migration 029: ' . $type);
     }
     foreach (['source_publisher','source_record_key','dataset_version','verification_note'] as $column) {
