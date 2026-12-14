@@ -22,11 +22,18 @@ $assert = static function (string $source, string $needle, string $label) {
 };
 $route = $read('admin/community-data.php');
 $auth = $read('includes/admin_auth.php');
+$publicSections = $read('includes/public_sections.php');
+$publicSubmit = $read('community-submit.php');
 $evidence = $read('includes/private_evidence.php');
 $base = $read('database/migrations/007_community_welfare.sql');
 $locality = $read('database/migrations/010_locality_provenance.sql');
 
 $checks = [
+    [$publicSections, "x.type==='city_corporation'", 'public locality picker includes city corporations'],
+    [$publicSections, "x.type==='union'||x.type==='municipality'||x.type==='city_corporation'", 'public locality picker supports all three locality roots'],
+    [$publicSubmit, "['union','municipality','city_corporation']", 'public submission accepts nationwide administrative roots'],
+    [$publicSubmit, "parent_type'] === 'upazila' && \$rootRow['grand_type'] === 'district' && \$rootRow['great_type'] === 'division'", 'parented union/municipality roots require complete administrative ancestry'],
+    [$publicSubmit, "\$rootRow['parent_type'] === 'district' && \$rootRow['grand_type'] === 'division'", 'city corporation requires district and division ancestry'],
     [$route, "admin_require_permission(\$user, 'community.view')", 'authenticated Community view gate'],
     [$route, "admin_role_can((string) \$user['role'], 'community.manage')", 'separate Community management permission'],
     [$route, "admin_role_can((string) \$user['role'], 'community.verify')", 'separate Community verification permission'],
