@@ -212,7 +212,7 @@ try {
 
     // Update a target role and verify the new role is enforced on the next request.
     $targetCookies = $login('managed-account@example.invalid', 'CI-Managed-Password-2026');
-    if ($request('/admin/members.php', $targetCookies)['status'] !== 200) {
+    if ($request('/admin/organization.php', $targetCookies)['status'] !== 200) {
         throw new RuntimeException('New Editor account did not receive its intended content permission.');
     }
     list($page, $token) = $pageWithToken($super);
@@ -225,7 +225,7 @@ try {
     if (!$targetRole || $targetRole['role'] !== 'accounts' || $targetRole['status'] !== 'active') {
         throw new RuntimeException('Admin user role update did not persist.');
     }
-    if ($request('/admin/members.php', $targetCookies)['status'] !== 403) {
+    if ($request('/admin/organization.php', $targetCookies)['status'] !== 403) {
         throw new RuntimeException('Updated Accounts role retained Editor-only Members access.');
     }
 
@@ -253,7 +253,7 @@ try {
     if ($pdo->query('SELECT status FROM admin_users WHERE id=' . $targetId)->fetchColumn() !== 'disabled') {
         throw new RuntimeException('Admin account disable did not persist.');
     }
-    $revoked = $request('/admin/members.php', $targetCookies);
+    $revoked = $request('/admin/organization.php', $targetCookies);
     if ($revoked['status'] !== 302 || strpos(implode("\n", $revoked['headers']), 'Location: index.php') === false) {
         throw new RuntimeException('Disabled Admin account retained its authenticated session.');
     }
