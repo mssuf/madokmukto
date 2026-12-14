@@ -245,7 +245,8 @@ try {
         'csrf' => $token, 'action' => 'send', 'title' => '', 'body' => 'Invalid', 'priority' => 'urgent',
         'recipient_admin_id' => (string) $editorId,
     ]);
-    if ($invalid['status'] !== 302 || (int) $pdo->query('SELECT COUNT(*) FROM admin_notifications')->fetchColumn() !== $before) {
+    if ($invalid['status'] !== 200 || strpos($invalid['body'], 'শিরোনাম, বিবরণ অথবা গুরুত্বের মান সঠিক নয়।') === false
+        || (int) $pdo->query('SELECT COUNT(*) FROM admin_notifications')->fetchColumn() !== $before) {
         throw new RuntimeException('Invalid notification data was not rejected without insertion.');
     }
     $noCsrf = $request('/admin/notifications.php', $admin, [
@@ -300,7 +301,7 @@ try {
         'csrf' => $token, 'action' => 'send', 'title' => 'Rollback broadcast',
         'body' => 'Must roll back all rows', 'priority' => 'warning', 'recipient_admin_id' => '0',
     ]);
-    if ($failed['status'] !== 302
+    if ($failed['status'] !== 200 || strpos($failed['body'], 'নোটিফিকেশন আপডেট করা যায়নি।') === false
         || (int) $pdo->query('SELECT COUNT(*) FROM admin_notifications')->fetchColumn() !== $beforeRollback
         || (int) $pdo->query("SELECT COUNT(*) FROM admin_notifications WHERE title='Rollback broadcast'")->fetchColumn() !== 0) {
         throw new RuntimeException('Broadcast rows were not rolled back after required audit failure.');
