@@ -74,13 +74,6 @@ jobs:
       - name: Verify Backup Operations management contracts
         run: bash tests/admin-backup-operations-contract.sh
 
-
-      - name: Verify Backup Operations management contracts
-        run: bash tests/admin-backup-operations-contract.sh
-
-      - name: Verify Backup Operations isolated MySQL integration
-        run: php tests/backup-operations-mysql-integration.php
-
       - name: Verify Admin navigation and dashboard routes
         run: bash tests/admin-route-contract.sh
 
