@@ -5,14 +5,20 @@ declare(strict_types=1);
 function madokmukto_homepage_revision_can_be_approved_by(array $revision, int $actorId): bool
 {
     return ($revision['status'] ?? '') === 'draft'
-        && (int) ($revision['created_by'] ?? 0) !== $actorId;
+        && $actorId > 0
+        && isset($revision['created_by'])
+        && (int) $revision['created_by'] > 0
+        && (int) $revision['created_by'] !== $actorId;
 }
 
 /** The approver must not publish the revision they approved. */
 function madokmukto_homepage_revision_can_be_published_by(array $revision, int $actorId): bool
 {
     return ($revision['status'] ?? '') === 'approved'
-        && (int) ($revision['approved_by'] ?? 0) !== $actorId;
+        && $actorId > 0
+        && isset($revision['approved_by'])
+        && (int) $revision['approved_by'] > 0
+        && (int) $revision['approved_by'] !== $actorId;
 }
 
 /** Rollback drafts may only be created from an already published revision. */
