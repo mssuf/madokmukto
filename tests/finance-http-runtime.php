@@ -171,7 +171,7 @@ try {
         'csrf' => $csrf($page['body']), 'action' => 'review', 'submission_id' => (string) $submissionId,
         'decision' => 'approve', 'admin_note' => 'CI synthetic verification',
     ]);
-    if ($approved['status'] !== 302) throw new RuntimeException('Donation approval POST failed: HTTP ' . $approved['status'] . '; response=' . substr(strip_tags($approved['body']), 0, 1200));
+    if ($approved['status'] !== 302) { $diagnosticHtml = preg_replace('#<style\\b[^>]*>.*?</style>#is', '', $approved['body']); throw new RuntimeException('Donation approval POST failed: HTTP ' . $approved['status'] . '; response=' . substr(trim(strip_tags((string) $diagnosticHtml)), -1200)); }
     $approvedState = $pdo->query('SELECT status,donation_id FROM donation_payment_submissions WHERE id=' . $submissionId)->fetch();
     if (!$approvedState || $approvedState['status'] !== 'approved' || (int) $approvedState['donation_id'] < 1) throw new RuntimeException('Donation approval state/provenance did not persist.');
     $donationCount = (int) $pdo->query('SELECT COUNT(*) FROM donations WHERE payment_reference="CI-TX-APPROVE-001"')->fetchColumn();
