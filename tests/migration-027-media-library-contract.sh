@@ -13,5 +13,7 @@ grep -Fq 'madokmukto_media_restore' includes/media_gallery.php
 grep -Fq 'media_gallery_usage' includes/media_gallery.php
 grep -Fq 'gallery_image_trashed' admin/gallery.php
 grep -Fq 'gallery_image_restored' admin/gallery.php
+grep -Fq "'027' => '027_media_library_usage_and_trash.sql'" admin/database-update.php
+grep -Fq "'027' => ['media_gallery_usage', 'media_gallery_trash']" admin/database-update.php
 grep -Fq 'NOT EXISTS (SELECT 1 FROM media_gallery_trash' includes/public_sections.php
 echo "PASS: Migration 027 is additive/idempotent; usage-aware trash preserves files and restore is available."
