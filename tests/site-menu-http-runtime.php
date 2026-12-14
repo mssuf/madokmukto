@@ -276,7 +276,12 @@ try {
     // Request English explicitly because the public homepage defaults to Bangla.
     $homepage = $request('/?lang=en', []);
     if ($homepage['status'] !== 200 || strpos($homepage['body'], 'Verified Link') === false) {
-        throw new RuntimeException('Public homepage did not render the active DB-managed menu item: HTTP ' . $homepage['status']);
+        $menuHrefFound = strpos($homepage['body'], 'verified-link.php') !== false;
+        $navStart = strpos($homepage['body'], '<nav');
+        $navExcerpt = $navStart === false ? substr(strip_tags($homepage['body']), 0, 1200) : substr($homepage['body'], $navStart, 1800);
+        throw new RuntimeException('Public homepage did not render the active DB-managed menu item: HTTP ' . $homepage['status']
+            . '; href-found=' . ($menuHrefFound ? 'yes' : 'no') . '; body-bytes=' . strlen($homepage['body'])
+            . '; nav=' . substr(strip_tags($navExcerpt), 0, 1200));
     }
     $page = $request('/admin/site-menu.php', $admin);
     if ($page['status'] !== 200 || strpos($page['body'], 'Verified Link') === false) {
