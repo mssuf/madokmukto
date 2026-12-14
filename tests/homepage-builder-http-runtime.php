@@ -170,7 +170,7 @@ try {
     $published = $request('/admin/homepage-builder.php', $publisherCookies, [
         'csrf' => $publishToken, 'action' => 'publish', 'revision_id' => (string) $revision['id'],
     ]);
-    if ($published['status'] !== 302) throw new RuntimeException('Publication POST failed: HTTP ' . $published['status']);
+    if ($published['status'] !== 302) throw new RuntimeException('Publication POST failed: HTTP ' . $published['status'] . '; response=' . substr(strip_tags($published['body']), 0, 700));
     $pointer = (int) $pdo->query('SELECT revision_id FROM homepage_publication WHERE id=1')->fetchColumn();
     $history = (int) $pdo->query("SELECT COUNT(*) FROM homepage_publication_history WHERE revision_id=" . (int) $revision['id'] . " AND action='publish'")->fetchColumn();
     if ($pointer !== (int) $revision['id'] || $history !== 1) throw new RuntimeException('Publication pointer/history did not persist.');
