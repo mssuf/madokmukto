@@ -206,3 +206,39 @@ jobs:
           HOMEPAGE_TEST_DB_USER: root
           HOMEPAGE_TEST_DB_PASSWORD: ci-homepage-password
         run: php tests/homepage-builder-mysql-integration.php
+
+  homepage-builder-http-runtime:
+    name: Homepage Builder isolated HTTP runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-homepage-http-password
+          MYSQL_DATABASE: homepage_builder_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-homepage-http-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+
+      - name: Exercise authenticated Admin and Homepage Builder over HTTP
+        env:
+          HOMEPAGE_TEST_DB_HOST: 127.0.0.1
+          HOMEPAGE_TEST_DB_PORT: '3306'
+          HOMEPAGE_TEST_DB_NAME: homepage_builder_http_test
+          HOMEPAGE_TEST_DB_USER: root
+          HOMEPAGE_TEST_DB_PASSWORD: ci-homepage-http-password
+        run: php tests/homepage-builder-http-runtime.php
