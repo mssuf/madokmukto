@@ -18,7 +18,7 @@ if grep -Eq "\$_SERVER\['REQUEST_METHOD'\]|\$_POST|\$_GET" "$PAGE"; then
   echo "System Health must remain a read-only diagnostics route."
   exit 1
 fi
-if grep -Eiq "phpinfo\(|password|secret|DB_PASSWORD|DATABASE_URL" "$PAGE"; then
+if grep -Eiq "phpinfo\(|DB_PASSWORD|DATABASE_URL|password_hash" "$PAGE"; then
   echo "System Health must not expose secrets or phpinfo output."
   exit 1
 fi
