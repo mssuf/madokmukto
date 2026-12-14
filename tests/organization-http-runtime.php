@@ -169,7 +169,7 @@ try {
     }
     $denied = $request('/admin/organization.php', $accounts);
     if ($denied['status'] !== 403) throw new RuntimeException('Accounts role unexpectedly accessed Organization: HTTP ' . $denied['status']);
-    [$page, $token] = $pageWithToken($editor);
+    list($page, $token) = $pageWithToken($editor);
     if (strpos($page['body'], 'কমিটি ও বিভাগ ব্যবস্থাপনা') === false) {
         throw new RuntimeException('Organization management page did not render the expected module.');
     }
@@ -188,7 +188,7 @@ try {
     }
     $departmentId = (int) $department['id'];
 
-    [$page, $token] = $pageWithToken($editor);
+    list($page, $token) = $pageWithToken($editor);
     $beforeDepartments = (int) $pdo->query('SELECT COUNT(*) FROM departments')->fetchColumn();
     $invalid = $request('/admin/organization.php', $editor, [
         'csrf' => $token, 'action' => 'save_department', 'id' => '0',
@@ -198,7 +198,7 @@ try {
         || (int) $pdo->query('SELECT COUNT(*) FROM departments')->fetchColumn() !== $beforeDepartments) {
         throw new RuntimeException('Invalid Department input was not rejected without persistence.');
     }
-    [$page, $token] = $pageWithToken($editor);
+    list($page, $token) = $pageWithToken($editor);
     $duplicate = $request('/admin/organization.php', $editor, [
         'csrf' => $token, 'action' => 'save_department', 'id' => '0',
         'name_bn' => 'Duplicate Code Department', 'department_code' => 'CI-ORG-01', 'status' => 'active',
@@ -207,7 +207,7 @@ try {
         || (int) $pdo->query('SELECT COUNT(*) FROM departments WHERE department_code="CI-ORG-01"')->fetchColumn() !== 1) {
         throw new RuntimeException('Duplicate Department code was not safely rejected.');
     }
-    [$page, $token] = $pageWithToken($editor);
+    list($page, $token) = $pageWithToken($editor);
     $noCsrf = $request('/admin/organization.php', $editor, [
         'action' => 'save_department', 'id' => '0',
         'name_bn' => 'CSRF Must Fail', 'department_code' => 'CI-ORG-CSRF', 'status' => 'active',
@@ -217,7 +217,7 @@ try {
         || (int) $pdo->query("SELECT COUNT(*) FROM departments WHERE department_code='CI-ORG-CSRF'")->fetchColumn() !== 0) {
         throw new RuntimeException('Department create accepted a missing CSRF token or changed data.');
     }
-    [$page, $token] = $pageWithToken($editor);
+    list($page, $token) = $pageWithToken($editor);
     $updated = $request('/admin/organization.php', $editor, [
         'csrf' => $token, 'action' => 'save_department', 'id' => (string) $departmentId,
         'name_bn' => 'পরীক্ষামূলক বিভাগ সংশোধিত', 'name_en' => 'Runtime Department Updated',
@@ -234,7 +234,7 @@ try {
     }
 
     // Committee member create, validation, update and audit persistence.
-    [$page, $token] = $pageWithToken($editor);
+    list($page, $token) = $pageWithToken($editor);
     $created = $request('/admin/organization.php', $editor, [
         'csrf' => $token, 'action' => 'save_committee', 'id' => '0',
         'name_bn' => 'পরীক্ষামূলক সদস্য', 'name_en' => 'Runtime Person',
@@ -253,7 +253,7 @@ try {
     }
     $committeeId = (int) $committee['id'];
 
-    [$page, $token] = $pageWithToken($editor);
+    list($page, $token) = $pageWithToken($editor);
     $beforeCommittee = (int) $pdo->query('SELECT COUNT(*) FROM committee_members')->fetchColumn();
     $invalidDate = $request('/admin/organization.php', $editor, [
         'csrf' => $token, 'action' => 'save_committee', 'id' => '0',
@@ -265,7 +265,7 @@ try {
         || (int) $pdo->query('SELECT COUNT(*) FROM committee_members')->fetchColumn() !== $beforeCommittee) {
         throw new RuntimeException('Invalid committee term date was not rejected without persistence.');
     }
-    [$page, $token] = $pageWithToken($editor);
+    list($page, $token) = $pageWithToken($editor);
     $invalidDepartment = $request('/admin/organization.php', $editor, [
         'csrf' => $token, 'action' => 'save_committee', 'id' => '0',
         'name_bn' => 'Invalid Department Member', 'designation_bn' => 'পরীক্ষক',
@@ -276,7 +276,7 @@ try {
         || (int) $pdo->query('SELECT COUNT(*) FROM committee_members')->fetchColumn() !== $beforeCommittee) {
         throw new RuntimeException('Unknown department reference was not rejected.');
     }
-    [$page, $token] = $pageWithToken($editor);
+    list($page, $token) = $pageWithToken($editor);
     $updated = $request('/admin/organization.php', $editor, [
         'csrf' => $token, 'action' => 'save_committee', 'id' => (string) $committeeId,
         'name_bn' => 'পরীক্ষামূলক সদস্য সংশোধিত', 'name_en' => 'Runtime Person Updated',
@@ -298,7 +298,7 @@ try {
     }
 
     // Department delete must preserve committee records while clearing the FK.
-    [$page, $token] = $pageWithToken($editor);
+    list($page, $token) = $pageWithToken($editor);
     $deleted = $request('/admin/organization.php', $editor, [
         'csrf' => $token, 'action' => 'delete_department', 'id' => (string) $departmentId,
     ]);
@@ -307,7 +307,7 @@ try {
     if ($afterDepartmentDelete !== null) {
         throw new RuntimeException('Deleting a department did not preserve the committee row with department_id NULL.');
     }
-    [$page, $token] = $pageWithToken($editor);
+    list($page, $token) = $pageWithToken($editor);
     $deleted = $request('/admin/organization.php', $editor, [
         'csrf' => $token, 'action' => 'delete_committee', 'id' => (string) $committeeId,
     ]);
@@ -333,7 +333,7 @@ try {
         END");
     $triggerCreated = true;
     $departmentCountBeforeRollback = (int) $pdo->query('SELECT COUNT(*) FROM departments')->fetchColumn();
-    [$page, $token] = $pageWithToken($editor);
+    list($page, $token) = $pageWithToken($editor);
     $failedDepartment = $request('/admin/organization.php', $editor, [
         'csrf' => $token, 'action' => 'save_department', 'id' => '0',
         'name_bn' => 'Rollback Department', 'department_code' => 'CI-ORG-ROLLBACK', 'status' => 'active',
@@ -344,7 +344,7 @@ try {
         throw new RuntimeException('Department insert was not rolled back after required audit failure.');
     }
     $committeeCountBeforeRollback = (int) $pdo->query('SELECT COUNT(*) FROM committee_members')->fetchColumn();
-    [$page, $token] = $pageWithToken($editor);
+    list($page, $token) = $pageWithToken($editor);
     $failedCommittee = $request('/admin/organization.php', $editor, [
         'csrf' => $token, 'action' => 'save_committee', 'id' => '0',
         'name_bn' => 'Rollback Committee', 'designation_bn' => 'পরীক্ষক', 'status' => 'active',
