@@ -16,8 +16,8 @@
 - The FTP account's home/chroot mapping to the exact Production Document Root has not been verified. The workflow's `./` target must not be assumed to equal the production root.
 - GitHub Actions secret values are not readable through repository inspection. Their presence is checked by the workflow at runtime.
 - `.cpanel.yml` on `main` is explicitly a no-op message; it is not the active file-copy deployment mechanism.
-- PR #8 is still open and Draft, with 439 commits and 107 changed files at the last inspection. It is not merged.
-- Latest-head run #1188 (ID `49263184951`) passed PHP syntax only. The last recorded 26-job full CI run #1186 was on an older commit; responsive Playwright was skipped because no approved staging URL was available.
+- PR #8 is still open and Draft, with 443 commits and 109 changed files at the latest inspection. It is not merged.
+- Latest-head run #1192 (ID `49266625409`) completed all 26 jobs successfully on `dd0e23af8212a50c4a48dfb6fb84d3369ea85255`, including the expanded Community Data authenticated HTTP/MySQL runtime. The responsive Playwright viewport step was skipped because no approved staging URL was supplied; it is not a browser QA pass.
 - No HostNin FTPS workflow execution or successful production deployment has been verified in the inspected run history.
 
 ## 2. Ordered next actions
@@ -32,8 +32,8 @@
 ### P1 — Complete current-head engineering verification
 
 1. Re-fetch PR #8, its latest head, changed-file inventory and checks before every substantive change.
-2. Run the complete CI/test matrix against the current PR head; PHP lint alone is insufficient.
-3. Resolve any failing tests and re-run the complete matrix on the resulting head.
+2. The complete 26-job CI matrix passed on current head `dd0e23a`; retain this as the latest verified baseline.
+3. Extend authenticated tests for Finance receipt/payment-review visibility and Admin record boundaries only after the relevant policy is defined; rerun the full matrix after each code change.
 4. Keep responsive Playwright/accessibility browser QA explicitly open until an approved isolated staging target is available. Do not report a skipped test as passed.
 5. Review the deployment workflow's PHP compatibility, test coverage, exclusions and live smoke checks against the actual current project files. Change only defects demonstrated by evidence.
 
@@ -87,4 +87,4 @@ Only after the target-root mapping, secrets presence, current-head tests and rel
 
 ## 6. Immediate execution target
 
-**Next engineering target:** complete current-head full CI and route-to-permission-to-record-scope audit while independently closing the two deployment-specific unknowns (FTPS root mapping and secret presence). Keep Public Website and Admin development moving in parallel. Do not pause core development to rebuild hosting infrastructure.
+**Next engineering target:** extend the authenticated Finance receipt/payment-review boundary matrix under an explicitly approved Finance policy; keep the current 26-job CI pass as baseline. In parallel, close the two deployment-specific unknowns (FTPS root mapping and secret presence) and keep Public Website/Admin development moving. Do not pause core development to rebuild hosting infrastructure.
