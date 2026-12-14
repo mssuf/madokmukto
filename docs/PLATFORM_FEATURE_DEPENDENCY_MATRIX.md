@@ -190,3 +190,37 @@ A feature is not complete until all relevant gates pass:
 - **Verified is an operator-entered metadata attestation, not independent archive verification:** the application does not open the archive, recompute its checksum, confirm its remote existence, or run a restore.
 - Restore-test evidence is accepted only for a Verified backup and the fixed `isolated_staging` environment. Production restore and destructive archive deletion are not available.
 - Retention dates are reminders only; no archive is automatically deleted or purged. HostNin backup controls remain external and require an authorized operator.
+
+
+## Authenticated Runtime Acceptance — 2026-12-14
+
+**Latest CI evidence:** [GitHub Actions run #1158](https://github.com/mssuf/madokmukto/actions/runs/49227229941) — **SUCCESS, 26/26 jobs completed, zero failed jobs**. All HTTP/MySQL integration tests use isolated CI databases and synthetic records/accounts; they do not connect to production.
+
+Runtime acceptance now covers:
+
+| Area | Runtime coverage |
+|---|---|
+| Admin Core | Login CSRF, session rotation, role-aware Dashboard, password change/fingerprint refresh, POST+CSRF logout, login rate limiting |
+| Admin User Management | Super Admin boundary, account create/hash, duplicate prevention, role changes, self-update denial, disabled-session revocation, audit/rollback |
+| Members & Volunteers | Authenticated CRUD, validation, CSRF, role denial, search/filter, audit and transaction rollback |
+| Organization Management | Migration 022 replay, department/committee CRUD, validation, foreign-key preservation, audit and rollback |
+| Website Settings | Ten-field persistence, role/CSRF checks, public allowlist, safe fallback, audit and rollback |
+| Site Menu | Bilingual menu CRUD, ordering/visibility/CTA, validation, public English-locale rendering |
+| Admin Notifications | Private inbox isolation, recipient ownership, manager-only send, broadcast targeting, audit and rollback |
+| Visitor Analytics | First-party visitor token, bot/Admin/asset exclusion, path normalization, period reports, live JSON, CSV and privacy-schema checks |
+| Contact Messages | Private PII access, HTML escaping, status/filter, idempotency, CSRF, audit and rollback |
+| News & Activities | Bilingual CRUD, public News rendering, date validation, CSRF, audit and rollback |
+| Public Pages | Publish/edit/archive/delete, slug uniqueness, public rendering and visibility checks |
+| Notices | Bilingual CRUD, creator attribution, search/filter, CSRF, audit and rollback |
+| Campaigns & Funds | Fund/project CRUD, target/date validation, featured/order fields, CSRF, audit and rollback |
+| Public Contact & Join | Contact/member/volunteer intake, pending state, CSRF rotation, honeypot, cooldown and network rate limits |
+| Public Donation | Enabled-channel/campaign binding, pending-only intake, duplicate transaction protection, CSRF, cooldown and network rate limits |
+| Audit Logs & Integrity | Migration 019 replay, legacy backfill, pagination, read-only access, intact-chain verification and tamper detection |
+| Database Update | Super Admin gate, initial-schema guard, CSRF, migrations 002–028, locality seed counts, data preservation, audit chain and idempotent replay |
+| Existing integrated modules | Community Data, Finance, Homepage Builder/SEO, Media Library, Backup Operations and Migration 010 replay |
+
+### Remaining release gates
+
+- The responsive browser test step was **skipped**, not passed: approved `RESPONSIVE_QA_BASE_URL` is not configured. The workflow job wrapper is green, but mobile/tablet/desktop browser execution and screenshots are not available.
+- Production smoke tests previously verified public routes and the Admin login/authentication gate, but the authenticated production Dashboard and production database runtime were not directly exercised.
+- PR #8 remains Draft/Open. Do not merge or deploy until the approved staging browser gate and remaining production acceptance gates are satisfied.
