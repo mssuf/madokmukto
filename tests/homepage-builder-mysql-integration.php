@@ -52,6 +52,8 @@ $admin->execute(['CI Admin One', 'homepage-one@example.invalid', 'not-a-login-ha
 $creator = (int) $pdo->lastInsertId();
 $admin->execute(['CI Admin Two', 'homepage-two@example.invalid', 'not-a-login-hash', 'reviewer']);
 $approver = (int) $pdo->lastInsertId();
+$admin->execute(['CI Admin Three', 'homepage-three@example.invalid', 'not-a-login-hash', 'admin']);
+$publisher = (int) $pdo->lastInsertId();
 
 $payload = json_encode([
     'schema_version' => 1,
@@ -67,9 +69,9 @@ $approve->execute([$approver, $revision]);
 if ($approve->rowCount() !== 1) throw new RuntimeException('Draft-to-approved persistence failed.');
 
 $pdo->beginTransaction();
-$pdo->prepare('UPDATE homepage_publication SET revision_id=?, updated_by=? WHERE id=1')->execute([$revision, $approver]);
+$pdo->prepare('UPDATE homepage_publication SET revision_id=?, updated_by=? WHERE id=1')->execute([$revision, $publisher]);
 $pdo->prepare("UPDATE homepage_revisions SET status='published', published_at=NOW() WHERE id=? AND status='approved'")->execute([$revision]);
-$pdo->prepare("INSERT INTO homepage_publication_history (revision_id,previous_revision_id,action,actor_admin_id) VALUES (?,NULL,'publish',?)")->execute([$revision, $approver]);
+$pdo->prepare("INSERT INTO homepage_publication_history (revision_id,previous_revision_id,action,actor_admin_id) VALUES (?,NULL,'publish',?)")->execute([$revision, $publisher]);
 $pdo->commit();
 
 $published = (int) $pdo->query('SELECT revision_id FROM homepage_publication WHERE id=1')->fetchColumn();
@@ -77,10 +79,48 @@ if ($published !== $revision) throw new RuntimeException('Publication pointer di
 $historyCount = (int) $pdo->query('SELECT COUNT(*) FROM homepage_publication_history')->fetchColumn();
 if ($historyCount !== 1) throw new RuntimeException('Publication history did not persist exactly once.');
 
+// Recreate a rollback draft from the published revision; do not mutate its history.
+$source = $pdo->prepare("SELECT payload_json, status FROM homepage_revisions WHERE id=?");
+$source->execute([$revision]);
+$sourceRow = $source->fetch();
+if (!$sourceRow || $sourceRow['status'] !== 'published') throw new RuntimeException('Rollback source must be a published revision.');
+$rollbackPayload = $sourceRow['payload_json'];
+$pdo->prepare("INSERT INTO homepage_revisions (revision_no,payload_json,status,created_by,source_revision_id) VALUES (2,?,'draft',?,?)")
+    ->execute([$rollbackPayload, $publisher, $revision]);
+$rollbackRevision = (int) $pdo->lastInsertId();
+
+$pdo->prepare("UPDATE homepage_revisions SET status='approved',approved_by=?,approved_at=NOW() WHERE id=? AND status='draft'")
+    ->execute([$creator, $rollbackRevision]);
+$rollbackCheck = $pdo->prepare('SELECT status, created_by, approved_by, source_revision_id, payload_json FROM homepage_revisions WHERE id=?');
+$rollbackCheck->execute([$rollbackRevision]);
+$rollbackRow = $rollbackCheck->fetch();
+if (!$rollbackRow || $rollbackRow['status'] !== 'approved'
+    || (int) $rollbackRow['created_by'] !== $publisher
+    || (int) $rollbackRow['approved_by'] !== $creator
+    || (int) $rollbackRow['source_revision_id'] !== $revision
+    || $rollbackRow['payload_json'] !== $rollbackPayload) {
+    throw new RuntimeException('Rollback draft provenance, maker-checker actors or payload did not persist.');
+}
+
+// A different Admin publishes the rollback draft and the publication history records the prior pointer.
+$pdo->beginTransaction();
+$pdo->prepare('UPDATE homepage_publication SET revision_id=?, updated_by=? WHERE id=1')
+    ->execute([$rollbackRevision, $approver]);
+$pdo->prepare("UPDATE homepage_revisions SET status='published',published_at=NOW() WHERE id=? AND status='approved'")
+    ->execute([$rollbackRevision]);
+$pdo->prepare("INSERT INTO homepage_publication_history (revision_id,previous_revision_id,action,actor_admin_id) VALUES (?,?,'rollback_publish',?)")
+    ->execute([$rollbackRevision, $revision, $approver]);
+$pdo->commit();
+
+$finalPointer = (int) $pdo->query('SELECT revision_id FROM homepage_publication WHERE id=1')->fetchColumn();
+if ($finalPointer !== $rollbackRevision) throw new RuntimeException('Rollback publication pointer did not persist.');
+$rollbackHistory = $pdo->query("SELECT COUNT(*) FROM homepage_publication_history WHERE action='rollback_publish' AND revision_id=" . $rollbackRevision)->fetchColumn();
+if ((int) $rollbackHistory !== 1) throw new RuntimeException('Rollback publication history was not recorded exactly once.');
+
 $pdo->beginTransaction();
 $pdo->prepare('INSERT INTO homepage_revisions (revision_no,payload_json,status,created_by) VALUES (?,?,\'draft\',?)')->execute([2, $payload, $creator]);
 $pdo->rollBack();
 $revisionCount = (int) $pdo->query('SELECT COUNT(*) FROM homepage_revisions')->fetchColumn();
-if ($revisionCount !== 1) throw new RuntimeException('Transaction rollback did not remove the uncommitted draft.');
+if ($revisionCount !== 2) throw new RuntimeException('Transaction rollback did not remove the uncommitted draft.');
 
-echo "PASS: Migration 026 executed twice on isolated MySQL; schema, foreign keys, singleton seed, bilingual JSON persistence, approval/publication pointer, history and rollback verified.\\n";
+echo "PASS: Migration 026 replay, bilingual JSON, distinct creator/approver/publisher actors, publication history, rollback draft provenance, rollback publish and transaction rollback verified.\\n";
