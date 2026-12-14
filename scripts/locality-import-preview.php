@@ -7,6 +7,7 @@ declare(strict_types=1);
  * Input: UTF-8 JSONL, one canonical location entity per line.
  * Supported keys: key, kind, name.bn/name.en, relations.*, sourceRefs.
  * This script NEVER writes to community_localities.
+ * Source relation parsing is delegated to includes/locality-import-adapter.php.
  *
  * Usage:
  * php scripts/locality-import-preview.php --file=/private/source.jsonl
@@ -19,6 +20,8 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
+
+require_once dirname(__DIR__) . '/includes/locality-import-adapter.php';
 
 $options = getopt('', ['file:', 'publisher:', 'dataset:', 'version:', 'url:', 'license::', 'actor:']);
 $required = ['file', 'publisher', 'dataset', 'version', 'url', 'actor'];
@@ -134,23 +137,7 @@ try {
         $nameEn = trim((string) ($name['en'] ?? ''));
         $code = trim((string) ($record['bbsCode'] ?? $record['nationalPortalBbsCode'] ?? $record['communitySeriesBbsCode'] ?? ''));
         $relations = is_array($record['relations'] ?? null) ? $record['relations'] : [];
-        $parentKey = trim((string) ($record['parentKey'] ?? $relations['parentKey'] ?? ''));
-        if ($parentKey === '') {
-            foreach (['parent', 'administrativeArea', 'localArea'] as $relationName) {
-                if (isset($relations[$relationName]) && is_array($relations[$relationName])) {
-                    $parentKey = trim((string) ($relations[$relationName]['key'] ?? ''));
-                    if ($parentKey !== '') break;
-                }
-            }
-        }
-        if ($parentKey === '') {
-            foreach (['divisionKey', 'zillaKey', 'upazilaKey', 'unionKey', 'municipalityKey', 'cityCorporationKey', 'wardKey', 'mouzaKey'] as $relationName) {
-                if (isset($relations[$relationName]) && is_string($relations[$relationName])) {
-                    $parentKey = trim($relations[$relationName]);
-                    break;
-                }
-            }
-        }
+        $parentKey = locality_import_parent_key($record, $type);
         $sourceRefs = is_array($record['sourceRefs'] ?? null) ? $record['sourceRefs'] : [];
         $hasSourceRef = count($sourceRefs) > 0;
         $qualityFlags = is_array($record['qualityFlags'] ?? null) ? $record['qualityFlags'] : [];
