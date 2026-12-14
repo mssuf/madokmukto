@@ -73,7 +73,12 @@ try {
 
     $galleryMigration = file_get_contents($root . '/database/migrations/002_media_gallery.sql');
     if (!is_string($galleryMigration) || trim($galleryMigration) === '') throw new RuntimeException('Migration 002 is unavailable.');
-    $pdo->exec($galleryMigration);
+    $galleryStatements = array_filter(array_map('trim', explode(';', preg_replace('/^\\s*--.*$/m', '', $galleryMigration))));
+    foreach ($galleryStatements as $galleryStatement) $pdo->exec($galleryStatement);
+    // Exact replay must be safe and must not duplicate usage references.
+    foreach ($galleryStatements as $galleryStatement) $pdo->exec($galleryStatement);
+    $lifecycleTables = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('media_gallery_usage','media_gallery_trash')")->fetchColumn();
+    if ($lifecycleTables !== 2) throw new RuntimeException('Migration 027 lifecycle tables are missing after replay.');
 
     $password = 'CI-only-' . bin2hex(random_bytes(18));
     $hash = password_hash($password, PASSWORD_DEFAULT);
@@ -348,6 +353,29 @@ try {
         }
         if (!$publicContainsGallery) throw new RuntimeException('Published-only public gallery query omitted the published image.');
 
+        $usageCount = (int) $pdo->query("SELECT COUNT(*) FROM media_gallery_usage WHERE media_id=" . (int) $galleryRow['id'] . " AND usage_type='homepage_gallery' AND usage_key='published-feed'")->fetchColumn();
+        if ($usageCount !== 1) throw new RuntimeException('Published Gallery image did not register Homepage usage.');
+
+        // A referenced published image must not enter trash until it is archived.
+        $galleryPage = $request('/admin/gallery.php', $creatorCookies);
+        $blockedTrash = $request('/admin/gallery.php', $creatorCookies, [
+            'csrf' => $csrf($galleryPage['body']), 'action' => 'trash', 'id' => (string) $galleryRow['id'],
+        ]);
+        if ($blockedTrash['status'] !== 200 || strpos($blockedTrash['body'], 'এখনো ব্যবহৃত হচ্ছে') === false) {
+            throw new RuntimeException('Media Gallery allowed trashing an image while it is still referenced.');
+        }
+        $trashCount = (int) $pdo->query('SELECT COUNT(*) FROM media_gallery_trash WHERE media_id=' . (int) $galleryRow['id'])->fetchColumn();
+        if ($trashCount !== 0) throw new RuntimeException('Referenced image unexpectedly entered trash.');
+
+        // Archiving removes the Homepage feed reference; only then can the image be trashed.
+        $galleryPage = $request('/admin/gallery.php', $creatorCookies);
+        $galleryArchived = $request('/admin/gallery.php', $creatorCookies, [
+            'csrf' => $csrf($galleryPage['body']), 'action' => 'status', 'id' => (string) $galleryRow['id'], 'status' => 'archived',
+        ]);
+        if ($galleryArchived['status'] !== 302) throw new RuntimeException('Media Gallery archive status POST failed: HTTP ' . $galleryArchived['status']);
+        $usageCount = (int) $pdo->query('SELECT COUNT(*) FROM media_gallery_usage WHERE media_id=' . (int) $galleryRow['id'])->fetchColumn();
+        if ($usageCount !== 0) throw new RuntimeException('Archiving did not release Homepage usage reference.');
+
         // A forged image MIME header must not bypass finfo/getimagesize validation.
         $badFixture = sys_get_temp_dir() . '/madokmukto-gallery-invalid-' . bin2hex(random_bytes(6)) . '.png';
         file_put_contents($badFixture, 'not an image');
@@ -366,15 +394,30 @@ try {
         }
 
         $galleryPage = $request('/admin/gallery.php', $creatorCookies);
-        $galleryDeleted = $request('/admin/gallery.php', $creatorCookies, [
-            'csrf' => $csrf($galleryPage['body']), 'action' => 'delete', 'id' => (string) $galleryRow['id'],
+        $galleryPage = $request('/admin/gallery.php', $creatorCookies);
+        $galleryTrashed = $request('/admin/gallery.php', $creatorCookies, [
+            'csrf' => $csrf($galleryPage['body']), 'action' => 'trash', 'id' => (string) $galleryRow['id'],
         ]);
-        if ($galleryDeleted['status'] !== 302) throw new RuntimeException('Media Gallery delete POST failed: HTTP ' . $galleryDeleted['status']);
-        if (is_file($galleryStoredFile)) throw new RuntimeException('Media Gallery delete did not clean up the stored file.');
-        $remaining = (int) $pdo->query('SELECT COUNT(*) FROM media_gallery WHERE id=' . (int) $galleryRow['id'])->fetchColumn();
-        if ($remaining !== 0) throw new RuntimeException('Media Gallery delete did not remove the database row.');
-        $galleryAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE entity_type='media_gallery' AND entity_id=" . (int) $galleryRow['id'] . " AND action IN ('gallery_image_uploaded','gallery_status_changed','gallery_image_deleted')")->fetchColumn();
-        if ($galleryAudit !== 3) throw new RuntimeException('Media Gallery upload/status/delete audit events were not persisted.');
+        if ($galleryTrashed['status'] !== 302) throw new RuntimeException('Media Gallery trash POST failed: HTTP ' . $galleryTrashed['status']);
+        if (!is_file($galleryStoredFile)) throw new RuntimeException('Media Gallery trash unexpectedly removed the stored file.');
+        $trashCount = (int) $pdo->query('SELECT COUNT(*) FROM media_gallery_trash WHERE media_id=' . (int) $galleryRow['id'])->fetchColumn();
+        if ($trashCount !== 1) throw new RuntimeException('Media Gallery trash record did not persist.');
+        $publicGalleryRows = $pdo->query("SELECT g.id FROM media_gallery g WHERE g.status='published' AND NOT EXISTS (SELECT 1 FROM media_gallery_trash t WHERE t.media_id=g.id) ORDER BY g.id DESC LIMIT 6")->fetchAll();
+        foreach ($publicGalleryRows as $publicGalleryRow) {
+            if ((int) $publicGalleryRow['id'] === (int) $galleryRow['id']) throw new RuntimeException('Trashed image remained in the public Homepage Gallery query.');
+        }
+
+        $galleryPage = $request('/admin/gallery.php', $creatorCookies);
+        $galleryRestored = $request('/admin/gallery.php', $creatorCookies, [
+            'csrf' => $csrf($galleryPage['body']), 'action' => 'restore', 'id' => (string) $galleryRow['id'],
+        ]);
+        if ($galleryRestored['status'] !== 302) throw new RuntimeException('Media Gallery restore POST failed: HTTP ' . $galleryRestored['status']);
+        $restored = $pdo->query('SELECT status FROM media_gallery WHERE id=' . (int) $galleryRow['id'])->fetchColumn();
+        if ($restored !== 'draft' || !is_file($galleryStoredFile)) throw new RuntimeException('Media Gallery restore did not retain file and return it as draft.');
+        $trashCount = (int) $pdo->query('SELECT COUNT(*) FROM media_gallery_trash WHERE media_id=' . (int) $galleryRow['id'])->fetchColumn();
+        if ($trashCount !== 0) throw new RuntimeException('Media Gallery restore did not remove the trash record.');
+        $galleryAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE entity_type='media_gallery' AND entity_id=" . (int) $galleryRow['id'] . " AND action IN ('gallery_image_uploaded','gallery_status_changed','gallery_image_trashed','gallery_image_restored')")->fetchColumn();
+        if ($galleryAudit !== 5) throw new RuntimeException('Media Gallery upload/status/trash/restore audit events were not persisted.');
     } finally {
         if (is_file($galleryFixture)) unlink($galleryFixture);
     }
@@ -382,7 +425,7 @@ try {
     $auditCount = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action IN ('admin_login','homepage_revision_created','homepage_revision_approved','homepage_revision_published','homepage_rollback_draft_created','website_seo_settings_updated')")->fetchColumn();
     if ($auditCount < 9) throw new RuntimeException('Expected login, publication and rollback audit events were not persisted.');
 
-    echo "PASS: isolated HTTP login/session, Homepage Builder publish/preview/rollback, SEO Settings, Media Gallery multipart upload/status/public-query/delete, audit events and cleanup.\n";
+    echo "PASS: isolated HTTP login/session, Homepage Builder publish/preview/rollback, SEO Settings, Media Gallery multipart upload, usage tracking, reference-safe trash, restore, public exclusion and audit events.\n";
 } finally {
     if (is_resource($server)) proc_terminate($server);
     if (is_file($configPath)) unlink($configPath);
