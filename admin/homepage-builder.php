@@ -135,7 +135,7 @@ if ($previewId) {
     $preview = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
 }
 ?><!doctype html>
-<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Homepage Builder | মাদকমুক্ত ফাউন্ডেশন</title><link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-admin-shell1"><link rel="stylesheet" href="../assets/css/admin-homepage-builder.css?v=20261214-builder1"></head>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Homepage Builder | মাদকমুক্ত ফাউন্ডেশন</title><link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-admin-shell1"><link rel="stylesheet" href="../assets/css/admin-homepage-builder.css?v=20261214-builder2"></head>
 <body class="admin-module-page"><?php admin_render_header($user, 'Homepage Builder', 'homepage-builder'); ?><main class="homepage-builder-wrap">
 <header class="homepage-builder-intro"><span class="homepage-builder-kicker">PUBLIC HOMEPAGE CONTROL</span><h1>Homepage Content & Section Control</h1><p>বর্তমান Homepage-এর বিদ্যমান ডিজাইন, রং, ক্যাটাগরি, আইকন, ছবি, সেকশন ক্রম ও কার্যকারিতা কোডে সংরক্ষিত থাকবে। এই পর্যায়ে শুধু অনুমোদিত সেকশনের দৃশ্যমানতা নিয়ন্ত্রণ করা যাবে।</p><p class="homepage-builder-note">Draft → Preview → Approval → Publish → Live Verification → Rollback</p></header>
 <?php if ($error !== ''): ?><div class="hb-alert error" role="alert"><?= homepage_builder_escape($error) ?></div><?php endif; ?><?php if ($success !== ''): ?><div class="hb-alert success" role="status"><?= homepage_builder_escape($success) ?></div><?php endif; ?>
