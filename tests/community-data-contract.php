@@ -36,7 +36,7 @@ $checks = [
     [$localityOptions, "'district','upazila','city_corporation','union','municipality'", 'lazy locality API orders and returns city corporation administrative records'],
     [$adminLocality, "'mouza'=>['union','ward']", 'Admin locality hierarchy keeps mouza as a distinct geographic type'],
     [$adminLocality, "option value=\"mouza\">মৌজা", 'Admin locality form can register mouza records'],
-    [$publicSections, "x.type==='mouza'", 'public locality picker includes mouza as a distinct place type'],
+    [$publicSections, "item.type==='mouza'", 'public locality picker includes mouza as a distinct place type'],
     [$publicSubmit, "['village','mouza','neighbourhood']", 'public submissions accept village, mouza and mahalla as distinct types'],
     [$base, "'union','ward','mouza','village'", 'base locality schema includes a distinct mouza type'],
     [$publicSections, "['union','municipality']", 'public locality picker loads union and municipality children under upazilas'],
