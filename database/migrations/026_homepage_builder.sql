@@ -24,7 +24,6 @@ CREATE TABLE IF NOT EXISTS homepage_publication (
     updated_by BIGINT UNSIGNED NULL,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    CONSTRAINT chk_homepage_publication_singleton CHECK (id = 1),
     CONSTRAINT fk_homepage_publication_revision FOREIGN KEY (revision_id) REFERENCES homepage_revisions(id) ON DELETE SET NULL,
     CONSTRAINT fk_homepage_publication_admin FOREIGN KEY (updated_by) REFERENCES admin_users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
