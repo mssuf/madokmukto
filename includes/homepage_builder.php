@@ -104,7 +104,9 @@ function madokmukto_homepage_text_length(string $value): int
 function madokmukto_homepage_validate_payload($payload): array
 {
     $registry = madokmukto_homepage_section_registry();
-    if (!is_array($payload) || !in_array(array_keys($payload), [['schema_version', 'sections'], ['schema_version', 'sections', 'copy']], true)
+    if (!is_array($payload)
+        || array_diff(array_keys($payload), ['schema_version', 'sections', 'copy'])
+        || array_diff(['schema_version', 'sections'], array_keys($payload))
         || (int) ($payload['schema_version'] ?? 0) !== 1 || !is_array($payload['sections'])
         || array_diff(array_keys($payload['sections']), array_keys($registry))
         || array_diff(array_keys($registry), array_keys($payload['sections']))) {
