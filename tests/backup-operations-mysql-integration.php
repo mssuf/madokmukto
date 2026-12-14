@@ -24,6 +24,12 @@ $test=$pdo->prepare("INSERT INTO backup_restore_tests(backup_id,environment_type
 $test->execute([$backup,$admin]);
 $restoreId=(int)$pdo->lastInsertId();
 if((int)$pdo->query("SELECT COUNT(*) FROM backup_restore_tests WHERE id=".$restoreId)->fetchColumn()!==1)throw new RuntimeException('Restore test evidence did not persist.');
+// A later failed rehearsal must supersede an earlier passed rehearsal in the inventory.
+$later=$pdo->prepare("INSERT INTO backup_restore_tests(backup_id,environment_type,result,tested_at,test_summary,tested_by) VALUES(?,'isolated_staging','failed','2026-01-02 12:00:00','Synthetic later restore test failure.',?)");
+$later->execute([$backup,$admin]);
+$latest=$pdo->prepare("SELECT t.result FROM backup_restore_tests t WHERE t.backup_id=? ORDER BY t.tested_at DESC, t.id DESC LIMIT 1");
+$latest->execute([$backup]);
+if($latest->fetchColumn()!=='failed')throw new RuntimeException('Backup inventory did not select the latest restore result by timestamp and id.');
 $blocked=false;
 try{$pdo->exec("DELETE FROM backup_operations WHERE id=".$backup);}catch(PDOException $e){$blocked=true;}
 if(!$blocked)throw new RuntimeException('Backup deletion was not protected by restore evidence FK.');
