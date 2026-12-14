@@ -99,13 +99,7 @@ try {
     $backupTables = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('backup_operations','backup_restore_tests')")->fetchColumn();
     if ($backupTables !== 2) throw new RuntimeException('Migration 028 backup tables are missing after exact replay.');
 
-    $backupMigration = file_get_contents($root . '/database/migrations/028_backup_operations.sql');
-    if (!is_string($backupMigration) || trim($backupMigration) === '') throw new RuntimeException('Migration 028 is unavailable.');
-    $backupStatements = array_filter(array_map('trim', explode(';', preg_replace('/^\\s*--.*$/m', '', $backupMigration))));
-    foreach ($backupStatements as $backupStatement) $pdo->exec($backupStatement);
-    foreach ($backupStatements as $backupStatement) $pdo->exec($backupStatement);
-    $backupTables = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('backup_operations','backup_restore_tests')")->fetchColumn();
-    if ($backupTables !== 2) throw new RuntimeException('Migration 028 backup tables are missing after exact replay.');
+
 
 
     $password = 'CI-only-' . bin2hex(random_bytes(18));
