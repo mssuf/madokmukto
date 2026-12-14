@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../includes/homepage_builder.php';
 
-function assert_policy(bool $condition, string $label): void
+function assert_policy(bool $condition, string $label)
 {
     if (!$condition) throw new RuntimeException('Homepage workflow policy failed: ' . $label);
 }
