@@ -3,7 +3,7 @@
 ALTER TABLE community_localities
   MODIFY locality_type ENUM(
     'division','district','upazila','city_corporation',
-    'municipality','union','ward','village','neighbourhood'
+    'municipality','union','ward','mouza','village','neighbourhood'
   ) NOT NULL;
 
 SET @has_source_publisher = (
