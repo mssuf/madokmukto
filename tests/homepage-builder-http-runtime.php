@@ -115,6 +115,8 @@ try {
     $healthSuperAdminId = (int) $pdo->lastInsertId();
     $insert->execute(['CI Gallery Reviewer', 'gallery-reviewer@example.invalid', $hash, 'reviewer', 'active']);
     $galleryReviewerId = (int) $pdo->lastInsertId();
+    $insert->execute(['CI Gallery Accounts', 'gallery-accounts@example.invalid', $hash, 'accounts', 'active']);
+    $galleryAccountsId = (int) $pdo->lastInsertId();
 
     $server = proc_open(
         [PHP_BINARY, '-S', '127.0.0.1:18765', '-t', $root],
@@ -213,6 +215,16 @@ try {
     $galleryReviewerCookies = $login('gallery-reviewer@example.invalid');
     $galleryRoleDenied = $request('/admin/gallery.php', $galleryReviewerCookies);
     if ($galleryRoleDenied['status'] !== 403) throw new RuntimeException('Reviewer unexpectedly accessed Media Library: HTTP ' . $galleryRoleDenied['status']);
+    $galleryAccountsCookies = $login('gallery-accounts@example.invalid');
+    $galleryAccountsDenied = $request('/admin/gallery.php', $galleryAccountsCookies);
+    if ($galleryAccountsDenied['status'] !== 403) throw new RuntimeException('Accounts role unexpectedly accessed Media Library: HTTP ' . $galleryAccountsDenied['status']);
+    if ($request('/admin/gallery.php')['status'] !== 302) throw new RuntimeException('Unauthenticated request unexpectedly accessed Media Library.');
+    foreach (['approver@example.invalid', 'health-super@example.invalid'] as $allowedGalleryEmail) {
+        $allowedGalleryCookies = $login($allowedGalleryEmail);
+        if ($request('/admin/gallery.php', $allowedGalleryCookies)['status'] !== 200) {
+            throw new RuntimeException('Allowed role could not access Media Library: ' . $allowedGalleryEmail);
+        }
+    }
     $healthDenied = $request('/admin/system-health.php', $creatorCookies);
     if ($healthDenied['status'] !== 403) {
         throw new RuntimeException('Editor unexpectedly accessed System Health: HTTP ' . $healthDenied['status']);
@@ -580,7 +592,7 @@ try {
     $auditCount = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action IN ('admin_login','homepage_revision_created','homepage_revision_approved','homepage_revision_published','homepage_rollback_draft_created','website_seo_settings_updated')")->fetchColumn();
     if ($auditCount < 9) throw new RuntimeException('Expected login, publication and rollback audit events were not persisted.');
 
-    echo "PASS: isolated HTTP login/session, System Health role/runtime, Backup Operations inventory/verification/restore evidence, Homepage Builder publish/preview/rollback, SEO Settings, Media Gallery lifecycle and audit events.\n";
+    echo "PASS: isolated HTTP login/session, System Health role/runtime, Backup Operations inventory/verification/restore evidence, Homepage Builder publish/preview/rollback, SEO Settings, Media Gallery upload/edit/publish/trash/restore, role/CSRF boundaries and audit events.\n";
 } finally {
     if (is_resource($server)) proc_terminate($server);
     if (is_file($configPath)) unlink($configPath);
