@@ -182,6 +182,34 @@ try {
     }
     $noticeId = (int) $notice['id'];
 
+    // Public listing and detail must expose only published, currently visible notices.
+    $publicList = $request('/notices.php');
+    if ($publicList['status'] !== 200 || strpos($publicList['body'], 'পরীক্ষামূলক নোটিশ') === false
+        || strpos($publicList['body'], 'notice.php?id=' . $noticeId) === false) {
+        throw new RuntimeException('Public notice listing did not render the published synthetic notice.');
+    }
+    $publicDetail = $request('/notice.php?id=' . $noticeId, $publicList['cookies']);
+    if ($publicDetail['status'] !== 200 || strpos($publicDetail['body'], 'পরীক্ষামূলক নোটিশ') === false
+        || strpos($publicDetail['body'], '&lt;script&gt;') === false
+        || strpos($publicDetail['body'], '<script>alert("x")</script>') !== false) {
+        throw new RuntimeException('Public notice detail failed bilingual content rendering or HTML escaping.');
+    }
+    $publicEnglish = $request('/notice.php?id=' . $noticeId . '&lang=en', $publicDetail['cookies']);
+    if ($publicEnglish['status'] !== 200 || strpos($publicEnglish['body'], 'CI Runtime Notice') === false) {
+        throw new RuntimeException('Public notice detail did not render its English content.');
+    }
+    $sitemap = $request('/sitemap.php', $publicList['cookies']);
+    if ($sitemap['status'] !== 200 || strpos($sitemap['body'], '/notice.php?id=' . $noticeId) === false) {
+        throw new RuntimeException('Sitemap did not include the published notice detail URL.');
+    }
+    require_once $root . '/includes/site_menu.php';
+    $publicHeaderMenu = madokmukto_site_menu_items('header');
+    $hasPublicNoticeLink = false;
+    foreach ($publicHeaderMenu as $menuItem) {
+        if ((string)($menuItem['href'] ?? '') === 'notices.php') $hasPublicNoticeLink = true;
+    }
+    if (!$hasPublicNoticeLink) throw new RuntimeException('Public header menu fallback does not link to the Notices listing.');
+
     $search = $request('/admin/notices.php?q=' . rawurlencode('CI Runtime Notice') . '&status=published', $editor);
     if ($search['status'] !== 200 || strpos($search['body'], 'পরীক্ষামূলক নোটিশ') === false) {
         throw new RuntimeException('Notice search and published filter did not find the synthetic notice.');
@@ -203,6 +231,13 @@ try {
         || empty($after['published_at'])) {
         throw new RuntimeException('Notice update did not persist bilingual fields and archive state.');
     }
+
+    $archivedList = $request('/notices.php');
+    if ($archivedList['status'] !== 200 || strpos($archivedList['body'], 'পরীক্ষামূলক নোটিশ সংশোধিত') !== false) {
+        throw new RuntimeException('Archived notice remained visible in the public listing.');
+    }
+    $archivedDetail = $request('/notice.php?id=' . $noticeId, $archivedList['cookies']);
+    if ($archivedDetail['status'] !== 404) throw new RuntimeException('Archived notice detail was not hidden from the public route.');
 
     list($page, $token) = $pageWithToken($editor);
     $invalid = $request('/admin/notices.php', $editor, [
