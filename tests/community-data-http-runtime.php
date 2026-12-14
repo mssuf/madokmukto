@@ -363,8 +363,10 @@ try {
     // Evidence download must enforce its route permission and verify the bytes before streaming.
     $downloadUrl = '/admin/evidence-download.php?id=' . (int) $evidence['id'];
     $download = $request($downloadUrl, $admin);
-    if ($download['status'] !== 200 || strpos(implode("\\n", $download['headers']), 'Content-Type: application/pdf') === false || $download['body'] !== "%PDF-1.4\\nSynthetic CI evidence\\n%%EOF\\n") {
-        throw new RuntimeException('Authorized Admin evidence download did not return the verified PDF.');
+    $downloadHeaders = implode("\\n", $download['headers']);
+    $expectedPdf = "%PDF-1.4\\nSynthetic CI evidence\\n%%EOF\\n";
+    if ($download['status'] !== 200 || !preg_match('/^Content-Type:\\s*application\\/pdf\\s*$/im', $downloadHeaders) || $download['body'] !== $expectedPdf) {
+        throw new RuntimeException('Authorized Admin evidence download mismatch: HTTP ' . $download['status'] . '; headers=' . substr($downloadHeaders, 0, 1200) . '; body_sha256=' . hash('sha256', $download['body']) . '; body_length=' . strlen($download['body']));
     }
     if ($request($downloadUrl, $editor)['status'] !== 403) throw new RuntimeException('Editor unexpectedly passed the evidence.view download permission gate.');
     if ($request($downloadUrl, $accounts)['status'] !== 403) throw new RuntimeException('Accounts unexpectedly passed the evidence.view download permission gate.');
