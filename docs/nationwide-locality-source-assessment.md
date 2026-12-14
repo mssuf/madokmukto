@@ -128,3 +128,29 @@ References:
 - BBS geographic code page: https://bbs.gov.bd/pages/static-pages/6922dce2933eb65569e128ee
 - BBS e-service geocode listing: https://eservice.bbs.gov.bd/service/1?page=14
 - BBS locality selection form: https://eservicedev.bbs.gov.bd/application/create
+
+
+## Official BGISP export readiness update — 2026-12-15
+
+A fresh inspection of the official BGISP landing page confirms that the portal advertises all of the following:
+- Administrative geocode exploration from Division to Village.
+- Hierarchical map filtering and direct Excel geocode download.
+- Village-name verification, village boundaries, boundary review, and data verification.
+
+Source: https://gis.gov.bd/
+
+This confirms that an official village-level export is advertised, but it does **not** confirm that a complete nationwide export is currently downloadable, that all districts are covered, or that the exported records have a stable public schema. No export file, download URL, API endpoint, or checksum has been obtained in this assessment. The adapter must not be written against guessed endpoints or fields.
+
+A BBS-related official project progress document also reports that GIS database preparation was then underway for seven districts, with phased conversion planned for all districts, and that DLRS zone-level settlement-office Mauza lists were being reconciled with BBS Mauza records. It notes BGISP website preparation and geocode automation fine-tuning. This is a material completeness warning: portal availability must not be treated as proof of completed nationwide coverage.
+
+Source document: https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-sid/2026/3/585b20fb-d672-441f-8695-0e5b5b2ba190.pdf
+
+### Next execution gate
+
+1. Obtain the actual BGISP Excel export through the portal's supported user interface; record retrieval date, selected geography/filters, file name, byte size, and SHA-256.
+2. Inspect workbook sheets, headers, code formats, null rates, duplicate keys, and parent columns before mapping anything into the staging importer.
+3. Establish geographic coverage by district and administrative level. Treat absent districts and absent village/ward records as unknown, not as zero or complete.
+4. Compare BGISP records with BBS codebook and DLRS Mauza evidence where accessible. Keep village, Mauza, Ward, Mahallah, Union, and Municipality distinct.
+5. Build a source-specific adapter only after the real workbook schema is inspected. Run it in isolated Preview tables and publish no canonical records until review and provenance checks pass.
+
+Status remains: no official BGISP export has been acquired; no new source records have been imported; no canonical data or Production files have been changed.
