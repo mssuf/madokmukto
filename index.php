@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/visitor_tracking.php';
 require_once __DIR__ . '/includes/site_settings.php';
 require_once __DIR__ . '/includes/site_menu.php';
+require_once __DIR__ . '/includes/homepage_builder.php';
 $siteSettings = madokmukto_public_site_settings();
 session_start();
 if (isset($_GET['lang']) && in_array($_GET['lang'], ['bn', 'en'], true)) {
@@ -107,6 +108,7 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
 <a class="lang-switch" href="?lang=<?= $lang === 'bn' ? 'en' : 'bn' ?>"><?= $lang === 'bn' ? 'EN' : 'বাংলা' ?></a>
 </nav></div></header>
 <main id="main-content">
+<?php if (madokmukto_homepage_section_visible('hero')): ?>
 <section class="hero" id="home">
  <div class="hero-pattern"></div><div class="container hero-content">
   <span class="eyebrow"><?= e($t['hero_tag']) ?></span><p class="hero-org"><?= e($t['tag']) ?></p>
@@ -123,6 +125,8 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
   <span class="side-label">COMMUNITY · CARE · CHANGE</span>
  </div>
 </section>
+<?php endif; ?>
+<?php if (madokmukto_homepage_section_visible('impact')): ?>
 <section class="impact-strip" aria-label="<?= e($lang === 'bn' ? 'ফাউন্ডেশনের পরিচিতি' : 'Foundation at a glance') ?>">
  <div class="container impact-grid">
   <div class="impact-item"><span class="impact-symbol">✦</span><div><strong><?= e($lang === 'bn' ? '২০১৫ সাল থেকে' : 'Since 2015') ?></strong><small><?= e($lang === 'bn' ? 'সামাজিক উন্নয়নে অঙ্গীকার' : 'Committed to social development') ?></small></div></div>
@@ -130,23 +134,31 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
   <div class="impact-item"><span class="impact-symbol">↗</span><div><strong><?= e($lang === 'bn' ? 'চারটি অগ্রাধিকার ক্ষেত্র' : 'Four focus areas') ?></strong><small><?= e($lang === 'bn' ? 'সচেতনতা · শিক্ষা · ক্রীড়া · সহায়তা' : 'Awareness · Education · Sports · Support') ?></small></div></div>
  </div>
 </section>
+<?php endif; ?>
+<?php if (madokmukto_homepage_section_visible('quick-links')): ?>
 <section class="quick-links"><div class="container quick-links-inner">
 <a href="#work"><span>01</span><?= e($lang === 'bn' ? 'আমাদের উদ্যোগ' : 'Our focus areas') ?><b>↗</b></a>
 <a href="#news"><span>02</span><?= e($lang === 'bn' ? 'সংবাদ' : 'News') ?><b>↗</b></a>
 <a href="#activities"><span>03</span><?= e($lang === 'bn' ? 'কার্যক্রম' : 'Activities') ?><b>↗</b></a>
 <a href="#gallery"><span>04</span><?= e($lang === 'bn' ? 'গ্যালারি' : 'Gallery') ?><b>↗</b></a>
 </div></section>
+<?php endif; ?>
+<?php if (madokmukto_homepage_section_visible('about')): ?>
 <section class="about section" id="about"><div class="container about-grid">
  <div class="section-heading"><span class="kicker"><?= e($t['about_kicker']) ?></span><h2><?= e($t['about_title']) ?></h2><div class="heading-line"></div></div>
  <div class="about-copy"><p><?= e($t['about_text']) ?></p><div class="mission-card"><span class="mission-icon">◎</span><div><h3><?= e($t['mission_title']) ?></h3><p><?= e($t['mission_text']) ?></p></div></div></div>
 </div></section>
+<?php endif; ?>
+<?php if (madokmukto_homepage_section_visible('work')): ?>
 <section class="work section" id="work"><div class="container"><div class="section-heading centered"><span class="kicker"><?= e($t['work_kicker']) ?></span><h2><?= e($t['work_title']) ?></h2></div>
  <div class="work-grid">
  <?php foreach ([['01','w1','w1d','◈'],['02','w2','w2d','⌘'],['03','w3','w3d','⚽'],['04','w4','w4d','♡']] as $item): ?>
  <article class="work-card"><div class="card-top"><span class="card-icon"><?= e($item[3]) ?></span><span class="card-number"><?= e($item[0]) ?></span></div><h3><?= e($t[$item[1]]) ?></h3><p><?= e($t[$item[2]]) ?></p></article>
  <?php endforeach; ?>
  </div></div></section>
+<?php endif; ?>
 <?php require __DIR__."/includes/public_sections.php"; ?>
+<?php if (madokmukto_homepage_section_visible('participate')): ?>
 <section class="participate section" id="participate">
  <div class="container">
   <div class="section-heading centered">
@@ -162,6 +174,8 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
   <div class="trust-note"><span>✓</span><p><?= e($lang === 'bn' ? 'আমাদের অঙ্গীকার: অরাজনৈতিক অবস্থান, স্বেচ্ছাসেবী অংশগ্রহণ, মানবিক মর্যাদা এবং দায়িত্বশীল কার্যক্রম।' : 'Our commitment: non-political values, voluntary participation, human dignity and responsible community work.') ?></p></div>
  </div>
 </section>
+<?php endif; ?>
+<?php if (madokmukto_homepage_section_visible('faq')): ?>
 <section class="faq-section section" id="faq">
 <div class="container faq-layout">
 <div class="section-heading"><span class="kicker"><?= e($lang === 'bn' ? 'সাধারণ জিজ্ঞাসা' : 'Good to know') ?></span><h2><?= e($lang === 'bn' ? 'আপনার কিছু প্রশ্নের উত্তর' : 'Frequently asked questions') ?></h2><p class="faq-intro"><?= e($lang === 'bn' ? 'ফাউন্ডেশন, আমাদের কাজ এবং অংশগ্রহণ সম্পর্কে প্রয়োজনীয় তথ্য।' : 'Helpful information about the foundation, our work and ways to participate.') ?></p><a class="faq-contact-link" href="#contact"><?= e($lang === 'bn' ? 'আরও জানতে যোগাযোগ করুন' : 'Contact us for more information') ?> ↗</a></div>
@@ -171,10 +185,15 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
 <details class="faq-item"><summary><?= e($lang === 'bn' ? 'আমার এলাকার জন্য নতুন উদ্যোগের প্রস্তাব দিতে পারি?' : 'Can I suggest a community initiative?') ?></summary><p><?= e($lang === 'bn' ? 'অবশ্যই। এলাকার প্রয়োজন, সম্ভাব্য উপকারিতা ও আপনার প্রস্তাবের সংক্ষিপ্ত বিবরণ ইমেইলে পাঠাতে পারেন।' : 'Yes. You can email a brief description of the community need, your idea and its potential benefit.') ?></p></details>
 <details class="faq-item"><summary><?= e($lang === 'bn' ? 'ফাউন্ডেশন কি রাজনৈতিক সংগঠন?' : 'Is the foundation a political organization?') ?></summary><p><?= e($lang === 'bn' ? 'না। ফাউন্ডেশন অরাজনৈতিক এবং সামাজিক কল্যাণমূলক কার্যক্রমে স্বেচ্ছাসেবী অংশগ্রহণকে গুরুত্ব দেয়।' : 'No. The foundation is non-political and focuses on voluntary participation in community and social development.') ?></p></details>
 </div></div></section>
+<?php endif; ?>
+<?php if (madokmukto_homepage_section_visible('callout')): ?>
 <section class="callout"><div class="container callout-inner"><div><span class="kicker light"><?= e($t['nonprofit']) ?></span><h2><?= e($t['join_title']) ?></h2><p><?= e($t['join_text']) ?></p></div><a class="btn btn-light" href="join.php"><?= e($lang === 'bn' ? 'অংশগ্রহণের উপায়' : 'Get involved') ?> <span>↗</span></a></div></section>
+<?php endif; ?>
+<?php if (madokmukto_homepage_section_visible('contact')): ?>
 <section class="contact section" id="contact"><div class="container contact-grid"><div class="section-heading"><span class="kicker"><?= e($t['nav_contact']) ?></span><h2><?= e($t['contact_title']) ?></h2><p class="contact-intro"><?= e($t['tag']) ?></p></div>
  <div class="contact-details"><div class="contact-item"><span class="contact-icon">⌖</span><div><small><?= e($t['address_label']) ?></small><p><?= e($t['address']) ?></p></div></div><div class="contact-item"><span class="contact-icon">@</span><div><small><?= e($t['email_label']) ?></small><p><a href="mailto:<?= e($siteSettings['contact_email']) ?>"><?= e($siteSettings['contact_email']) ?></a><?php if ($siteSettings['contact_phone'] !== ''): ?> · <a href="tel:<?= e($siteSettings['contact_phone']) ?>"><?= e($siteSettings['contact_phone']) ?></a><?php endif; ?></p></div></div><div class="contact-item"><span class="contact-icon">↗</span><div><small>Website</small><p><a href="https://madokmuktofoundation.com">madokmuktofoundation.com</a></p></div></div></div>
 </div></section>
+<?php endif; ?>
 </main>
 <footer class="site-footer"><div class="container footer-main">
 <div class="footer-about"><a class="footer-brand" href="#home"><?= e($siteSettings['site_name_bn']) ?></a><p><?= e($lang === 'bn' ? 'অরাজনৈতিক, স্বেচ্ছাসেবী ও সামাজিক উন্নয়নমূলক সংগঠন। ২০১৫ সাল থেকে সচেতন, মানবিক ও মাদকমুক্ত সমাজ গঠনে কাজ করছে।' : 'A non-political, voluntary and social development organization working towards an aware, compassionate and drug-free society since 2015.') ?></p></div>
