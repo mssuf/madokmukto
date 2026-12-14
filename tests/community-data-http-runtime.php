@@ -103,7 +103,13 @@ try {
     $apply = static function ($file) use ($root, $pdo, $splitSql) {
         $sql = file_get_contents($root . '/database/migrations/' . $file);
         if (!is_string($sql) || trim($sql) === '') throw new RuntimeException('Missing Community migration: ' . $file);
-        foreach ($splitSql($sql) as $statement) $pdo->exec($statement);
+        foreach ($splitSql($sql) as $statement) {
+            $result = $pdo->query($statement);
+            if ($result instanceof PDOStatement) {
+                $result->fetchAll();
+                $result->closeCursor();
+            }
+        }
     };
     foreach ([
         '007_community_welfare.sql',
