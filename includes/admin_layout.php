@@ -54,6 +54,7 @@ if (!function_exists('admin_render_header')) {
                 ['ওয়েবসাইট সেটিংস', 'site-settings.php', 'website.settings.manage', 'site-settings'],
                 ['Header / Footer Menu', 'site-menu.php', 'website.navigation.manage', 'site-menu'],
                 ['Homepage Builder', 'homepage-builder.php', 'homepage.content.manage|homepage.content.approve|homepage.content.publish', 'homepage-builder'],
+                ['SEO সেটিংস', 'seo-settings.php', 'website.seo.manage', 'seo-settings'],
             ]],
         ];
 
