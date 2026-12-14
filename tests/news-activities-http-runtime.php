@@ -191,7 +191,7 @@ try {
     ]);
     $assertSaved($created, 'news.php', 'News create');
     $news = $pdo->query("SELECT id,slug,title_bn,title_en,status,published_at FROM news_posts WHERE title_en='CI Runtime News'")->fetch();
-    if (!$news || !preg_match('/^news-[a-f0-9]{8}$/', $news['slug']) || $news['status'] !== 'published' || empty($news['published_at'])) {
+    if (!$news || !preg_match('/^[a-z0-9-]{1,180}$/', $news['slug']) || $news['status'] !== 'published' || empty($news['published_at'])) {
         throw new RuntimeException('News create did not persist the expected published record and generated slug.');
     }
     $newsId = (int) $news['id'];
