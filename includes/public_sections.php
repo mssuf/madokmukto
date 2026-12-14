@@ -13,9 +13,10 @@ try {
  $publicNews=$pdo->query("SELECT slug,title_bn,title_en,summary_bn,summary_en,published_at FROM news_posts WHERE status='published' AND published_at IS NOT NULL AND published_at<=NOW() ORDER BY published_at DESC LIMIT 3")->fetchAll();
  $publicActivities=$pdo->query("SELECT title_bn,title_en,description_bn,description_en,event_date,location FROM activities WHERE status IN ('planned','completed') ORDER BY event_date DESC,id DESC LIMIT 4")->fetchAll();
  try {
-  try {
+  $trashTableReady=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='media_gallery_trash'")->fetchColumn()===1;
+  if($trashTableReady){
    $publicGallery=$pdo->query("SELECT g.title_bn,g.title_en,g.file_path,g.alt_text FROM media_gallery g WHERE g.status='published' AND NOT EXISTS (SELECT 1 FROM media_gallery_trash t WHERE t.media_id=g.id) ORDER BY g.id DESC LIMIT 6")->fetchAll();
-  } catch (Throwable $lifecycleUnavailable) {
+  }else{
    // Backward compatibility before Migration 027; no trash rows can exist yet.
    $publicGallery=$pdo->query("SELECT title_bn,title_en,file_path,alt_text FROM media_gallery WHERE status='published' ORDER BY id DESC LIMIT 6")->fetchAll();
   }
