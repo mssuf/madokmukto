@@ -54,6 +54,7 @@
 | `audit-logs.php` | Audit event listing | `audit_logs`, Admin users | `audit.view` | Accountability | Read-only, role denial, pagination, private cache |
 | `audit-integrity.php` | Hash-chain integrity verification | Migration 019: `audit_log_chain`, `audit_chain_state` | `audit.view` | Tamper-evidence | Backfill, concurrency, tamper detection, consistency |
 | `database-update.php` | Base-table check, migration registry, required-object checks | Base schema + migrations 002–024 + `schema_migrations` | `database.manage` (Super Admin) | All Admin/public modules | Staging clone, partial failure, rerun, drift, backup and rollback |
+| `system-health.php` | Read-only PHP/runtime, MySQL `SELECT 1`, required-table, Gallery storage and disk-capacity diagnostics; no repair/write actions | Existing MySQL metadata and filesystem APIs; no migration | `system.health.view` (Super Admin only) | Operational visibility; does not replace HostNin logs, backup restore or end-to-end QA | Source/role contracts added; isolated HTTP and responsive staging acceptance pending |
 
 ## 3. Public Website and Admin dependency map
 
@@ -129,7 +130,7 @@ The current role contract has 49 explicit allow/deny cases, including community 
 | P1 | Content revision/approval and rollback | Safe publishing workflow | Immutable revisions and verified restore |
 | P1 | SEO settings and sitemap controls | Existing SEO routes need central control | Bilingual homepage title/description Admin module implemented on feature branch using `site_settings`; RBAC, CSRF, audit and responsive UI contracts added; CI #980 pending. Existing canonical/meta/robots/sitemap routes retained. |
 | P1 | Media Library hardening from existing Gallery | Reuse current `media_gallery`, upload paths and public section; preserve current role behavior during audit | UTF-8 length fallback, isolated multipart HTTP/MySQL tests, dimension ceilings, staging storage/execution checks, then compatibility-safe permissions and reference-aware soft delete; audit documented in `docs/MEDIA_LIBRARY_DEPENDENCY_AUDIT.md` |
-| P2 | System health, backup/restore and retention | Operational resilience | Encrypted backup and successful isolated restore |
+| P2 | System health, backup/restore and retention | Operational resilience | Read-only System Health route implemented on feature branch; backup/restore/retention workflow remains unimplemented; encrypted backup and successful isolated restore required |
 | P2 | Email delivery/queue and payment gateway assessment | Integration gap | Provider-independent queue; gateway only after lawful merchant integration |
 | P2 | Community/social mission workflow expansion | Specialized case management gap | Consent, verification, referral and privacy boundaries |
 | P2 | Social enterprise/e-commerce | Future platform scope | Separate ledgers, inventory/order workflow, tax/legal review |
@@ -170,3 +171,12 @@ A feature is not complete until all relevant gates pass:
 - Trash removes an image from the public Homepage query and active Admin list. Restore removes the trash marker and returns the image as draft; it is never silently republished.
 - Permanent physical purge is intentionally not implemented. A retention period, explicit purge permission, backup verification and orphan-file cleanup policy require a separate reviewed mission.
 - Runtime CI tests use synthetic records only. Migration 027 has not been applied to Production; HostNin storage and web-server execution behavior still require isolated staging verification.
+
+
+## System Health module — 2026-12-14
+
+- Added `admin/system-health.php` as a read-only diagnostics page using the existing Admin authentication, central RBAC and shared navigation shell.
+- `system.health.view` is restricted to `super_admin`; other roles are denied by default. The module does not add or alter database schema, write application records, change files, expose credentials, or invoke `phpinfo()`.
+- Checks cover PHP runtime/extensions, error-display/logging configuration, MySQL `SELECT 1`, a fixed allowlist of required tables, Gallery storage presence/writability and available disk capacity.
+- Added `tests/admin-system-health-contract.sh`, RBAC cases, route authorization coverage and CI workflow wiring.
+- CI for the latest branch head has not yet been observed. Authenticated isolated HTTP execution, real HostNin runtime behavior and responsive browser QA remain pending. This module is not deployed to Production.
