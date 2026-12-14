@@ -682,6 +682,39 @@ jobs:
           ADMIN_USERS_TEST_DB_PASSWORD: ci-admin-users-password
         run: php tests/admin-users-http-runtime.php
 
+  contact-messages-http-runtime:
+    name: Contact Messages authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-contact-password
+          MYSQL_DATABASE: contact_messages_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-contact-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Exercise private contact-message access, status transitions and audit safety
+        env:
+          CONTACT_MESSAGES_TEST_DB_HOST: 127.0.0.1
+          CONTACT_MESSAGES_TEST_DB_NAME: contact_messages_http_test
+          CONTACT_MESSAGES_TEST_DB_USER: root
+          CONTACT_MESSAGES_TEST_DB_PASSWORD: ci-contact-password
+        run: php tests/contact-messages-http-runtime.php
+
   production-responsive-browser-qa:
     name: Production responsive browser QA (read-only)
     runs-on: ubuntu-24.04
