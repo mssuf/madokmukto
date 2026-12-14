@@ -48,9 +48,9 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    admin_audit_required($pdo,(int)$user['id'],'donation_submission_'.$decision,'donation_payment_submission',(int)$id);
    $pdo->commit();
   }else throw new InvalidArgumentException('অনুরোধটি সঠিক নয়।');
- }catch(InvalidArgumentException $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e->getMessage();}
- catch(RuntimeException $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e->getMessage();}
- catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();error_log('Donation admin: '.$e->getMessage());$error='কাজটি সম্পন্ন হয়নি। ডেটাবেজ/লেনদেন যাচাই করুন।';}
+ }catch(InvalidArgumentException $e){if($pdo->inTransaction())$pdo->rollBack();$success='';$error=$e->getMessage();}
+ catch(RuntimeException $e){if($pdo->inTransaction())$pdo->rollBack();$success='';$error=$e->getMessage();}
+ catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();$success='';error_log('Donation admin: '.$e->getMessage());$error='কাজটি সম্পন্ন হয়নি। ডেটাবেজ/লেনদেন যাচাই করুন।';}
 }
 $channels=$pdo->query('SELECT * FROM donation_payment_channels ORDER BY provider')->fetchAll();
 $submissions=$pdo->query('SELECT * FROM donation_payment_submissions ORDER BY CASE status WHEN "pending" THEN 0 ELSE 1 END, id DESC LIMIT 150')->fetchAll();
