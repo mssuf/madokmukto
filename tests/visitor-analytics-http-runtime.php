@@ -230,14 +230,16 @@ try {
         throw new RuntimeException('Live Analytics response is missing private cache or nosniff headers.');
     }
     $csv = $request('/admin/analytics.php?period=all&export=csv', $admin);
-    if ($csv['status'] !== 200 || substr($csv['body'], 0, 3) !== "\xEF\xBB\xBF"
-        || strpos($csv['body'], 'Page path,Page title,Page views,Unique visitors,Live visitors') === false
-        || strpos($csv['body'], '/analytics-ci-current') === false) {
+    $csvPayload = substr($csv['body'], 3);
+    $csvLines = preg_split('/\\r\\n|\\n|\\r/', trim($csvPayload));
+    $csvColumns = isset($csvLines[0]) ? str_getcsv($csvLines[0]) : [];
+    $expectedColumns = ['Page path', 'Page title', 'Page views', 'Unique visitors', 'Live visitors'];
+    if ($csv['status'] !== 200 || substr($csv['body'], 0, 3) !== "\\xEF\\xBB\\xBF"
+        || $csvColumns !== $expectedColumns || strpos($csv['body'], '/analytics-ci-current') === false) {
         throw new RuntimeException('Analytics CSV export mismatch: HTTP=' . $csv['status']
             . ', prefix=' . bin2hex(substr($csv['body'], 0, 8))
-            . ', header=' . (strpos($csv['body'], 'Page path,Page title,Page views,Unique visitors,Live visitors') !== false ? 'yes' : 'no')
-            . ', fixture=' . (strpos($csv['body'], '/analytics-ci-current') !== false ? 'yes' : 'no')
-            . ', bytes=' . strlen($csv['body']) . ', sample=' . substr($csv['body'], 0, 500));
+            . ', columns=' . json_encode($csvColumns)
+            . ', fixture=' . (strpos($csv['body'], '/analytics-ci-current') !== false ? 'yes' : 'no'));
     }
     $csvHeaders = implode("\n", $csv['headers']);
     if (stripos($csvHeaders, 'text/csv') === false || stripos($csvHeaders, 'attachment; filename=') === false) {
