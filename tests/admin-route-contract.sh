@@ -12,7 +12,7 @@ for page in "${nav_pages[@]}"; do
   grep -Fq "'$page'" includes/admin_layout.php || { echo "FAIL: navigation target not registered: $page"; exit 1; }
 done
 # Dashboard shortcuts must also resolve to real local pages.
-dashboard_pages=(account.php members.php volunteers.php organization.php notices.php notifications.php news.php activities.php campaigns.php community-data.php pages.php gallery.php donation-payments.php finance.php finance-report.php finance-reconciliation.php finance-adjustments.php audit-logs.php audit-integrity.php users.php database-update.php contact-messages.php accounts.php vouchers.php trial-balance.php)
+dashboard_pages=(account.php members.php volunteers.php organization.php notices.php notifications.php news.php activities.php campaigns.php community-data.php pages.php gallery.php donation-payments.php finance.php finance-report.php finance-reconciliation.php finance-adjustments.php audit-logs.php audit-integrity.php users.php database-update.php contact-messages.php site-settings.php site-menu.php homepage-builder.php seo-settings.php system-health.php backup-operations.php accounts.php vouchers.php trial-balance.php)
 for page in "${dashboard_pages[@]}"; do
   test -f "admin/$page" || { echo "FAIL: dashboard target missing: admin/$page"; exit 1; }
   grep -Fq "href=\"$page\"" admin/dashboard.php || { echo "FAIL: dashboard shortcut missing: $page"; exit 1; }
@@ -51,3 +51,19 @@ echo "PASS: notice route, migration registration and dashboard shortcut resolve"
 
 grep -Fq "preg_match('/^\\d{4}-\\d{2}-\\d{2}$/" admin/finance-reconciliation.php
 echo "PASS: reconciliation accepts standard YYYY-MM-DD date patterns"
+
+# Website and platform control modules must be discoverable from the dashboard
+# only when the current Admin role holds their existing module permission.
+grep -Fq "admin_role_can(\$role, 'website.settings.manage')" admin/dashboard.php
+grep -Fq "admin_role_can(\$role, 'website.navigation.manage')" admin/dashboard.php
+grep -Fq "admin_role_can(\$role, 'homepage.content.manage')" admin/dashboard.php
+grep -Fq "admin_role_can(\$role, 'website.seo.manage')" admin/dashboard.php
+grep -Fq "admin_role_can(\$role, 'system.health.view')" admin/dashboard.php
+grep -Fq "admin_role_can(\$role, 'backup.manage')" admin/dashboard.php
+grep -Fq 'if ($canWebsiteSettings):' admin/dashboard.php
+grep -Fq 'if ($canNavigationManage):' admin/dashboard.php
+grep -Fq 'if ($canHomepageBuilder):' admin/dashboard.php
+grep -Fq 'if ($canSeoManage):' admin/dashboard.php
+grep -Fq 'if ($canSystemHealth):' admin/dashboard.php
+grep -Fq 'if ($canBackupManage):' admin/dashboard.php
+echo "PASS: website and platform control dashboard shortcuts follow existing RBAC permissions"
