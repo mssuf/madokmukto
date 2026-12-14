@@ -27,7 +27,7 @@ The supplied build report records:
 
 The prepared JSONL adapter preserves per-record `sourceRefs`, and adds `qualityFlags` / `matchQuality` for the 315 low-confidence matches and 150 unions without BBS codes. The preview importer turns these into `warning` candidates. These records must not be promoted solely because a BBS code exists or a name appears similar.
 
-For this package, record the immediate publisher as `Bangladesh GeoCode package maintainers`, dataset as `Bangladesh GeoCode derived administrative geocode`, version/retrieval label as `2026-11-11`, and source URL as the exact public repository or archive URL supplied with the package. Keep `license_status=review_required` until the organization records approval of the applicable source terms and required attribution.
+For this package, record the immediate publisher as `Bangladesh GeoCode package maintainers`, dataset as `Bangladesh GeoCode derived administrative geocode`, version/retrieval label as `2026-11-11`, and source URL as `https://github.com/nuhil/bangladesh-geocode` (the source archive URL, when available, should also be recorded in the batch evidence). Keep `license_status=review_required` until the organization records approval of the applicable source terms and required attribution.
 
 ## Normalized JSONL adapter contract
 
