@@ -30,9 +30,12 @@ try {
     if (!$rootRow || !in_array((string)$rootRow['locality_type'], ['union','municipality','city_corporation'], true)) pc_fail('নির্বাচিত প্রশাসনিক এলাকার তথ্য সঠিক নয়।');
     $rootType = (string)$rootRow['locality_type'];
     if ($rootRow['parent_id'] !== null) {
-        $validParentChain = in_array($rootType, ['union','municipality'], true)
+        $validParentChain = $rootType === 'union'
             ? ($rootRow['parent_type'] === 'upazila' && $rootRow['grand_type'] === 'district' && $rootRow['great_type'] === 'division')
-            : ($rootRow['parent_type'] === 'district' && $rootRow['grand_type'] === 'division');
+            : ($rootType === 'municipality'
+                ? (($rootRow['parent_type'] === 'upazila' && $rootRow['grand_type'] === 'district' && $rootRow['great_type'] === 'division')
+                    || ($rootRow['parent_type'] === 'district' && $rootRow['grand_type'] === 'division'))
+                : ($rootRow['parent_type'] === 'district' && $rootRow['grand_type'] === 'division'));
         if (!$validParentChain) pc_fail('নির্বাচিত এলাকার প্রশাসনিক অভিভাবক-সম্পর্ক যাচাই করা যায়নি।');
     } elseif ($rootType === 'city_corporation') {
         pc_fail('সিটি কর্পোরেশনের জেলা-সম্পর্ক অনুপস্থিত; প্রশাসকের যাচাই প্রয়োজন।');
