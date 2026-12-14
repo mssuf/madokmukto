@@ -269,7 +269,7 @@ try {
         'line_description' => ['CI debit', 'CI credit'],
         'debit' => ['125.50', ''], 'credit' => ['', '125.50'],
     ]);
-    if ($voucher['status'] !== 302) throw new RuntimeException('Balanced voucher submission failed: HTTP ' . $voucher['status']);
+    if ($voucher['status'] !== 200 || strpos($voucher['body'], 'অনুমোদনের জন্য জমা হয়েছে') === false) throw new RuntimeException('Balanced voucher submission failed: HTTP ' . $voucher['status']);
     $entryId = (int) $pdo->query("SELECT id FROM journal_entries WHERE reference_no='CI-VOUCHER-001' ORDER BY id DESC LIMIT 1")->fetchColumn();
     if ($entryId < 1 || $pdo->query('SELECT status FROM journal_entries WHERE id=' . $entryId)->fetchColumn() !== 'pending') throw new RuntimeException('New voucher did not remain pending.');
     $page = $request('/admin/vouchers.php', $makerCookies);
@@ -287,7 +287,7 @@ try {
         'csrf' => $csrf($page['body']), 'action' => 'approve', 'entry_id' => (string) $entryId,
         'review_note' => 'CI independent review',
     ]);
-    if ($posted['status'] !== 302 || $pdo->query('SELECT status FROM journal_entries WHERE id=' . $entryId)->fetchColumn() !== 'posted') throw new RuntimeException('Independent voucher approval did not post.');
+    if ($posted['status'] !== 200 || strpos($posted['body'], 'ভাউচার অনুমোদিত ও পোস্ট হয়েছে') === false || $pdo->query('SELECT status FROM journal_entries WHERE id=' . $entryId)->fetchColumn() !== 'posted') throw new RuntimeException('Independent voucher approval did not post.');
     $trialBalance = $request('/admin/trial-balance.php', $reviewerCookies);
     if ($trialBalance['status'] !== 200 || strpos($trialBalance['body'], 'Trial Balance') === false) throw new RuntimeException('Authorized Trial Balance runtime read failed.');
     $totals = $pdo->query("SELECT COALESCE(SUM(debit_amount),0) debit_total,COALESCE(SUM(credit_amount),0) credit_total FROM journal_lines l JOIN journal_entries j ON j.id=l.journal_entry_id WHERE j.status='posted'")->fetch();
