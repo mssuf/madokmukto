@@ -414,6 +414,40 @@ jobs:
         run: php tests/finance-http-runtime.php
 
 
+  community-data-http-runtime:
+    name: Community Data authenticated HTTP and MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-community-password
+          MYSQL_DATABASE: community_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-community-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO and fileinfo
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, fileinfo
+          coverage: none
+      - name: Exercise Community Data role gates, CRUD, history and private evidence over HTTP
+        env:
+          COMMUNITY_TEST_DB_HOST: 127.0.0.1
+          COMMUNITY_TEST_DB_PORT: '3306'
+          COMMUNITY_TEST_DB_NAME: community_http_test
+          COMMUNITY_TEST_DB_USER: root
+          COMMUNITY_TEST_DB_PASSWORD: ci-community-password
+        run: php tests/community-data-http-runtime.php
+
   production-responsive-browser-qa:
     name: Production responsive browser QA (read-only)
     runs-on: ubuntu-24.04
