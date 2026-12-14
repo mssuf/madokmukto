@@ -141,6 +141,10 @@ jobs:
           php tests/media-gallery-security-contract.php
           php -n tests/media-gallery-security-contract.php
 
+      - name: Verify Media Library usage and reversible trash contracts
+        shell: bash
+        run: bash tests/migration-027-media-library-contract.sh
+
       - name: Verify SEO verification and sitemap contracts
         shell: bash
         run: bash tests/seo-contract.sh
