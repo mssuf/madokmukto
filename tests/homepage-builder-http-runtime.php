@@ -217,7 +217,7 @@ try {
         throw new RuntimeException('Rollback publication pointer/history did not persist atomically.');
     }
     $rollbackPreview = $request('/index.php?homepage_preview=' . (int) $rollback['id'] . '&lang=en', $publisherCookies);
-    if ($rollbackPreview['status'] !== 200 || strpos($rollbackPreview['body'], 'Drug-free') === false) {
+    if ($rollbackPreview['status'] !== 200 || strpos($rollbackPreview['body'], 'Building a drug-free society') === false) {
         throw new RuntimeException('Rollback revision authenticated preview failed: HTTP ' . $rollbackPreview['status']);
     }
 
