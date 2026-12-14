@@ -375,6 +375,42 @@ jobs:
           HOMEPAGE_TEST_DB_PASSWORD: ci-homepage-http-password
         run: php tests/homepage-builder-http-runtime.php
 
+
+  finance-http-runtime:
+    name: Finance authenticated HTTP and MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-finance-http-password
+          MYSQL_DATABASE: finance_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-finance-http-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Exercise authenticated Finance payment, adjustment and voucher workflows
+        env:
+          FINANCE_TEST_DB_HOST: 127.0.0.1
+          FINANCE_TEST_DB_PORT: '3306'
+          FINANCE_TEST_DB_NAME: finance_http_test
+          FINANCE_TEST_DB_USER: root
+          FINANCE_TEST_DB_PASSWORD: ci-finance-http-password
+        run: php tests/finance-http-runtime.php
+
+
   production-responsive-browser-qa:
     name: Production responsive browser QA (read-only)
     runs-on: ubuntu-24.04
