@@ -3,7 +3,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/visitor_tracking.php';
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 if (isset($_GET['lang']) && in_array($_GET['lang'], ['bn','en'], true)) $_SESSION['site_lang'] = $_GET['lang'];
-$lang = in_array($_SESSION['site_lang'] ?? 'bn', ['bn','en'], true) ? $_SESSION['site_lang'] : 'bn';
+$lang = $_SESSION['site_lang'] ?? 'bn';
+if (!in_array($lang, ['bn','en'], true)) $lang = 'bn';
 function notices_public_escape($value): string { return htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8'); }
 function notices_public_excerpt(string $value, int $length = 180): string {
     $plain = trim(preg_replace('/\\s+/u', ' ', strip_tags($value)));
