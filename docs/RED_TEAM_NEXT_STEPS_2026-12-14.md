@@ -101,3 +101,13 @@ Only after the target-root mapping, secrets presence, current-head tests and rel
 - GitHub Actions run #1194 (ID 49268628360) completed successfully on code head 734db847c93a40e0aa40e60c82df896d504625a0: all 26 jobs succeeded, including PHP lint, Homepage Builder isolated HTTP/MySQL runtime, and all Admin/Public authenticated runtime suites. The responsive browser job completed, but its actual viewport test was skipped because no approved staging URL was configured; screenshots/browser QA are therefore not accepted as passed.
 - This is a development-branch milestone only. It has not been deployed to production; no live visual or browser screenshot acceptance is claimed.
 - Next: complete CI, review the exact diff, then validate the design through the protected Homepage Builder preview / approved staging browser QA. Continue Admin and release-gate work in parallel; do not merge or deploy while acceptance gates remain open.
+
+
+## 8. Finance receipt permission regression coverage — 2026-12-14
+
+- Extended tests/finance-http-runtime.php on the development branch with a synthetic private donation receipt.
+- Added authenticated role checks: Accounts (existing finance.view capability) can render the receipt; Editor is denied and must not receive donor details; unauthenticated receipt requests redirect to Admin login; Editor is also denied the Finance register.
+- This adds regression coverage for the existing centralized role policy only. It does not invent Finance-unit ownership or locality restrictions and does not change production permissions or receipt behavior.
+- Commit: 38480ff48163f4e7d8f7b5ed83b6e2d054a3ef6d. Re-fetch verified all new assertions are present.
+- PHP syntax workflow #1198 (run ID 49270370939) passed its PHP lint and contract-check job. Remaining parallel MySQL/runtime jobs were still running at the time of this update; Finance HTTP/MySQL runtime result is pending.
+- Next: confirm the Finance HTTP/MySQL runtime result; then continue the next approved Admin/Public task and keep the browser QA / deployment gates open until independently verified.
