@@ -38,8 +38,10 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   if($action==='status'){
    $status=(string)($_POST['status']??'');
    if($id<1||!in_array($status,['draft','published','archived'],true))throw new InvalidArgumentException('ছবি বা অবস্থা সঠিক নয়।');
-   $exists=$pdo->prepare('SELECT id FROM media_gallery WHERE id=? AND NOT EXISTS (SELECT 1 FROM media_gallery_trash t WHERE t.media_id=media_gallery.id)');
-   if(madokmukto_media_lifecycle_ready($pdo)){$exists->execute([$id]);if(!$exists->fetchColumn())throw new InvalidArgumentException('ছবিটি পাওয়া যায়নি অথবা ট্র্যাশে আছে।');}
+   if(madokmukto_media_lifecycle_ready($pdo)){
+    $exists=$pdo->prepare('SELECT id FROM media_gallery WHERE id=? AND NOT EXISTS (SELECT 1 FROM media_gallery_trash t WHERE t.media_id=media_gallery.id)');
+    $exists->execute([$id]);if(!$exists->fetchColumn())throw new InvalidArgumentException('ছবিটি পাওয়া যায়নি অথবা ট্র্যাশে আছে।');
+   }
    $q=$pdo->prepare('UPDATE media_gallery SET status=? WHERE id=?');$q->execute([$status,$id]);
    if(madokmukto_media_lifecycle_ready($pdo))madokmukto_media_sync_homepage_usage($pdo,$id,$status);
    admin_audit_required($pdo,(int)$user['id'],'gallery_status_changed','media_gallery',$id);$success='গ্যালারির অবস্থা আপডেট হয়েছে।';
@@ -67,7 +69,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   $name=bin2hex(random_bytes(18)).'.'.$extension;$dest=$uploadDir.'/'.$name;
   if(!move_uploaded_file($file['tmp_name'],$dest))throw new RuntimeException('ছবি আপলোড করা যায়নি。');$uploadedFilePath=$dest;
   $path='uploads/gallery/'.$name;
-  try{$q=$pdo->prepare('INSERT INTO media_gallery(title_bn,title_en,file_path,alt_text,status,uploaded_by) VALUES(?,?,?,?,?,?)');$q->execute([$title,$en?:null,$path,$alt?:$title,$status,(int)$user['id']]);$id=(int)$pdo->lastInsertId();admin_audit_required($pdo,(int)$user['id'],'gallery_image_uploaded','media_gallery',$id);$success='ছবি গ্যালারিতে যুক্ত হয়েছে।';}
+  try{$q=$pdo->prepare('INSERT INTO media_gallery(title_bn,title_en,file_path,alt_text,status,uploaded_by) VALUES(?,?,?,?,?,?)');$q->execute([$title,$en?:null,$path,$alt?:$title,$status,(int)$user['id']]);$id=(int)$pdo->lastInsertId();if(madokmukto_media_lifecycle_ready($pdo))madokmukto_media_sync_homepage_usage($pdo,$id,$status);admin_audit_required($pdo,(int)$user['id'],'gallery_image_uploaded','media_gallery',$id);$success='ছবি গ্যালারিতে যুক্ত হয়েছে।';}
   catch(Throwable $e){@unlink($dest);throw $e;}
   }
   $pdo->commit();$uploadedFilePath=null;if($deleteAfterCommit!==null&&is_file($deleteAfterCommit))@unlink($deleteAfterCommit);
