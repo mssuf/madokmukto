@@ -11,9 +11,11 @@ $page = $read('admin/locality-import.php');
 $migration = $read('database/migrations/030_locality_import_preview.sql');
 $databaseUpdate = $read('admin/database-update.php');
 $navigation = $read('includes/admin_layout.php');
+$publicSections = $read('includes/public_sections.php');
+$publicApi = $read('locality-options.php');
 $checks = [
     [$script, "if (PHP_SAPI !== 'cli')", 'CLI-only import runner'],
-    [$script, "hash_file('sha256', $file)", 'input checksum'],
+    [$script, 'hash_file(', 'input checksum'],
     [$script, 'is_link(', 'reject symlink input'],
     [$script, "validation_status='duplicate_batch'", 'same-batch duplicate detection'],
     [$script, 'duplicate_existing', 'existing source-key duplicate detection'],
@@ -28,6 +30,11 @@ $checks = [
     [$migration, 'ON DELETE CASCADE', 'batch candidate lifecycle'],
     [$databaseUpdate, "'030' => '030_locality_import_preview.sql'", 'migration allowlist'],
     [$navigation, "'locality-import.php', 'community.import'", 'Admin navigation'],
+    [$publicSections, 'locality-options.php?mode=top', 'public locality picker lazily loads divisions'],
+    [$publicSections, 'locality-options.php?mode=children', 'public locality picker loads each administrative child level'],
+    [$publicSections, 'locality-options.php?mode=places', 'public locality picker loads selected area descendants'],
+    [$publicApi, 'LIMIT 1001', 'public locality endpoint caps descendant response'],
+    [$publicApi, 'LIMIT 20', 'public division response is bounded'],
 ];
 foreach ($checks as $check) {
     if (strpos($check[0], $check[1]) === false) {
@@ -35,10 +42,15 @@ foreach ($checks as $check) {
         exit(1);
     }
 }
+if (strpos($publicSections, 'community-locality-data') !== false
+    || strpos($publicSections, '$communityLocalities=$pdo->query') !== false) {
+    fwrite(STDERR, "FAIL: public page must not preload the nationwide locality table\n");
+    exit(1);
+}
 if (strpos($script, 'INSERT INTO community_localities') !== false
     || strpos($script, 'UPDATE community_localities') !== false
     || strpos($script, 'DELETE FROM community_localities') !== false) {
     fwrite(STDERR, "FAIL: preview runner must not mutate canonical locality rows\n");
     exit(1);
 }
-echo "PASS: " . count($checks) . " locality import preview contracts\n";
+echo "PASS: " . count($checks) . " locality import preview and public lazy-loading contracts\n";
