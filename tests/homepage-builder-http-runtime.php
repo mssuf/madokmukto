@@ -258,7 +258,7 @@ try {
     $seoRows = $pdo->query("SELECT setting_key,setting_value FROM site_settings WHERE setting_key LIKE 'seo_%'")->fetchAll(PDO::FETCH_KEY_PAIR);
     if (($seoRows['seo_title_bn'] ?? '') !== 'SEO QA বাংলা শিরোনাম'
         || ($seoRows['seo_title_en'] ?? '') !== 'SEO QA English title'
-        || ($seoRows['seo_description_bn'] ?? '') !== 'SEO QA বাংলা বিবরণ—যুব উন্নয়ন ও শিক্ষা.'
+        || ($seoRows['seo_description_bn'] ?? '') !== 'SEO QA বাংলা বিবরণ—যুব উন্নয়ন ও শিক্ষা।'
         || ($seoRows['seo_description_en'] ?? '') !== 'SEO QA English description for youth development and education.') {
         throw new RuntimeException('SEO Settings values did not persist exactly.');
     }
