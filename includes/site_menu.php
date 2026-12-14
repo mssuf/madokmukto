@@ -29,14 +29,25 @@ function madokmukto_site_menu_items(string $location): array
         ],
     ];
     if (!isset($defaults[$location])) return [];
+    $filterVisibleSections = static function (array $items): array {
+        return array_values(array_filter($items, static function (array $item): bool {
+            $href = (string) ($item['href'] ?? '');
+            if (preg_match('/^#([A-Za-z][A-Za-z0-9_-]*)$/', $href, $match)
+                && function_exists('madokmukto_homepage_section_visible')) {
+                $sectionKey = $match[1] === 'home' ? 'hero' : $match[1];
+                return madokmukto_homepage_section_visible($sectionKey);
+            }
+            return true;
+        }));
+    };
     try {
         $pdo = require __DIR__ . '/db.php';
         $stmt = $pdo->prepare('SELECT label_bn,label_en,href,sort_order,is_cta FROM site_menu_items WHERE menu_location = ? AND is_active = 1 ORDER BY sort_order ASC,id ASC');
         $stmt->execute([$location]);
         $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        if ($items) return $items;
+        if ($items) return $filterVisibleSections($items);
     } catch (Throwable $error) {
         error_log('Public menu unavailable; original menu fallback retained: ' . $error->getMessage());
     }
-    return $defaults[$location];
+    return $filterVisibleSections($defaults[$location]);
 }
