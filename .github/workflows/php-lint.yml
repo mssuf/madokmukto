@@ -100,6 +100,10 @@ jobs:
         shell: bash
         run: bash tests/migration-020-idempotency-contract.sh
 
+      - name: Verify migration 025 site menu idempotency contract
+        shell: bash
+        run: bash tests/migration-025-idempotency-contract.sh
+
       - name: Verify Admin route authorization regression contracts
         run: php tests/admin-route-authorization-contract.php
 
