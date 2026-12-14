@@ -83,6 +83,7 @@ try {
     $hash = password_hash($syntheticPassword, PASSWORD_DEFAULT);
     $accountInsert = $pdo->prepare('INSERT INTO admin_users(name,email,password_hash,role,status) VALUES(?,?,?,?,?)');
     $accountInsert->execute(['CI Organization Editor', 'org-editor@example.invalid', $hash, 'editor', 'active']);
+    $editorId = (int) $pdo->lastInsertId();
     $accountInsert->execute(['CI Organization Accounts', 'org-accounts@example.invalid', $hash, 'accounts', 'active']);
 
     $server = proc_open(
@@ -261,7 +262,7 @@ try {
         || strpos($publicOrg['body'], 'সদস্য') === false
         || strpos($publicOrg['body'], 'private-org@example.invalid') !== false
         || strpos($publicOrg['body'], '01700000022') !== false) {
-        throw new RuntimeException('Public organization directory failed visibility, content, or private-field exclusion.');
+        throw new RuntimeException('Public organization directory failed: HTTP ' . $publicOrg['status'] . '; body=' . substr(strip_tags($publicOrg['body']), 0, 700));
     }
     $publicOrgEnglish = $request('/organization.php?lang=en', $publicOrg['cookies']);
     if ($publicOrgEnglish['status'] !== 200 || strpos($publicOrgEnglish['body'], 'Public Runtime Member') === false) {
