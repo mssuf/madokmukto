@@ -147,7 +147,7 @@ try {
         if ($key === '' || strlen($key) > 190 || $type === '' || ($nameBn === '' && $nameEn === '')) {
             $status = 'invalid';
             $message = 'স্থায়ী source key, সমর্থিত locality type এবং অন্তত একটি নাম আবশ্যক।';
-        } elseif (strlen($nameBn) > 720 || strlen($nameEn) > 720 || strlen($code) > 120 || strlen($parentKey) > 190) {
+        } elseif (locality_import_text_length($nameBn) > 180 || locality_import_text_length($nameEn) > 180 || strlen($code) > 120 || strlen($parentKey) > 190) {
             $status = 'invalid';
             $message = 'নাম, কোড অথবা parent key নির্ধারিত সীমার বাইরে।';
         } else {
