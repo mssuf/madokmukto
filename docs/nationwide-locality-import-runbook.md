@@ -15,6 +15,20 @@ The canonical locality registry remains the only source used by public forms. A 
 5. Do not assume village observations are reconciled to BBS village records. Do not infer a separate mouza row from a village record's nested `mauza` name/code attribute. A mouza must have its own source record and evidence before it is represented as a separate locality.
 6. Never invent Bengali names, parent links, BBS codes, wards, coordinates or missing records. Unsupported entity kinds remain invalid in preview until a deliberate schema/source adapter is written.
 
+## Supplied Bangladesh GeoCode package: source-specific review
+
+The supplied `bangladesh-geocode-master.zip` contains the reproducible Bangladesh GeoCode package. Its package code is MIT-licensed (copyright notice must be retained), but the underlying datasets retain their own source licenses and attribution. Its own README identifies BBS geocodes distributed through UN OCHA HDX under CC BY-IGO for divisions, districts, upazilas, city corporations and matched union reference data; the legacy union list is described as collected from the national portal, Wikipedia and map sources. Do not treat the package's MIT code license as a blanket license for every embedded source record.
+
+The supplied build report records:
+- 8 divisions, 64 districts, 495 upazilas, 12 city corporations and 4,540 unions.
+- 4,390 union rows matched to BBS codes; 150 legacy union rows retained without BBS codes.
+- 315 low-confidence name matches across both unions and upazilas; these must remain warning candidates, not silently become verified records.
+- 172 BBS-only union points intentionally excluded by the package maintainers because the BBS union layer is 2011-census vintage and may contain merged/abolished units.
+
+The prepared JSONL adapter preserves per-record `sourceRefs`, and adds `qualityFlags` / `matchQuality` for the 315 low-confidence matches and 150 unions without BBS codes. The preview importer turns these into `warning` candidates. These records must not be promoted solely because a BBS code exists or a name appears similar.
+
+For this package, record the immediate publisher as `Bangladesh GeoCode package maintainers`, dataset as `Bangladesh GeoCode derived administrative geocode`, version/retrieval label as `2026-11-11`, and source URL as the exact public repository or archive URL supplied with the package. Keep `license_status=review_required` until the organization records approval of the applicable source terms and required attribution.
+
 ## Normalized JSONL adapter contract
 
 The CLI accepts UTF-8 JSONL: one entity object per line, not a collection envelope. Each line should contain:
