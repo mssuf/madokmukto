@@ -39,3 +39,9 @@ grep -Fq "admin-seo-settings.css" "$page"
 grep -Fq "@media(max-width:640px)" "assets/css/admin-seo-settings.css"
 
 echo "PASS: SEO settings allowlist, bilingual homepage metadata, RBAC, CSRF, atomic persistence, audit and responsive contracts"
+
+grep -Fq "\$hasMarkup = preg_match('/[<>]/u'" "$page"
+grep -Fq "website_seo_settings_updated" "$page"
+grep -Fq "seo-settings.php" "tests/admin-route-authorization-contract.php"
+grep -Fq "seo-settings.php" "tests/homepage-builder-http-runtime.php"
+echo "PASS: SEO markup rejection and authenticated HTTP acceptance coverage"
