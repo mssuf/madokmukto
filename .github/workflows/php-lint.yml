@@ -117,6 +117,8 @@ jobs:
         run: bash tests/admin-homepage-builder-contract.sh
       - name: Verify Homepage Builder maker-checker workflow policies
         run: php tests/homepage-builder-workflow-policy-contract.php
+      - name: Verify Homepage Builder preview and bilingual rendering contracts
+        run: php tests/homepage-builder-preview-copy-contract.php
 
       - name: Verify migration 026 Homepage Builder idempotency
         shell: bash
