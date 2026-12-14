@@ -58,4 +58,36 @@ if (strpos($script, 'INSERT INTO community_localities') !== false
     fwrite(STDERR, "FAIL: preview runner must not mutate canonical locality rows\n");
     exit(1);
 }
-echo "PASS: " . count($checks) . " locality import preview and public lazy-loading contracts\n";
+require_once $root . '/includes/locality-import-adapter.php';
+$parentCases = [
+    ['village localArea beats upazila administrativeArea', [
+        'relations' => [
+            'administrativeArea' => ['kind' => 'upazila', 'key' => 'upazila:1'],
+            'localArea' => ['kind' => 'union', 'key' => 'union:1'],
+        ],
+    ], 'village', 'union:1'],
+    ['village direct unionKey beats ancestor keys', [
+        'upazilaKey' => 'upazila:1',
+        'unionKey' => 'union:1',
+    ], 'village', 'union:1'],
+    ['union resolves immediate upazila', [
+        'relations' => ['administrativeArea' => ['kind' => 'upazila', 'key' => 'upazila:2']],
+    ], 'union', 'upazila:2'],
+    ['upazila resolves zilla', ['zillaKey' => 'zilla:3'], 'upazila', 'zilla:3'],
+    ['explicit parentKey is preserved', [
+        'parentKey' => 'union:explicit',
+        'unionKey' => 'union:fallback',
+    ], 'village', 'union:explicit'],
+    ['missing immediate parent is not guessed', [
+        'relations' => ['administrativeArea' => ['kind' => 'upazila', 'key' => 'upazila:4']],
+    ], 'village', ''],
+];
+foreach ($parentCases as $case) {
+    $actual = locality_import_parent_key($case[1], $case[2]);
+    if ($actual !== $case[3]) {
+        fwrite(STDERR, "FAIL: {$case[0]}; expected {$case[3]}, got {$actual}\\n");
+        exit(1);
+    }
+}
+echo "PASS: " . count($checks) . " locality import preview/public lazy-loading contracts and "
+    . count($parentCases) . " immediate-parent resolution cases\\n";
