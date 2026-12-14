@@ -203,7 +203,7 @@ Runtime acceptance now covers:
 | Admin Core | Login CSRF, session rotation, role-aware Dashboard, password change/fingerprint refresh, POST+CSRF logout, login rate limiting |
 | Admin User Management | Super Admin boundary, account create/hash, duplicate prevention, role changes, self-update denial, disabled-session revocation, audit/rollback |
 | Members & Volunteers | Authenticated CRUD, validation, CSRF, role denial, search/filter, audit and transaction rollback |
-| Organization Management | Migration 022 replay, department/committee CRUD, validation, foreign-key preservation, audit and rollback |
+| Organization Management | Migration 022 replay, department/committee CRUD, validation, foreign-key preservation, audit and rollback; public active/in-term committee directory with private phone/email exclusion |
 | Website Settings | Ten-field persistence, role/CSRF checks, public allowlist, safe fallback, audit and rollback |
 | Site Menu | Bilingual menu CRUD, ordering/visibility/CTA, validation, public English-locale rendering |
 | Admin Notifications | Private inbox isolation, recipient ownership, manager-only send, broadcast targeting, audit and rollback |
@@ -211,7 +211,7 @@ Runtime acceptance now covers:
 | Contact Messages | Private PII access, HTML escaping, status/filter, idempotency, CSRF, audit and rollback |
 | News & Activities | Bilingual CRUD, public News rendering, date validation, CSRF, audit and rollback |
 | Public Pages | Publish/edit/archive/delete, slug uniqueness, public rendering and visibility checks |
-| Notices | Bilingual CRUD, creator attribution, search/filter, CSRF, audit and rollback |
+| Notices | Bilingual CRUD, creator attribution, search/filter, CSRF, audit and rollback; public bilingual listing/detail, published-only visibility, HTML escaping, navigation and sitemap binding |
 | Campaigns & Funds | Fund/project CRUD, target/date validation, featured/order fields, CSRF, audit and rollback |
 | Public Contact & Join | Contact/member/volunteer intake, pending state, CSRF rotation, honeypot, cooldown and network rate limits |
 | Public Donation | Enabled-channel/campaign binding, pending-only intake, duplicate transaction protection, CSRF, cooldown and network rate limits |
@@ -224,3 +224,15 @@ Runtime acceptance now covers:
 - The responsive browser test step was **skipped**, not passed: approved `RESPONSIVE_QA_BASE_URL` is not configured. The workflow job wrapper is green, but mobile/tablet/desktop browser execution and screenshots are not available.
 - Production smoke tests previously verified public routes and the Admin login/authentication gate, but the authenticated production Dashboard and production database runtime were not directly exercised.
 - PR #8 remains Draft/Open. Do not merge or deploy until the approved staging browser gate and remaining production acceptance gates are satisfied.
+
+
+### Public Notices and Organization Integration — 2026-12-14
+
+- Added public `notices.php` listing and `notice.php?id=...` detail routes. Only records with `status='published'`, a non-null publication date, and `published_at <= NOW()` are public.
+- Added bilingual content fallback, pagination, canonical/hreflang metadata, escaped output, and published-notice sitemap entries.
+- Added Notices navigation fallback without replacing configured Admin menu items.
+- Added public `organization.php` directory. It renders only active, in-term committee records and active departments; phone and email columns are deliberately excluded from the public query.
+- Added public organization navigation and sitemap discovery.
+- Extended disposable-MySQL HTTP runtime tests for public visibility, bilingual rendering, archived/draft exclusion, HTML escaping, sitemap/navigation, committee-term filtering and private-field exclusion.
+- Latest implementation CI: run **#1169**, head `f0321d71c58af952e42bf34b1ffd97678c60d3b8`, **26/26 jobs successful**. The Notices and Organization HTTP/MySQL runtime jobs passed.
+- Responsive Playwright execution remains a release gate: the browser verification step was skipped because the approved staging URL secret is not configured. A green job wrapper is not evidence of a completed responsive browser test.
