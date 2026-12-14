@@ -40,7 +40,7 @@ try {
     $wardCheck = $pdo->prepare("SELECT id FROM community_localities WHERE id=? AND parent_id=? AND locality_type='ward' AND is_active=1");
     $wardCheck->execute([$wardId,$rootId]);
     if (!$wardCheck->fetchColumn()) pc_fail('নির্বাচিত ওয়ার্ডটি এই ইউনিয়ন/পৌরসভার অন্তর্ভুক্ত নয়।');
-    $villageCheck = $pdo->prepare("SELECT l.id FROM community_localities l LEFT JOIN community_localities p ON p.id=l.parent_id LEFT JOIN community_localities g ON g.id=p.parent_id WHERE l.id=? AND l.is_active=1 AND l.locality_type IN ('village','neighbourhood') AND ((l.parent_id=? AND p.locality_type IN ('union','municipality')) OR (p.locality_type='ward' AND p.parent_id=? AND g.locality_type IN ('union','municipality'))) LIMIT 1");
+    $villageCheck = $pdo->prepare("SELECT l.id FROM community_localities l LEFT JOIN community_localities p ON p.id=l.parent_id LEFT JOIN community_localities g ON g.id=p.parent_id WHERE l.id=? AND l.is_active=1 AND l.locality_type IN ('village','neighbourhood') AND ((l.parent_id=? AND p.locality_type IN ('union','municipality','city_corporation')) OR (p.locality_type='ward' AND p.parent_id=? AND g.locality_type IN ('union','municipality','city_corporation'))) LIMIT 1");
     $villageCheck->execute([$localityId,$rootId,$rootId]);
     if (!$villageCheck->fetchColumn()) pc_fail('নির্বাচিত গ্রাম/মহল্লা এই ইউনিয়ন/পৌরসভার তালিকায় নেই।');
     $ref = static function(string $prefix): string { return $prefix . '-' . strtoupper(bin2hex(random_bytes(5))); };
