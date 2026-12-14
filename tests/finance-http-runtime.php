@@ -91,6 +91,8 @@ try {
     $insert->execute(['CI Finance Restricted', 'finance-restricted@example.invalid', $hash, 'editor', 'active']);
     $restrictedId = (int) $pdo->lastInsertId();
 
+    // Multiple local PHP workers allow genuine overlapping review requests in this isolated CI server.
+    putenv('PHP_CLI_SERVER_WORKERS=4');
     $server = proc_open(
         [PHP_BINARY, '-S', '127.0.0.1:18766', '-t', $root],
         [0 => ['pipe', 'r'], 1 => ['file', $logPath, 'a'], 2 => ['file', $logPath, 'a']],
@@ -141,6 +143,35 @@ try {
         return $result['cookies'];
     };
 
+    $startParallelPost = static function (array $cookies, array $post): array {
+        $pairs = [];
+        foreach ($cookies as $key => $value) $pairs[] = $key . '=' . $value;
+        $command = [
+            'curl', '--silent', '--show-error', '--max-time', '20',
+            '--write-out', "\\n__HTTP_STATUS__:%{http_code}",
+            '-H', 'Cookie: ' . implode('; ', $pairs),
+            '--data', http_build_query($post),
+            'http://127.0.0.1:18766/admin/donation-payments.php',
+        ];
+        $pipes = [];
+        $process = proc_open($command, [0 => ['pipe','r'], 1 => ['pipe','w'], 2 => ['pipe','w']], $pipes);
+        if (!is_resource($process)) throw new RuntimeException('Could not start parallel Finance review request.');
+        fclose($pipes[0]);
+        return ['process' => $process, 'pipes' => $pipes];
+    };
+    $finishParallelPost = static function (array $task): array {
+        $output = stream_get_contents($task['pipes'][1]);
+        $errorOutput = stream_get_contents($task['pipes'][2]);
+        fclose($task['pipes'][1]);
+        fclose($task['pipes'][2]);
+        $exitCode = proc_close($task['process']);
+        if ($exitCode !== 0) throw new RuntimeException('Parallel Finance review client failed: ' . trim((string)$errorOutput));
+        if (!preg_match('/\\n__HTTP_STATUS__:(\\d+)$/', (string)$output, $match)) {
+            throw new RuntimeException('Parallel Finance review response did not include an HTTP status.');
+        }
+        return ['status' => (int)$match[1], 'body' => substr((string)$output, 0, (int)strpos((string)$output, "\\n__HTTP_STATUS__"))];
+    };
+
     $ready = false;
     for ($attempt = 0; $attempt < 40; $attempt++) {
         $probe = @file_get_contents('http://127.0.0.1:18766/admin/index.php');
@@ -184,6 +215,45 @@ try {
     ]);
     if ($duplicateApproval['status'] !== 200 || strpos($duplicateApproval['body'], 'এই আবেদনটি আর অপেক্ষমাণ নেই') === false || (int) $pdo->query('SELECT COUNT(*) FROM donations WHERE payment_reference="CI-TX-APPROVE-001"')->fetchColumn() !== 1) {
         throw new RuntimeException('Repeated payment approval created a duplicate donation or was not rejected.');
+    }
+
+    // Two distinct authenticated sessions approve the same pending submission concurrently.
+    $pdo->exec("INSERT INTO donation_payment_submissions(donor_name,donor_phone,amount,purpose,provider,account_type,transaction_id,status) VALUES('Concurrent Synthetic Donor','0000000000',90.00,'CI concurrent approval','nagad','personal','CI-TX-CONCURRENT-001','pending')");
+    $concurrentSubmissionId = (int) $pdo->lastInsertId();
+    $secondAccountsCookies = $login('finance-accounts@example.invalid');
+    $concurrentPageA = $request('/admin/donation-payments.php', $accountsCookies);
+    $concurrentPageB = $request('/admin/donation-payments.php', $secondAccountsCookies);
+    $concurrentTokenA = $csrf($concurrentPageA['body']);
+    $concurrentTokenB = $csrf($concurrentPageB['body']);
+    $concurrentPost = static function (string $token, int $id): array {
+        return [
+            'csrf' => $token, 'action' => 'review', 'submission_id' => (string)$id,
+            'decision' => 'approve', 'admin_note' => 'CI concurrent duplicate approval',
+        ];
+    };
+    $parallelA = $startParallelPost($accountsCookies, $concurrentPost($concurrentTokenA, $concurrentSubmissionId));
+    $parallelB = $startParallelPost($secondAccountsCookies, $concurrentPost($concurrentTokenB, $concurrentSubmissionId));
+    $parallelResultA = $finishParallelPost($parallelA);
+    $parallelResultB = $finishParallelPost($parallelB);
+    if ($parallelResultA['status'] !== 200 || $parallelResultB['status'] !== 200) {
+        throw new RuntimeException('Concurrent approval requests did not both return controlled HTTP responses.');
+    }
+    $concurrentSuccesses = (int)(strpos($parallelResultA['body'], 'পেমেন্ট যাচাই করে অনুমোদন করা হয়েছে') !== false)
+        + (int)(strpos($parallelResultB['body'], 'পেমেন্ট যাচাই করে অনুমোদন করা হয়েছে') !== false);
+    $concurrentRejections = (int)(strpos($parallelResultA['body'], 'এই আবেদনটি আর অপেক্ষমাণ নেই') !== false)
+        + (int)(strpos($parallelResultB['body'], 'এই আবেদনটি আর অপেক্ষমাণ নেই') !== false);
+    if ($concurrentSuccesses !== 1 || $concurrentRejections !== 1) {
+        throw new RuntimeException('Concurrent approval did not produce exactly one success and one already-reviewed rejection.');
+    }
+    $concurrentState = $pdo->query('SELECT status,donation_id FROM donation_payment_submissions WHERE id=' . $concurrentSubmissionId)->fetch();
+    if (!$concurrentState || $concurrentState['status'] !== 'approved' || (int)$concurrentState['donation_id'] < 1) {
+        throw new RuntimeException('Concurrent approval did not persist a single approved state.');
+    }
+    $concurrentDonationCount = (int)$pdo->query("SELECT COUNT(*) FROM donations WHERE payment_reference='CI-TX-CONCURRENT-001'")->fetchColumn();
+    $concurrentIncomeCount = (int)$pdo->query('SELECT COUNT(*) FROM finance_transactions WHERE reference_no=(SELECT receipt_no FROM donations WHERE id=' . (int)$concurrentState['donation_id'] . ') AND transaction_type="income"')->fetchColumn();
+    $concurrentAuditCount = (int)$pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action='donation_submission_approve' AND entity_type='donation_payment_submission' AND entity_id=" . $concurrentSubmissionId)->fetchColumn();
+    if ($concurrentDonationCount !== 1 || $concurrentIncomeCount !== 1 || $concurrentAuditCount !== 1) {
+        throw new RuntimeException('Concurrent approval duplicated a donation, income row or approval audit event.');
     }
 
     // A rejected submission must not enter either donation or income ledger.
