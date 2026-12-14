@@ -242,6 +242,9 @@ Runtime acceptance now covers:
 
 - Extended the isolated Finance HTTP/MySQL runtime to run the PHP built-in test server with multiple workers and submit two overlapping approval requests from distinct authenticated Admin sessions.
 - Verified row-lock serialization: exactly one request approves and records the payment; the second receives the already-reviewed response.
-- Verified exactly one approved submission, one linked donation, one legacy income ledger row, and one `donation_submission_approve` audit event. Existing finance, adjustment and voucher assertions remain in the same runtime job.
-- GitHub Actions run **#1174**, head `bdb8153d078f2d047d8e4476249c6d0b6949261a`: Finance authenticated HTTP/MySQL runtime **passed**, and all 26 jobs completed successfully.
+- Verified exactly one approved submission, one linked donation, one legacy income ledger row, and one `donation_submission_approve` audit event.
+- Added audit-failure fault injection and verified atomic rollback: the submission remains pending, and no donation, income row, or approval audit event is persisted.
+- Existing finance, adjustment and voucher assertions remain in the same runtime job.
+- GitHub Actions run **#1174**, head `bdb8153d078f2d047d8e4476249c6d0b6949261a`: concurrent approval runtime passed, and all 26 jobs completed successfully.
+- GitHub Actions run **#1176**, head `66dd2127872388964696a479487b343167da77d0`: concurrent approval plus audit-failure rollback runtime passed, and all 26 jobs completed successfully.
 - This acceptance covers concurrent donation approval only; broader accounting reconciliation and additional finance fault-injection/review scenarios remain separate release work.
