@@ -98,6 +98,6 @@ Only after the target-root mapping, secrets presence, current-head tests and rel
 - Bumped the ui-modernization.css cache key in index.php to 20261214-homepage-v1 so browsers request the new stylesheet.
 - Preserved PHP content, Bengali/English copy, public routes, Homepage Builder payload application/visibility controls, navigation, existing data, and Admin workflows. No schema or production data changes.
 - Code commits: visual CSS 03acec9110f34c83137ddf9d3228b10d64bd909e; cache-key update 734db847c93a40e0aa40e60c82df896d504625a0.
-- PHP syntax workflow #1194 (run ID 49268628360) was queued at the time of this register update. It must complete successfully before the milestone is marked test-passed.
+- GitHub Actions run #1194 (ID 49268628360) completed successfully on code head 734db847c93a40e0aa40e60c82df896d504625a0: all 26 jobs succeeded, including PHP lint, Homepage Builder isolated HTTP/MySQL runtime, and all Admin/Public authenticated runtime suites. The responsive browser job completed, but its actual viewport test was skipped because no approved staging URL was configured; screenshots/browser QA are therefore not accepted as passed.
 - This is a development-branch milestone only. It has not been deployed to production; no live visual or browser screenshot acceptance is claimed.
 - Next: complete CI, review the exact diff, then validate the design through the protected Homepage Builder preview / approved staging browser QA. Continue Admin and release-gate work in parallel; do not merge or deploy while acceptance gates remain open.
