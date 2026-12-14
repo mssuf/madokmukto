@@ -1,9 +1,28 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
 
-const base = (process.env.PRODUCTION_BASE_URL || 'https://madokmuktofoundation.com').replace(/\/$/, '');
+const base = (process.env.RESPONSIVE_QA_BASE_URL || process.env.PRODUCTION_BASE_URL || 'https://madokmuktofoundation.com').replace(/\/$/, '');
 const output = process.env.RESPONSIVE_ARTIFACT_DIR || 'responsive-artifacts';
 await fs.mkdir(output, { recursive: true });
+
+console.log(`Responsive browser QA target: ${base}`);
+
+async function rejectSecurityVerification(page, label) {
+  const diagnostic = await page.evaluate(() => ({
+    title: document.title,
+    bodyText: (document.body?.innerText || '').slice(0, 500),
+  }));
+  if (/security verification/i.test(diagnostic.title)
+      || /verification could not be completed|complete the checkbox below to verify/i.test(diagnostic.bodyText)) {
+    await page.screenshot({ path: `${output}/${label}-security-verification.png`, fullPage: true }).catch(() => {});
+    throw new Error(
+      `${label}: Hostnin security verification intercepted the read-only browser test. `
+      + 'Do not disable hosting security. Configure the approved RESPONSIVE_QA_BASE_URL target '
+      + 'for a Hostnin temporary/staging URL, or request a provider-approved QA exception. '
+      + JSON.stringify(diagnostic)
+    );
+  }
+}
 
 const browser = await chromium.launch({ headless: true });
 const failures = [];
@@ -26,6 +45,7 @@ try {
     page.on('pageerror', error => failures.push(`${viewport.name}: browser error: ${error.message}`));
 
     const home = await page.goto(base + '/', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await rejectSecurityVerification(page, `homepage-${viewport.name}`);
     if (!home || home.status() !== 200) failures.push(`${viewport.name}: homepage HTTP ${home?.status() ?? 'no response'}`);
     try {
       await page.locator('header.site-header').waitFor({ state: 'visible', timeout: 15000 });
@@ -82,6 +102,7 @@ try {
     });
     page.on('pageerror', error => failures.push(`admin ${viewport.name}: browser error: ${error.message}`));
     const response = await page.goto(base + '/admin/index.php', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await rejectSecurityVerification(page, `admin-login-${viewport.name}`);
     if (!response || response.status() !== 200) failures.push(`admin ${viewport.name}: login page HTTP ${response?.status() ?? 'no response'}`);
     await page.locator('input[type="password"]').waitFor({ state: 'visible', timeout: 15000 });
     const overflow = await page.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth }));
