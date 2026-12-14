@@ -1,0 +1,39 @@
+name: Database preflight safety checks
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'admin/database-preflight.php'
+      - 'includes/admin_layout.php'
+      - 'tests/database-preflight-contract.sh'
+      - 'tests/admin-layout-contract.sh'
+      - '.github/workflows/database-preflight-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  preflight-contract:
+    name: PHP 7.0 and read-only database preflight contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@v6
+
+      - name: Set up PHP 7.0
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '7.0'
+          coverage: none
+
+      - name: Check PHP syntax
+        run: php -l admin/database-preflight.php
+
+      - name: Check read-only database preflight contract
+        run: bash tests/database-preflight-contract.sh
+
+      - name: Check shared Admin layout contract
+        run: bash tests/admin-layout-contract.sh
