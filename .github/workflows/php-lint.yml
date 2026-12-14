@@ -264,13 +264,39 @@ jobs:
           HOMEPAGE_TEST_DB_PASSWORD: ci-homepage-password
         run: php tests/homepage-builder-mysql-integration.php
 
-      - name: Run Backup Operations isolated MySQL migration and retention tests
+
+  backup-operations-mysql-integration:
+    name: Backup Operations isolated MySQL migration and retention integration
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-backup-password
+          MYSQL_DATABASE: backup_operations_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-backup-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Run Backup Operations migration replay and restore-evidence integrity tests
         env:
           BACKUP_TEST_DB_HOST: 127.0.0.1
           BACKUP_TEST_DB_PORT: '3306'
-          BACKUP_TEST_DB_NAME: homepage_builder_test
+          BACKUP_TEST_DB_NAME: backup_operations_test
           BACKUP_TEST_DB_USER: root
-          BACKUP_TEST_DB_PASSWORD: ci-homepage-password
+          BACKUP_TEST_DB_PASSWORD: ci-backup-password
         run: php tests/backup-operations-mysql-integration.php
 
   homepage-builder-http-runtime:
