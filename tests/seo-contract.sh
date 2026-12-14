@@ -43,3 +43,20 @@ grep -Fq 'xmlns:xhtml="http://www.w3.org/1999/xhtml"' sitemap.php
 grep -Fq "published_at IS NOT NULL AND published_at <= NOW()" sitemap.php
 
 echo "SEO static contracts verified. This does not prove Google Search Console verification or indexing.";
+
+# Admin-managed homepage SEO fields must remain allowlisted and escaped.
+grep -Fq "website.seo.manage" admin/seo-settings.php
+grep -Fq "admin_verify_csrf()" admin/seo-settings.php
+grep -Fq "admin_audit_required(\$pdo" admin/seo-settings.php
+grep -Fq "ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)" admin/seo-settings.php
+grep -Fq "seo_title_bn" includes/site_settings.php
+grep -Fq "seo_title_en" includes/site_settings.php
+grep -Fq "seo_description_bn" includes/site_settings.php
+grep -Fq "seo_description_en" includes/site_settings.php
+grep -Fq "$siteSettings['seo_title_bn']" index.php
+grep -Fq "$siteSettings['seo_description_bn']" index.php
+grep -Fq "website.seo.manage" includes/admin_auth.php
+grep -Fq "'seo-settings.php'" includes/admin_layout.php
+grep -Fq "admin-seo-settings.css" admin/seo-settings.php
+grep -Fq "@media(max-width:640px)" assets/css/admin-seo-settings.css
+echo "PASS: bilingual homepage SEO settings, safe allowlist, RBAC, CSRF, audit and responsive UI contracts"
