@@ -381,10 +381,20 @@ try {
     if ($download['status'] !== 200 || !preg_match('/^Content-Type:\s*application\/pdf\s*$/im', $downloadHeaders) || $download['body'] !== $expectedPdf) {
         throw new RuntimeException('Authorized Admin evidence download mismatch: HTTP ' . $download['status'] . '; headers=' . substr($downloadHeaders, 0, 1200) . '; body_sha256=' . hash('sha256', $download['body']) . '; body_length=' . strlen($download['body']));
     }
+    // Direct URL access must authenticate, reject invalid identifiers, enforce role policy, and audit successful downloads.
+    if ($request($downloadUrl)['status'] !== 302) throw new RuntimeException('Unauthenticated evidence download was not redirected to Admin login.');
+    if ($request('/admin/evidence-download.php?id=not-a-number', $admin)['status'] !== 404) throw new RuntimeException('Malformed evidence identifier was not rejected.');
+    $downloadAuditBefore = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action='development_issue_evidence_downloaded' AND entity_id=" . (int) $evidence['id'])->fetchColumn();
+    if ($downloadAuditBefore < 1) throw new RuntimeException('Successful evidence download did not create its required audit event.');
     if ($request($downloadUrl, $superAdmin)['status'] !== 200) throw new RuntimeException('Super Admin unexpectedly failed the evidence.view download permission gate.');
     if ($request($downloadUrl, $reviewer)['status'] !== 200) throw new RuntimeException('Reviewer unexpectedly failed the evidence.view download permission gate.');
-    if ($request($downloadUrl, $editor)['status'] !== 403) throw new RuntimeException('Editor unexpectedly passed the evidence.view download permission gate.');
-    if ($request($downloadUrl, $accounts)['status'] !== 403) throw new RuntimeException('Accounts unexpectedly passed the evidence.view download permission gate.');
+    foreach (['Editor' => $editor, 'Accounts' => $accounts] as $roleName => $roleCookies) {
+        $deniedDownload = $request($downloadUrl, $roleCookies);
+        if ($deniedDownload['status'] !== 403) throw new RuntimeException($roleName . ' unexpectedly passed the evidence.view download permission gate.');
+        if ($deniedDownload['body'] === $expectedPdf || strpos($deniedDownload['body'], 'Synthetic CI evidence') !== false) {
+            throw new RuntimeException($roleName . ' received private evidence bytes after a denied download.');
+        }
+    }
     $tamperedBytes = file_get_contents($evidencePath);
     file_put_contents($evidencePath, $tamperedBytes . "tampered");
     $tamperedDownload = $request($downloadUrl, $admin);
