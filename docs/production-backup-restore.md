@@ -65,3 +65,13 @@ The Admin route `/admin/backup-operations.php` is an evidence register, not a ba
 Records are append-oriented: backup rows cannot be deleted through the Admin module, restore evidence is retained, and foreign-key restrictions prevent deleting a backup with restore-test history. Retention dates are reminders only. No archive is automatically deleted or purged.
 
 The module does not create/download/decrypt/restore archives, invoke shell commands, or store database credentials, configuration contents, archive paths, or download URLs. HostNin's actual backup schedule, archive existence, encryption and storage location must still be verified in the hosting control panel.
+
+## Backup-type coverage rules
+
+The Admin verification checklist is evaluated against the selected backup type rather than requiring every backup type to contain every recovery component:
+
+- **Full account:** database, application files, public uploads/media, private evidence, and server-only configuration.
+- **Database only:** database coverage.
+- **Files only:** application files, public uploads/media, private evidence, and server-only configuration.
+
+Every type still requires the existing encryption, offsite-copy, archive-size, and SHA-256 metadata checks before an operator can mark it Verified. This is a metadata policy check only; it does not inspect or restore the archive.
