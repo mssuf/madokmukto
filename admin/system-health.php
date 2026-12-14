@@ -33,7 +33,7 @@ try {
     $requiredTables = [
         'admin_users', 'audit_logs', 'site_settings', 'media_gallery',
         'homepage_revisions', 'homepage_publication', 'homepage_publication_history',
-        'media_gallery_usage', 'media_gallery_trash',
+        'media_gallery_usage', 'media_gallery_trash', 'backup_operations', 'backup_restore_tests',
     ];
     $stmt = $pdo->prepare(
         'SELECT COUNT(*) FROM information_schema.tables
