@@ -78,6 +78,12 @@ try {
     // Exact replay must be safe and must not duplicate usage references.
     foreach ($galleryStatements as $galleryStatement) $pdo->exec($galleryStatement);
     $lifecycleTables = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('media_gallery_usage','media_gallery_trash')")->fetchColumn();
+    $lifecycleMigration = file_get_contents($root . '/database/migrations/027_media_library_usage_and_trash.sql');
+    if (!is_string($lifecycleMigration) || trim($lifecycleMigration) === '') throw new RuntimeException('Migration 027 is unavailable.');
+    $lifecycleStatements = array_filter(array_map('trim', explode(';', preg_replace('/^\\s*--.*$/m', '', $lifecycleMigration))));
+    foreach ($lifecycleStatements as $lifecycleStatement) $pdo->exec($lifecycleStatement);
+    foreach ($lifecycleStatements as $lifecycleStatement) $pdo->exec($lifecycleStatement);
+    $lifecycleTables = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('media_gallery_usage','media_gallery_trash')")->fetchColumn();
     if ($lifecycleTables !== 2) throw new RuntimeException('Migration 027 lifecycle tables are missing after replay.');
 
     $password = 'CI-only-' . bin2hex(random_bytes(18));
@@ -393,7 +399,6 @@ try {
             if (is_file($badFixture)) unlink($badFixture);
         }
 
-        $galleryPage = $request('/admin/gallery.php', $creatorCookies);
         $galleryPage = $request('/admin/gallery.php', $creatorCookies);
         $galleryTrashed = $request('/admin/gallery.php', $creatorCookies, [
             'csrf' => $csrf($galleryPage['body']), 'action' => 'trash', 'id' => (string) $galleryRow['id'],
