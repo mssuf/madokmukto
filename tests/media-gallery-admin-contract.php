@@ -42,7 +42,7 @@ $checks = [
     'restore UI is present' => strpos($gallery, 'পুনরুদ্ধার করুন') !== false,
     'existing responsive grid styles retained' => strpos($gallery, '.gallery{display:grid;grid-template-columns:repeat(auto-fill') !== false,
     'permanent media-row deletion is absent' => stripos($gallery, 'DELETE FROM media_gallery ') === false,
-    'shared helper rejects invalid upload dimensions' => strpos($helper, '20 megapixels') !== false,
+    'shared helper rejects invalid upload dimensions' => strpos($helper, '20000000') !== false,
     'trash refuses referenced media' => strpos($helper, 'SELECT COUNT(*) FROM media_gallery_usage WHERE media_id = ?') !== false,
     'restore returns media to draft' => strpos($helper, "UPDATE media_gallery SET status = 'draft' WHERE id = ?") !== false,
     'public feed excludes trashed media after migration' => strpos($public, 'media_gallery_trash') !== false,
