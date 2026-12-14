@@ -24,10 +24,19 @@ try {
     $rootId = (int)($_POST['root_id'] ?? 0);
     $wardId = (int)($_POST['ward_id'] ?? 0);
     if ($localityId < 1 || $rootId < 1 || $wardId < 1) pc_fail('ইউনিয়ন/পৌরসভা, গ্রাম/মহল্লা ও ওয়ার্ড নম্বর—তিনটিই নির্বাচন করুন।');
-    $rootCheck = $pdo->prepare("SELECT id,locality_type FROM community_localities WHERE id=? AND is_active=1 AND parent_id IS NULL");
+    $rootCheck = $pdo->prepare("SELECT l.id,l.parent_id,l.locality_type,p.locality_type AS parent_type,g.locality_type AS grand_type,h.locality_type AS great_type FROM community_localities l LEFT JOIN community_localities p ON p.id=l.parent_id LEFT JOIN community_localities g ON g.id=p.parent_id LEFT JOIN community_localities h ON h.id=g.parent_id WHERE l.id=? AND l.is_active=1");
     $rootCheck->execute([$rootId]);
     $rootRow = $rootCheck->fetch(PDO::FETCH_ASSOC);
-    if (!$rootRow || !in_array((string)$rootRow['locality_type'], ['union','municipality'], true)) pc_fail('ইউনিয়ন/পৌরসভার নির্বাচন সঠিক নয়।');
+    if (!$rootRow || !in_array((string)$rootRow['locality_type'], ['union','municipality','city_corporation'], true)) pc_fail('নির্বাচিত প্রশাসনিক এলাকার তথ্য সঠিক নয়।');
+    $rootType = (string)$rootRow['locality_type'];
+    if ($rootRow['parent_id'] !== null) {
+        $validParentChain = in_array($rootType, ['union','municipality'], true)
+            ? ($rootRow['parent_type'] === 'upazila' && $rootRow['grand_type'] === 'district' && $rootRow['great_type'] === 'division')
+            : ($rootRow['parent_type'] === 'district' && $rootRow['grand_type'] === 'division');
+        if (!$validParentChain) pc_fail('নির্বাচিত এলাকার প্রশাসনিক অভিভাবক-সম্পর্ক যাচাই করা যায়নি।');
+    } elseif ($rootType === 'city_corporation') {
+        pc_fail('সিটি কর্পোরেশনের জেলা-সম্পর্ক অনুপস্থিত; প্রশাসকের যাচাই প্রয়োজন।');
+    }
     $wardCheck = $pdo->prepare("SELECT id FROM community_localities WHERE id=? AND parent_id=? AND locality_type='ward' AND is_active=1");
     $wardCheck->execute([$wardId,$rootId]);
     if (!$wardCheck->fetchColumn()) pc_fail('নির্বাচিত ওয়ার্ডটি এই ইউনিয়ন/পৌরসভার অন্তর্ভুক্ত নয়।');
