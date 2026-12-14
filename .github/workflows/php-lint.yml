@@ -242,3 +242,35 @@ jobs:
           HOMEPAGE_TEST_DB_USER: root
           HOMEPAGE_TEST_DB_PASSWORD: ci-homepage-http-password
         run: php tests/homepage-builder-http-runtime.php
+
+  production-responsive-browser-qa:
+    name: Production responsive browser QA (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Verify live Public Homepage and Admin login at mobile, tablet and desktop widths
+        env:
+          PRODUCTION_BASE_URL: https://madokmuktofoundation.com
+          RESPONSIVE_ARTIFACT_DIR: responsive-artifacts
+        run: node tests/production-responsive-qa.mjs
+
+      - name: Upload responsive QA screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-responsive-qa-screenshots
+          path: responsive-artifacts/
+          if-no-files-found: ignore
