@@ -979,6 +979,39 @@ jobs:
           PUBLIC_DONATION_TEST_DB_PASSWORD: ci-public-donation-password
         run: php tests/public-donation-http-runtime.php
 
+  database-update-http-runtime:
+    name: Super Admin Database Update authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-db-update-password
+          MYSQL_DATABASE: database_update_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-db-update-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Exercise guarded schema import, allowlisted migrations and idempotent replay
+        env:
+          DB_UPDATE_TEST_DB_HOST: 127.0.0.1
+          DB_UPDATE_TEST_DB_NAME: database_update_http_test
+          DB_UPDATE_TEST_DB_USER: root
+          DB_UPDATE_TEST_DB_PASSWORD: ci-db-update-password
+        run: php tests/database-update-http-runtime.php
+
   production-responsive-browser-qa:
     name: Production responsive browser QA (read-only)
     runs-on: ubuntu-24.04
