@@ -4,6 +4,11 @@ require_once dirname(__DIR__) . '/includes/admin_auth.php';
 
 $cases = [
     ['super_admin', 'dashboard.view', true],
+    ['super_admin', 'system.health.view', true],
+    ['admin', 'system.health.view', false],
+    ['editor', 'system.health.view', false],
+    ['accounts', 'system.health.view', false],
+    ['reviewer', 'system.health.view', false],
     ['super_admin', 'analytics.view', true],
     ['admin', 'analytics.view', true],
     ['editor', 'analytics.view', false],
