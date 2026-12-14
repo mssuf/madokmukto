@@ -170,7 +170,13 @@ try {
     $published = $request('/admin/homepage-builder.php', $publisherCookies, [
         'csrf' => $publishToken, 'action' => 'publish', 'revision_id' => (string) $revision['id'],
     ]);
-    if ($published['status'] !== 302) throw new RuntimeException('Publication POST failed: HTTP ' . $published['status'] . '; response=' . substr(strip_tags($published['body']), 0, 700));
+    if ($published['status'] !== 302) {
+        $message = '';
+        if (preg_match('/<div class="hb-alert error"[^>]*>(.*?)<\\/div>/s', $published['body'], $alert)) {
+            $message = trim(html_entity_decode(strip_tags($alert[1]), ENT_QUOTES, 'UTF-8'));
+        }
+        throw new RuntimeException('Publication POST failed: HTTP ' . $published['status'] . '; application_error=' . ($message !== '' ? $message : 'not rendered') . '; response=' . substr(strip_tags($published['body']), 0, 900));
+    }
     $pointer = (int) $pdo->query('SELECT revision_id FROM homepage_publication WHERE id=1')->fetchColumn();
     $history = (int) $pdo->query("SELECT COUNT(*) FROM homepage_publication_history WHERE revision_id=" . (int) $revision['id'] . " AND action='publish'")->fetchColumn();
     if ($pointer !== (int) $revision['id'] || $history !== 1) throw new RuntimeException('Publication pointer/history did not persist.');
