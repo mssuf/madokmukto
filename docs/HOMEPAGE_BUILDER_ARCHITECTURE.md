@@ -44,3 +44,7 @@ The Public Homepage is currently a PHP-rendered composition, not a builder-drive
 4. Add approval/publish/rollback controls and audit contracts.
 5. Bind only approved published text/visibility values to the existing homepage template.
 6. Run source CI, isolated staging migration replay, authenticated role/CRUD tests, responsive QA and rollback rehearsal.
+
+
+## Phase 1 implementation boundary (2026-12-14)
+The first Builder delivery exposes a fixed 16-section registry and reversible visibility toggles only. Existing text, icon identifiers, images, markup, CSS, order and scripts remain code-owned. Each save creates a new revision; approval and publish are separate actions, and rollback starts a new draft from a previously published revision. The Admin Preview is a read-only section-visibility preview, not yet a full visual rendering of the public page. Allowlisted bilingual copy editing and full rendered preview are later increments after field-by-field template mapping and visual regression coverage.
