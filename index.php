@@ -87,13 +87,13 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
 <head>
  <meta charset="utf-8"><meta name="google-site-verification" content="rx4LIlgBPd-w63LjS8rxWBBNyrdNfCbG85Rs-XadW7E">
  <meta name="viewport" content="width=device-width, initial-scale=1">
- <meta name="description" content="<?= e($lang === 'bn' ? 'মাদকমুক্ত ফাউন্ডেশন—যুব উন্নয়ন, শিক্ষা, ক্রীড়া ও সামাজিক সচেতনতায় স্বেচ্ছাসেবী উদ্যোগ।' : 'Madokmukto Foundation in Gauripur, Mymensingh, Bangladesh supports youth development, education, sports and community awareness.') ?>">
+ <meta name="description" content="<?= e($lang === 'bn' ? $siteSettings['seo_description_bn'] : $siteSettings['seo_description_en']) ?>">
  <meta name="theme-color" content="#103b31">
  <meta name="robots" content="index,follow,max-image-preview:large">
  <meta property="og:type" content="website">
  <meta property="og:site_name" content="<?= e($siteSettings['site_name_en']) ?>">
- <meta property="og:title" content="<?= e($lang === 'bn' ? $siteSettings['site_name_bn'] . ' | গৌরীপুর, ময়মনসিংহ' : $siteSettings['site_name_en'] . ' | Gauripur, Mymensingh') ?>">
- <meta property="og:description" content="<?= e($lang === 'bn' ? 'যুব উন্নয়ন, শিক্ষা, ক্রীড়া ও সামাজিক সচেতনতায় ২০১৫ সাল থেকে স্বেচ্ছাসেবী উদ্যোগ।' : 'A volunteer-led initiative in Gauripur, Mymensingh, Bangladesh for youth development, education, sports and community awareness since 2015.') ?>">
+ <meta property="og:title" content="<?= e($lang === 'bn' ? $siteSettings['seo_title_bn'] : $siteSettings['seo_title_en']) ?>">
+ <meta property="og:description" content="<?= e($lang === 'bn' ? $siteSettings['seo_description_bn'] : $siteSettings['seo_description_en']) ?>">
  <meta property="og:url" content="<?= e($homeCanonical) ?>">
  <link rel="canonical" href="<?= e($homeCanonical) ?>">
  <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg?v=20261214-brand2">
@@ -103,7 +103,7 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
  <link rel="alternate" hreflang="bn-BD" href="https://madokmuktofoundation.com/">
  <link rel="alternate" hreflang="en" href="https://madokmuktofoundation.com/?lang=en">
  <link rel="alternate" hreflang="x-default" href="https://madokmuktofoundation.com/">
- <title><?= e($lang === 'bn' ? $siteSettings['site_name_bn'] . ' | গৌরীপুর, ময়মনসিংহ' : $siteSettings['site_name_en'] . ' | Gauripur, Mymensingh') ?></title>
+ <title><?= e($lang === 'bn' ? $siteSettings['seo_title_bn'] : $siteSettings['seo_title_en']) ?></title>
  <link rel="preconnect" href="https://fonts.googleapis.com">
  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
