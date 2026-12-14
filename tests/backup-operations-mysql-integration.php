@@ -20,7 +20,7 @@ $admin=(int)$pdo->lastInsertId();
 $insert=$pdo->prepare("INSERT INTO backup_operations (backup_type,storage_location,includes_database,includes_application_files,includes_uploads,includes_private_evidence,includes_server_config,is_encrypted,is_offsite,archive_size_bytes,checksum_sha256,completed_at,retention_until,status,created_by) VALUES ('full','encrypted_offsite',1,1,1,1,1,1,1,123456,?,NOW(),DATE_ADD(CURDATE(),INTERVAL 30 DAY),'verified',?)");
 $insert->execute([str_repeat('a',64),$admin]);
 $backup=(int)$pdo->lastInsertId();
-$test=$pdo->prepare("INSERT INTO backup_restore_tests(backup_id,environment_type,result,tested_at,test_summary,tested_by) VALUES(?,'isolated_staging','passed',NOW(),'Synthetic isolated staging restore test passed.',$admin)");
+$test=$pdo->prepare("INSERT INTO backup_restore_tests(backup_id,environment_type,result,tested_at,test_summary,tested_by) VALUES(?,'isolated_staging','passed',NOW(),'Synthetic isolated staging restore test passed.',?)");
 $test->execute([$backup,$admin]);
 $restoreId=(int)$pdo->lastInsertId();
 if((int)$pdo->query("SELECT COUNT(*) FROM backup_restore_tests WHERE id=".$restoreId)->fetchColumn()!==1)throw new RuntimeException('Restore test evidence did not persist.');
