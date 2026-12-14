@@ -118,7 +118,7 @@ $rollbackHistory = $pdo->query("SELECT COUNT(*) FROM homepage_publication_histor
 if ((int) $rollbackHistory !== 1) throw new RuntimeException('Rollback publication history was not recorded exactly once.');
 
 $pdo->beginTransaction();
-$pdo->prepare('INSERT INTO homepage_revisions (revision_no,payload_json,status,created_by) VALUES (?,?,\'draft\',?)')->execute([2, $payload, $creator]);
+$pdo->prepare('INSERT INTO homepage_revisions (revision_no,payload_json,status,created_by) VALUES (?,?,\'draft\',?)')->execute([3, $payload, $creator]);
 $pdo->rollBack();
 $revisionCount = (int) $pdo->query('SELECT COUNT(*) FROM homepage_revisions')->fetchColumn();
 if ($revisionCount !== 2) throw new RuntimeException('Transaction rollback did not remove the uncommitted draft.');
