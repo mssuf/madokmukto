@@ -65,7 +65,7 @@ check admin/finance-adjustments.php 'admin_audit_required.*finance_adjustment_re
 
 check admin/gallery.php 'includes/media_gallery.php' 'Gallery shared upload validation helper'
 check includes/media_gallery.php '5 \* 1024 \* 1024' 'Gallery upload size limit'
-check includes/media_gallery.php 'FILEINFO_MIME_TYPE' 'Gallery MIME inspection helper contract'
+check admin/gallery.php 'finfo\\(FILEINFO_MIME_TYPE\\)' 'Gallery MIME inspection'
 check includes/media_gallery.php 'getimagesize' 'Gallery image-content validation'
 check includes/media_gallery.php '20000000' 'Gallery image pixel ceiling'
 check admin/gallery.php 'random_bytes' 'Gallery randomized filename'
