@@ -3,7 +3,7 @@
 CREATE TABLE IF NOT EXISTS community_localities (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     parent_id BIGINT UNSIGNED NULL,
-    locality_type ENUM('division','district','upazila','city_corporation','municipality','union','ward','village','neighbourhood') NOT NULL,
+    locality_type ENUM('division','district','upazila','city_corporation','municipality','union','ward','mouza','village','neighbourhood') NOT NULL,
     name_bn VARCHAR(180) NOT NULL,
     name_en VARCHAR(180) NULL,
     code VARCHAR(40) NULL,
