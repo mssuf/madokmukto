@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/media_gallery.php';
 
-function media_assert(bool $condition, string $message): void
+function media_assert(bool $condition, string $message)
 {
     if (!$condition) {
         throw new RuntimeException($message);
