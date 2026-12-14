@@ -27,6 +27,9 @@ grep -Fq "'021' => ['notices']" admin/database-update.php
 grep -Fq \"'028' => '028_backup_operations.sql'\" admin/database-update.php
 grep -Fq \"'028' => ['backup_operations', 'backup_restore_tests']\" admin/database-update.php
 test -f database/migrations/028_backup_operations.sql
+grep -Fq \"'028' => '028_backup_operations.sql'\" admin/database-update.php
+grep -Fq \"'028' => ['backup_operations', 'backup_restore_tests']\" admin/database-update.php
+test -f database/migrations/028_backup_operations.sql
 test -f database/migrations/021_notices_management.sql
 test -f database/migrations/022_organization_structure.sql
 test -f database/migrations/023_admin_notifications.sql
