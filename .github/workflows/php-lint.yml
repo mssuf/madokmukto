@@ -73,6 +73,8 @@ jobs:
 
       - name: Verify Backup Operations management contracts
         run: bash tests/admin-backup-operations-contract.sh
+      - name: Verify Backup coverage policy by backup type
+        run: php tests/backup-coverage-policy-contract.php
 
       - name: Verify Admin navigation and dashboard routes
         run: bash tests/admin-route-contract.sh
