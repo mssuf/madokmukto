@@ -244,8 +244,54 @@ try {
         'csrf'=>$csrf($backupPage['body']),'action'=>'verify_backup','backup_id'=>(string)$backupId
     ]);
     if ($verifyPost['status'] !== 302 || $pdo->query('SELECT status FROM backup_operations WHERE id=' . $backupId)->fetchColumn() !== 'verified') {
-        throw new RuntimeException('Backup verification workflow did not persist verified status.');
+        throw new RuntimeException('Full backup verification workflow did not persist verified status.');
     }
+
+    // Database-only and files-only records must use their own required coverage.
+    $typeSpecificBackupIds = [];
+    $typeSpecificCoverage = [
+        'database' => [
+            'includes_database' => '1',
+        ],
+        'files' => [
+            'includes_application_files' => '1',
+            'includes_uploads' => '1',
+            'includes_private_evidence' => '1',
+            'includes_server_config' => '1',
+        ],
+    ];
+    foreach ($typeSpecificCoverage as $backupType => $coverageFields) {
+        $backupPage = $request('/admin/backup-operations.php', $healthSuperCookies);
+        $backupFields = [
+            'csrf' => $csrf($backupPage['body']),
+            'action' => 'record_backup',
+            'backup_type' => $backupType,
+            'storage_location' => 'encrypted_offsite',
+            'completed_at' => date('Y-m-d\\TH:i'),
+            'archive_size_bytes' => '654321',
+            'checksum_sha256' => str_repeat('b', 64),
+            'is_encrypted' => '1',
+            'is_offsite' => '1',
+            'operator_notes' => 'CI synthetic ' . $backupType . ' backup coverage record',
+        ] + $coverageFields;
+        $typePost = $request('/admin/backup-operations.php', $healthSuperCookies, $backupFields);
+        if ($typePost['status'] !== 302) {
+            throw new RuntimeException(ucfirst($backupType) . ' backup inventory POST failed: HTTP ' . $typePost['status']);
+        }
+        $typeId = (int) $pdo->query("SELECT id FROM backup_operations WHERE backup_type=" . $pdo->quote($backupType) . " ORDER BY id DESC LIMIT 1")->fetchColumn();
+        if ($typeId < 1) throw new RuntimeException(ucfirst($backupType) . ' backup record was not persisted.');
+        $typePage = $request('/admin/backup-operations.php', $healthSuperCookies);
+        $typeVerify = $request('/admin/backup-operations.php', $healthSuperCookies, [
+            'csrf' => $csrf($typePage['body']),
+            'action' => 'verify_backup',
+            'backup_id' => (string) $typeId,
+        ]);
+        if ($typeVerify['status'] !== 302 || $pdo->query('SELECT status FROM backup_operations WHERE id=' . $typeId)->fetchColumn() !== 'verified') {
+            throw new RuntimeException(ucfirst($backupType) . ' backup type-specific coverage verification failed.');
+        }
+        $typeSpecificBackupIds[] = $typeId;
+    }
+
     $backupPage = $request('/admin/backup-operations.php', $healthSuperCookies);
     $restorePost = $request('/admin/backup-operations.php', $healthSuperCookies, [
         'csrf'=>$csrf($backupPage['body']),'action'=>'record_restore_test','backup_id'=>(string)$backupId,
@@ -257,7 +303,7 @@ try {
         throw new RuntimeException('Restore rehearsal evidence was not persisted.');
     }
     $backupAudit = (int)$pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action IN ('backup_inventory_recorded','backup_inventory_verified','backup_restore_test_recorded')")->fetchColumn();
-    if ($backupAudit !== 3) throw new RuntimeException('Backup inventory, verification and restore test audit events missing; found ' . $backupAudit . '.');        $healthHeaders = implode("\\n", $healthPage['headers']);
+    if ($backupAudit !== 7) throw new RuntimeException('Backup inventory, type-specific verification and restore test audit events missing; found ' . $backupAudit . '.');        $healthHeaders = implode("\\n", $healthPage['headers']);
     if (stripos($healthHeaders, 'Cache-Control: private, no-store') === false
         || stripos($healthHeaders, 'X-Content-Type-Options: nosniff') === false) {
         throw new RuntimeException('System Health security response headers are missing.');
