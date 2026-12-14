@@ -43,7 +43,7 @@
 | `contact-messages.php` | Read/filter/status update | `contact_messages`, audit | `contact.manage` | Public contact form | CSRF, access, status transition, PII handling, spam/rate-limit |
 | `notifications.php` | Recipient inbox, read/unread, send to Admin(s), priority | Migration 023: `admin_notifications` | Own inbox; send requires `notification.manage` | Internal Admin communications | Recipient isolation, role matrix, unread count, delivery and audit |
 | `analytics.php` / `analytics-live.php` | Visitor totals, page reports, CSV, live count | Migration 024: `visitor_events`, `visitor_sessions` | `analytics.view` | Public tracking and privacy page | Consent/privacy, retention, heartbeat, time-window consistency, CSV, authenticated report |
-| `finance.php` | Donations, receipts, income/expense ledger and filters | `donations`, `finance_transactions` | `finance.view` | Public donations and receipt data | Synthetic transactions, duplicates, atomicity, audit, privacy |
+| `finance.php` | Donations, receipts, income/expense ledger and filters | `donations`, `finance_transactions` | `finance.view` | Public donations and receipt data | Synthetic transactions, duplicates, atomicity, audit, privacy; concurrent payment approval yields exactly one donation, income row and audit event |
 | `donation-payments.php` | Manual bKash/Nagad channel settings and submission review | Migration 005: `donation_payment_channels`, `donation_payment_submissions`, donations and ledger | Separate channel-manage and donation-review permissions | Public manual payment instructions/form | Explicitly not a live payment gateway; review evidence, duplicate txid, atomic ledger and audit |
 | `finance-adjustments.php` | Maker/reviewer correction request, reversal and replacement | Migration 004: `finance_adjustment_requests`, finance ledger | `finance.adjustment.request` / `finance.adjustment.review` | Internal financial control | Maker-checker, locking, duplicate approval, immutable original, rollback |
 | `finance-reconciliation.php` | Read-only donation-to-ledger reconciliation | Donations and finance ledger | `finance.view` | Financial transparency | Missing/duplicate/orphan records, date range, read-only guarantee |
@@ -236,3 +236,12 @@ Runtime acceptance now covers:
 - Extended disposable-MySQL HTTP runtime tests for public visibility, bilingual rendering, archived/draft exclusion, HTML escaping, sitemap/navigation, committee-term filtering and private-field exclusion.
 - Latest implementation CI: run **#1169**, head `f0321d71c58af952e42bf34b1ffd97678c60d3b8`, **26/26 jobs successful**. The Notices and Organization HTTP/MySQL runtime jobs passed.
 - Responsive Playwright execution remains a release gate: the browser verification step was skipped because the approved staging URL secret is not configured. A green job wrapper is not evidence of a completed responsive browser test.
+
+
+### Finance Concurrent Approval Runtime Acceptance — 2026-12-14
+
+- Extended the isolated Finance HTTP/MySQL runtime to run the PHP built-in test server with multiple workers and submit two overlapping approval requests from distinct authenticated Admin sessions.
+- Verified row-lock serialization: exactly one request approves and records the payment; the second receives the already-reviewed response.
+- Verified exactly one approved submission, one linked donation, one legacy income ledger row, and one `donation_submission_approve` audit event. Existing finance, adjustment and voucher assertions remain in the same runtime job.
+- GitHub Actions run **#1174**, head `bdb8153d078f2d047d8e4476249c6d0b6949261a`: Finance authenticated HTTP/MySQL runtime **passed**, and all 26 jobs completed successfully.
+- This acceptance covers concurrent donation approval only; broader accounting reconciliation and additional finance fault-injection/review scenarios remain separate release work.
