@@ -48,6 +48,13 @@ grep -Fq 'CREATE TABLE IF NOT EXISTS departments' database/migrations/022_organi
 grep -Fq 'CREATE TABLE IF NOT EXISTS committee_members' database/migrations/022_organization_structure.sql
 grep -Fq 'CREATE TABLE IF NOT EXISTS notices' database/migrations/021_notices_management.sql
 echo "PASS: notice route, migration registration and dashboard shortcut resolve"
+test -f notices.php
+test -f notice.php
+test -f organization.php
+grep -Fq "'href'=>'notices.php'" includes/site_menu.php
+grep -Fq "'href'=>'organization.php'" includes/site_menu.php
+grep -Fq "'notices.php', 'organization.php'" sitemap.php || grep -Fq "'organization.php'" sitemap.php
+echo "PASS: public Notices and Organization routes, navigation and sitemap integration resolve"
 
 grep -Fq "preg_match('/^\\d{4}-\\d{2}-\\d{2}$/" admin/finance-reconciliation.php
 echo "PASS: reconciliation accepts standard YYYY-MM-DD date patterns"
