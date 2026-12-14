@@ -34,4 +34,4 @@ $blocked=false;
 try{$pdo->exec("DELETE FROM backup_operations WHERE id=".$backup);}catch(PDOException $e){$blocked=true;}
 if(!$blocked)throw new RuntimeException('Backup deletion was not protected by restore evidence FK.');
 if((int)$pdo->query("SELECT COUNT(*) FROM backup_operations WHERE id=".$backup)->fetchColumn()!==1)throw new RuntimeException('Backup record was unexpectedly deleted.');
-echo "PASS: Migration 028 fresh apply, exact replay, backup inventory, restore evidence and deletion restriction.\n";
+echo "PASS: Migration 028 fresh apply, exact replay, backup inventory, latest restore-result selection, restore evidence and deletion restriction.\n";
