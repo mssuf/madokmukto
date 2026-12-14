@@ -113,7 +113,10 @@ try {
         if (trim($line) === '') continue;
         $record = json_decode($line, true);
         if (!is_array($record) || json_last_error() !== JSON_ERROR_NONE) {
+            $badKey = '__invalid-line-' . $lineNumber;
+            $insert->execute([$batchId,$badKey,'unsupported',null,null,null,null,$badKey,'invalid','লাইনটি বৈধ JSON নয়।',json_encode(['rawLine'=>substr($line,0,8000)])]);
             $invalid++;
+            $total++;
             continue;
         }
         $key = trim((string) ($record['key'] ?? ''));
@@ -134,7 +137,7 @@ try {
             }
         }
         if ($parentKey === '') {
-            foreach (['divisionKey', 'zillaKey', 'upazilaKey', 'unionKey', 'wardKey', 'mouzaKey'] as $relationName) {
+            foreach (['divisionKey', 'zillaKey', 'upazilaKey', 'unionKey', 'municipalityKey', 'cityCorporationKey', 'wardKey', 'mouzaKey'] as $relationName) {
                 if (isset($relations[$relationName]) && is_string($relations[$relationName])) {
                     $parentKey = trim($relations[$relationName]);
                     break;
@@ -197,15 +200,18 @@ try {
     fclose($handle);
 
     // Mark records whose parent is absent or has an incompatible locality type.
-    $parentCheck = $pdo->prepare("SELECT c.id,c.locality_type,c.parent_source_key,p.locality_type AS parent_type
+    $parentCheck = $pdo->prepare("SELECT c.id,c.locality_type,c.parent_source_key,
+        COALESCE(p.locality_type,e.locality_type) AS parent_type,
+        p.validation_status AS parent_candidate_status
       FROM locality_import_candidates c
       LEFT JOIN locality_import_candidates p ON p.batch_id=c.batch_id AND p.source_record_key=c.parent_source_key
+      LEFT JOIN community_localities e ON e.source_publisher=? AND e.source_record_key=c.parent_source_key
       WHERE c.batch_id=? AND c.validation_status IN ('valid','warning') AND c.parent_source_key IS NOT NULL");
-    $parentCheck->execute([$batchId]);
+    $parentCheck->execute([$publisher,$batchId]);
     $updateCandidate = $pdo->prepare("UPDATE locality_import_candidates SET validation_status='invalid',validation_message=? WHERE id=?");
     while ($row = $parentCheck->fetch(PDO::FETCH_ASSOC)) {
         $expected = $allowedParents[$row['locality_type']] ?? [];
-        if (!$row['parent_type'] || !in_array($row['parent_type'], $expected, true)) {
+        if (!$row['parent_type'] || !in_array($row['parent_type'], $expected, true) || in_array((string) $row['parent_candidate_status'], ['invalid','duplicate_batch'], true)) {
             $updateCandidate->execute(['Parent record batch-এ নেই অথবা parent type অনুমোদিত নয়; source hierarchy যাচাই প্রয়োজন।', (int) $row['id']]);
         }
     }
