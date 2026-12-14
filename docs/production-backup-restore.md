@@ -54,3 +54,14 @@ A GitHub repository checkout or FTP deployment is **not** a complete backup.
 ## Current verification status
 
 This document is an operational procedure, not evidence that HostNin backups are enabled or that a restore has been performed. The hosting account's backup schedule, retention, off-site copy, and restore capability must be confirmed in the hosting control panel by an authorized account operator.
+
+
+## Admin Backup Operations register (Migration 028)
+
+The Admin route `/admin/backup-operations.php` is an evidence register, not a backup engine. A Super Admin may record an externally created backup, its scope, storage class, archive size, SHA-256 value, encryption/offsite flags and retention date. A record starts as **Recorded** and may be marked **Verified** only after the operator attests to full scope, encryption, an offsite copy, archive size and a checksum value.
+
+**Verified means the operator completed the metadata checklist.** The application does not access the archive, recompute its checksum, verify remote existence, or perform a restore. A restore rehearsal may be recorded only against a Verified backup and only for an isolated staging environment. The record captures the operator's result and summary; it does not independently prove the statement. Production restore is deliberately not exposed.
+
+Records are append-oriented: backup rows cannot be deleted through the Admin module, restore evidence is retained, and foreign-key restrictions prevent deleting a backup with restore-test history. Retention dates are reminders only. No archive is automatically deleted or purged.
+
+The module does not create/download/decrypt/restore archives, invoke shell commands, or store database credentials, configuration contents, archive paths, or download URLs. HostNin's actual backup schedule, archive existence, encryption and storage location must still be verified in the hosting control panel.
