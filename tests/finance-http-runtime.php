@@ -169,7 +169,7 @@ try {
         if (!preg_match('/\\n__HTTP_STATUS__:(\\d+)$/', (string)$output, $match)) {
             throw new RuntimeException('Parallel Finance review response did not include an HTTP status.');
         }
-        return ['status' => (int)$match[1], 'body' => substr((string)$output, 0, (int)strpos((string)$output, "\\n__HTTP_STATUS__"))];
+        return ['status' => (int)$match[1], 'body' => substr((string)$output, 0, (int)strpos((string)$output, "\n__HTTP_STATUS__"))];
     };
 
     $ready = false;
