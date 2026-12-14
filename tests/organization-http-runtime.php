@@ -253,6 +253,21 @@ try {
     }
     $committeeId = (int) $committee['id'];
 
+    // Public organization directory binds only active, in-term records and omits private contact fields.
+    $publicMemberInsert = $pdo->prepare("INSERT INTO committee_members(name_bn,name_en,designation_bn,designation_en,department_id,phone,email,term_start,term_end,sort_order,status,created_by) VALUES(?,?,?,?,NULL,?,?,?,?,?,'active',?)");
+    $publicMemberInsert->execute(['প্রকাশ্য পরীক্ষামূলক সদস্য','Public Runtime Member','সদস্য','Member','01700000022','private-org@example.invalid','2026-01-01','2027-12-31',20,$editorId]);
+    $publicOrg = $request('/organization.php');
+    if ($publicOrg['status'] !== 200 || strpos($publicOrg['body'], 'প্রকাশ্য পরীক্ষামূলক সদস্য') === false
+        || strpos($publicOrg['body'], 'সদস্য') === false
+        || strpos($publicOrg['body'], 'private-org@example.invalid') !== false
+        || strpos($publicOrg['body'], '01700000022') !== false) {
+        throw new RuntimeException('Public organization directory failed visibility, content, or private-field exclusion.');
+    }
+    $publicOrgEnglish = $request('/organization.php?lang=en', $publicOrg['cookies']);
+    if ($publicOrgEnglish['status'] !== 200 || strpos($publicOrgEnglish['body'], 'Public Runtime Member') === false) {
+        throw new RuntimeException('Public organization directory did not render English content.');
+    }
+
     list($page, $token) = $pageWithToken($editor);
     $beforeCommittee = (int) $pdo->query('SELECT COUNT(*) FROM committee_members')->fetchColumn();
     $invalidDate = $request('/admin/organization.php', $editor, [
