@@ -1,4 +1,4 @@
-name: PHP syntax check
+name: PHP syntax check # Homepage Builder bilingual validation included
 
 on:
   push:
