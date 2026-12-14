@@ -153,6 +153,10 @@ jobs:
         shell: bash
         run: bash tests/migration-027-media-library-contract.sh
 
+      - name: Verify Media Library Admin integration contracts
+        shell: bash
+        run: php tests/media-gallery-admin-contract.php
+
       - name: Verify SEO verification and sitemap contracts
         shell: bash
         run: bash tests/seo-contract.sh
