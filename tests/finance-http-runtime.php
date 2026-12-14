@@ -194,6 +194,22 @@ try {
     if ($request('/admin/finance.php', $accountsCookies)['status'] !== 200) throw new RuntimeException('Accounts role could not read Finance register.');
     if ($request('/admin/vouchers.php', $accountsCookies)['status'] !== 200) throw new RuntimeException('Accounts role could not create vouchers.');
 
+    if ($request('/admin/finance.php', $restrictedCookies)['status'] !== 403) throw new RuntimeException('Editor unexpectedly accessed Finance register.');
+    if ($request('/admin/receipt.php?no=CI-RECEIPT-ROLE-001', $restrictedCookies)['status'] !== 403) throw new RuntimeException('Editor unexpectedly accessed private donation receipt.');
+    if ($request('/admin/receipt.php?no=CI-RECEIPT-ROLE-001')['status'] !== 302) throw new RuntimeException('Unauthenticated receipt request was not redirected.');
+
+    // Receipt access follows the existing finance.view capability; donor details stay behind that gate.
+    $pdo->prepare('INSERT INTO donations(receipt_no,donor_name,amount,currency,purpose,payment_method,received_at,recorded_by) VALUES(?,?,?,?,?,?,NOW(),?)')
+        ->execute(['CI-RECEIPT-ROLE-001', 'CI Private Donor Record', 42.00, 'BDT', 'CI receipt scope', 'Cash', $accountsId]);
+    $receiptAllowed = $request('/admin/receipt.php?no=CI-RECEIPT-ROLE-001', $accountsCookies);
+    if ($receiptAllowed['status'] !== 200 || strpos($receiptAllowed['body'], 'CI Private Donor Record') === false) {
+        throw new RuntimeException('Accounts role could not view a receipt under finance.view.');
+    }
+    $receiptDenied = $request('/admin/receipt.php?no=CI-RECEIPT-ROLE-001', $restrictedCookies);
+    if ($receiptDenied['status'] !== 403 || strpos($receiptDenied['body'], 'CI Private Donor Record') !== false) {
+        throw new RuntimeException('Receipt donor details escaped the finance.view permission boundary.');
+    }
+
     // Payment review: one approval creates exactly one donation + one legacy income row.
     $submission = $pdo->prepare("INSERT INTO donation_payment_submissions(donor_name,donor_phone,amount,purpose,provider,account_type,transaction_id,status) VALUES('Synthetic Donor','0000000000',125.50,'CI test donation','bkash','personal','CI-TX-APPROVE-001','pending')");
     $submission->execute();
