@@ -32,3 +32,8 @@ if grep -Eiq 'password|secret|database_url|config\.php.*(value|input)' "$PAGE"; 
   exit 1
 fi
 echo "PASS: Backup Operations authorization, CSRF, audit, immutable restore evidence and no-archive-execution contracts."
+
+# Backup verification must enforce the selected backup type's coverage policy.
+grep -Fq "backup_ops_has_required_coverage(\$backup)" "$PAGE"
+grep -Fq "includes_private_evidence" "$ROOT/includes/backup_operations.php"
+echo "PASS: backup verification uses backup-type-aware coverage policy"
