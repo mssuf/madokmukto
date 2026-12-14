@@ -113,6 +113,8 @@ try {
     $publisherId = (int) $pdo->lastInsertId();
     $insert->execute(['CI System Health Super Admin', 'health-super@example.invalid', $hash, 'super_admin', 'active']);
     $healthSuperAdminId = (int) $pdo->lastInsertId();
+    $insert->execute(['CI Gallery Reviewer', 'gallery-reviewer@example.invalid', $hash, 'reviewer', 'active']);
+    $galleryReviewerId = (int) $pdo->lastInsertId();
 
     $server = proc_open(
         [PHP_BINARY, '-S', '127.0.0.1:18765', '-t', $root],
@@ -208,6 +210,9 @@ try {
 
     // System Health: enforce role boundary and exercise the real authenticated read-only page.
     $creatorCookies = $login('creator@example.invalid');
+    $galleryReviewerCookies = $login('gallery-reviewer@example.invalid');
+    $galleryRoleDenied = $request('/admin/gallery.php', $galleryReviewerCookies);
+    if ($galleryRoleDenied['status'] !== 403) throw new RuntimeException('Reviewer unexpectedly accessed Media Library: HTTP ' . $galleryRoleDenied['status']);
     $healthDenied = $request('/admin/system-health.php', $creatorCookies);
     if ($healthDenied['status'] !== 403) {
         throw new RuntimeException('Editor unexpectedly accessed System Health: HTTP ' . $healthDenied['status']);
@@ -465,6 +470,32 @@ try {
         if (!is_file($galleryStoredFile)) throw new RuntimeException('Media Gallery uploaded file was not stored.');
         if (!is_file($root . '/uploads/gallery/.htaccess')) throw new RuntimeException('Media Gallery executable-file protection was not created.');
 
+        // Metadata edit must validate CSRF, preserve the original file, and audit the change.
+        $galleryPage = $request('/admin/gallery.php', $creatorCookies);
+        $editToken = $csrf($galleryPage['body']);
+        $badCsrfEdit = $request('/admin/gallery.php', $creatorCookies, [
+            'csrf' => 'invalid-token', 'action' => 'edit', 'id' => (string) $galleryRow['id'],
+            'title_bn' => 'Forged title', 'title_en' => 'Forged title', 'alt_text' => 'Forged alt',
+        ]);
+        if ($badCsrfEdit['status'] !== 200 || strpos($badCsrfEdit['body'], 'সেশন যাচাই হয়নি') === false) {
+            throw new RuntimeException('Media Gallery accepted an edit without a valid CSRF token.');
+        }
+        $unchangedTitle = $pdo->query('SELECT title_bn FROM media_gallery WHERE id=' . (int) $galleryRow['id'])->fetchColumn();
+        if ($unchangedTitle !== 'Gallery QA ছবি') throw new RuntimeException('Invalid CSRF edit changed Media Gallery metadata.');
+        $galleryEdited = $request('/admin/gallery.php', $creatorCookies, [
+            'csrf' => $editToken, 'action' => 'edit', 'id' => (string) $galleryRow['id'],
+            'title_bn' => 'Gallery QA সম্পাদিত', 'title_en' => 'Gallery QA edited',
+            'alt_text' => 'Edited synthetic CI image',
+        ]);
+        if ($galleryEdited['status'] !== 302) throw new RuntimeException('Media Gallery metadata edit failed: HTTP ' . $galleryEdited['status']);
+        $editedRow = $pdo->query('SELECT title_bn,title_en,alt_text,file_path FROM media_gallery WHERE id=' . (int) $galleryRow['id'])->fetch();
+        if (!$editedRow || $editedRow['title_bn'] !== 'Gallery QA সম্পাদিত'
+            || $editedRow['title_en'] !== 'Gallery QA edited'
+            || $editedRow['alt_text'] !== 'Edited synthetic CI image'
+            || $editedRow['file_path'] !== $galleryRow['file_path'] || !is_file($galleryStoredFile)) {
+            throw new RuntimeException('Media Gallery metadata edit did not persist safely or changed the stored file.');
+        }
+
         $galleryPage = $request('/admin/gallery.php', $creatorCookies);
         $galleryToken = $csrf($galleryPage['body']);
         $galleryPublished = $request('/admin/gallery.php', $creatorCookies, [
@@ -540,8 +571,8 @@ try {
         if ($restored !== 'draft' || !is_file($galleryStoredFile)) throw new RuntimeException('Media Gallery restore did not retain file and return it as draft.');
         $trashCount = (int) $pdo->query('SELECT COUNT(*) FROM media_gallery_trash WHERE media_id=' . (int) $galleryRow['id'])->fetchColumn();
         if ($trashCount !== 0) throw new RuntimeException('Media Gallery restore did not remove the trash record.');
-        $galleryAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE entity_type='media_gallery' AND entity_id=" . (int) $galleryRow['id'] . " AND action IN ('gallery_image_uploaded','gallery_status_changed','gallery_image_trashed','gallery_image_restored')")->fetchColumn();
-        if ($galleryAudit !== 5) throw new RuntimeException('Media Gallery upload/status/trash/restore audit events were not persisted.');
+        $galleryAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE entity_type='media_gallery' AND entity_id=" . (int) $galleryRow['id'] . " AND action IN ('gallery_image_uploaded','gallery_metadata_updated','gallery_status_changed','gallery_image_trashed','gallery_image_restored')")->fetchColumn();
+        if ($galleryAudit !== 6) throw new RuntimeException('Media Gallery upload/edit/status/trash/restore audit events were not persisted.');
     } finally {
         if (is_file($galleryFixture)) unlink($galleryFixture);
     }
