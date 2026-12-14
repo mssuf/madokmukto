@@ -98,12 +98,13 @@ try {
     $password = 'CI-Community-' . bin2hex(random_bytes(16));
     $hash = password_hash($password, PASSWORD_DEFAULT);
     $insert = $pdo->prepare('INSERT INTO admin_users(name,email,password_hash,role,status) VALUES(?,?,?,?,?)');
-    foreach ([
+    $syntheticAccounts = [
         ['CI Community Admin', 'community-admin@example.invalid', 'admin'],
         ['CI Community Editor', 'community-editor@example.invalid', 'editor'],
         ['CI Community Reviewer', 'community-reviewer@example.invalid', 'reviewer'],
         ['CI Community Accounts', 'community-accounts@example.invalid', 'accounts'],
-    ] as [$person, $email, $role]) $insert->execute([$person, $email, $hash, $role, 'active']);
+    ];
+    foreach ($syntheticAccounts as $account) $insert->execute([$account[0], $account[1], $hash, $account[2], 'active']);
 
     $server = proc_open(
         [PHP_BINARY, '-S', '127.0.0.1:18767', '-t', $root],
@@ -113,7 +114,7 @@ try {
     );
     if (!is_resource($server)) throw new RuntimeException('Could not start isolated Community Data HTTP server.');
 
-    $request = static function (string $path, array $cookies = [], ?array $post = null, ?array $upload = null) {
+    $request = static function (string $path, array $cookies = [], $post = null, $upload = null) {
         $headers = [];
         if ($cookies) {
             $pairs = [];
@@ -217,7 +218,8 @@ try {
         'csrf' => $editorToken, 'action' => 'verify_household', 'id' => (string) $caseId,
         'verification_status' => 'verified',
     ]);
-    if ($editorVerify['status'] !== 403) throw new RuntimeException('Editor unexpectedly passed household verification permission gate.');
+    if ($editorVerify['status'] !== 200 || strpos($editorVerify['body'], 'যাচাইয়ের অনুমতি নেই') === false) throw new RuntimeException('Editor household verification was not denied at the action boundary.');
+    if ((int) $pdo->query('SELECT COUNT(*) FROM household_verification_history WHERE household_case_id=' . $caseId)->fetchColumn() !== 0) throw new RuntimeException('Unauthorized Editor verification changed household history.');
 
     $reviewerPage = $request('/admin/community-data.php', $reviewer);
     $reviewToken = $csrf($reviewerPage['body']);
