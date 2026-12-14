@@ -7,6 +7,7 @@ $read = function (string $path) use ($root): string {
     return $value;
 };
 $script = $read('scripts/locality-import-preview.php');
+$adapter = $read('includes/locality-import-adapter.php');
 $page = $read('admin/locality-import.php');
 $migration = $read('database/migrations/030_locality_import_preview.sql');
 $databaseUpdate = $read('admin/database-update.php');
@@ -16,6 +17,8 @@ $publicApi = $read('locality-options.php');
 $checks = [
     [$script, "if (PHP_SAPI !== 'cli')", 'CLI-only import runner'],
     [$script, 'hash_file(', 'input checksum'],
+    [$script, "locality_import_parent_key(\$record, \$type)", 'source-aware immediate parent resolver'],
+    [$adapter, "'village' => ['unionKey', 'wardKey', 'mouzaKey']", 'village parent prioritizes union-level relationship'],
     [$script, 'is_link(', 'reject symlink input'],
     [$script, "validation_status='duplicate_batch'", 'same-batch duplicate detection'],
     [$script, 'duplicate_existing', 'existing source-key duplicate detection'],
