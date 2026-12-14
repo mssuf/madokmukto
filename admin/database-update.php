@@ -41,6 +41,7 @@ $migrations = [
     '027' => '027_media_library_usage_and_trash.sql',
     '028' => '028_backup_operations.sql',
     '029' => '029_nationwide_locality_hierarchy.sql',
+    '030' => '030_locality_import_preview.sql',
 ];
 $requiredTables = [
     '002' => ['media_gallery'],
@@ -71,6 +72,7 @@ $requiredTables = [
     '027' => ['media_gallery_usage', 'media_gallery_trash'],
     '028' => ['backup_operations', 'backup_restore_tests'],
     '029' => ['community_localities'],
+    '030' => ['locality_import_batches', 'locality_import_candidates'],
 ];
 
 function db_update_table_exists(PDO $pdo, string $table): bool
