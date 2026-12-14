@@ -233,7 +233,11 @@ try {
     if ($csv['status'] !== 200 || substr($csv['body'], 0, 3) !== "\xEF\xBB\xBF"
         || strpos($csv['body'], 'Page path,Page title,Page views,Unique visitors,Live visitors') === false
         || strpos($csv['body'], '/analytics-ci-current') === false) {
-        throw new RuntimeException('Analytics CSV export is missing UTF-8 BOM, expected columns or fixture rows.');
+        throw new RuntimeException('Analytics CSV export mismatch: HTTP=' . $csv['status']
+            . ', prefix=' . bin2hex(substr($csv['body'], 0, 8))
+            . ', header=' . (strpos($csv['body'], 'Page path,Page title,Page views,Unique visitors,Live visitors') !== false ? 'yes' : 'no')
+            . ', fixture=' . (strpos($csv['body'], '/analytics-ci-current') !== false ? 'yes' : 'no')
+            . ', bytes=' . strlen($csv['body']) . ', sample=' . substr($csv['body'], 0, 500));
     }
     $csvHeaders = implode("\n", $csv['headers']);
     if (stripos($csvHeaders, 'text/csv') === false || stripos($csvHeaders, 'attachment; filename=') === false) {
