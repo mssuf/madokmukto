@@ -211,6 +211,9 @@ function admin_role_can(string $role, string $permission): bool
         'database.manage' => ['super_admin'],
         'website.settings.manage' => ['super_admin', 'admin'],
         'website.navigation.manage' => ['super_admin', 'admin'],
+        'homepage.content.manage' => ['super_admin', 'admin', 'editor'],
+        'homepage.content.approve' => ['super_admin', 'admin'],
+        'homepage.content.publish' => ['super_admin', 'admin'],
     ];
 
     return isset($grants[$permission]) && in_array($role, $grants[$permission], true);
