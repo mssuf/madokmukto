@@ -167,8 +167,9 @@ try {
     $submission->execute();
     $submissionId = (int) $pdo->lastInsertId();
     $page = $request('/admin/donation-payments.php', $accountsCookies);
+    $approvalToken = $csrf($page['body']);
     $approved = $request('/admin/donation-payments.php', $accountsCookies, [
-        'csrf' => $csrf($page['body']), 'action' => 'review', 'submission_id' => (string) $submissionId,
+        'csrf' => $approvalToken, 'action' => 'review', 'submission_id' => (string) $submissionId,
         'decision' => 'approve', 'admin_note' => 'CI synthetic verification',
     ]);
     if ($approved['status'] !== 200 || strpos($approved['body'], 'পেমেন্ট যাচাই করে অনুমোদন করা হয়েছে') === false) { $diagnosticHtml = preg_replace('#<style\\b[^>]*>.*?</style>#is', '', $approved['body']); throw new RuntimeException('Donation approval POST failed: HTTP ' . $approved['status'] . '; response=' . substr(trim(strip_tags((string) $diagnosticHtml)), -1200)); }
@@ -177,9 +178,8 @@ try {
     $donationCount = (int) $pdo->query('SELECT COUNT(*) FROM donations WHERE payment_reference="CI-TX-APPROVE-001"')->fetchColumn();
     $incomeCount = (int) $pdo->query('SELECT COUNT(*) FROM finance_transactions WHERE reference_no=(SELECT receipt_no FROM donations WHERE id=' . (int) $approvedState['donation_id'] . ') AND transaction_type="income"')->fetchColumn();
     if ($donationCount !== 1 || $incomeCount !== 1) throw new RuntimeException('Donation approval did not create exactly one donation and one income entry.');
-    $page = $request('/admin/donation-payments.php', $accountsCookies);
     $duplicateApproval = $request('/admin/donation-payments.php', $accountsCookies, [
-        'csrf' => $csrf($page['body']), 'action' => 'review', 'submission_id' => (string) $submissionId,
+        'csrf' => $approvalToken, 'action' => 'review', 'submission_id' => (string) $submissionId,
         'decision' => 'approve', 'admin_note' => 'Duplicate CI attempt',
     ]);
     if ($duplicateApproval['status'] !== 200 || strpos($duplicateApproval['body'], 'এই আবেদনটি আর অপেক্ষমাণ নেই') === false || (int) $pdo->query('SELECT COUNT(*) FROM donations WHERE payment_reference="CI-TX-APPROVE-001"')->fetchColumn() !== 1) {
