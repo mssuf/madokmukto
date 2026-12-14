@@ -58,3 +58,12 @@ if grep -Eq "WHEN l\.locality_type='village' AND p\.locality_type='ward' THEN 'v
 fi
 
 echo "PASS: migration 010 preserves curated provenance and does not infer verified village-to-ward relationships"
+
+if grep -Fq "'SELECT 1'" "$migration"; then
+  echo "FAIL: migration 010 replay branch returns an unconsumed result set"
+  exit 1
+fi
+grep -Fq "'SET @migration_010_noop = 1'" "$migration" || {
+  echo "FAIL: migration 010 replay branch must use a no-result no-op statement"
+  exit 1
+}
