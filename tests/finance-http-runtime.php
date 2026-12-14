@@ -235,6 +235,27 @@ try {
     if ((int) $adjustmentRow['reversal_transaction_id'] < 1 || (int) $adjustmentRow['replacement_transaction_id'] < 1) throw new RuntimeException('Finance adjustment reversal/replacement provenance is missing.');
     if ($pdo->query('SELECT amount FROM finance_transactions WHERE id=' . (int) $adjustmentRow['replacement_transaction_id'])->fetchColumn() !== '175.25') throw new RuntimeException('Finance adjustment replacement amount is incorrect.');
 
+    // Adjustment maker-checker also rejects a requester's own review.
+    $pdo->exec("INSERT INTO finance_transactions(transaction_type,category,amount,description,transaction_date,reference_no,recorded_by) VALUES('income','CI self-review source',45.00,'Synthetic self-review record',CURDATE(),'CI-ADJ-SELF-001'," . $makerId . ")");
+    $selfSourceId = (int) $pdo->lastInsertId();
+    $selfPage = $request('/admin/finance-adjustments.php', $makerCookies);
+    $selfRequest = $request('/admin/finance-adjustments.php', $makerCookies, [
+        'csrf' => $csrf($selfPage['body']), 'action' => 'request', 'transaction_id' => (string) $selfSourceId,
+        'proposed_type' => 'income', 'proposed_category' => 'CI self-review replacement',
+        'proposed_amount' => '45.00', 'proposed_date' => date('Y-m-d'),
+        'proposed_description' => 'Synthetic self-review replacement', 'reason' => 'CI maker-checker denial test',
+    ]);
+    if ($selfRequest['status'] !== 302) throw new RuntimeException('Self-review adjustment request could not be created.');
+    $selfAdjustmentId = (int) $pdo->query('SELECT id FROM finance_adjustment_requests WHERE transaction_id=' . $selfSourceId . ' ORDER BY id DESC LIMIT 1')->fetchColumn();
+    $selfPage = $request('/admin/finance-adjustments.php', $makerCookies);
+    $selfDecision = $request('/admin/finance-adjustments.php', $makerCookies, [
+        'csrf' => $csrf($selfPage['body']), 'action' => 'approve', 'request_id' => (string) $selfAdjustmentId,
+        'review_note' => 'Must be denied',
+    ]);
+    if ($selfDecision['status'] !== 200 || $pdo->query('SELECT status FROM finance_adjustment_requests WHERE id=' . $selfAdjustmentId)->fetchColumn() !== 'pending') {
+        throw new RuntimeException('Finance adjustment requester was able to approve their own request.');
+    }
+
     // Voucher maker-checker: balanced voucher remains pending until a different Admin posts it.
     $cashAccount = (int) $pdo->query("SELECT id FROM chart_of_accounts WHERE account_code='1100' AND is_active=1 AND is_group=0")->fetchColumn();
     $incomeAccount = (int) $pdo->query("SELECT id FROM chart_of_accounts WHERE account_code='4100' AND is_active=1 AND is_group=0")->fetchColumn();
@@ -273,7 +294,7 @@ try {
     if (number_format((float) $totals['debit_total'], 2, '.', '') !== number_format((float) $totals['credit_total'], 2, '.', '')) throw new RuntimeException('Posted Trial Balance is not balanced.');
 
     $auditCount = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action IN ('donation_submission_approve','donation_submission_reject','finance_adjustment_requested','finance_adjustment_approved','journal_voucher_submitted','journal_voucher_posted')")->fetchColumn();
-    if ($auditCount !== 6) throw new RuntimeException('Expected Finance audit events were not persisted; found ' . $auditCount . '.');
+    if ($auditCount !== 7) throw new RuntimeException('Expected Finance audit events were not persisted; found ' . $auditCount . '.');
 
     echo "PASS: isolated Finance HTTP login, role boundaries, payment approve/reject and deduplication, adjustment maker-checker/reversal, balanced voucher posting, Trial Balance and audit events.\n";
 } finally {
