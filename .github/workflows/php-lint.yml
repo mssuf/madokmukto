@@ -450,6 +450,39 @@ jobs:
           COMMUNITY_TEST_DB_PASSWORD: ci-community-password
         run: php tests/community-data-http-runtime.php
 
+  members-volunteers-http-runtime:
+    name: Members and Volunteers authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-members-volunteers-password
+          MYSQL_DATABASE: members_volunteers_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-members-volunteers-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO and mbstring
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring
+          coverage: none
+      - name: Exercise authenticated Members and Volunteers CRUD, role gates and transaction safety
+        env:
+          MEMBERS_VOLUNTEERS_TEST_DB_HOST: 127.0.0.1
+          MEMBERS_VOLUNTEERS_TEST_DB_NAME: members_volunteers_http_test
+          MEMBERS_VOLUNTEERS_TEST_DB_USER: root
+          MEMBERS_VOLUNTEERS_TEST_DB_PASSWORD: ci-members-volunteers-password
+        run: php tests/members-volunteers-http-runtime.php
+
   production-responsive-browser-qa:
     name: Production responsive browser QA (read-only)
     runs-on: ubuntu-24.04
