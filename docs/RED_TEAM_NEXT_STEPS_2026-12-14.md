@@ -111,3 +111,16 @@ Only after the target-root mapping, secrets presence, current-head tests and rel
 - Commit: 38480ff48163f4e7d8f7b5ed83b6e2d054a3ef6d. Re-fetch verified all new assertions are present.
 - PHP syntax workflow #1198 (run ID 49270370939) passed its PHP lint and contract-check job. Remaining parallel MySQL/runtime jobs were still running at the time of this update; Finance HTTP/MySQL runtime result is pending.
 - Next: confirm the Finance HTTP/MySQL runtime result; then continue the next approved Admin/Public task and keep the browser QA / deployment gates open until independently verified.
+
+
+## 9. Private evidence download authorization regression — 2026-12-14
+
+- Extended `tests/community-data-http-runtime.php` on the development branch; no production code, role grants, schema, or data were changed.
+- Added direct-route checks that unauthenticated evidence downloads redirect to Admin login and malformed evidence IDs return 404.
+- Confirmed successful evidence download is accompanied by the required `development_issue_evidence_downloaded` audit event.
+- Strengthened denied-role checks so Editor and Accounts receive HTTP 403 and no private evidence bytes.
+- Commit: `a1a8798713c2c23ee90d71e7b83e7836484c9a8c`; re-fetch verified all four assertions are present.
+- GitHub Actions run #1200 (ID `49271254700`) completed all 26 jobs successfully, including the Community Data authenticated HTTP/MySQL runtime executing the updated evidence-download tests.
+- The responsive browser job completed, but the actual mobile/tablet/desktop viewport test was skipped because no approved staging URL was configured. Responsive browser acceptance remains open.
+- Current development PR remains Draft and unmerged. No production deployment or database change was performed.
+- Next: continue the bounded Public Website/Admin work; obtain an approved isolated staging target for visual/browser QA and close the separately listed HostNin deployment evidence gates before release.
