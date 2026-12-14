@@ -1,0 +1,90 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Fixed, code-owned homepage section registry. Admin can only change visibility;
+ * markup, order, icons, media, CSS and behavior remain owned by the existing templates.
+ */
+function madokmukto_homepage_section_registry(): array
+{
+    return [
+        'hero' => ['label' => 'Hero / প্রধান পরিচিতি', 'default' => true],
+        'impact' => ['label' => 'Impact strip / পরিচিতি ব্যান্ড', 'default' => true],
+        'quick-links' => ['label' => 'Quick links / দ্রুত লিংক', 'default' => true],
+        'about' => ['label' => 'About / আমাদের সম্পর্কে', 'default' => true],
+        'work' => ['label' => 'Work / কার্যক্রমের ক্ষেত্র', 'default' => true],
+        'news' => ['label' => 'News / সংবাদ', 'default' => true],
+        'activities' => ['label' => 'Activities / কার্যক্রম', 'default' => true],
+        'pages' => ['label' => 'Pages / তথ্য পেজ', 'default' => true],
+        'community-impact' => ['label' => 'Community impact / জনকল্যাণ তথ্য', 'default' => true],
+        'community-submit' => ['label' => 'Community submission / তথ্য জমা', 'default' => true],
+        'funds' => ['label' => 'Funds / প্রকল্প ও তহবিল', 'default' => true],
+        'gallery' => ['label' => 'Gallery / গ্যালারি', 'default' => true],
+        'participate' => ['label' => 'Participate / অংশগ্রহণ', 'default' => true],
+        'faq' => ['label' => 'FAQ / সাধারণ জিজ্ঞাসা', 'default' => true],
+        'callout' => ['label' => 'Callout / আহ্বান ব্যান্ড', 'default' => true],
+        'contact' => ['label' => 'Contact / যোগাযোগ', 'default' => true],
+    ];
+}
+
+function madokmukto_homepage_default_payload(): array
+{
+    $sections = [];
+    foreach (madokmukto_homepage_section_registry() as $key => $definition) {
+        $sections[$key] = ['visible' => (bool) $definition['default']];
+    }
+    return ['schema_version' => 1, 'sections' => $sections];
+}
+
+function madokmukto_homepage_validate_payload($payload): array
+{
+    $registry = madokmukto_homepage_section_registry();
+    if (!is_array($payload) || array_keys($payload) !== ['schema_version', 'sections']
+        || (int) ($payload['schema_version'] ?? 0) !== 1 || !is_array($payload['sections'])
+        || array_diff(array_keys($payload['sections']), array_keys($registry))
+        || array_diff(array_keys($registry), array_keys($payload['sections']))) {
+        throw new InvalidArgumentException('Homepage payload schema is invalid.');
+    }
+    $clean = ['schema_version' => 1, 'sections' => []];
+    foreach ($registry as $key => $definition) {
+        $section = $payload['sections'][$key] ?? null;
+        if (!is_array($section) || array_keys($section) !== ['visible']
+            || !is_bool($section['visible'])) {
+            throw new InvalidArgumentException('Invalid homepage section: ' . $key);
+        }
+        $clean['sections'][$key] = ['visible' => $section['visible']];
+    }
+    return $clean;
+}
+
+/** Public rendering reads only the approved publication pointer; failures preserve current markup. */
+function madokmukto_homepage_public_payload(): array
+{
+    static $payload = null;
+    if (is_array($payload)) return $payload;
+    $payload = madokmukto_homepage_default_payload();
+    try {
+        $pdo = require __DIR__ . '/db.php';
+        $stmt = $pdo->query(
+            'SELECT r.payload_json FROM homepage_publication p
+             INNER JOIN homepage_revisions r ON r.id = p.revision_id AND r.status = \'published\'
+             WHERE p.id = 1 LIMIT 1'
+        );
+        $json = $stmt->fetchColumn();
+        if (is_string($json) && $json !== '') {
+            $decoded = json_decode($json, true);
+            $payload = madokmukto_homepage_validate_payload($decoded);
+        }
+    } catch (Throwable $ignored) {
+        // Before migration or during DB outages, retain the existing hard-coded homepage.
+    }
+    return $payload;
+}
+
+function madokmukto_homepage_section_visible(string $key): bool
+{
+    $registry = madokmukto_homepage_section_registry();
+    if (!isset($registry[$key])) return true;
+    $payload = madokmukto_homepage_public_payload();
+    return (bool) ($payload['sections'][$key]['visible'] ?? $registry[$key]['default']);
+}
