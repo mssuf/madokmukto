@@ -583,6 +583,39 @@ jobs:
           SITE_SETTINGS_TEST_DB_PASSWORD: ci-site-settings-password
         run: php tests/site-settings-http-runtime.php
 
+  notifications-http-runtime:
+    name: Admin Notifications authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-notifications-password
+          MYSQL_DATABASE: notifications_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-notifications-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO and mbstring
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring
+          coverage: none
+      - name: Exercise private inbox isolation, recipient ownership and manager-only sending
+        env:
+          NOTIFICATIONS_TEST_DB_HOST: 127.0.0.1
+          NOTIFICATIONS_TEST_DB_NAME: notifications_http_test
+          NOTIFICATIONS_TEST_DB_USER: root
+          NOTIFICATIONS_TEST_DB_PASSWORD: ci-notifications-password
+        run: php tests/notifications-http-runtime.php
+
   production-responsive-browser-qa:
     name: Production responsive browser QA (read-only)
     runs-on: ubuntu-24.04
