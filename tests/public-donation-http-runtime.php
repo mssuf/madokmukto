@@ -163,7 +163,7 @@ try {
 
     list($page, $token) = $freshPage();
     if (strpos($page['body'], '01700000041') === false
-        || strpos($page['body'], 'CI Winter Fund') === false
+        || strpos($page['body'], 'পরীক্ষামূলক শীত সহায়তা তহবিল') === false
         || strpos($page['body'], 'campaign-ci-winter-fund') === false
         || strpos($page['body'], '01700000042') !== false) {
         throw new RuntimeException('Public Donation page did not expose only the enabled channel and active fund campaign.');
