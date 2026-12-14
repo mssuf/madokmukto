@@ -204,7 +204,9 @@ try {
 
     // Recipient ownership must be enforced even for a forged mark_read ID.
     list($page, $token) = $pageWithToken($admin);
-    $adminOnlyId = (int) $pdo->query("INSERT INTO admin_notifications(recipient_admin_id,title,body,priority) VALUES($adminId,'Admin-only CI notice','Admin private body','info')")->lastInsertId();
+    $insertOwn = $pdo->prepare('INSERT INTO admin_notifications(recipient_admin_id,title,body,priority) VALUES(?,?,?,?)');
+    $insertOwn->execute([$adminId, 'Admin-only CI notice', 'Admin private body', 'info']);
+    $adminOnlyId = (int) $pdo->lastInsertId();
     $forged = $request('/admin/notifications.php', $editor, [
         'csrf' => $csrf($editorPage['body']), 'action' => 'mark_read', 'id' => (string) $adminOnlyId,
     ]);
@@ -222,7 +224,8 @@ try {
     if ($pdo->query('SELECT read_at FROM admin_notifications WHERE id=' . $privateId)->fetchColumn() === null) {
         throw new RuntimeException('Recipient could not mark their own notification as read.');
     }
-    $editorUnreadId = (int) $pdo->query("INSERT INTO admin_notifications(recipient_admin_id,title,body,priority) VALUES($editorId,'Editor unread','Unread test','info')")->lastInsertId();
+    $insertOwn->execute([$editorId, 'Editor unread', 'Unread test', 'info']);
+    $editorUnreadId = (int) $pdo->lastInsertId();
     list($adminPage, $adminToken) = $pageWithToken($admin);
     $adminMarkAll = $request('/admin/notifications.php', $admin, [
         'csrf' => $adminToken, 'action' => 'mark_all_read',
