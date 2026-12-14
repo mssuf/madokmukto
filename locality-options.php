@@ -18,33 +18,43 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
 try {
     $pdo = require __DIR__ . '/includes/db.php';
     $mode = (string) ($_GET['mode'] ?? '');
-    if ($mode === 'roots') {
-        $term = trim((string) ($_GET['q'] ?? ''));
-        if (strlen($term) < 2 || strlen($term) > 160) {
-            locality_json(['ok'=>true,'items'=>[],'message'=>'কমপক্ষে ২ অক্ষর লিখে এলাকা খুঁজুন।']);
-        }
-        $like = str_replace(['\\','%','_'], ['\\\\','\\%','\\_'], $term) . '%';
-        $query = $pdo->prepare("SELECT id,parent_id,locality_type AS type,COALESCE(NULLIF(name_bn,''),name_en) AS name
-          FROM community_localities
-          WHERE is_active=1 AND locality_type IN ('union','municipality','city_corporation')
-            AND (name_bn LIKE ? OR name_en LIKE ? OR code LIKE ?)
-          ORDER BY sort_order,name_bn,id LIMIT 50");
-        $query->execute([$like,$like,$like]);
-        locality_json(['ok'=>true,'items'=>$query->fetchAll(PDO::FETCH_ASSOC),'limit'=>50]);
+    if ($mode === 'top') {
+        $query = $pdo->query("SELECT id,parent_id,locality_type AS type,COALESCE(NULLIF(name_bn,''),name_en) AS name
+          FROM community_localities WHERE is_active=1 AND locality_type='division'
+          ORDER BY sort_order,name_bn,id LIMIT 20");
+        locality_json(['ok'=>true,'items'=>$query->fetchAll(PDO::FETCH_ASSOC)]);
     }
     if ($mode === 'children') {
         $parentId = (int) ($_GET['parent_id'] ?? 0);
-        if ($parentId < 1) locality_json(['ok'=>false,'items'=>[],'message'=>'প্রশাসনিক এলাকার পরিচয় সঠিক নয়।'],400);
+        if ($parentId < 1) locality_json(['ok'=>false,'items'=>[],'message'=>'অভিভাবক এলাকার পরিচয় সঠিক নয়।'],400);
+        $parent = $pdo->prepare("SELECT locality_type FROM community_localities WHERE id=? AND is_active=1 LIMIT 1");
+        $parent->execute([$parentId]);
+        $parentType = $parent->fetchColumn();
+        if (!in_array($parentType, ['division','district','upazila'], true)) {
+            locality_json(['ok'=>false,'items'=>[],'message'=>'এই স্তরের অধীন এলাকা নির্বাচন করা যাবে না।'],404);
+        }
+        $query = $pdo->prepare("SELECT id,parent_id,locality_type AS type,COALESCE(NULLIF(name_bn,''),name_en) AS name
+          FROM community_localities WHERE parent_id=? AND is_active=1
+          ORDER BY FIELD(locality_type,'district','upazila','city_corporation','union','municipality'),sort_order,name_bn,id
+          LIMIT 1001");
+        $query->execute([$parentId]);
+        $items = $query->fetchAll(PDO::FETCH_ASSOC);
+        $truncated = count($items) > 1000;
+        if ($truncated) $items = array_slice($items,0,1000);
+        locality_json(['ok'=>true,'items'=>$items,'truncated'=>$truncated,'limit'=>1000]);
+    }
+    if ($mode === 'places') {
+        $parentId = (int) ($_GET['parent_id'] ?? 0);
+        if ($parentId < 1) locality_json(['ok'=>false,'items'=>[],'message'=>'ইউনিয়ন/পৌরসভা/সিটি কর্পোরেশনের পরিচয় সঠিক নয়।'],400);
         $root = $pdo->prepare("SELECT id FROM community_localities WHERE id=? AND is_active=1 AND locality_type IN ('union','municipality','city_corporation') LIMIT 1");
         $root->execute([$parentId]);
-        if (!$root->fetchColumn()) locality_json(['ok'=>false,'items'=>[],'message'=>'প্রশাসনিক এলাকাটি পাওয়া যায়নি।'],404);
+        if (!$root->fetchColumn()) locality_json(['ok'=>false,'items'=>[],'message'=>'নির্বাচিত প্রশাসনিক এলাকা পাওয়া যায়নি।'],404);
         $query = $pdo->prepare("SELECT l.id,l.parent_id,l.locality_type AS type,COALESCE(NULLIF(l.name_bn,''),l.name_en) AS name
           FROM community_localities l
           LEFT JOIN community_localities p ON p.id=l.parent_id AND p.is_active=1
           LEFT JOIN community_localities g ON g.id=p.parent_id AND g.is_active=1
           LEFT JOIN community_localities h ON h.id=g.parent_id AND h.is_active=1
-          WHERE l.is_active=1
-            AND l.locality_type IN ('ward','mouza','village','neighbourhood')
+          WHERE l.is_active=1 AND l.locality_type IN ('ward','mouza','village','neighbourhood')
             AND (l.parent_id=? OR p.parent_id=? OR g.parent_id=? OR h.parent_id=?)
           ORDER BY FIELD(l.locality_type,'ward','mouza','village','neighbourhood'),l.sort_order,l.name_bn,l.id
           LIMIT 1001");
