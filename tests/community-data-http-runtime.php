@@ -1,0 +1,349 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Isolated Community Data authenticated HTTP + MySQL acceptance.
+ * Uses only a disposable CI database and synthetic accounts. Never targets production.
+ */
+$root = dirname(__DIR__);
+$host = getenv('COMMUNITY_TEST_DB_HOST') ?: '127.0.0.1';
+$port = getenv('COMMUNITY_TEST_DB_PORT') ?: '3306';
+$name = getenv('COMMUNITY_TEST_DB_NAME') ?: 'community_http_test';
+$dbUser = getenv('COMMUNITY_TEST_DB_USER') ?: 'root';
+$dbPassword = getenv('COMMUNITY_TEST_DB_PASSWORD') ?: '';
+$pdo = new PDO(
+    sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', $host, $port, $name),
+    $dbUser,
+    $dbPassword,
+    [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]
+);
+
+$configDir = $root . '/config';
+$configPath = $configDir . '/config.php';
+if (!is_dir($configDir)) mkdir($configDir, 0755, true);
+if (is_file($configPath)) throw new RuntimeException('Refusing to overwrite an existing private config.php in CI.');
+$config = [
+    'app_name' => 'Community Data HTTP CI',
+    'base_url' => 'http://127.0.0.1:18767',
+    'timezone' => 'Asia/Dhaka',
+    'database' => ['host' => $host, 'name' => $name, 'user' => $dbUser, 'password' => $dbPassword, 'charset' => 'utf8mb4'],
+];
+file_put_contents($configPath, "<?php\nreturn " . var_export($config, true) . ";\n");
+
+$server = null;
+$logPath = sys_get_temp_dir() . '/madokmukto-community-http-' . getmypid() . '.log';
+$createdEvidence = [];
+try {
+    $pdo->exec("CREATE TABLE admin_users (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, name VARCHAR(150) NOT NULL,
+        email VARCHAR(190) NOT NULL, password_hash VARCHAR(255) NOT NULL,
+        role VARCHAR(32) NOT NULL, status VARCHAR(16) NOT NULL DEFAULT 'active',
+        last_login_at DATETIME NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        PRIMARY KEY(id), UNIQUE KEY uq_admin_email(email)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE admin_login_limits (
+        bucket_hash CHAR(64) NOT NULL, failed_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+        window_started_at DATETIME NOT NULL, locked_until DATETIME NULL,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        PRIMARY KEY(bucket_hash)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE audit_logs (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, admin_user_id BIGINT UNSIGNED NULL,
+        action VARCHAR(100) NOT NULL, entity_type VARCHAR(100) NULL, entity_id BIGINT UNSIGNED NULL,
+        details_json JSON NULL, ip_address VARCHAR(45) NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY(id),
+        CONSTRAINT fk_community_audit_admin FOREIGN KEY(admin_user_id) REFERENCES admin_users(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+    $apply = static function (string $file) use ($root, $pdo): void {
+        $sql = file_get_contents($root . '/database/migrations/' . $file);
+        if (!is_string($sql) || trim($sql) === '') throw new RuntimeException('Missing Community migration: ' . $file);
+        $sql = preg_replace('/^\s*--.*$/m', '', $sql);
+        foreach (array_filter(array_map('trim', explode(';', (string) $sql))) as $statement) {
+            $pdo->exec($statement);
+        }
+    };
+    foreach ([
+        '007_community_welfare.sql',
+        '008_gouripur_locality_seed.sql',
+        '009_gouripur_wards_villages.sql',
+        '010_locality_provenance.sql',
+        '011_manual_ward_selection.sql',
+        '013_development_issue_status_history.sql',
+        '014_development_issue_progress_updates.sql',
+        '015_development_issue_inspections.sql',
+        '016_development_issue_evidence.sql',
+        '017_household_verification_history.sql',
+        '018_community_support_status_history.sql',
+        '019_audit_log_hash_chain.sql',
+    ] as $migration) $apply($migration);
+
+    // Replay the idempotent DDL/seed migrations in the disposable database.
+    foreach ([
+        '007_community_welfare.sql',
+        '008_gouripur_locality_seed.sql',
+        '009_gouripur_wards_villages.sql',
+        '010_locality_provenance.sql',
+        '011_manual_ward_selection.sql',
+        '013_development_issue_status_history.sql',
+        '014_development_issue_progress_updates.sql',
+        '015_development_issue_inspections.sql',
+        '016_development_issue_evidence.sql',
+        '017_household_verification_history.sql',
+        '018_community_support_status_history.sql',
+        '019_audit_log_hash_chain.sql',
+    ] as $migration) $apply($migration);
+
+    $password = 'CI-Community-' . bin2hex(random_bytes(16));
+    $hash = password_hash($password, PASSWORD_DEFAULT);
+    $insert = $pdo->prepare('INSERT INTO admin_users(name,email,password_hash,role,status) VALUES(?,?,?,?,?)');
+    foreach ([
+        ['CI Community Admin', 'community-admin@example.invalid', 'admin'],
+        ['CI Community Editor', 'community-editor@example.invalid', 'editor'],
+        ['CI Community Reviewer', 'community-reviewer@example.invalid', 'reviewer'],
+        ['CI Community Accounts', 'community-accounts@example.invalid', 'accounts'],
+    ] as [$person, $email, $role]) $insert->execute([$person, $email, $hash, $role, 'active']);
+
+    $server = proc_open(
+        [PHP_BINARY, '-S', '127.0.0.1:18767', '-t', $root],
+        [0 => ['pipe', 'r'], 1 => ['file', $logPath, 'a'], 2 => ['file', $logPath, 'a']],
+        $pipes,
+        $root
+    );
+    if (!is_resource($server)) throw new RuntimeException('Could not start isolated Community Data HTTP server.');
+
+    $request = static function (string $path, array $cookies = [], ?array $post = null, ?array $upload = null) {
+        $headers = [];
+        if ($cookies) {
+            $pairs = [];
+            foreach ($cookies as $key => $value) $pairs[] = $key . '=' . $value;
+            $headers[] = 'Cookie: ' . implode('; ', $pairs);
+        }
+        $content = '';
+        if ($upload !== null) {
+            $boundary = '----CommunityBoundary' . bin2hex(random_bytes(8));
+            $headers[] = 'Content-Type: multipart/form-data; boundary=' . $boundary;
+            foreach (($post ?? []) as $key => $value) {
+                if (is_array($value)) {
+                    foreach ($value as $item) {
+                        $content .= "--{$boundary}\r\nContent-Disposition: form-data; name=\"{$key}[]\"\r\n\r\n{$item}\r\n";
+                    }
+                } else {
+                    $content .= "--{$boundary}\r\nContent-Disposition: form-data; name=\"{$key}\"\r\n\r\n{$value}\r\n";
+                }
+            }
+            $bytes = file_get_contents($upload['path']);
+            $content .= "--{$boundary}\r\nContent-Disposition: form-data; name=\"evidence_file\"; filename=\"{$upload['name']}\"\r\n";
+            $content .= "Content-Type: application/octet-stream\r\n\r\n{$bytes}\r\n--{$boundary}--\r\n";
+        } elseif ($post !== null) {
+            $content = http_build_query($post);
+            $headers[] = 'Content-Type: application/x-www-form-urlencoded';
+        }
+        $options = [
+            'method' => $post === null && $upload === null ? 'GET' : 'POST',
+            'ignore_errors' => true, 'follow_location' => 0, 'max_redirects' => 0, 'timeout' => 12,
+            'header' => implode("\r\n", $headers), 'content' => $content,
+        ];
+        $response = @file_get_contents('http://127.0.0.1:18767/' . ltrim($path, '/'), false, stream_context_create(['http' => $options]));
+        $responseHeaders = $http_response_header ?? [];
+        $status = 0;
+        $nextCookies = $cookies;
+        foreach ($responseHeaders as $header) {
+            if (preg_match('/^HTTP\/\S+\s+(\d+)/', $header, $match)) $status = (int) $match[1];
+            if (stripos($header, 'Set-Cookie:') === 0 && preg_match('/^Set-Cookie:\s*([^=;]+)=([^;]*)/i', $header, $match)) {
+                if ($match[2] === '') unset($nextCookies[$match[1]]);
+                else $nextCookies[$match[1]] = $match[2];
+            }
+        }
+        return ['status' => $status, 'body' => is_string($response) ? $response : '', 'headers' => $responseHeaders, 'cookies' => $nextCookies];
+    };
+    $csrf = static function (string $html): string {
+        if (!preg_match('/name="csrf"\s+value="([^"]+)"/', $html, $match)) throw new RuntimeException('Community Data CSRF token was not rendered.');
+        return html_entity_decode($match[1], ENT_QUOTES, 'UTF-8');
+    };
+    $login = static function (string $email) use ($request, $csrf, $password): array {
+        $page = $request('/admin/index.php');
+        if ($page['status'] !== 200) throw new RuntimeException('Admin login GET failed: HTTP ' . $page['status']);
+        $result = $request('/admin/index.php', $page['cookies'], ['csrf' => $csrf($page['body']), 'email' => $email, 'password' => $password]);
+        if ($result['status'] !== 302 || strpos(implode("\n", $result['headers']), 'Location: index.php?page=dashboard') === false) {
+            throw new RuntimeException('Synthetic Community Admin login failed for ' . $email . ': HTTP ' . $result['status']);
+        }
+        return $result['cookies'];
+    };
+
+    $ready = false;
+    for ($attempt = 0; $attempt < 40; $attempt++) {
+        if (@file_get_contents('http://127.0.0.1:18767/admin/index.php') !== false) { $ready = true; break; }
+        usleep(250000);
+    }
+    if (!$ready) throw new RuntimeException('Isolated Community Data HTTP server did not become ready.');
+
+    $admin = $login('community-admin@example.invalid');
+    $editor = $login('community-editor@example.invalid');
+    $reviewer = $login('community-reviewer@example.invalid');
+    $accounts = $login('community-accounts@example.invalid');
+
+    if ($request('/admin/community-data.php')['status'] !== 302) throw new RuntimeException('Unauthenticated Community Data access was not redirected.');
+    if ($request('/admin/community-data.php', $accounts)['status'] !== 403) throw new RuntimeException('Accounts role unexpectedly accessed Community Data.');
+    $page = $request('/admin/community-data.php', $editor);
+    if ($page['status'] !== 200) throw new RuntimeException('Editor could not view Community Data: HTTP ' . $page['status']);
+    if ($request('/admin/community-data.php', $reviewer)['status'] !== 200) throw new RuntimeException('Reviewer could not view Community Data.');
+    if ($request('/admin/community-data.php', $admin)['status'] !== 200) throw new RuntimeException('Admin could not view Community Data.');
+
+    $unionId = (int) $pdo->query("SELECT id FROM community_localities WHERE code='GPR-UN-04'")->fetchColumn();
+    $wardId = (int) $pdo->query("SELECT id FROM community_localities WHERE code='GPR-UN-04-W01'")->fetchColumn();
+    if ($unionId < 1 || $wardId < 1) throw new RuntimeException('Maoha union / ward seed is missing.');
+
+    $editorPage = $request('/admin/community-data.php', $editor);
+    $token = $csrf($editorPage['body']);
+    $noCsrf = $request('/admin/community-data.php', $editor, ['action' => 'household', 'contact_name' => 'No CSRF']);
+    if ($noCsrf['status'] !== 200 || strpos($noCsrf['body'], 'সেশন যাচাই হয়নি') === false) throw new RuntimeException('Community mutation did not reject a missing CSRF token.');
+
+    $household = $request('/admin/community-data.php', $editor, [
+        'csrf' => $token, 'action' => 'household', 'contact_name' => 'Synthetic Household',
+        'contact_phone' => '01700000000', 'household_size' => '4', 'locality_id' => (string) $unionId,
+        'ward_id' => (string) $wardId, 'categories' => ['poverty', 'education'], 'consent_data' => '1',
+        'consent_public_stats' => '1', 'priority' => 'normal',
+    ]);
+    if ($household['status'] !== 302) throw new RuntimeException('Household create failed: HTTP ' . $household['status'] . '; ' . substr(strip_tags($household['body']), 0, 600));
+    $case = $pdo->query("SELECT id,verification_status,consent_data FROM household_support_cases WHERE household_contact_name='Synthetic Household' ORDER BY id DESC LIMIT 1")->fetch();
+    if (!$case || $case['verification_status'] !== 'pending' || (int) $case['consent_data'] !== 1) throw new RuntimeException('Household record/consent did not persist as pending.');
+    $caseId = (int) $case['id'];
+
+    $editorPage = $request('/admin/community-data.php', $editor);
+    $editorToken = $csrf($editorPage['body']);
+    $editorVerify = $request('/admin/community-data.php', $editor, [
+        'csrf' => $editorToken, 'action' => 'verify_household', 'id' => (string) $caseId,
+        'verification_status' => 'verified',
+    ]);
+    if ($editorVerify['status'] !== 403) throw new RuntimeException('Editor unexpectedly passed household verification permission gate.');
+
+    $reviewerPage = $request('/admin/community-data.php', $reviewer);
+    $reviewToken = $csrf($reviewerPage['body']);
+    $verified = $request('/admin/community-data.php', $reviewer, [
+        'csrf' => $reviewToken, 'action' => 'verify_household', 'id' => (string) $caseId,
+        'verification_status' => 'verified', 'status_note' => 'Synthetic reviewer approval',
+    ]);
+    if ($verified['status'] !== 302) throw new RuntimeException('Reviewer household verification failed: HTTP ' . $verified['status']);
+    $historyCount = (int) $pdo->query('SELECT COUNT(*) FROM household_verification_history WHERE household_case_id=' . $caseId)->fetchColumn();
+    if ($historyCount !== 1) throw new RuntimeException('Household verification history was not written.');
+
+    $reviewPage = $request('/admin/community-data.php', $reviewer);
+    $reviewToken = $csrf($reviewPage['body']);
+    $support = [
+        'csrf' => $reviewToken, 'action' => 'support_record', 'household_case_id' => (string) $caseId,
+        'support_source' => 'government', 'support_program' => 'Synthetic Test Program',
+        'support_type' => 'food', 'application_status' => 'submitted', 'applied_on' => '2026-12-14',
+    ];
+    $supportCreated = $request('/admin/community-data.php', $reviewer, $support);
+    if ($supportCreated['status'] !== 302) throw new RuntimeException('Support application create failed: HTTP ' . $supportCreated['status']);
+    $supportId = (int) $pdo->query('SELECT id FROM community_support_records WHERE household_case_id=' . $caseId)->fetchColumn();
+    if ($supportId < 1) throw new RuntimeException('Support application was not persisted.');
+
+    $reviewPage = $request('/admin/community-data.php', $reviewer);
+    $duplicate = $support;
+    $duplicate['csrf'] = $csrf($reviewPage['body']);
+    $duplicateResult = $request('/admin/community-data.php', $reviewer, $duplicate);
+    if ($duplicateResult['status'] !== 200 || strpos($duplicateResult['body'], 'একই পরিবার') === false) throw new RuntimeException('Duplicate support application was not rejected.');
+    if ((int) $pdo->query('SELECT COUNT(*) FROM community_support_records WHERE household_case_id=' . $caseId)->fetchColumn() !== 1) throw new RuntimeException('Duplicate support application created a second row.');
+
+    $reviewPage = $request('/admin/community-data.php', $reviewer);
+    $statusResult = $request('/admin/community-data.php', $reviewer, [
+        'csrf' => $csrf($reviewPage['body']), 'action' => 'support_status', 'id' => (string) $supportId,
+        'application_status' => 'approved', 'status_note' => 'Synthetic status transition',
+    ]);
+    if ($statusResult['status'] !== 302) throw new RuntimeException('Support status transition failed.');
+    if ((int) $pdo->query('SELECT COUNT(*) FROM community_support_status_history WHERE support_record_id=' . $supportId)->fetchColumn() !== 2) throw new RuntimeException('Support status history was not persisted.');
+
+    $adminPage = $request('/admin/community-data.php', $admin);
+    $issueResult = $request('/admin/community-data.php', $admin, [
+        'csrf' => $csrf($adminPage['body']), 'action' => 'issue', 'title_bn' => 'Synthetic Road Issue',
+        'description' => 'Synthetic CI-only road issue description', 'issue_category' => 'road',
+        'priority' => 'high', 'locality_id' => (string) $unionId, 'ward_id' => (string) $wardId,
+        'public_summary' => '1',
+    ]);
+    if ($issueResult['status'] !== 302) throw new RuntimeException('Development issue create failed: HTTP ' . $issueResult['status']);
+    $issueId = (int) $pdo->query("SELECT id FROM development_issues WHERE title_bn='Synthetic Road Issue' ORDER BY id DESC LIMIT 1")->fetchColumn();
+    if ($issueId < 1) throw new RuntimeException('Development issue was not persisted.');
+
+    $adminPage = $request('/admin/community-data.php', $admin);
+    $issueStatus = $request('/admin/community-data.php', $admin, [
+        'csrf' => $csrf($adminPage['body']), 'action' => 'issue_status', 'id' => (string) $issueId,
+        'status' => 'in_progress', 'status_note' => 'Synthetic status update',
+    ]);
+    if ($issueStatus['status'] !== 302) throw new RuntimeException('Development issue status update failed.');
+    $adminPage = $request('/admin/community-data.php', $admin);
+    $progress = $request('/admin/community-data.php', $admin, [
+        'csrf' => $csrf($adminPage['body']), 'action' => 'issue_progress', 'id' => (string) $issueId,
+        'responsible_office' => 'Synthetic Local Office', 'progress_percent' => '35',
+        'progress_note' => 'Synthetic CI progress', 'next_review_date' => '2026-12-20',
+    ]);
+    if ($progress['status'] !== 302) throw new RuntimeException('Development issue progress update failed.');
+    $adminPage = $request('/admin/community-data.php', $admin);
+    $inspection = $request('/admin/community-data.php', $admin, [
+        'csrf' => $csrf($adminPage['body']), 'action' => 'issue_inspection', 'id' => (string) $issueId,
+        'inspected_on' => '2026-12-14', 'inspection_findings' => 'Synthetic field inspection',
+        'recommended_action' => 'Synthetic recommendation',
+    ]);
+    if ($inspection['status'] !== 302) throw new RuntimeException('Development issue inspection failed.');
+    foreach ([
+        'development_issue_status_history' => 1,
+        'development_issue_progress_updates' => 1,
+        'development_issue_inspections' => 1,
+    ] as $table => $expected) {
+        $count = (int) $pdo->query('SELECT COUNT(*) FROM ' . $table . ' WHERE development_issue_id=' . $issueId)->fetchColumn();
+        if ($count !== $expected) throw new RuntimeException($table . ' did not persist expected records.');
+    }
+
+    // Real multipart upload: valid PDF succeeds; MIME spoofing and >5 MB fail closed.
+    $pdfPath = tempnam(sys_get_temp_dir(), 'community-pdf-');
+    file_put_contents($pdfPath, "%PDF-1.4\nSynthetic CI evidence\n%%EOF\n");
+    $adminPage = $request('/admin/community-data.php', $admin);
+    $uploadResult = $request('/admin/community-data.php', $admin, [
+        'csrf' => $csrf($adminPage['body']), 'action' => 'issue_evidence', 'id' => (string) $issueId,
+    ], ['path' => $pdfPath, 'name' => 'synthetic-evidence.pdf']);
+    unlink($pdfPath);
+    if ($uploadResult['status'] !== 302) throw new RuntimeException('Valid private evidence upload failed: HTTP ' . $uploadResult['status'] . '; ' . substr(strip_tags($uploadResult['body']), 0, 600));
+    $evidence = $pdo->query('SELECT storage_name,sha256,file_size,mime_type FROM development_issue_evidence WHERE development_issue_id=' . $issueId . ' ORDER BY id DESC LIMIT 1')->fetch();
+    if (!$evidence || $evidence['mime_type'] !== 'application/pdf' || strlen((string) $evidence['sha256']) !== 64) throw new RuntimeException('Evidence MIME/SHA-256 metadata was not stored.');
+    $evidencePath = dirname($root) . '/madokmukto-private/evidence/' . $evidence['storage_name'];
+    if (!is_file($evidencePath)) throw new RuntimeException('Evidence file was not stored outside the application document root.');
+    $createdEvidence[] = $evidencePath;
+
+    $spoofPath = tempnam(sys_get_temp_dir(), 'community-spoof-');
+    file_put_contents($spoofPath, "not a PDF");
+    $adminPage = $request('/admin/community-data.php', $admin);
+    $spoof = $request('/admin/community-data.php', $admin, [
+        'csrf' => $csrf($adminPage['body']), 'action' => 'issue_evidence', 'id' => (string) $issueId,
+    ], ['path' => $spoofPath, 'name' => 'spoof.pdf']);
+    unlink($spoofPath);
+    if ($spoof['status'] !== 200 || strpos($spoof['body'], 'PDF ফাইলের গঠন') === false) throw new RuntimeException('Spoofed PDF was not rejected.');
+
+    $largePath = tempnam(sys_get_temp_dir(), 'community-large-');
+    $handle = fopen($largePath, 'wb');
+    for ($written = 0; $written < 5 * 1024 * 1024 + 1; $written += 65536) fwrite($handle, str_repeat('A', min(65536, 5 * 1024 * 1024 + 1 - $written)));
+    fclose($handle);
+    $adminPage = $request('/admin/community-data.php', $admin);
+    $large = $request('/admin/community-data.php', $admin, [
+        'csrf' => $csrf($adminPage['body']), 'action' => 'issue_evidence', 'id' => (string) $issueId,
+    ], ['path' => $largePath, 'name' => 'large.pdf']);
+    unlink($largePath);
+    if ($large['status'] !== 200 || strpos($large['body'], '৫ MB') === false) throw new RuntimeException('Evidence upload >5 MB was not rejected.');
+
+    $auditCount = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action LIKE 'community_%' OR action LIKE 'household_%' OR action LIKE 'development_issue_%'")->fetchColumn();
+    if ($auditCount < 8) throw new RuntimeException('Required Community Data audit events were not written.');
+    echo "PASS: Community Data authenticated HTTP/MySQL runtime, role gates, CSRF, household verification history, duplicate support rejection, development workflow, audit events, private evidence MIME/size/SHA-256 checks.\n";
+} finally {
+    foreach ($createdEvidence as $path) if (is_file($path)) @unlink($path);
+    if (is_resource($server)) {
+        proc_terminate($server);
+        proc_close($server);
+    }
+    if (is_file($configPath)) unlink($configPath);
+    if (is_file($logPath)) {
+        $log = (string) file_get_contents($logPath);
+        if (strpos($log, 'Fatal error') !== false || strpos($log, 'Uncaught') !== false) fwrite(STDERR, $log . "\n");
+        unlink($logPath);
+    }
+}
