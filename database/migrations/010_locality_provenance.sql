@@ -56,26 +56,40 @@ PREPARE stmt_source_checked_on FROM @sql_source_checked_on;
 EXECUTE stmt_source_checked_on;
 DEALLOCATE PREPARE stmt_source_checked_on;
 
+-- Backfill only missing source metadata. Replaying this migration must not
+-- overwrite operator-curated provenance, verification decisions, or review dates.
+-- A parent_id relationship alone is not documentary proof of a village-to-ward link.
 UPDATE community_localities l
 LEFT JOIN community_localities p ON p.id=l.parent_id
 SET
   l.source_title = CASE
-    WHEN l.locality_type IN ('union','municipality') THEN 'Official administrative directory / DPHE GEO Code reference'
-    WHEN l.locality_type='village' THEN 'DPHE GEO Code Based Water Point Identification System: Mymensingh District (June 2018)'
-    WHEN l.locality_type='ward' THEN 'Administrative ward directory; local-body confirmation required'
-    ELSE 'Locality registry'
+    WHEN l.source_title IS NULL OR TRIM(l.source_title) = '' THEN
+      CASE
+        WHEN l.locality_type IN ('union','municipality') THEN 'Official administrative directory / DPHE GEO Code reference'
+        WHEN l.locality_type='village' THEN 'DPHE GEO Code Based Water Point Identification System: Mymensingh District (June 2018)'
+        WHEN l.locality_type='ward' THEN 'Administrative ward directory; local-body confirmation required'
+        ELSE 'Locality registry'
+      END
+    ELSE l.source_title
   END,
   l.source_url = CASE
-    WHEN l.locality_type IN ('union','municipality','village') THEN 'https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dphe/2024/12/94642041f2e8415da4f09cf3455d7c98.pdf'
-    ELSE NULL
+    WHEN l.source_url IS NULL OR TRIM(l.source_url) = '' THEN
+      CASE
+        WHEN l.locality_type IN ('union','municipality','village') THEN 'https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dphe/2024/12/94642041f2e8415da4f09cf3455d7c98.pdf'
+        ELSE NULL
+      END
+    ELSE l.source_url
   END,
   l.relationship_status = CASE
-    WHEN l.locality_type='village' AND p.locality_type='ward' THEN 'verified'
-    WHEN l.locality_type='village' AND p.locality_type IN ('union','municipality') THEN 'unverified'
-    WHEN l.locality_type='ward' THEN 'pending'
-    WHEN l.locality_type IN ('union','municipality') THEN 'not_applicable'
-    ELSE 'pending'
-  END,
-  l.source_checked_on = NULL;
+    WHEN l.relationship_status IS NULL OR l.relationship_status='pending' THEN
+      CASE
+        WHEN l.locality_type IN ('union','municipality') THEN 'not_applicable'
+        WHEN l.locality_type='village' AND p.locality_type IN ('union','municipality') THEN 'unverified'
+        -- A village nested under a ward is not automatically verified by the parent link.
+        ELSE 'pending'
+      END
+    ELSE l.relationship_status
+  END;
 
+-- source_checked_on is intentionally never populated or cleared by this migration.
 -- Keep source spellings intact; Bangla names are added only after documentary/local verification.
