@@ -45,7 +45,7 @@ function cd_validate_locality_parent(PDO $pdo,string $type,int $parentId):void{
   'district'=>['division'],
   'upazila'=>['district'],
   'city_corporation'=>['district'],
-  'municipality'=>['upazila'],
+  'municipality'=>['upazila','district'],
   'union'=>['upazila'],
   'ward'=>['union','municipality','city_corporation'],
   'mouza'=>['union','ward'],
