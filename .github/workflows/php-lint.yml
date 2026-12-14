@@ -395,7 +395,10 @@ jobs:
 
       - name: Verify live Public Homepage and Admin login at mobile, tablet and desktop widths
         env:
-          PRODUCTION_BASE_URL: https://madokmuktofoundation.com
+          # Set the repository Actions variable RESPONSIVE_QA_BASE_URL to an approved
+          # Hostnin temporary/staging URL for security-compatible browser acceptance.
+          # Falls back to the production hostname until that URL is configured.
+          RESPONSIVE_QA_BASE_URL: ${{ vars.RESPONSIVE_QA_BASE_URL || 'https://madokmuktofoundation.com' }}
           RESPONSIVE_ARTIFACT_DIR: responsive-artifacts
         run: node tests/production-responsive-qa.mjs
 
