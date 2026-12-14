@@ -200,7 +200,7 @@ try {
     $publicList = $request('/notices.php');
     if ($publicList['status'] !== 200 || strpos($publicList['body'], 'পরীক্ষামূলক নোটিশ') === false
         || strpos($publicList['body'], 'notice.php?id=' . $noticeId) === false) {
-        throw new RuntimeException('Public notice listing did not render the published synthetic notice.');
+        throw new RuntimeException('Public notice listing failed: HTTP ' . $publicList['status'] . '; body=' . substr(strip_tags($publicList['body']), 0, 700));
     }
     $publicDetail = $request('/notice.php?id=' . $noticeId, $publicList['cookies']);
     if ($publicDetail['status'] !== 200 || strpos($publicDetail['body'], 'পরীক্ষামূলক নোটিশ') === false
