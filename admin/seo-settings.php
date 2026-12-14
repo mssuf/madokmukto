@@ -44,11 +44,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $count = preg_match_all('/./us', $value, $matches);
             return $count === false ? PHP_INT_MAX : $count;
         };
-        if ($submitted['seo_title_bn'] === '' || $length($submitted['seo_title_bn']) > 120
+        $hasMarkup = preg_match('/[<>]/u', implode('', $submitted)) === 1;
+        if ($hasMarkup
+            || $submitted['seo_title_bn'] === '' || $length($submitted['seo_title_bn']) > 120
             || $submitted['seo_title_en'] === '' || $length($submitted['seo_title_en']) > 120
             || $submitted['seo_description_bn'] === '' || $length($submitted['seo_description_bn']) > 320
             || $submitted['seo_description_en'] === '' || $length($submitted['seo_description_en']) > 320) {
-            $error = 'SEO শিরোনাম ও বিবরণ পূরণ করুন এবং নির্ধারিত অক্ষরসীমা বজায় রাখুন।';
+            $error = 'SEO শিরোনাম ও বিবরণে HTML চিহ্ন ব্যবহার করা যাবে না। প্রয়োজনীয় তথ্য ও অক্ষরসীমা পরীক্ষা করুন।';
         } else {
             try {
                 $pdo->beginTransaction();
