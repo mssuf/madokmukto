@@ -30,8 +30,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!is_array($submitted) || array_diff(array_keys($submitted), array_keys($registry))) {
                     throw new InvalidArgumentException('অজানা Homepage section পাওয়া গেছে।');
                 }
+                foreach ($submitted as $submittedKey => $submittedValue) {
+                    if (!isset($registry[$submittedKey]) || $submittedValue !== '1') {
+                        throw new InvalidArgumentException('Homepage section submission সঠিক নয়।');
+                    }
+                }
                 foreach ($registry as $key => $definition) {
-                    $sections[$key] = ['visible' => isset($submitted[$key]) && (string) $submitted[$key] === '1'];
+                    $sections[$key] = ['visible' => isset($submitted[$key])];
+                }
+                if (!count(array_filter($sections, static function (array $section): bool { return $section['visible']; }))) {
+                    throw new InvalidArgumentException('কমপক্ষে একটি Homepage section দৃশ্যমান রাখতে হবে।');
                 }
                 $payload = madokmukto_homepage_validate_payload(['schema_version' => 1, 'sections' => $sections]);
                 $pdo->beginTransaction();
