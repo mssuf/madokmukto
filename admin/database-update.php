@@ -40,6 +40,7 @@ $migrations = [
     '026' => '026_homepage_builder.sql',
     '027' => '027_media_library_usage_and_trash.sql',
     '028' => '028_backup_operations.sql',
+    '028' => '028_backup_operations.sql',
 ];
 $requiredTables = [
     '002' => ['media_gallery'],
@@ -68,6 +69,7 @@ $requiredTables = [
     '025' => ['site_menu_items'],
     '026' => ['homepage_revisions', 'homepage_publication', 'homepage_publication_history'],
     '027' => ['media_gallery_usage', 'media_gallery_trash'],
+    '028' => ['backup_operations', 'backup_restore_tests'],
     '028' => ['backup_operations', 'backup_restore_tests'],
 ];
 
