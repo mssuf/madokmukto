@@ -1,13 +1,9 @@
 <?php
 declare(strict_types=1);
-
 $root = dirname(__DIR__);
 $read = function (string $path) use ($root): string {
     $value = file_get_contents($root . '/' . $path);
-    if (!is_string($value)) {
-        fwrite(STDERR, "FAIL: missing locality import source: {$path}\n");
-        exit(1);
-    }
+    if (!is_string($value)) { fwrite(STDERR, "FAIL: missing source {$path}\n"); exit(1); }
     return $value;
 };
 $script = $read('scripts/locality-import-preview.php');
@@ -16,22 +12,22 @@ $migration = $read('database/migrations/030_locality_import_preview.sql');
 $databaseUpdate = $read('admin/database-update.php');
 $navigation = $read('includes/admin_layout.php');
 $checks = [
-    [$script, "if (PHP_SAPI !== 'cli')", 'import preview runner is CLI-only'],
-    [$script, "hash_file('sha256', $file)", 'input file checksum is recorded'],
-    [$script, "is_link($file)", 'symlink inputs are rejected'],
-    [$script, "validation_status='duplicate_batch'", 'same-batch duplicate detection is present'],
-    [$script, "duplicate_existing", 'existing source-key duplicate detection is present'],
-    [$script, "Parent record batch-এ নেই", 'unresolved or mismatched parent records are rejected'],
-    [$script, "sourceRefs", 'source provenance references are inspected'],
-    [$script, "Canonical locality table was not changed.", 'preview explicitly avoids canonical locality writes'],
-    [$page, "admin_require_permission($user, 'community.import')", 'preview dashboard enforces import permission'],
-    [$page, "LIMIT 50 OFFSET", 'candidate rows are paginated'],
-    [$page, "htmlspecialchars", 'output uses escaped content via shared helper'],
-    [$migration, 'locality_import_batches', 'migration creates isolated batch table'],
-    [$migration, 'locality_import_candidates', 'migration creates isolated candidate table'],
-    [$migration, 'ON DELETE CASCADE', 'candidate cleanup follows batch lifecycle'],
-    [$databaseUpdate, "'030' => '030_locality_import_preview.sql'", 'migration 030 is allowlisted'],
-    [$navigation, "'locality-import.php', 'community.import'", 'preview route is discoverable in Admin navigation'],
+    [$script, "if (PHP_SAPI !== 'cli')", 'CLI-only import runner'],
+    [$script, "hash_file('sha256', $file)", 'input checksum'],
+    [$script, 'is_link(', 'reject symlink input'],
+    [$script, "validation_status='duplicate_batch'", 'same-batch duplicate detection'],
+    [$script, 'duplicate_existing', 'existing source-key duplicate detection'],
+    [$script, 'Parent record batch-এ নেই', 'parent hierarchy validation'],
+    [$script, 'sourceRefs', 'source evidence inspection'],
+    [$script, 'Canonical locality table was not changed.', 'preview does not write canonical localities'],
+    [$page, "admin_require_permission(\$user, 'community.import')", 'permission-protected preview dashboard'],
+    [$page, 'LIMIT 50 OFFSET', 'candidate pagination'],
+    [$page, 'admin_escape', 'escaped output'],
+    [$migration, 'locality_import_batches', 'batch staging table'],
+    [$migration, 'locality_import_candidates', 'candidate staging table'],
+    [$migration, 'ON DELETE CASCADE', 'batch candidate lifecycle'],
+    [$databaseUpdate, "'030' => '030_locality_import_preview.sql'", 'migration allowlist'],
+    [$navigation, "'locality-import.php', 'community.import'", 'Admin navigation'],
 ];
 foreach ($checks as $check) {
     if (strpos($check[0], $check[1]) === false) {
