@@ -78,6 +78,8 @@ try {
     // Exact replay must be safe and must not duplicate usage references.
     foreach ($galleryStatements as $galleryStatement) $pdo->exec($galleryStatement);
     $lifecycleTables = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('media_gallery_usage','media_gallery_trash')")->fetchColumn();
+    $pdo->exec("INSERT INTO media_gallery (title_bn,file_path,status) VALUES ('Legacy published seed','uploads/gallery/legacy-seed.png','published')");
+    $legacyGallerySeedId = (int) $pdo->lastInsertId();
     $lifecycleMigration = file_get_contents($root . '/database/migrations/027_media_library_usage_and_trash.sql');
     if (!is_string($lifecycleMigration) || trim($lifecycleMigration) === '') throw new RuntimeException('Migration 027 is unavailable.');
     $lifecycleStatements = array_filter(array_map('trim', explode(';', preg_replace('/^\\s*--.*$/m', '', $lifecycleMigration))));
@@ -85,6 +87,10 @@ try {
     foreach ($lifecycleStatements as $lifecycleStatement) $pdo->exec($lifecycleStatement);
     $lifecycleTables = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('media_gallery_usage','media_gallery_trash')")->fetchColumn();
     if ($lifecycleTables !== 2) throw new RuntimeException('Migration 027 lifecycle tables are missing after replay.');
+    $seedUsage = $pdo->prepare("SELECT COUNT(*) FROM media_gallery_usage WHERE media_id=? AND usage_type='homepage_gallery' AND usage_key='published-feed'");
+    $seedUsage->execute([$legacyGallerySeedId]);
+    if ((int) $seedUsage->fetchColumn() !== 1) throw new RuntimeException('Migration 027 did not register pre-existing published Gallery usage.');
+
 
     $password = 'CI-only-' . bin2hex(random_bytes(18));
     $hash = password_hash($password, PASSWORD_DEFAULT);
