@@ -85,13 +85,17 @@ try {
     // Deterministic synthetic analytics fixtures: one current visitor with two views and one stale visitor.
     $visitorA = hash('sha256', 'ci-analytics-visitor-a');
     $visitorB = hash('sha256', 'ci-analytics-visitor-b');
+    $nowDhaka = new DateTimeImmutable('now', new DateTimeZone('Asia/Dhaka'));
+    $nowValue = $nowDhaka->format('Y-m-d H:i:s');
+    $staleValue = $nowDhaka->modify('-2 days')->format('Y-m-d H:i:s');
+    $firstSeen = $nowDhaka->modify('-2 minutes')->format('Y-m-d H:i:s');
     $event = $pdo->prepare('INSERT INTO visitor_events(visitor_hash,page_path,visited_at) VALUES(?,?,?)');
-    $event->execute([$visitorA, '/analytics-ci-current', date('Y-m-d H:i:s')]);
-    $event->execute([$visitorA, '/analytics-ci-current', date('Y-m-d H:i:s')]);
-    $event->execute([$visitorB, '/analytics-ci-stale', date('Y-m-d H:i:s', time() - 172800)]);
+    $event->execute([$visitorA, '/analytics-ci-current', $nowValue]);
+    $event->execute([$visitorA, '/analytics-ci-current', $nowValue]);
+    $event->execute([$visitorB, '/analytics-ci-stale', $staleValue]);
     $session = $pdo->prepare('INSERT INTO visitor_sessions(visitor_hash,first_seen,last_seen,last_path,page_views) VALUES(?,?,?,?,?)');
-    $session->execute([$visitorA, date('Y-m-d H:i:s', time() - 120), date('Y-m-d H:i:s'), '/analytics-ci-current', 2]);
-    $session->execute([$visitorB, date('Y-m-d H:i:s', time() - 172800), date('Y-m-d H:i:s', time() - 172800), '/analytics-ci-stale', 1]);
+    $session->execute([$visitorA, $firstSeen, $nowValue, '/analytics-ci-current', 2]);
+    $session->execute([$visitorB, $staleValue, $staleValue, '/analytics-ci-stale', 1]);
 
     $server = proc_open(
         [PHP_BINARY, '-S', '127.0.0.1:18773', '-t', $root],
