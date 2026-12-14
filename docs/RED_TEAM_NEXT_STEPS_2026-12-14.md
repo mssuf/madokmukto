@@ -88,3 +88,16 @@ Only after the target-root mapping, secrets presence, current-head tests and rel
 ## 6. Immediate execution target
 
 **Next engineering target:** extend the authenticated Finance receipt/payment-review boundary matrix under an explicitly approved Finance policy; keep the current 26-job CI pass as baseline. In parallel, close the two deployment-specific unknowns (FTPS root mapping and secret presence) and keep Public Website/Admin development moving. Do not pause core development to rebuild hosting infrastructure.
+
+
+## 7. Public Homepage visual milestone — 2026-12-14
+
+- Re-inspected the current index.php, the existing public stylesheet stack, the authenticated Homepage Builder preview path, and responsive layout overrides before changing presentation.
+- Updated assets/css/ui-modernization.css with a CSS-only visual refresh: layered forest-green hero treatment, refined typography and call-to-action hierarchy, improved foundation mark/orbit treatment, clearer impact strip and focus-area cards, consistent section surfaces, and polished footer/contact styling.
+- Added explicit tablet/mobile breakpoints, compact-screen button stacking, reduced-motion handling, and retained the existing keyboard focus treatment.
+- Bumped the ui-modernization.css cache key in index.php to 20261214-homepage-v1 so browsers request the new stylesheet.
+- Preserved PHP content, Bengali/English copy, public routes, Homepage Builder payload application/visibility controls, navigation, existing data, and Admin workflows. No schema or production data changes.
+- Code commits: visual CSS 03acec9110f34c83137ddf9d3228b10d64bd909e; cache-key update 734db847c93a40e0aa40e60c82df896d504625a0.
+- PHP syntax workflow #1194 (run ID 49268628360) was queued at the time of this register update. It must complete successfully before the milestone is marked test-passed.
+- This is a development-branch milestone only. It has not been deployed to production; no live visual or browser screenshot acceptance is claimed.
+- Next: complete CI, review the exact diff, then validate the design through the protected Homepage Builder preview / approved staging browser QA. Continue Admin and release-gate work in parallel; do not merge or deploy while acceptance gates remain open.
