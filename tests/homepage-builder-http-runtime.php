@@ -71,6 +71,10 @@ try {
     foreach (array_filter(array_map('trim', explode(';', $migration))) as $statement) $pdo->exec($statement);
     foreach (array_filter(array_map('trim', explode(';', $migration))) as $statement) $pdo->exec($statement);
 
+    $galleryMigration = file_get_contents($root . '/database/migrations/002_media_gallery.sql');
+    if (!is_string($galleryMigration) || trim($galleryMigration) === '') throw new RuntimeException('Migration 002 is unavailable.');
+    $pdo->exec($galleryMigration);
+
     $password = 'CI-only-' . bin2hex(random_bytes(18));
     $hash = password_hash($password, PASSWORD_DEFAULT);
     $insert = $pdo->prepare('INSERT INTO admin_users(name,email,password_hash,role,status) VALUES(?,?,?,?,?)');
@@ -116,6 +120,39 @@ try {
         }
         return ['status' => $status, 'body' => is_string($body) ? $body : '', 'headers' => $responseHeaders, 'cookies' => $nextCookies];
     };
+    $multipartRequest = static function (string $path, array $cookies, array $post, string $filePath, string $fileName, string $mime): array {
+        $boundary = '---------------------------' . bin2hex(random_bytes(12));
+        $body = '';
+        foreach ($post as $key => $value) {
+            $body .= '--' . $boundary . "\r\n";
+            $body .= 'Content-Disposition: form-data; name="' . $key . '"' . "\r\n\r\n";
+            $body .= (string) $value . "\r\n";
+        }
+        $bytes = file_get_contents($filePath);
+        if (!is_string($bytes)) throw new RuntimeException('Could not read multipart fixture.');
+        $body .= '--' . $boundary . "\r\n";
+        $body .= 'Content-Disposition: form-data; name="image"; filename="' . basename($fileName) . '"' . "\r\n";
+        $body .= 'Content-Type: ' . $mime . "\r\n\r\n";
+        $body .= $bytes . "\r\n";
+        $body .= '--' . $boundary . "--\r\n";
+        $pairs = [];
+        foreach ($cookies as $key => $value) $pairs[] = $key . '=' . $value;
+        $headers = 'Content-Type: multipart/form-data; boundary=' . $boundary . "\r\n"
+            . 'Content-Length: ' . strlen($body);
+        if ($pairs) $headers .= "\r\n" . 'Cookie: ' . implode('; ', $pairs);
+        $context = stream_context_create(['http' => [
+            'method' => 'POST', 'ignore_errors' => true, 'follow_location' => 0,
+            'max_redirects' => 0, 'timeout' => 8, 'header' => $headers, 'content' => $body,
+        ]]);
+        $response = @file_get_contents('http://127.0.0.1:18765/' . ltrim($path, '/'), false, $context);
+        $responseHeaders = $http_response_header ?? [];
+        $status = 0;
+        foreach ($responseHeaders as $header) {
+            if (preg_match('/^HTTP\/\S+\s+(\d+)/', $header, $match)) $status = (int) $match[1];
+        }
+        return ['status' => $status, 'body' => is_string($response) ? $response : '', 'headers' => $responseHeaders];
+    };
+
     $csrf = static function (string $html): string {
         if (!preg_match('/name="csrf"\s+value="([^"]+)"/', $html, $match)) throw new RuntimeException('CSRF token was not rendered.');
         return html_entity_decode($match[1], ENT_QUOTES, 'UTF-8');
@@ -273,10 +310,79 @@ try {
         throw new RuntimeException('English homepage SEO metadata did not render from saved settings.');
     }
 
+    // Existing Media Gallery: multipart upload, status lifecycle, public-query visibility and deletion cleanup.
+    $galleryPage = $request('/admin/gallery.php', $creatorCookies);
+    if ($galleryPage['status'] !== 200 || strpos($galleryPage['body'], 'ছবি ও মিডিয়া গ্যালারি') === false) {
+        throw new RuntimeException('Authorized Media Gallery GET failed: HTTP ' . $galleryPage['status']);
+    }
+    $galleryToken = $csrf($galleryPage['body']);
+    $galleryFixture = sys_get_temp_dir() . '/madokmukto-gallery-' . bin2hex(random_bytes(6)) . '.png';
+    $galleryPng = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jK6sAAAAASUVORK5CYII=', true);
+    if (!is_string($galleryPng) || file_put_contents($galleryFixture, $galleryPng) === false) {
+        throw new RuntimeException('Could not create Media Gallery PNG fixture.');
+    }
+    try {
+        $galleryUpload = $multipartRequest('/admin/gallery.php', $creatorCookies, [
+            'csrf' => $galleryToken, 'title_bn' => 'Gallery QA ছবি', 'title_en' => 'Gallery QA image',
+            'alt_text' => 'Synthetic CI image', 'status' => 'draft',
+        ], $galleryFixture, 'gallery-qa.png', 'image/png');
+        if ($galleryUpload['status'] !== 302) {
+            throw new RuntimeException('Media Gallery multipart upload failed: HTTP ' . $galleryUpload['status'] . '; response=' . substr(strip_tags($galleryUpload['body']), 0, 600));
+        }
+        $galleryRow = $pdo->query("SELECT id,file_path,status FROM media_gallery WHERE title_bn='Gallery QA ছবি' ORDER BY id DESC LIMIT 1")->fetch();
+        if (!$galleryRow || $galleryRow['status'] !== 'draft') throw new RuntimeException('Media Gallery upload row did not persist as draft.');
+        $galleryStoredFile = $root . '/' . $galleryRow['file_path'];
+        if (!is_file($galleryStoredFile)) throw new RuntimeException('Media Gallery uploaded file was not stored.');
+        if (!is_file($root . '/uploads/gallery/.htaccess')) throw new RuntimeException('Media Gallery executable-file protection was not created.');
+
+        $galleryPage = $request('/admin/gallery.php', $creatorCookies);
+        $galleryToken = $csrf($galleryPage['body']);
+        $galleryPublished = $request('/admin/gallery.php', $creatorCookies, [
+            'csrf' => $galleryToken, 'action' => 'status', 'id' => (string) $galleryRow['id'], 'status' => 'published',
+        ]);
+        if ($galleryPublished['status'] !== 302) throw new RuntimeException('Media Gallery publish status POST failed: HTTP ' . $galleryPublished['status']);
+        $publicGalleryRows = $pdo->query("SELECT id,file_path FROM media_gallery WHERE status='published' ORDER BY id DESC LIMIT 6")->fetchAll();
+        $publicContainsGallery = false;
+        foreach ($publicGalleryRows as $publicGalleryRow) {
+            if ((int) $publicGalleryRow['id'] === (int) $galleryRow['id']) $publicContainsGallery = true;
+        }
+        if (!$publicContainsGallery) throw new RuntimeException('Published-only public gallery query omitted the published image.');
+
+        // A forged image MIME header must not bypass finfo/getimagesize validation.
+        $badFixture = sys_get_temp_dir() . '/madokmukto-gallery-invalid-' . bin2hex(random_bytes(6)) . '.png';
+        file_put_contents($badFixture, 'not an image');
+        try {
+            $galleryPage = $request('/admin/gallery.php', $creatorCookies);
+            $badUpload = $multipartRequest('/admin/gallery.php', $creatorCookies, [
+                'csrf' => $csrf($galleryPage['body']), 'title_bn' => 'Invalid image', 'status' => 'draft',
+            ], $badFixture, 'spoofed.png', 'image/png');
+            if ($badUpload['status'] !== 200 || strpos($badUpload['body'], 'ছবির') === false) {
+                throw new RuntimeException('Media Gallery accepted or mishandled a spoofed image upload.');
+            }
+            $badCount = (int) $pdo->query("SELECT COUNT(*) FROM media_gallery WHERE title_bn='Invalid image'")->fetchColumn();
+            if ($badCount !== 0) throw new RuntimeException('Invalid Media Gallery image created a database row.');
+        } finally {
+            if (is_file($badFixture)) unlink($badFixture);
+        }
+
+        $galleryPage = $request('/admin/gallery.php', $creatorCookies);
+        $galleryDeleted = $request('/admin/gallery.php', $creatorCookies, [
+            'csrf' => $csrf($galleryPage['body']), 'action' => 'delete', 'id' => (string) $galleryRow['id'],
+        ]);
+        if ($galleryDeleted['status'] !== 302) throw new RuntimeException('Media Gallery delete POST failed: HTTP ' . $galleryDeleted['status']);
+        if (is_file($galleryStoredFile)) throw new RuntimeException('Media Gallery delete did not clean up the stored file.');
+        $remaining = (int) $pdo->query('SELECT COUNT(*) FROM media_gallery WHERE id=' . (int) $galleryRow['id'])->fetchColumn();
+        if ($remaining !== 0) throw new RuntimeException('Media Gallery delete did not remove the database row.');
+        $galleryAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE entity_type='media_gallery' AND entity_id=" . (int) $galleryRow['id'] . " AND action IN ('gallery_image_uploaded','gallery_status_changed','gallery_image_deleted')")->fetchColumn();
+        if ($galleryAudit !== 3) throw new RuntimeException('Media Gallery upload/status/delete audit events were not persisted.');
+    } finally {
+        if (is_file($galleryFixture)) unlink($galleryFixture);
+    }
+
     $auditCount = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action IN ('admin_login','homepage_revision_created','homepage_revision_approved','homepage_revision_published','homepage_rollback_draft_created','website_seo_settings_updated')")->fetchColumn();
     if ($auditCount < 9) throw new RuntimeException('Expected login, publication and rollback audit events were not persisted.');
 
-    echo "PASS: isolated HTTP login/session, Homepage Builder publish/preview/rollback, SEO role denial, CSRF-protected validation/save, bilingual public metadata rendering and audit events.\n";
+    echo "PASS: isolated HTTP login/session, Homepage Builder publish/preview/rollback, SEO Settings, Media Gallery multipart upload/status/public-query/delete, audit events and cleanup.\n";
 } finally {
     if (is_resource($server)) proc_terminate($server);
     if (is_file($configPath)) unlink($configPath);
