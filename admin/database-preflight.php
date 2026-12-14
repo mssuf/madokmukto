@@ -1,0 +1,152 @@
+<?php
+declare(strict_types=1);
+
+require_once dirname(__DIR__) . '/includes/admin_auth.php';
+require_once dirname(__DIR__) . '/includes/admin_layout.php';
+
+$user = admin_require_login();
+admin_require_permission($user, 'database.manage');
+
+$pdo = admin_pdo();
+$checks = [];
+$errors = [];
+
+function db_preflight_table_exists(PDO $pdo, string $table): bool
+{
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = :name');
+    $stmt->execute(['name' => $table]);
+    return (int) $stmt->fetchColumn() > 0;
+}
+
+function db_preflight_columns(PDO $pdo, string $table): array
+{
+    $stmt = $pdo->prepare('SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = :name');
+    $stmt->execute(['name' => $table]);
+    return $stmt->fetchAll(PDO::FETCH_COLUMN);
+}
+
+function db_preflight_add(array &$checks, string $label, bool $ready, string $detail): void
+{
+    $checks[] = ['label' => $label, 'ready' => $ready, 'detail' => $detail];
+}
+
+try {
+    $driver = (string) $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+    $serverVersion = (string) $pdo->getAttribute(PDO::ATTR_SERVER_VERSION);
+    db_preflight_add($checks, 'Database connection', $driver === 'mysql', $driver === 'mysql' ? 'MySQL/MariaDB connection established; server version ' . $serverVersion : 'Unexpected database driver: ' . $driver);
+
+    $baseTables = [
+        'admin_users', 'audit_logs', 'site_settings', 'pages', 'news_posts',
+        'activities', 'members', 'volunteers', 'donations', 'finance_transactions', 'contact_messages',
+    ];
+    $missingBase = [];
+    foreach ($baseTables as $table) {
+        if (!db_preflight_table_exists($pdo, $table)) $missingBase[] = $table;
+    }
+    db_preflight_add($checks, 'Initial application schema', count($missingBase) === 0, $missingBase ? 'Missing tables: ' . implode(', ', $missingBase) : count($baseTables) . ' required tables are present.');
+
+    $localityExists = db_preflight_table_exists($pdo, 'community_localities');
+    db_preflight_add($checks, 'Canonical locality table', $localityExists, $localityExists ? 'community_localities exists; rows were not read or changed.' : 'community_localities table is missing.');
+
+    $migrationTable = db_preflight_table_exists($pdo, 'schema_migrations');
+    $applied = [];
+    if ($migrationTable) {
+        $applied = $pdo->query('SELECT version FROM schema_migrations')->fetchAll(PDO::FETCH_COLUMN);
+    }
+    db_preflight_add($checks, 'Migration tracking', $migrationTable, $migrationTable ? count($applied) . ' migration version records found.' : 'schema_migrations is absent; no migration record was created.');
+
+    $locality029Ready = false;
+    if ($localityExists) {
+        $columns = db_preflight_columns($pdo, 'community_localities');
+        $requiredColumns = ['source_title', 'source_url', 'relationship_status', 'source_checked_on', 'source_publisher', 'source_record_key', 'dataset_version', 'verification_note'];
+        $missingColumns = array_values(array_diff($requiredColumns, $columns));
+        $typeStmt = $pdo->prepare("SELECT COLUMN_TYPE FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'community_localities' AND column_name = 'locality_type'");
+        $typeStmt->execute();
+        $localityType = (string) $typeStmt->fetchColumn();
+        $requiredTypes = ["'division'", "'district'", "'upazila'", "'city_corporation'", "'municipality'", "'union'", "'ward'", "'mouza'", "'village'", "'neighbourhood'"];
+        $missingTypes = [];
+        foreach ($requiredTypes as $type) {
+            if (strpos($localityType, $type) === false) $missingTypes[] = trim($type, "'");
+        }
+        $indexStmt = $pdo->prepare("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'community_localities' AND index_name = 'uq_locality_source_record'");
+        $indexStmt->execute();
+        $hasIndex = (int) $indexStmt->fetchColumn() > 0;
+        $locality029Ready = !$missingColumns && !$missingTypes && $hasIndex;
+        $parts = [];
+        if ($missingColumns) $parts[] = 'missing columns: ' . implode(', ', $missingColumns);
+        if ($missingTypes) $parts[] = 'missing locality types: ' . implode(', ', $missingTypes);
+        if (!$hasIndex) $parts[] = 'source-record unique index missing';
+        db_preflight_add($checks, 'Migration 029 schema prerequisites/result', $locality029Ready, $locality029Ready ? 'Required columns, locality types and source-key index are present.' : implode('; ', $parts));
+    } else {
+        db_preflight_add($checks, 'Migration 029 schema prerequisites/result', false, 'Cannot inspect locality columns because community_localities is missing.');
+    }
+    db_preflight_add($checks, 'Migration 029 tracking record', in_array('029', $applied, true), in_array('029', $applied, true) ? '029 is recorded in schema_migrations.' : '029 is not recorded in schema_migrations.');
+
+    $batchExists = db_preflight_table_exists($pdo, 'locality_import_batches');
+    $candidateExists = db_preflight_table_exists($pdo, 'locality_import_candidates');
+    $locality030Ready = $batchExists && $candidateExists;
+    db_preflight_add($checks, 'Migration 030 staging tables', $locality030Ready, 'locality_import_batches: ' . ($batchExists ? 'present' : 'missing') . '; locality_import_candidates: ' . ($candidateExists ? 'present' : 'missing') . '.');
+    db_preflight_add($checks, 'Migration 030 tracking record', in_array('030', $applied, true), in_array('030', $applied, true) ? '030 is recorded in schema_migrations.' : '030 is not recorded in schema_migrations.');
+
+    $backupTablesReady = db_preflight_table_exists($pdo, 'backup_operations') && db_preflight_table_exists($pdo, 'backup_restore_tests');
+    $backupEvidence = 'Backup evidence tables are missing.';
+    if ($backupTablesReady) {
+        $verifiedCount = (int) $pdo->query("SELECT COUNT(*) FROM backup_operations WHERE status = 'verified'")->fetchColumn();
+        $restorePassCount = (int) $pdo->query("SELECT COUNT(*) FROM backup_restore_tests WHERE result = 'passed' AND environment_type = 'isolated_staging'")->fetchColumn();
+        $backupEvidence = 'Recorded metadata: ' . $verifiedCount . ' verified backup row(s), ' . $restorePassCount . ' passed restore-test row(s). This page cannot verify archive bytes or independently prove a restore.';
+    }
+    db_preflight_add($checks, 'Backup / restore evidence records', $backupTablesReady, $backupEvidence);
+} catch (Throwable $exception) {
+    error_log('Madokmukto database preflight failed: ' . $exception->getMessage());
+    $errors[] = 'Database preflight could not complete. Check the private server error log; no database changes were made.';
+}
+
+$readyCount = 0;
+foreach ($checks as $check) if ($check['ready']) $readyCount++;
+?><!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Database Preflight | মাদকমুক্ত ফাউন্ডেশন</title>
+<link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-admin-shell1">
+<style>
+.database-preflight{width:min(920px,calc(100% - 28px));margin:0 auto;padding:24px 0 40px}
+.database-preflight .panel{background:#fff;border:1px solid #e1e9df;border-radius:14px;padding:20px;margin:16px 0}
+.database-preflight .muted{color:#718078;font-size:14px;line-height:1.7}
+.database-preflight table{width:100%;border-collapse:collapse}
+.database-preflight th,.database-preflight td{text-align:left;padding:12px;border-bottom:1px solid #edf1ec;vertical-align:top;font-size:14px}
+.database-preflight .ready{color:#176344;font-weight:700}
+.database-preflight .pending{color:#98630b;font-weight:700}
+.database-preflight .notice{background:#fff7df;color:#765514;padding:13px;border-radius:9px;font-size:13px;line-height:1.8;margin-top:14px}
+.database-preflight .error{background:#fff0ec;color:#943d2a;padding:12px;border-radius:9px;margin:12px 0}
+@media(max-width:640px){.database-preflight .panel{padding:14px}.database-preflight th,.database-preflight td{padding:9px 6px;font-size:12px}}
+</style>
+</head>
+<body class="admin-module-page">
+<?php admin_render_header($user, 'Database Preflight', 'database-preflight'); ?>
+<main id="admin-main-content" class="database-preflight" tabindex="-1">
+<h1>Production Database Preflight</h1>
+<p class="muted">এটি কেবল-পঠনযোগ্য পরীক্ষা। বর্তমান সংযোগ, প্রয়োজনীয় টেবিল, Migration 029/030-এর কাঠামো এবং ব্যাকআপ-সংক্রান্ত নথির অবস্থা দেখায়। কোনো Migration, INSERT, UPDATE, DELETE বা Import চালায় না।</p>
+<section class="panel">
+<h2>পরীক্ষার সারাংশ</h2>
+<p><strong><?= (int) $readyCount ?> / <?= count($checks) ?> checks ready</strong></p>
+<?php foreach ($errors as $error): ?><div class="error"><?= admin_escape($error) ?></div><?php endforeach; ?>
+<table>
+<thead><tr><th>পরীক্ষা</th><th>অবস্থা</th><th>বিস্তারিত</th></tr></thead>
+<tbody>
+<?php foreach ($checks as $check): ?>
+<tr>
+<td><?= admin_escape($check['label']) ?></td>
+<td class="<?= $check['ready'] ? 'ready' : 'pending' ?>"><?= $check['ready'] ? 'প্রস্তুত' : 'যাচাই বাকি' ?></td>
+<td><?= admin_escape($check['detail']) ?></td>
+</tr>
+<?php endforeach; ?>
+</tbody>
+</table>
+<div class="notice"><strong>গুরুত্বপূর্ণ:</strong> Backup Operations টেবিলের তথ্য কেবল নথিভুক্ত metadata। এই পেজ archive checksum, encrypted backup file বা বাস্তব restore স্বাধীনভাবে যাচাই করে না। সব check প্রস্তুত দেখালেও এটি Migration চালানোর অনুমোদন নয়। Migration 029/030 প্রয়োগের আগে আলাদা backup ও restore যাচাই এবং migration-specific approval আবশ্যক।</div>
+</section>
+</main>
+</body>
+</html>
