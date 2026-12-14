@@ -84,14 +84,14 @@ try {
     );
     if (!is_resource($server)) throw new RuntimeException('Could not start isolated PHP HTTP server.');
 
-    $request = static function (string $path, array $cookies = [], ?array $post = null): array {
+    $request = static function (string $path, array $cookies = [], array $post = null): array {
         $headers = [];
         if ($cookies) {
             $pairs = [];
             foreach ($cookies as $key => $value) $pairs[] = $key . '=' . $value;
             $headers[] = 'Cookie: ' . implode('; ', $pairs);
         }
-        $options = ['method' => $post === null ? 'GET' : 'POST', 'ignore_errors' => true, 'timeout' => 8, 'header' => implode("\r\n", $headers)];
+        $options = ['method' => $post === null ? 'GET' : 'POST', 'ignore_errors' => true, 'follow_location' => 0, 'max_redirects' => 0, 'timeout' => 8, 'header' => implode("\r\n", $headers)];
         if ($post !== null) {
             $body = http_build_query($post);
             $options['header'] .= ($options['header'] !== '' ? "\r\n" : '') . "Content-Type: application/x-www-form-urlencoded\r\nContent-Length: " . strlen($body);
@@ -121,7 +121,7 @@ try {
         $token = $csrf($page['body']);
         $result = $request('/admin/index.php', $page['cookies'], ['csrf' => $token, 'email' => $email, 'password' => $password]);
         if ($result['status'] !== 302 || strpos(implode("\n", $result['headers']), 'Location: index.php?page=dashboard') === false) {
-            throw new RuntimeException('Synthetic Admin login failed for ' . $email . ': HTTP ' . $result['status']);
+            throw new RuntimeException('Synthetic Admin login failed for ' . $email . ': HTTP ' . $result['status'] . '; response=' . substr(strip_tags($result['body']), 0, 500));
         }
         if (empty($result['cookies']['madokmukto_admin'])) throw new RuntimeException('Authenticated Admin session cookie was not issued.');
         return $result['cookies'];
