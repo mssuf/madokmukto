@@ -40,6 +40,7 @@ $migrations = [
     '026' => '026_homepage_builder.sql',
     '027' => '027_media_library_usage_and_trash.sql',
     '028' => '028_backup_operations.sql',
+    '029' => '029_nationwide_locality_hierarchy.sql',
 ];
 $requiredTables = [
     '002' => ['media_gallery'],
@@ -69,6 +70,7 @@ $requiredTables = [
     '026' => ['homepage_revisions', 'homepage_publication', 'homepage_publication_history'],
     '027' => ['media_gallery_usage', 'media_gallery_trash'],
     '028' => ['backup_operations', 'backup_restore_tests'],
+    '029' => ['community_localities'],
 ];
 
 function db_update_table_exists(PDO $pdo, string $table): bool
