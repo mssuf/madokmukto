@@ -153,6 +153,8 @@ try {
         }
         $sourceRefs = is_array($record['sourceRefs'] ?? null) ? $record['sourceRefs'] : [];
         $hasSourceRef = count($sourceRefs) > 0;
+        $qualityFlags = is_array($record['qualityFlags'] ?? null) ? $record['qualityFlags'] : [];
+        $warningReasons = [];
         $message = '';
         $status = 'valid';
         if ($key === '' || strlen($key) > 190 || $type === '' || ($nameBn === '' && $nameEn === '')) {
@@ -161,9 +163,14 @@ try {
         } elseif (strlen($nameBn) > 720 || strlen($nameEn) > 720 || strlen($code) > 120 || strlen($parentKey) > 190) {
             $status = 'invalid';
             $message = 'নাম, কোড অথবা parent key নির্ধারিত সীমার বাইরে।';
-        } elseif (!$hasSourceRef) {
-            $status = 'warning';
-            $message = 'রেকর্ডে sourceRefs নেই; উৎস-প্রমাণ যাচাই প্রয়োজন।';
+        } else {
+            if (!$hasSourceRef) $warningReasons[] = 'রেকর্ডে sourceRefs নেই; উৎস-প্রমাণ যাচাই প্রয়োজন।';
+            if (in_array('low_confidence_name_match', $qualityFlags, true)) $warningReasons[] = 'উৎস Build Report-এ নামের মিল low-confidence হিসেবে চিহ্নিত; BBS নাম ও স্থানীয় নাম হাতে যাচাই প্রয়োজন।';
+            if (in_array('legacy_without_bbs_code', $qualityFlags, true)) $warningReasons[] = 'রেকর্ডে BBS code নেই; এটিকে BBS-যাচাইকৃত কোড হিসেবে ব্যবহার করা যাবে না।';
+            if ($warningReasons) {
+                $status = 'warning';
+                $message = implode(' ', $warningReasons);
+            }
         }
         $existingKey->execute([$publisher, $key]);
         $matchedId = $existingKey->fetchColumn();
