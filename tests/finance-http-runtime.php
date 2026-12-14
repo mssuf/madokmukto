@@ -243,7 +243,12 @@ try {
     $concurrentRejections = (int)(strpos($parallelResultA['body'], 'এই আবেদনটি আর অপেক্ষমাণ নেই') !== false)
         + (int)(strpos($parallelResultB['body'], 'এই আবেদনটি আর অপেক্ষমাণ নেই') !== false);
     if ($concurrentSuccesses !== 1 || $concurrentRejections !== 1) {
-        throw new RuntimeException('Concurrent approval did not produce exactly one success and one already-reviewed rejection.');
+        throw new RuntimeException(
+            'Concurrent approval outcome mismatch: success=' . $concurrentSuccesses
+            . ', rejected=' . $concurrentRejections
+            . ', A HTTP ' . $parallelResultA['status'] . ' [' . substr(trim(strip_tags($parallelResultA['body'])), -900) . ']'
+            . ', B HTTP ' . $parallelResultB['status'] . ' [' . substr(trim(strip_tags($parallelResultB['body'])), -900) . ']'
+        );
     }
     $concurrentState = $pdo->query('SELECT status,donation_id FROM donation_payment_submissions WHERE id=' . $concurrentSubmissionId)->fetch();
     if (!$concurrentState || $concurrentState['status'] !== 'approved' || (int)$concurrentState['donation_id'] < 1) {
