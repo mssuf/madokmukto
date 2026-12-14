@@ -154,7 +154,7 @@ $records = $pdo->query(
     'SELECT b.*,u.name AS operator_name,
        (SELECT COUNT(*) FROM backup_restore_tests t WHERE t.backup_id=b.id) AS restore_test_count,
        (SELECT MAX(t.tested_at) FROM backup_restore_tests t WHERE t.backup_id=b.id) AS last_restore_test,
-       (SELECT MAX(t.result) FROM backup_restore_tests t WHERE t.backup_id=b.id) AS last_restore_result
+       (SELECT t.result FROM backup_restore_tests t WHERE t.backup_id=b.id ORDER BY t.tested_at DESC, t.id DESC LIMIT 1) AS last_restore_result
      FROM backup_operations b LEFT JOIN admin_users u ON u.id=b.created_by
      ORDER BY b.id DESC LIMIT 100'
 )->fetchAll(PDO::FETCH_ASSOC);
