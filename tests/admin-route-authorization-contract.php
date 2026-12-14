@@ -39,6 +39,7 @@ $routes = [
     'users.php' => ["admin_require_permission(\$user, 'admin_users.manage')"],
     'system-health.php' => ["admin_require_permission(\$user, 'system.health.view')"],
     'backup-operations.php' => ["admin_require_permission(\$user, 'backup.manage')", "admin_verify_csrf()", "admin_audit_required("],
+    'backup-operations.php' => ["admin_require_permission(\$user, 'backup.manage')", "admin_verify_csrf()", "admin_audit_required("],
     'site-settings.php' => ["admin_require_permission(\$user, 'website.settings.manage')", "admin_verify_csrf()", "admin_audit_required(\$pdo"],
     'seo-settings.php' => ["admin_require_permission(\$user, 'website.seo.manage')", "admin_verify_csrf()", "admin_audit_required(\$pdo"],
     'homepage-builder.php' => ["admin_require_permission(\$user, 'homepage.content.manage')", "admin_verify_csrf()", "admin_audit_required("],
