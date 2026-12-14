@@ -21,12 +21,29 @@ $assert = static function (string $source, string $needle, string $label) {
     }
 };
 $route = $read('admin/community-data.php');
+$adminLocality = $route;
 $auth = $read('includes/admin_auth.php');
+$publicSections = $read('includes/public_sections.php');
+$localityOptions = $read('locality-options.php');
+$publicSubmit = $read('community-submit.php');
 $evidence = $read('includes/private_evidence.php');
 $base = $read('database/migrations/007_community_welfare.sql');
 $locality = $read('database/migrations/010_locality_provenance.sql');
 
 $checks = [
+    [$publicSections, "['upazila','city_corporation','municipality']", 'public locality picker loads city corporations at the district level'],
+    [$publicSections, "selected.type==='city_corporation'||selected.type==='municipality'", 'public locality picker treats city corporations as direct administrative roots'],
+    [$localityOptions, "'district','upazila','city_corporation','union','municipality'", 'lazy locality API orders and returns city corporation administrative records'],
+    [$adminLocality, "'mouza'=>['union','ward']", 'Admin locality hierarchy keeps mouza as a distinct geographic type'],
+    [$adminLocality, "option value=\"mouza\">মৌজা", 'Admin locality form can register mouza records'],
+    [$publicSections, "item.type==='mouza'", 'public locality picker includes mouza as a distinct place type'],
+    [$publicSubmit, "['village','mouza','neighbourhood']", 'public submissions accept village, mouza and mahalla as distinct types'],
+    [$base, "'union','ward','mouza','village'", 'base locality schema includes a distinct mouza type'],
+    [$publicSections, "['union','municipality']", 'public locality picker loads union and municipality children under upazilas'],
+    [$publicSubmit, "['union','municipality','city_corporation']", 'public submission accepts nationwide administrative roots'],
+    [$publicSubmit, 'if ($ancestorId === $rootId) { $belongsToRoot = true; break; }', 'nested locality validation walks ancestors to the selected administrative root'],
+    [$publicSubmit, "parent_type'] === 'upazila' && \$rootRow['grand_type'] === 'district' && \$rootRow['great_type'] === 'division'", 'parented union/municipality roots require valid administrative ancestry'],
+    [$publicSubmit, "\$rootRow['parent_type'] === 'district' && \$rootRow['grand_type'] === 'division'", 'city corporation requires district and division ancestry'],
     [$route, "admin_require_permission(\$user, 'community.view')", 'authenticated Community view gate'],
     [$route, "admin_role_can((string) \$user['role'], 'community.manage')", 'separate Community management permission'],
     [$route, "admin_role_can((string) \$user['role'], 'community.verify')", 'separate Community verification permission'],

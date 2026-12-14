@@ -1,0 +1,71 @@
+<?php
+declare(strict_types=1);
+
+header('Content-Type: application/json; charset=UTF-8');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: same-origin');
+header('Cache-Control: public, max-age=180, stale-while-revalidate=300');
+
+function locality_json(array $payload, int $status = 200): void {
+    http_response_code($status);
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
+    exit;
+}
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
+    header('Allow: GET');
+    locality_json(['ok'=>false,'items'=>[],'message'=>'শুধু GET অনুরোধ গ্রহণযোগ্য।'],405);
+}
+try {
+    $pdo = require __DIR__ . '/includes/db.php';
+    $mode = (string) ($_GET['mode'] ?? '');
+    if ($mode === 'top') {
+        $query = $pdo->query("SELECT id,parent_id,locality_type AS type,COALESCE(NULLIF(name_bn,''),name_en) AS name
+          FROM community_localities WHERE is_active=1 AND locality_type='division'
+          ORDER BY sort_order,name_bn,id LIMIT 20");
+        locality_json(['ok'=>true,'items'=>$query->fetchAll(PDO::FETCH_ASSOC)]);
+    }
+    if ($mode === 'children') {
+        $parentId = (int) ($_GET['parent_id'] ?? 0);
+        if ($parentId < 1) locality_json(['ok'=>false,'items'=>[],'message'=>'অভিভাবক এলাকার পরিচয় সঠিক নয়।'],400);
+        $parent = $pdo->prepare("SELECT locality_type FROM community_localities WHERE id=? AND is_active=1 LIMIT 1");
+        $parent->execute([$parentId]);
+        $parentType = $parent->fetchColumn();
+        if (!in_array($parentType, ['division','district','upazila'], true)) {
+            locality_json(['ok'=>false,'items'=>[],'message'=>'এই স্তরের অধীন এলাকা নির্বাচন করা যাবে না।'],404);
+        }
+        $query = $pdo->prepare("SELECT id,parent_id,locality_type AS type,COALESCE(NULLIF(name_bn,''),name_en) AS name
+          FROM community_localities WHERE parent_id=? AND is_active=1
+          ORDER BY FIELD(locality_type,'district','upazila','city_corporation','union','municipality'),sort_order,name_bn,id
+          LIMIT 1001");
+        $query->execute([$parentId]);
+        $items = $query->fetchAll(PDO::FETCH_ASSOC);
+        $truncated = count($items) > 1000;
+        if ($truncated) $items = array_slice($items,0,1000);
+        locality_json(['ok'=>true,'items'=>$items,'truncated'=>$truncated,'limit'=>1000]);
+    }
+    if ($mode === 'places') {
+        $parentId = (int) ($_GET['parent_id'] ?? 0);
+        if ($parentId < 1) locality_json(['ok'=>false,'items'=>[],'message'=>'ইউনিয়ন/পৌরসভা/সিটি কর্পোরেশনের পরিচয় সঠিক নয়।'],400);
+        $root = $pdo->prepare("SELECT id FROM community_localities WHERE id=? AND is_active=1 AND locality_type IN ('union','municipality','city_corporation') LIMIT 1");
+        $root->execute([$parentId]);
+        if (!$root->fetchColumn()) locality_json(['ok'=>false,'items'=>[],'message'=>'নির্বাচিত প্রশাসনিক এলাকা পাওয়া যায়নি।'],404);
+        $query = $pdo->prepare("SELECT l.id,l.parent_id,l.locality_type AS type,COALESCE(NULLIF(l.name_bn,''),l.name_en) AS name
+          FROM community_localities l
+          LEFT JOIN community_localities p ON p.id=l.parent_id AND p.is_active=1
+          LEFT JOIN community_localities g ON g.id=p.parent_id AND g.is_active=1
+          LEFT JOIN community_localities h ON h.id=g.parent_id AND h.is_active=1
+          WHERE l.is_active=1 AND l.locality_type IN ('ward','mouza','village','neighbourhood')
+            AND (l.parent_id=? OR p.parent_id=? OR g.parent_id=? OR h.parent_id=?)
+          ORDER BY FIELD(l.locality_type,'ward','mouza','village','neighbourhood'),l.sort_order,l.name_bn,l.id
+          LIMIT 1001");
+        $query->execute([$parentId,$parentId,$parentId,$parentId]);
+        $items = $query->fetchAll(PDO::FETCH_ASSOC);
+        $truncated = count($items) > 1000;
+        if ($truncated) $items = array_slice($items,0,1000);
+        locality_json(['ok'=>true,'items'=>$items,'truncated'=>$truncated,'limit'=>1000]);
+    }
+    locality_json(['ok'=>false,'items'=>[],'message'=>'অনুরোধের ধরন সঠিক নয়।'],400);
+} catch (Throwable $error) {
+    error_log('Public locality options failed: ' . get_class($error) . ' ' . $error->getMessage());
+    locality_json(['ok'=>false,'items'=>[],'message'=>'এলাকার তালিকা সাময়িকভাবে পাওয়া যাচ্ছে না।'],503);
+}

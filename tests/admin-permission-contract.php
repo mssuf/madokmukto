@@ -27,6 +27,11 @@ $cases = [
     ['editor', 'community.manage', true],
     ['reviewer', 'community.manage', false],
     ['super_admin', 'community.verify', true],
+    ['super_admin', 'community.import', true],
+    ['admin', 'community.import', false],
+    ['editor', 'community.import', false],
+    ['reviewer', 'community.import', false],
+    ['accounts', 'community.import', false],
     ['admin', 'community.verify', true],
     ['reviewer', 'community.verify', true],
     ['editor', 'community.verify', false],
@@ -119,3 +124,10 @@ if (strpos($communitySource, "in_array((string)\$user['role']") !== false) {
     exit(1);
 }
 echo "PASS: community route and action checks use the central RBAC policy\\n";
+
+$importSource = file_get_contents(dirname(__DIR__) . '/admin/locality-import.php');
+if (!is_string($importSource) || strpos($importSource, "community.import") === false) {
+    fwrite(STDERR, "FAIL: locality import preview is missing its permission gate\\n");
+    exit(1);
+}
+echo "PASS: locality import preview has a dedicated permission gate\\n";

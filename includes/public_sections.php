@@ -5,8 +5,7 @@ $communityLocalities=[];$communityFormReady=false;
 try {
  $pdo=require __DIR__.'/db.php';
  try {
-  $communityLocalities=$pdo->query("SELECT l.id,l.parent_id,l.locality_type,COALESCE(NULLIF(l.name_bn,''),l.name_en) AS display_name,l.name_en,l.code FROM community_localities l WHERE l.is_active=1 ORDER BY FIELD(l.locality_type,'municipality','union','ward','village','neighbourhood'),l.sort_order,display_name")->fetchAll();
-  $communityFormReady=true;
+  $communityFormReady=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='community_localities'")->fetchColumn()===1;
  } catch (Throwable $ignored) {$communityLocalities=[];}
 
  try {$publicCampaigns=$pdo->query("SELECT id,campaign_type,slug,title_bn,title_en,description_bn,description_en,target_amount,starts_on,ends_on,status,is_featured,sort_order FROM campaigns WHERE status='active' AND (starts_on IS NULL OR starts_on<=CURDATE()) AND (ends_on IS NULL OR ends_on>=CURDATE()) ORDER BY is_featured DESC,sort_order ASC,id DESC LIMIT 12")->fetchAll();} catch (Throwable $ignored) {}
@@ -30,7 +29,7 @@ try {
    'government_help'=>(int)$pdo->query("SELECT COUNT(*) FROM community_support_records r INNER JOIN household_support_cases h ON h.id=r.household_case_id WHERE r.support_source='government' AND r.application_status IN ('submitted','approved','received') AND h.verification_status='verified' AND h.consent_data=1 AND h.consent_public_stats=1")->fetchColumn(),
    'issues_open'=>(int)$pdo->query("SELECT COUNT(*) FROM development_issues WHERE public_summary=1 AND status IN ('verified','submitted','in_progress')")->fetchColumn(),
    'issues_resolved'=>(int)$pdo->query("SELECT COUNT(*) FROM development_issues WHERE public_summary=1 AND status='resolved'")->fetchColumn(),
-   'locality_breakdown'=>$pdo->query("SELECT l.id,COALESCE(NULLIF(l.name_bn,''),l.name_en) AS name_bn,l.locality_type,COUNT(DISTINCT h.id) AS households,COUNT(DISTINCT d.id) AS issues_open FROM community_localities l LEFT JOIN household_support_cases h ON h.locality_id=l.id AND h.verification_status='verified' AND h.consent_data=1 AND h.consent_public_stats=1 LEFT JOIN development_issues d ON d.locality_id=l.id AND d.public_summary=1 AND d.status IN ('verified','submitted','in_progress') WHERE l.is_active=1 AND l.locality_type IN ('municipality','union') GROUP BY l.id,l.name_bn,l.locality_type ORDER BY l.sort_order,l.name_bn")->fetchAll()
+   'locality_breakdown'=>$pdo->query("SELECT l.id,COALESCE(NULLIF(l.name_bn,''),l.name_en) AS name_bn,l.locality_type,COUNT(DISTINCT h.id) AS households,COUNT(DISTINCT d.id) AS issues_open FROM community_localities l LEFT JOIN household_support_cases h ON h.locality_id=l.id AND h.verification_status='verified' AND h.consent_data=1 AND h.consent_public_stats=1 LEFT JOIN development_issues d ON d.locality_id=l.id AND d.public_summary=1 AND d.status IN ('verified','submitted','in_progress') WHERE l.is_active=1 AND l.locality_type IN ('municipality','union','city_corporation') GROUP BY l.id,l.name_bn,l.locality_type ORDER BY l.sort_order,l.name_bn")->fetchAll()
   ];
  } catch (Throwable $ignored) {$communityDashboard=null;}
 
@@ -101,7 +100,7 @@ $communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়�
      <div class="community-honeypot" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
      <label>যোগাযোগকারীর নাম *<input name="contact_name" maxlength="180" required autocomplete="name"></label>
      <label>ফোন নম্বর (ঐচ্ছিক)<input name="contact_phone" maxlength="30" inputmode="tel" autocomplete="tel"></label>
-     <div class="community-location-picker" data-community-location><div class="community-location-head"><strong>⌖ এলাকার সঠিক অবস্থান</strong><span>ধাপে ধাপে নির্বাচন করুন</span></div><label class="community-location-search">এলাকা খুঁজুন<input type="search" class="community-root-search" placeholder="ইউনিয়ন বা পৌরসভার নাম লিখুন…" autocomplete="off"></label><div class="community-location-steps" aria-hidden="true"><span class="is-active">১ · ইউনিয়ন</span><span>২ · গ্রাম</span><span>৩ · ওয়ার্ড</span></div><label>ইউনিয়ন / পৌরসভার নাম<select class="community-root" required><option value="">ইউনিয়ন / পৌরসভা নির্বাচন করুন</option></select></label><label>গ্রাম / মহল্লার নাম<select class="community-village" required disabled><option value="">প্রথমে ইউনিয়ন / পৌরসভা নির্বাচন করুন</option></select></label><label>সংশ্লিষ্ট ওয়ার্ড নম্বর (ম্যানুয়ালি নির্বাচন করুন)<select class="community-ward" name="ward_id" required disabled><option value="">ওয়ার্ড নম্বর নির্বাচন করুন</option></select></label><input type="hidden" name="root_id" value=""><div class="community-location-summary" aria-live="polite">এখনো কোনো এলাকা নির্বাচন করা হয়নি।</div><input type="hidden" name="locality_id" value="0"><small class="community-location-help">ইউনিয়ন / পৌরসভা নির্বাচন করে গ্রামের নাম এবং সংশ্লিষ্ট ওয়ার্ড নম্বর—দুটিই ড্রপডাউন থেকে নির্বাচন করুন।</small></div>
+     <div class="community-location-picker" data-community-location><div class="community-location-head"><strong>⌖ এলাকার সঠিক অবস্থান</strong><span>ধাপে ধাপে নির্বাচন করুন</span></div><label>বিভাগ<select class="community-division" required><option value="">বিভাগ নির্বাচন করুন</option></select></label><label>জেলা<select class="community-district" required disabled><option value="">প্রথমে বিভাগ নির্বাচন করুন</option></select></label><label>উপজেলা / সিটি কর্পোরেশন<select class="community-upazila" required disabled><option value="">প্রথমে জেলা নির্বাচন করুন</option></select></label><div class="community-location-steps" aria-hidden="true"><span class="is-active">১ · বিভাগ</span><span>২ · জেলা</span><span>৩ · উপজেলা/সিটি কর্পোরেশন</span><span>৪ · ইউনিয়ন/পৌরসভা</span><span>৫ · গ্রাম/মৌজা/মহল্লা</span><span>৬ · ওয়ার্ড</span></div><label class="community-root-wrap">ইউনিয়ন / পৌরসভার নাম<select class="community-root" required><option value="">এলাকা খুঁজে ফলাফল নির্বাচন করুন</option></select></label><label>গ্রাম / মৌজা / মহল্লার নাম<select class="community-village" required disabled><option value="">প্রথমে প্রশাসনিক এলাকা নির্বাচন করুন</option></select></label><label>সংশ্লিষ্ট ওয়ার্ড নম্বর (ম্যানুয়ালি নির্বাচন করুন)<select class="community-ward" name="ward_id" required disabled><option value="">ওয়ার্ড নম্বর নির্বাচন করুন</option></select></label><input type="hidden" name="root_id" value=""><div class="community-location-summary" aria-live="polite">এখনো কোনো এলাকা নির্বাচন করা হয়নি।</div><input type="hidden" name="locality_id" value="0"><small class="community-location-help">প্রশাসনিক এলাকা নির্বাচন করে গ্রামের নাম এবং সংশ্লিষ্ট ওয়ার্ড নম্বর—দুটিই ড্রপডাউন থেকে নির্বাচন করুন।</small></div>
      <label>পরিবারের সদস্যসংখ্যা *<input type="number" name="household_size" min="1" max="50" value="1" required></label>
      <fieldset><legend>কী ধরনের সহায়তা প্রয়োজন? *</legend><div class="community-checks"><?php foreach(['extreme_poverty'=>'হতদরিদ্র','poverty'=>'দরিদ্র','elderly'=>'বয়স্ক','widow'=>'বিধবা','disability'=>'প্রতিবন্ধিতা','orphan'=>'এতিম','education'=>'শিক্ষা','medical'=>'চিকিৎসা','food'=>'খাদ্য','housing'=>'বাসস্থান','disaster'=>'দুর্যোগ','other'=>'অন্যান্য'] as $key=>$label): ?><label><input type="checkbox" name="categories[]" value="<?=$key?>"> <?=$label?></label><?php endforeach; ?></div></fieldset>
      <label>ঠিকানা / সংক্ষিপ্ত বিবরণ (ঐচ্ছিক)<textarea name="address_details" maxlength="500" rows="2"></textarea></label>
@@ -115,7 +114,7 @@ $communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়�
      <input type="hidden" name="csrf" value="<?=e((string)$_SESSION['community_csrf'])?>"><input type="hidden" name="form_type" value="issue">
      <div class="community-honeypot" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
      <label>সমস্যার শিরোনাম *<input name="title_bn" maxlength="220" required placeholder="যেমন: গ্রামের রাস্তা সংস্কার প্রয়োজন"></label>
-     <div class="community-location-picker" data-community-location><div class="community-location-head"><strong>⌖ এলাকার সঠিক অবস্থান</strong><span>ধাপে ধাপে নির্বাচন করুন</span></div><label class="community-location-search">এলাকা খুঁজুন<input type="search" class="community-root-search" placeholder="ইউনিয়ন বা পৌরসভার নাম লিখুন…" autocomplete="off"></label><div class="community-location-steps" aria-hidden="true"><span class="is-active">১ · ইউনিয়ন</span><span>২ · গ্রাম</span><span>৩ · ওয়ার্ড</span></div><label>ইউনিয়ন / পৌরসভার নাম<select class="community-root" required><option value="">ইউনিয়ন / পৌরসভা নির্বাচন করুন</option></select></label><label>গ্রাম / মহল্লার নাম<select class="community-village" required disabled><option value="">প্রথমে ইউনিয়ন / পৌরসভা নির্বাচন করুন</option></select></label><label>সংশ্লিষ্ট ওয়ার্ড নম্বর (ম্যানুয়ালি নির্বাচন করুন)<select class="community-ward" name="ward_id" required disabled><option value="">ওয়ার্ড নম্বর নির্বাচন করুন</option></select></label><input type="hidden" name="root_id" value=""><div class="community-location-summary" aria-live="polite">এখনো কোনো এলাকা নির্বাচন করা হয়নি।</div><input type="hidden" name="locality_id" value="0"><small class="community-location-help">ইউনিয়ন / পৌরসভা নির্বাচন করে গ্রামের নাম এবং সংশ্লিষ্ট ওয়ার্ড নম্বর—দুটিই ড্রপডাউন থেকে নির্বাচন করুন।</small></div>
+     <div class="community-location-picker" data-community-location><div class="community-location-head"><strong>⌖ এলাকার সঠিক অবস্থান</strong><span>ধাপে ধাপে নির্বাচন করুন</span></div><label class="community-location-search">এলাকা খুঁজুন<input type="search" class="community-root-search" placeholder="ইউনিয়ন, পৌরসভা বা সিটি কর্পোরেশনের নাম লিখুন…" autocomplete="off"></label><div class="community-location-steps" aria-hidden="true"><span class="is-active">১ · প্রশাসনিক এলাকা</span><span>২ · গ্রাম/মৌজা/মহল্লা</span><span>৩ · ওয়ার্ড</span></div><label>ইউনিয়ন / পৌরসভা / সিটি কর্পোরেশনের নাম<select class="community-root" required><option value="">ইউনিয়ন / পৌরসভা নির্বাচন করুন</option></select></label><label>গ্রাম / মৌজা / মহল্লার নাম<select class="community-village" required disabled><option value="">প্রথমে প্রশাসনিক এলাকা নির্বাচন করুন</option></select></label><label>সংশ্লিষ্ট ওয়ার্ড নম্বর (ম্যানুয়ালি নির্বাচন করুন)<select class="community-ward" name="ward_id" required disabled><option value="">ওয়ার্ড নম্বর নির্বাচন করুন</option></select></label><input type="hidden" name="root_id" value=""><div class="community-location-summary" aria-live="polite">এখনো কোনো এলাকা নির্বাচন করা হয়নি।</div><input type="hidden" name="locality_id" value="0"><small class="community-location-help">প্রশাসনিক এলাকা নির্বাচন করে গ্রাম/মৌজা/মহল্লার নাম এবং সংশ্লিষ্ট ওয়ার্ড নম্বর—দুটিই ড্রপডাউন থেকে নির্বাচন করুন।</small></div>
      <label>সমস্যার ধরন<select name="issue_category"><?php foreach(['road'=>'রাস্তা','bridge'=>'সেতু','culvert'=>'কালভার্ট','drainage'=>'ড্রেনেজ','water'=>'বিশুদ্ধ পানি','sanitation'=>'স্যানিটেশন','education'=>'শিক্ষা','health'=>'স্বাস্থ্য','electricity'=>'বিদ্যুৎ','playground'=>'খেলার মাঠ','river_erosion'=>'নদীভাঙন','disaster'=>'দুর্যোগ','other'=>'অন্যান্য'] as $key=>$label): ?><option value="<?=$key?>"><?=$label?></option><?php endforeach; ?></select></label>
      <label>অগ্রাধিকার<select name="priority"><option value="normal">সাধারণ</option><option value="high">উচ্চ</option><option value="urgent">জরুরি</option><option value="low">কম</option></select></label>
      <label>সমস্যার বিস্তারিত *<textarea name="description" maxlength="10000" rows="4" required></textarea></label>
@@ -126,37 +125,119 @@ $communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়�
     </form>
    </article>
   </div>
-  <script type="application/json" id="community-locality-data"><?=json_encode(array_map(static function($row){return ['id'=>(int)$row['id'],'parent_id'=>$row['parent_id']===null?null:(int)$row['parent_id'],'type'=>(string)$row['locality_type'],'name'=>(string)$row['display_name']];},$communityLocalities),JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_AMP|JSON_HEX_QUOT)?></script>
   <script>
   (function(){
-    var node=document.getElementById('community-locality-data');if(!node)return;
-    var rows=[];try{rows=JSON.parse(node.textContent||'[]');}catch(e){return;}
-    function option(select,value,label){var o=document.createElement('option');o.value=value;o.textContent=label;select.appendChild(o);}
+    function option(select,value,label){var item=document.createElement('option');item.value=value;item.textContent=label;select.appendChild(item);}
+    function reset(select,label){select.innerHTML='';option(select,'',label);select.disabled=true;}
+    function request(url){
+      return fetch(url,{credentials:'same-origin',headers:{'Accept':'application/json'}}).then(function(response){
+        return response.json().then(function(data){if(!response.ok||!data.ok)throw new Error(data.message||'তথ্য পাওয়া যায়নি।');return data;});
+      });
+    }
     document.querySelectorAll('[data-community-location]').forEach(function(box){
-      var root=box.querySelector('.community-root'),village=box.querySelector('.community-village'),ward=box.querySelector('.community-ward'),hidden=box.querySelector('input[name="locality_id"]'),rootHidden=box.querySelector('input[name="root_id"]'),search=box.querySelector('.community-root-search'),summary=box.querySelector('.community-location-summary'),help=box.querySelector('.community-location-help'),steps=box.querySelectorAll('.community-location-steps span');
-      var roots=rows.filter(function(x){return x.type==='union'||x.type==='municipality';});
-      function reset(el,label){el.innerHTML='';option(el,'',label);el.disabled=true;}
-      function fillRoots(term){var selected=root.value;root.innerHTML='';option(root,'','ইউনিয়ন / পৌরসভা নির্বাচন করুন');roots.filter(function(x){return !term||x.name.toLocaleLowerCase().indexOf(term.toLocaleLowerCase())!==-1;}).forEach(function(x){option(root,String(x.id),x.name);});if(selected&&Array.prototype.some.call(root.options,function(o){return o.value===selected;}))root.value=selected;}
+      var division=box.querySelector('.community-division'),district=box.querySelector('.community-district');
+      var admin=box.querySelector('.community-upazila'),root=box.querySelector('.community-root');
+      var rootWrap=box.querySelector('.community-root-wrap'),village=box.querySelector('.community-village'),ward=box.querySelector('.community-ward');
+      var hidden=box.querySelector('input[name="locality_id"]'),rootHidden=box.querySelector('input[name="root_id"]');
+      var summary=box.querySelector('.community-location-summary'),help=box.querySelector('.community-location-help');
+      var steps=box.querySelectorAll('.community-location-steps span');
+      var divisions=[],districts=[],admins=[],roots=[],places=[],sequence={district:0,admin:0,root:0,places:0};
+      function find(items,id){return items.find(function(item){return Number(item.id)===Number(id);});}
+      function fill(select,items,label){select.innerHTML='';option(select,'',label);items.forEach(function(item){option(select,String(item.id),item.name);});select.disabled=items.length===0;}
+      function resetAfterDivision(){
+        sequence.district++;sequence.admin++;sequence.root++;sequence.places++;
+        reset(district,'প্রথমে বিভাগ নির্বাচন করুন');reset(admin,'প্রথমে জেলা নির্বাচন করুন');
+        reset(root,'প্রথমে উপজেলা নির্বাচন করুন');reset(village,'প্রথমে প্রশাসনিক এলাকা নির্বাচন করুন');
+        reset(ward,'প্রথমে প্রশাসনিক এলাকা নির্বাচন করুন');roots=[];places=[];rootHidden.value='';hidden.value='0';
+        root.required=true;if(rootWrap)rootWrap.style.display='';
+      }
+      function resetAfterDistrict(){
+        sequence.admin++;sequence.root++;sequence.places++;
+        reset(admin,'উপজেলা / সিটি কর্পোরেশন নির্বাচন করুন');reset(root,'প্রথমে উপজেলা নির্বাচন করুন');
+        reset(village,'প্রথমে প্রশাসনিক এলাকা নির্বাচন করুন');reset(ward,'প্রথমে প্রশাসনিক এলাকা নির্বাচন করুন');
+        roots=[];places=[];rootHidden.value='';hidden.value='0';root.required=true;if(rootWrap)rootWrap.style.display='';
+      }
       function updateSummary(){
-        var rid=Number(root.value||0),vid=Number(village.value||0),wid=Number(ward.value||0);
-        var r=rows.find(function(x){return x.id===rid;}),v=rows.find(function(x){return x.id===vid;}),w=rows.find(function(x){return x.id===wid;});
-        rootHidden.value=rid?String(rid):'';hidden.value=vid?String(vid):(rid?String(rid):'');
-        var labels=[];if(r)labels.push(r.name);if(v)labels.push(v.name);if(w)labels.push(w.name);
+        var divisionItem=find(divisions,division.value),districtItem=find(districts,district.value);
+        var adminItem=find(admins,admin.value),rootItem=find(roots,root.value);
+        var villageItem=find(places,village.value),wardItem=find(places,ward.value);
+        var labels=[];
+        if(divisionItem)labels.push(divisionItem.name);if(districtItem)labels.push(districtItem.name);
+        if(adminItem)labels.push(adminItem.name);if(rootItem&&rootWrap&&rootWrap.style.display!=='none')labels.push(rootItem.name);
+        if(villageItem)labels.push(villageItem.name);if(wardItem)labels.push(wardItem.name);
         summary.textContent=labels.length?'নির্বাচিত: '+labels.join(' › '):'এখনো কোনো এলাকা নির্বাচন করা হয়নি।';
-        if(steps){steps[0].classList.toggle('is-active',!!rid);steps[1].classList.toggle('is-active',!!vid);steps[2].classList.toggle('is-active',!!wid);}
+        if(steps.length){
+          var active=[!!division.value,!!district.value,!!admin.value,!!rootHidden.value,!!village.value,!!ward.value];
+          steps.forEach(function(step,index){step.classList.toggle('is-active',active[index]);});
+        }
       }
-      function loadForRoot(rid){
-        reset(village,'গ্রাম / মহল্লার নাম নির্বাচন করুন');reset(ward,'ওয়ার্ড নম্বর নির্বাচন করুন');
-        var wards=rows.filter(function(x){return x.parent_id===rid&&x.type==='ward';}),seen={};
-        wards.forEach(function(w){rows.filter(function(x){return x.parent_id===w.id&&(x.type==='village'||x.type==='neighbourhood');}).forEach(function(v){if(!seen[v.id]){option(village,String(v.id),v.name);seen[v.id]=true;}});});
-        rows.filter(function(x){return x.parent_id===rid&&(x.type==='village'||x.type==='neighbourhood');}).forEach(function(v){if(!seen[v.id]){option(village,String(v.id),v.name);seen[v.id]=true;}});
-        wards.forEach(function(w){option(ward,String(w.id),w.name);});
-        village.disabled=village.options.length===1;ward.disabled=ward.options.length===1;
+      function loadChildren(parentId,target,expected,label,key){
+        var token=++sequence[key];reset(target,label);
+        if(!parentId)return Promise.resolve([]);
+        return request('locality-options.php?mode=children&parent_id='+encodeURIComponent(parentId)).then(function(data){
+          if(token!==sequence[key])return [];
+          var items=(data.items||[]).filter(function(item){return expected.indexOf(item.type)!==-1;});
+          fill(target,items,label);
+          if(data.truncated&&help)help.textContent='এই স্তরের তালিকা ১,০০০ রেকর্ডে সীমিত হয়েছে; প্রশাসনিক উৎস যাচাই প্রয়োজন।';
+          return items;
+        }).catch(function(error){if(token===sequence[key]&&help)help.textContent=error.message;return [];});
       }
-      fillRoots('');
-      if(search)search.addEventListener('input',function(){fillRoots(search.value.trim());});
-      root.addEventListener('change',function(){var rid=Number(root.value||0);reset(village,'গ্রাম / মহল্লার নাম নির্বাচন করুন');reset(ward,'ওয়ার্ড নম্বর নির্বাচন করুন');if(rid)loadForRoot(rid);if(help)help.textContent='গ্রাম/মহল্লা এবং সংশ্লিষ্ট ওয়ার্ড নম্বর আলাদাভাবে ড্রপডাউন থেকে নির্বাচন করুন।';updateSummary();});
-      village.addEventListener('change',updateSummary);ward.addEventListener('change',updateSummary);updateSummary();
+      function loadPlaces(rootId){
+        var token=++sequence.places;places=[];reset(village,'গ্রাম / মৌজা / মহল্লা নির্বাচন করুন');reset(ward,'ওয়ার্ড নম্বর নির্বাচন করুন');
+        rootHidden.value=rootId?String(rootId):'';hidden.value='0';
+        if(!rootId){updateSummary();return;}
+        if(help)help.textContent='নির্বাচিত এলাকার অধীন গ্রাম ও ওয়ার্ড লোড হচ্ছে…';
+        request('locality-options.php?mode=places&parent_id='+encodeURIComponent(rootId)).then(function(data){
+          if(token!==sequence.places)return;
+          places=data.items||[];
+          places.filter(function(item){return ['village','mouza','neighbourhood'].indexOf(item.type)!==-1;}).forEach(function(item){
+            var label=item.type==='mouza'?'মৌজা':(item.type==='neighbourhood'?'মহল্লা':'গ্রাম');
+            option(village,String(item.id),item.name+' · '+label);
+          });
+          places.filter(function(item){return item.type==='ward';}).forEach(function(item){option(ward,String(item.id),item.name);});
+          village.disabled=village.options.length===1;ward.disabled=ward.options.length===1;
+          if(help)help.textContent=data.truncated?'এই এলাকার তালিকা ১,০০০ রেকর্ডে সীমিত হয়েছে; আরও পৃষ্ঠা প্রয়োজন।':'গ্রাম/মৌজা/মহল্লা এবং সংশ্লিষ্ট ওয়ার্ড নির্বাচন করুন।';
+          updateSummary();
+        }).catch(function(error){if(token===sequence.places&&help)help.textContent=error.message;});
+      }
+      function chooseAdmin(){
+        sequence.root++;sequence.places++;
+        var selected=find(admins,admin.value);
+        roots=[];places=[];reset(root,'ইউনিয়ন / পৌরসভা নির্বাচন করুন');
+        reset(village,'প্রথমে প্রশাসনিক এলাকা নির্বাচন করুন');reset(ward,'প্রথমে প্রশাসনিক এলাকা নির্বাচন করুন');
+        rootHidden.value='';hidden.value='0';
+        if(rootWrap)rootWrap.style.display='';
+        if(!selected){updateSummary();return;}
+        if(selected.type==='city_corporation'||selected.type==='municipality'){
+          if(rootWrap)rootWrap.style.display='none';
+          root.required=false;root.disabled=true;option(root,String(selected.id),selected.name);root.value=String(selected.id);
+          loadPlaces(Number(selected.id));
+        }else{
+          root.required=true;
+          loadChildren(selected.id,root,['union','municipality'],'ইউনিয়ন / পৌরসভা নির্বাচন করুন','root').then(function(items){roots=items;updateSummary();});
+        }
+        updateSummary();
+      }
+      reset(district,'প্রথমে বিভাগ নির্বাচন করুন');reset(admin,'প্রথমে জেলা নির্বাচন করুন');
+      reset(root,'প্রথমে উপজেলা নির্বাচন করুন');reset(village,'প্রথমে প্রশাসনিক এলাকা নির্বাচন করুন');reset(ward,'প্রথমে প্রশাসনিক এলাকা নির্বাচন করুন');
+      request('locality-options.php?mode=top').then(function(data){
+        divisions=data.items||[];fill(division,divisions,'বিভাগ নির্বাচন করুন');
+      }).catch(function(error){if(help)help.textContent=error.message;});
+      division.addEventListener('change',function(){
+        resetAfterDivision();districts=[];admins=[];var id=Number(division.value||0);
+        loadChildren(id,district,['district'],'জেলা নির্বাচন করুন','district').then(function(items){districts=items;updateSummary();});
+        updateSummary();
+      });
+      district.addEventListener('change',function(){
+        resetAfterDistrict();admins=[];var id=Number(district.value||0);
+        loadChildren(id,admin,['upazila','city_corporation','municipality'],'উপজেলা / সিটি কর্পোরেশন নির্বাচন করুন','admin').then(function(items){admins=items;updateSummary();});
+        updateSummary();
+      });
+      admin.addEventListener('change',chooseAdmin);
+      root.addEventListener('change',function(){loadPlaces(Number(root.value||0));updateSummary();});
+      village.addEventListener('change',function(){hidden.value=village.value||'0';updateSummary();});
+      ward.addEventListener('change',updateSummary);
+      updateSummary();
     });
   })();
   </script>

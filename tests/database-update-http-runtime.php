@@ -176,8 +176,8 @@ try {
         throw new RuntimeException('Super Admin could not apply the allowlisted database migrations: HTTP ' . $applied['status'] . '; ' . substr(strip_tags($applied['body']), 0, 800));
     }
     $versions = $pdo->query('SELECT version,migration_name FROM schema_migrations ORDER BY version')->fetchAll();
-    if (count($versions) !== 27 || $versions[0]['version'] !== '002' || $versions[count($versions)-1]['version'] !== '028') {
-        throw new RuntimeException('Database Update did not track all 27 allowlisted migration versions.');
+    if (count($versions) !== 29 || $versions[0]['version'] !== '002' || $versions[count($versions)-1]['version'] !== '030') {
+        throw new RuntimeException('Database Update did not track all 29 migration versions.');
     }
     $required = [
         'media_gallery','admin_login_limits','finance_adjustment_requests','donation_payment_channels',
@@ -189,6 +189,7 @@ try {
         'admin_notifications','visitor_events','visitor_sessions','site_menu_items',
         'homepage_revisions','homepage_publication','homepage_publication_history',
         'media_gallery_usage','media_gallery_trash','backup_operations','backup_restore_tests',
+        'locality_import_batches','locality_import_candidates',
     ];
     foreach ($required as $table) {
         $exists = $pdo->prepare("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?");
@@ -204,6 +205,104 @@ try {
         || (int) $pdo->query('SELECT COUNT(*) FROM news_posts')->fetchColumn() !== $beforeNews) {
         throw new RuntimeException('Database Update altered or removed pre-existing synthetic content records.');
     }
+    $localityTypes = $pdo->query("SELECT COLUMN_TYPE FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='community_localities' AND column_name='locality_type'")->fetchColumn();
+    foreach (['division','district','upazila','city_corporation','mouza'] as $type) {
+        if (strpos((string)$localityTypes, "'" . $type . "'") === false) throw new RuntimeException('Nationwide locality type missing after migration 029: ' . $type);
+    }
+    foreach (['source_publisher','source_record_key','dataset_version','verification_note'] as $column) {
+        $exists = $pdo->prepare("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='community_localities' AND column_name=?");
+        $exists->execute([$column]);
+        if ((int)$exists->fetchColumn() !== 1) throw new RuntimeException('Nationwide locality provenance column missing: ' . $column);
+    }
+
+    // Verify the public lookup endpoint returns each hierarchy level on demand.
+    $localityInsert = $pdo->prepare('INSERT INTO community_localities(parent_id,locality_type,name_bn,name_en,code) VALUES(?,?,?,?,?)');
+    $localityInsert->execute([null,'division','CI বিভাগ','CI Division','CI-DIV']);
+    $divisionId = (int) $pdo->lastInsertId();
+    $localityInsert->execute([$divisionId,'district','CI জেলা','CI District','CI-DIST']);
+    $districtId = (int) $pdo->lastInsertId();
+    $localityInsert->execute([$districtId,'upazila','CI উপজেলা','CI Upazila','CI-UPZ']);
+    $upazilaId = (int) $pdo->lastInsertId();
+    $localityInsert->execute([$upazilaId,'union','CI ইউনিয়ন','CI Union','CI-UN']);
+    $unionId = (int) $pdo->lastInsertId();
+    $localityInsert->execute([$unionId,'ward','১ নং ওয়ার্ড','Ward 1','CI-W01']);
+    $wardId = (int) $pdo->lastInsertId();
+    $localityInsert->execute([$unionId,'village','CI গ্রাম','CI Village','CI-VIL']);
+    $villageId = (int) $pdo->lastInsertId();
+    $topApi = $request('/locality-options.php?mode=top');
+    $divisionApi = $request('/locality-options.php?mode=children&parent_id=' . $divisionId);
+    $districtApi = $request('/locality-options.php?mode=children&parent_id=' . $districtId);
+    $upazilaApi = $request('/locality-options.php?mode=children&parent_id=' . $upazilaId);
+    $placesApi = $request('/locality-options.php?mode=places&parent_id=' . $unionId);
+    foreach ([$topApi,$divisionApi,$districtApi,$upazilaApi,$placesApi] as $apiResponse) {
+        $apiData = json_decode($apiResponse['body'], true);
+        if ($apiResponse['status'] !== 200 || !is_array($apiData) || empty($apiData['ok'])) {
+            throw new RuntimeException('Public lazy locality endpoint returned an invalid response.');
+        }
+    }
+    $topData = json_decode($topApi['body'], true);
+    $divisionData = json_decode($divisionApi['body'], true);
+    $districtData = json_decode($districtApi['body'], true);
+    $upazilaData = json_decode($upazilaApi['body'], true);
+    $placesData = json_decode($placesApi['body'], true);
+    if ((int) ($topData['items'][0]['id'] ?? 0) !== $divisionId
+        || (int) ($divisionData['items'][0]['id'] ?? 0) !== $districtId
+        || (int) ($districtData['items'][0]['id'] ?? 0) !== $upazilaId
+        || (int) ($upazilaData['items'][0]['id'] ?? 0) !== $unionId
+        || !in_array($wardId, array_map('intval', array_column($placesData['items'], 'id')), true)
+        || !in_array($villageId, array_map('intval', array_column($placesData['items'], 'id')), true)) {
+        throw new RuntimeException('Public locality API did not return the expected division-to-village hierarchy.');
+    }
+
+    // Run the streaming preview importer against synthetic JSONL; canonical locality rows must remain unchanged.
+    $previewFile = tempnam(sys_get_temp_dir(), 'locality-preview-');
+    if (!is_string($previewFile)) throw new RuntimeException('Could not create a temporary locality preview file.');
+    $previewRecords = [
+        ['key'=>'ci:division','kind'=>'division','name'=>['en'=>'Preview Division','bn'=>'প্রিভিউ বিভাগ'],'sourceRefs'=>['ci-test']],
+        ['key'=>'ci:district','kind'=>'zilla','name'=>['en'=>'Preview District','bn'=>'প্রিভিউ জেলা'],'relations'=>['divisionKey'=>'ci:division'],'sourceRefs'=>['ci-test']],
+        ['key'=>'ci:upazila','kind'=>'upazila','name'=>['en'=>'Preview Upazila','bn'=>'প্রিভিউ উপজেলা'],'relations'=>['zillaKey'=>'ci:district'],'sourceRefs'=>['ci-test']],
+        ['key'=>'ci:union','kind'=>'union','name'=>['en'=>'Preview Union','bn'=>'প্রিভিউ ইউনিয়ন'],'relations'=>['administrativeArea'=>['kind'=>'upazila','key'=>'ci:upazila']],'sourceRefs'=>['ci-test']],
+        ['key'=>'ci:village-a','kind'=>'village','name'=>['en'=>'Preview Village','bn'=>'প্রিভিউ গ্রাম'],'relations'=>['localArea'=>['kind'=>'union','key'=>'ci:union']],'sourceRefs'=>['ci-test']],
+        ['key'=>'ci:village-b','kind'=>'village','name'=>['en'=>'Preview Village','bn'=>'প্রিভিউ গ্রাম'],'relations'=>['localArea'=>['kind'=>'union','key'=>'ci:union']],'sourceRefs'=>['ci-test']],
+        ['key'=>'ci:orphan','kind'=>'union','name'=>['en'=>'Orphan Union','bn'=>'অভিভাবকহীন ইউনিয়ন'],'relations'=>['upazilaKey'=>'missing:upazila'],'sourceRefs'=>['ci-test']],
+    ];
+    $jsonLines = [];
+    foreach ($previewRecords as $previewRecord) $jsonLines[] = json_encode($previewRecord, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $jsonLines[] = '{invalid json';
+    file_put_contents($previewFile, implode("\n", $jsonLines) . "\n");
+    $canonicalCountBeforePreview = (int) $pdo->query('SELECT COUNT(*) FROM community_localities')->fetchColumn();
+    $command = [
+        PHP_BINARY, $root . '/scripts/locality-import-preview.php',
+        '--file=' . $previewFile, '--publisher=CI Source', '--dataset=CI Locality Preview',
+        '--version=2026.12.14', '--url=https://example.invalid/locality-source',
+        '--license=review_required', '--actor=' . $superId,
+    ];
+    $process = proc_open($command, [0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']], $pipes, $root);
+    if (!is_resource($process)) throw new RuntimeException('Could not start locality preview CLI test.');
+    fclose($pipes[0]);
+    $previewOutput = stream_get_contents($pipes[1]);
+    $previewError = stream_get_contents($pipes[2]);
+    fclose($pipes[1]);fclose($pipes[2]);
+    $previewExit = proc_close($process);
+    @unlink($previewFile);
+    if ($previewExit !== 0) throw new RuntimeException('Locality preview CLI failed: ' . (string) $previewError . ' ' . (string) $previewOutput);
+    $batchQuery = $pdo->prepare("SELECT id,total_records,valid_records,warning_records,duplicate_records,invalid_records FROM locality_import_batches WHERE source_publisher='CI Source' AND source_dataset='CI Locality Preview' ORDER BY id DESC LIMIT 1");
+    $batchQuery->execute();
+    $previewBatch = $batchQuery->fetch(PDO::FETCH_ASSOC);
+    if (!$previewBatch || (int) $previewBatch['total_records'] !== 8
+        || (int) $previewBatch['valid_records'] !== 4
+        || (int) $previewBatch['duplicate_records'] !== 2
+        || (int) $previewBatch['invalid_records'] !== 2
+        || (int) $pdo->query('SELECT COUNT(*) FROM community_localities')->fetchColumn() !== $canonicalCountBeforePreview) {
+        throw new RuntimeException('Locality preview did not correctly classify records or changed the canonical locality registry.');
+    }
+    $superPreview = $request('/admin/locality-import.php', $super);
+    $editorPreview = $request('/admin/locality-import.php', $editor);
+    if ($superPreview['status'] !== 200 || strpos($superPreview['body'], 'CI Locality Preview') === false
+        || $editorPreview['status'] !== 403) {
+        throw new RuntimeException('Locality import preview Admin permission boundary failed.');
+    }
+
     $chainCount = (int) $pdo->query('SELECT COUNT(*) FROM audit_log_chain')->fetchColumn();
     $auditCount = (int) $pdo->query('SELECT COUNT(*) FROM audit_logs')->fetchColumn();
     if ($chainCount !== $auditCount) throw new RuntimeException('Database Update did not chain all audit records after migration 019.');
@@ -215,13 +314,13 @@ try {
     $replayToken = $csrf($statusPage['body']);
     $replayed = $request('/admin/database-update.php', $super, ['csrf' => $replayToken]);
     if ($replayed['status'] !== 302 || strpos(implode("\n", $replayed['headers']), 'Location: database-update.php?saved=1') === false
-        || (int) $pdo->query('SELECT COUNT(*) FROM schema_migrations')->fetchColumn() !== 27
+        || (int) $pdo->query('SELECT COUNT(*) FROM schema_migrations')->fetchColumn() !== 29
         || (int) $pdo->query("SELECT COUNT(*) FROM pages WHERE slug='ci-preserve-page'")->fetchColumn() !== 1) {
         throw new RuntimeException('Database Update migration replay was not idempotent.');
     }
 
     echo "PASS: Database Update authenticated HTTP/MySQL runtime acceptance\n";
-    echo "PASS: Super Admin boundary, initial-schema guard, CSRF, 27 allowlisted migrations, locality seed counts, content preservation, audit chain and idempotent replay\n";
+    echo "PASS: Super Admin boundary, initial-schema guard, CSRF, 29 allowlisted migrations, locality import preview tables, locality seed counts, content preservation, audit chain and idempotent replay\n";
 } finally {
     if (is_resource($server)) { proc_terminate($server); proc_close($server); }
     if (is_file($configPath)) unlink($configPath);
