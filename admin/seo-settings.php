@@ -72,7 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-function seo_settings_field(string $key, string $label, array $settings, int $maxLength, bool $multiline = false): void
+function seo_settings_field(string $key, string $label, array $settings, int $maxLength, bool $multiline = false)
 {
     $value = admin_escape((string) ($settings[$key] ?? ''));
     echo '<div class="seo-setting-field"><label for="' . admin_escape($key) . '">' . admin_escape($label) . '</label>';
