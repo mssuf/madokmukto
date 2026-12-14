@@ -12,7 +12,7 @@ header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 
 $checks = [];
-$addCheck = static function (string $label, bool $ok, string $detail) use (&$checks): void {
+$addCheck = static function (string $label, bool $ok, string $detail) use (&$checks) {
     $checks[] = ['label' => $label, 'ok' => $ok, 'detail' => $detail];
 };
 
