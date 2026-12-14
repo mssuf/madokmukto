@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Isolated HTTP runtime acceptance for Homepage Builder.
+ * Isolated HTTP runtime acceptance for Homepage Builder and Admin SEO Settings.
  * Uses a disposable CI MySQL database and synthetic Admin accounts only.
  * Never points at production: all connection details come from CI-only env vars.
  */
