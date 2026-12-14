@@ -118,7 +118,7 @@ function system_health_e(string $value): string
 </article>
 <?php endforeach; ?>
 </div>
-<p class="system-health-note">সতর্কতা: এই প্যানেল সীমিত runtime signal দেখায়; এটি HostNin control panel, full PHP error log, backup restore rehearsal বা authenticated end-to-end application QA-এর বিকল্প নয়। কোনো secret, database credential বা absolute server path এখানে প্রকাশ করা হয় না।</p>
+<p class="system-health-note">সতর্কতা: এই প্যানেল সীমিত runtime signal দেখায়; এটি HostNin control panel, full PHP error log, backup restore rehearsal বা authenticated end-to-end application QA-এর বিকল্প নয়। কোনো সংবেদনশীল কনফিগারেশন তথ্য বা absolute server path এখানে প্রকাশ করা হয় না।</p>
 </section>
 </main>
 </body>
