@@ -55,6 +55,12 @@ if (!is_string($sha256)) {
 }
 
 $pdo = require dirname(__DIR__) . '/includes/db.php';
+$actorCheck = $pdo->prepare("SELECT id FROM admin_users WHERE id=? AND role='super_admin' AND status='active' LIMIT 1");
+$actorCheck->execute([$actor]);
+if (!$actorCheck->fetchColumn()) {
+    fwrite(STDERR, "Actor must be an active Super Admin account.\\n");
+    exit(2);
+}
 $batch = $pdo->prepare("INSERT INTO locality_import_batches
 (source_publisher,source_dataset,dataset_version,source_url,license_status,file_sha256,status,created_by)
 VALUES(?,?,?,?,?,?,'preview',?)");
@@ -95,6 +101,7 @@ $insert = $pdo->prepare("INSERT INTO locality_import_candidates
 (batch_id,source_record_key,locality_type,name_bn,name_en,source_code,parent_source_key,normalized_name,validation_status,validation_message,raw_payload_json)
 VALUES(?,?,?,?,?,?,?,?,?,?,?)");
 $existingKey = $pdo->prepare("SELECT id FROM community_localities WHERE source_publisher=? AND source_record_key=? LIMIT 1");
+$markMatched = $pdo->prepare("UPDATE locality_import_candidates SET matched_locality_id=? WHERE batch_id=? AND source_record_key=?");
 $lineNumber = 0;
 $total = 0;
 $valid = 0;
@@ -114,7 +121,7 @@ try {
         $record = json_decode($line, true);
         if (!is_array($record) || json_last_error() !== JSON_ERROR_NONE) {
             $badKey = '__invalid-line-' . $lineNumber;
-            $insert->execute([$batchId,$badKey,'unsupported',null,null,null,null,$badKey,'invalid','লাইনটি বৈধ JSON নয়।',json_encode(['rawLine'=>substr($line,0,8000)])]);
+            $insert->execute([$batchId,$badKey,'unsupported',null,null,null,null,$badKey,'invalid','লাইনটি বৈধ JSON নয়।',json_encode(['rawLineBase64'=>base64_encode(substr($line,0,8000))])]);
             $invalid++;
             $total++;
             continue;
@@ -178,9 +185,10 @@ try {
                 $batchId, $key !== '' ? $key : 'invalid-line-' . $lineNumber,
                 $type !== '' ? $type : 'unsupported', $nameBn !== '' ? $nameBn : null,
                 $nameEn !== '' ? $nameEn : null, $code !== '' ? $code : null,
-                $parentKey !== '' ? $parentKey : null, substr((string) $normalized, 0, 190),
+                $parentKey !== '' ? $parentKey : null, $normalized,
                 $status, $message !== '' ? $message : null, $payload
             ]);
+            if ($matchedId) $markMatched->execute([(int) $matchedId,$batchId,$key]);
             $total++;
             if ($status === 'invalid') $invalid++;
             elseif ($status === 'duplicate_existing') $duplicates++;
@@ -218,6 +226,27 @@ try {
     $rootCheck = $pdo->prepare("UPDATE locality_import_candidates SET validation_status='invalid',validation_message='এই locality type-এর জন্য parent key আবশ্যক।'
       WHERE batch_id=? AND locality_type<>'division' AND parent_source_key IS NULL AND validation_status IN ('valid','warning')");
     $rootCheck->execute([$batchId]);
+
+    // Detect exact type/name matches beneath a parent already linked to a canonical locality.
+    $existingNameMatch = $pdo->prepare("UPDATE locality_import_candidates c
+      LEFT JOIN locality_import_candidates p ON p.batch_id=c.batch_id AND p.source_record_key=c.parent_source_key
+      LEFT JOIN community_localities ep ON ep.source_publisher=? AND ep.source_record_key=c.parent_source_key
+      INNER JOIN community_localities e ON e.locality_type=c.locality_type
+        AND e.parent_id=COALESCE(p.matched_locality_id,ep.id)
+        AND ((c.name_bn IS NOT NULL AND e.name_bn=c.name_bn) OR (c.name_en IS NOT NULL AND e.name_en=c.name_en))
+      SET c.validation_status='duplicate_existing',c.matched_locality_id=e.id,
+          c.validation_message='একই parent-এর অধীনে একই locality type ও নাম canonical registry-তে আছে।'
+      WHERE c.batch_id=? AND c.validation_status IN ('valid','warning')");
+    $existingNameMatch->execute([$publisher,$batchId]);
+
+    // Root-level duplicates are checked separately because they have no parent key.
+    $existingRootMatch = $pdo->prepare("UPDATE locality_import_candidates c
+      INNER JOIN community_localities e ON e.parent_id IS NULL AND e.locality_type=c.locality_type
+        AND ((c.name_bn IS NOT NULL AND e.name_bn=c.name_bn) OR (c.name_en IS NOT NULL AND e.name_en=c.name_en))
+      SET c.validation_status='duplicate_existing',c.matched_locality_id=e.id,
+          c.validation_message='একই root locality type ও নাম canonical registry-তে আছে।'
+      WHERE c.batch_id=? AND c.parent_source_key IS NULL AND c.validation_status IN ('valid','warning')");
+    $existingRootMatch->execute([$batchId]);
 
     // Flag same-type, same-parent, same-normalized-name collisions for human review.
     $pdo->exec("UPDATE locality_import_candidates c
