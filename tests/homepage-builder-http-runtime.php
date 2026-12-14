@@ -256,9 +256,8 @@ try {
     if ((int)$pdo->query('SELECT COUNT(*) FROM backup_restore_tests WHERE backup_id=' . $backupId . " AND result='passed'")->fetchColumn() !== 1) {
         throw new RuntimeException('Restore rehearsal evidence was not persisted.');
     }
-    $backupAudit = (int)$pdo->query("SELECT COUNT(*) FROM audit_logs WHERE entity_type IN ('backup_operations','backup_restore_tests')")->fetchColumn();
-    if ($backupAudit !== 3) throw new RuntimeException('Backup inventory, verification and restore test audit events missing.');
-    // Backup Operations: Super Admin only; synthetic inventory and isolated restore evidence only.
+    $backupAudit = (int)$pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action IN ('backup_inventory_recorded','backup_inventory_verified','backup_restore_test_recorded')")->fetchColumn();
+    if ($backupAudit !== 3) throw new RuntimeException('Backup inventory, verification and restore test audit events missing; found ' . $backupAudit . '.');    // Backup Operations: Super Admin only; synthetic inventory and isolated restore evidence only.
     $backupDenied = $request('/admin/backup-operations.php', $creatorCookies);
     if ($backupDenied['status'] !== 403) throw new RuntimeException('Editor unexpectedly accessed Backup Operations: HTTP ' . $backupDenied['status']);
     $backupPage = $request('/admin/backup-operations.php', $healthSuperCookies);
