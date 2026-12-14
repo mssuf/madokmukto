@@ -52,6 +52,7 @@ if (!function_exists('admin_render_header')) {
                 ['অডিট যাচাই', 'audit-integrity.php', 'audit.view', 'audit-integrity'],
                 ['অ্যাডমিন অ্যাকাউন্ট', 'users.php', 'admin_users.manage', 'users'],
                 ['ডেটাবেজ আপডেট', 'database-update.php', 'database.manage', 'database'],
+                ['Database Preflight', 'database-preflight.php', 'database.manage', 'database-preflight'],
                 ['সিস্টেম স্বাস্থ্য', 'system-health.php', 'system.health.view', 'system-health'],
                 ['Backup ও Restore', 'backup-operations.php', 'backup.manage', 'backup-operations'],
                 ['ওয়েবসাইট সেটিংস', 'site-settings.php', 'website.settings.manage', 'site-settings'],
