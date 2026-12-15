@@ -2,7 +2,10 @@
 set -euo pipefail
 grep -Fq 'visitor_events' database/migrations/024_visitor_analytics.sql
 grep -Fq 'visitor_sessions' database/migrations/024_visitor_analytics.sql
+grep -Fq 'visitor_event_sources' database/migrations/032_visitor_source_attribution.sql
 grep -Fq 'source_type' database/migrations/032_visitor_source_attribution.sql
+grep -Fq 'visitor_event_sources' admin/database-update.php
+grep -Fq 'visitor_event_sources' admin/analytics.php
 grep -Fq 'source_name' database/migrations/032_visitor_source_attribution.sql
 grep -Fq 'source_medium' database/migrations/032_visitor_source_attribution.sql
 grep -Fq 'HTTP_REFERER' includes/visitor_tracking.php
