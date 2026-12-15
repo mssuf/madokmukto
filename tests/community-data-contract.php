@@ -82,6 +82,12 @@ $checks = [
 foreach ($checks as $check) {
     $assert($check[0], $check[1], $check[2]);
 }
+$wardAncestorQuery = strpos($publicSubmit, '$ancestorCheck = $pdo->prepare("SELECT parent_id FROM community_localities WHERE id=? AND is_active=1");');
+$wardAncestorLoop = strpos($publicSubmit, 'for ($depth = 0; $depth < 12 && $wardAncestorId > 0; $depth++)');
+if ($wardAncestorQuery === false || $wardAncestorLoop === false || $wardAncestorQuery > $wardAncestorLoop) {
+    fwrite(STDERR, "FAIL: ward ancestor query must be prepared before nested ward validation.\\n");
+    exit(1);
+}
 
 $requiredMigrations = [
     '013_development_issue_status_history.sql' => ['development_issue_status_history'],
