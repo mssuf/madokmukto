@@ -65,6 +65,13 @@ jobs:
       - name: Verify visitor analytics contracts
         run: bash tests/visitor-analytics-contract.sh
 
+      - name: Verify local GeoIP binary builder and reader
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tests/geoip-builder-test.py
+          php tests/geoip-reader-test.php
+
       - name: Verify Admin runtime diagnostics contract
         run: bash tests/admin-runtime-guard-contract.sh
 
