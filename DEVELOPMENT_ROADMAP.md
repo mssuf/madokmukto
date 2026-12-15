@@ -1,6 +1,6 @@
 # Development Roadmap
 
-**Baseline:** main commit `1e5b3941948fdf500b2b27be16ed61a7d49690a7` (2026-12-15).
+**Baseline:** main commit `d0fc966414b0309f39c8676b9c3850a3b85c5121` (2026-12-15).
 
 ## Priority 1 — Production database diagnostics and recovery safety
 - Obtain a fresh authenticated Database Preflight result and identify the exact failing sub-stage after PR #22.
@@ -71,3 +71,11 @@ The latest operator-supplied authenticated Production report is 3/4 checks ready
 - PR #31 splits migration tracking table existence, columns metadata, version-record retrieval, normalization, readiness, detail and append into granular read-only stages.
 - After CI/review/merge/deployment, obtain a new authenticated Preflight report and use the exact isolated stage/reference to continue diagnosis.
 - No Production migration, import, or data change is authorized by this diagnostic work.
+
+
+## 2026-12-15 — Latest execution state
+
+- PR #31 merged as `d0fc966414b0309f39c8676b9c3850a3b85c5121`, adding 15 granular read-only migration-tracking Preflight stages. CI passed; automated Code Review reported no major issues. Automated security-review setup failed, so manual static review was completed.
+- Wait for HostNin deployment and main PHP workflow, then request a new Production Preflight report with ready count, exact stage and reference.
+- PR #32 updates the Production smoke workflow to fail on curl transfer errors even when the last HTTP status is 200. Its 26-job workflow passed; review remains pending.
+- Preserve all migration and backup safeguards.
