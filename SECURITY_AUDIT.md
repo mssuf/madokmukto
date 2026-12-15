@@ -63,3 +63,11 @@ No production credentials or private database identifiers should be committed to
 - The responsive browser QA step was skipped because an approved staging URL was unavailable; do not count it as verified.
 - Actual encrypted backup archive, checksum validation and isolated restore evidence remain absent. High-risk migration gate must remain disabled.
 - PR #28 retry workflow change remains open; it keeps strict HTTP 200 and checks headers from the final response only. Current-head review is still required before merge.
+
+
+## 2026-12-15 — Migration tracking Preflight incident
+
+- Operator's latest report: 4/5 checks ready; database connection, base schema, canonical locality table and migration tracking (32 version records) display as ready; completion fails at `migration tracking schema`, reference `e5ab85a53fab`.
+- The broad stage does not identify which metadata query, column check, version SELECT/fetch, normalization or result operation failed. It is not safe to infer the root cause from the displayed row.
+- PR #31 adds 15 distinct diagnostic stages using metadata reads and SELECT only. CI/review/deployment are pending.
+- No migration, DDL, DML, import, backup or restore operation was run. Migration gate remains unchanged.
