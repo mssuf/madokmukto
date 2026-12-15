@@ -55,6 +55,7 @@ $checks = [
     [$publicApi, 'if ($mode === \'roots\')', 'public locality API provides searchable administrative roots'],
     [$publicApi, "parent_id IS NULL AND locality_type IN ('union','municipality')", 'legacy root fallback is limited to registered top-level unions and municipalities'],
     [$publicApi, "name_bn LIKE ? OR name_en LIKE ?", 'public administrative root search uses bound parameters'],
+    [$publicApi, "mb_strlen($search) < 2", 'public root search requires at least two characters'],
     [$publicApi, 'LIMIT 1001', 'public root search is bounded'],
     [$publicSections, "if(division&&district&&admin)", 'full administrative cascade is initialized only when its controls exist'],
     [$publicSections, "else if(rootSearch)", 'issue form uses its own searchable root picker without requiring absent cascade controls'],
