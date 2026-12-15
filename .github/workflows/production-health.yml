@@ -52,7 +52,7 @@ jobs:
             fi
             # curl may append headers from retry attempts. Validate only the final
             # response block so an earlier 401/403 cannot satisfy the 200's checks.
-            awk 'BEGIN { RS="\\r\\n\\r\\n"; ORS="\\r\\n" } /^HTTP\\// { final=$0 } END { if (final == "") exit 1; print final }' "$headers" > "$tmp/final-headers"
+            awk 'BEGIN { RS="\r\n\r\n"; ORS="\r\n" } /^HTTP\// { final=$0 } END { if (final == "") exit 1; print final }' "$headers" > "$tmp/final-headers"
             if ! grep -Eiq '^x-content-type-options:[[:space:]]*nosniff' "$tmp/final-headers"; then
               echo "::error::Missing X-Content-Type-Options on final response for $page"
               exit 1
