@@ -1,6 +1,12 @@
 name: Update local Bangladesh GeoIP database
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/update-bangladesh-geoip.yml'
+      - 'scripts/build-bangladesh-geoip.py'
   schedule:
     - cron: '35 4 3 * *'
   workflow_dispatch:
