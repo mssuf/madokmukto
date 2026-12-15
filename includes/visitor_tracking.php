@@ -29,6 +29,29 @@ if (PHP_SAPI !== 'cli'
     $isAssetPath = (bool) preg_match('/\.(?:css|js|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|pdf|xml|txt)$/i', $normalizedPath);
 
     if (!$knownBot && !$isAdminPath && !$isAssetPath) {
+        // Store only normalized campaign/referrer labels, never a full referring URL.
+        $sourceType = 'direct';
+        $sourceName = 'Direct';
+        $sourceMedium = 'direct';
+        $utmSource = strtolower(trim((string) ($_GET['utm_source'] ?? '')));
+        $utmMedium = strtolower(trim((string) ($_GET['utm_medium'] ?? '')));
+        if ($utmSource !== '' && preg_match('/^[a-z0-9._-]{1,80}$/', $utmSource)) {
+            $sourceName = $utmSource;
+            $sourceMedium = preg_match('/^[a-z0-9._-]{1,40}$/', $utmMedium) ? $utmMedium : 'campaign';
+            $sourceType = in_array($sourceMedium, ['social', 'social-network', 'social-media'], true) ? 'social' : 'campaign';
+        } else {
+            $referrer = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+            $referrerHost = strtolower((string) parse_url($referrer, PHP_URL_HOST));
+            $referrerHost = preg_replace('/^www\\./', '', $referrerHost);
+            if ($referrerHost !== '' && preg_match('/^[a-z0-9.-]{1,120}$/', $referrerHost)
+                && !preg_match('/(^|\\.)madokmuktofoundation\\.com$/', $referrerHost)) {
+                $sourceName = $referrerHost;
+                $sourceMedium = 'referral';
+                $sourceType = 'referral';
+                if (preg_match('/(^|\\.)(google|bing|yahoo|duckduckgo)\\./', $referrerHost)) $sourceType = $sourceMedium = 'search';
+                elseif (preg_match('/(^|\\.)(facebook|fb|instagram|tiktok|youtube|linkedin|x|twitter)\\.com$/', $referrerHost)) $sourceType = $sourceMedium = 'social';
+            }
+        }
         try {
             $cookieName = 'mf_visitor';
             $visitorToken = (string) ($_COOKIE[$cookieName] ?? '');
@@ -40,8 +63,15 @@ if (PHP_SAPI !== 'cli'
             $visitorHash = hash('sha256', $visitorToken);
             $pdo = require __DIR__ . '/db.php';
             $pdo->exec("SET time_zone = '+06:00'");
-            $event = $pdo->prepare('INSERT INTO visitor_events (visitor_hash, page_path, visited_at) VALUES (?, ?, NOW())');
-            $event->execute([$visitorHash, $normalizedPath]);
+            $event = $pdo->prepare('INSERT INTO visitor_events (visitor_hash, page_path, source_type, source_name, source_medium, visited_at) VALUES (?, ?, ?, ?, ?, NOW())');
+            try {
+                $event->execute([$visitorHash, $normalizedPath, $sourceType, substr($sourceName, 0, 120), substr($sourceMedium, 0, 40)]);
+            } catch (PDOException $schemaError) {
+                // Keep legacy tracking functional until the additive source migration is applied.
+                if ($schemaError->getCode() !== '42S22') throw $schemaError;
+                $legacyEvent = $pdo->prepare('INSERT INTO visitor_events (visitor_hash, page_path, visited_at) VALUES (?, ?, NOW())');
+                $legacyEvent->execute([$visitorHash, $normalizedPath]);
+            }
             $session = $pdo->prepare(
                 'INSERT INTO visitor_sessions (visitor_hash, first_seen, last_seen, last_path, page_views)
                  VALUES (?, NOW(), NOW(), ?, 1)
