@@ -327,6 +327,7 @@ try {
     if ($preflightPage['status'] !== 200
         || strpos($preflightPage['body'], 'Production Database Preflight') === false
         || strpos($preflightPage['body'], 'Migration 031 BBS/BGISP geocode schema') === false
+        || strpos($preflightPage['body'], 'Migration 033 approximate visitor location schema') === false
         || strpos($preflightPage['body'], 'Database preflight could not complete') !== false) {
         throw new RuntimeException('Read-only Database Preflight failed against the fully migrated isolated MySQL schema.');
     }
