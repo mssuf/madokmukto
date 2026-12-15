@@ -1,7 +1,7 @@
 # Next Tasks
 
 Updated: 2026-12-15  
-Baseline: `1e5b3941948fdf500b2b27be16ed61a7d49690a7`
+Baseline: `d0fc966414b0309f39c8676b9c3850a3b85c5121`
 
 ## P0 — Confirm Preflight diagnosis
 - [x] Confirm latest authenticated Production Preflight report: 3/4 checks ready; DB connection, 11 required base tables and `community_localities` exist; failure at `canonical locality schema`, reference `3d884d4a2e92`; no database changes.
@@ -94,3 +94,14 @@ Baseline: `1e5b3941948fdf500b2b27be16ed61a7d49690a7`
 - [ ] Complete PR #31 review and CI, merge and deploy; then request a fresh authenticated Preflight report.
 - [ ] Do not run migrations 029–033 without separate approval and independently verified encrypted backup/checksum/isolated restore evidence.
 - [x] SEO audit run [49529399584](https://github.com/mssuf/madokmukto/actions/runs/49529399584) completed successfully.
+
+
+## Latest execution queue — 2026-12-15
+
+- [x] Merge PR #31 migration-tracking diagnostic refinement as `d0fc966414b0309f39c8676b9c3850a3b85c5121`.
+- [x] Pass Database Preflight Safety and 26-job PHP/integration CI; complete manual static security review after automated security-review setup failed.
+- [ ] Verify HostNin deployment run `49532455126` and main PHP workflow `49532455249`.
+- [ ] After deployment, verify Production smoke and obtain fresh authenticated Preflight result.
+- [x] Open PR #32 to preserve curl transfer exit status independently of HTTP 200; 26-job workflow passed.
+- [ ] Complete PR #32 review before merge; keep PR #28 open only until PR #32 supersedes it.
+- [ ] No Production migrations 029–033 without separate approval and independently verified encrypted backup/checksum/isolated restore evidence.
