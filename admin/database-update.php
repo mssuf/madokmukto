@@ -44,6 +44,7 @@ $migrations = [
     '030' => '030_locality_import_preview.sql',
     '031' => '031_bbs_bgisp_geocode_systems.sql',
     '032' => '032_visitor_source_attribution.sql',
+    '033' => '033_visitor_approximate_locations.sql',
 ];
 $requiredTables = [
     '002' => ['media_gallery'],
@@ -77,6 +78,7 @@ $requiredTables = [
     '030' => ['locality_import_batches', 'locality_import_candidates'],
     '031' => ['community_localities', 'locality_import_candidates'],
     '032' => ['visitor_events', 'visitor_event_sources'],
+    '033' => ['visitor_events', 'visitor_event_locations'],
 ];
 
 function db_update_table_exists(PDO $pdo, string $table): bool
@@ -155,6 +157,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         && in_array('source_code_system', $candidateColumns, true)
                         && strpos($typeDefinition, "'thana'") !== false
                         && strpos($typeDefinition, "'metropolitan_thana'") !== false;
+                }
+                if ($version === '033' && $tablesReady) {
+                    $locationColumns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'visitor_event_locations'")->fetchAll(PDO::FETCH_COLUMN);
+                    $tablesReady = in_array('country_code', $locationColumns, true)
+                        && in_array('region_name', $locationColumns, true)
+                        && in_array('city_name', $locationColumns, true)
+                        && in_array('database_version', $locationColumns, true);
                 }
                 // Re-run allowlisted idempotent migrations if tracking exists but required objects are missing.
                 if (in_array($version, $applied, true) && $tablesReady) continue;
@@ -254,6 +263,15 @@ foreach ($migrations as $version => $filename) {
             && strpos($typeDefinition, "'thana'") !== false
             && strpos($typeDefinition, "'metropolitan_thana'") !== false;
         $recordStatus = $objectsReady ? 'BBS/BGISP code-system fields ও Thana স্তর প্রস্তুত' : 'Geocode schema update প্রয়োজন';
+        $recordReady = $objectsReady && in_array($version, $applied, true);
+    }
+    if ($version === '033' && $objectsReady) {
+        $locationColumns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'visitor_event_locations'")->fetchAll(PDO::FETCH_COLUMN);
+        $objectsReady = in_array('country_code', $locationColumns, true)
+            && in_array('region_name', $locationColumns, true)
+            && in_array('city_name', $locationColumns, true)
+            && in_array('database_version', $locationColumns, true);
+        $recordStatus = $objectsReady ? 'আনুমানিক অঞ্চল/শহর সংরক্ষণের কাঠামো প্রস্তুত' : 'GeoIP location schema update প্রয়োজন';
         $recordReady = $objectsReady && in_array($version, $applied, true);
     }
     $statuses[] = [
