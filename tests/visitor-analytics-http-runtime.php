@@ -189,7 +189,7 @@ try {
     if (count($paths) !== 1 || $paths[0] !== '/privacy.php') {
         throw new RuntimeException('Public tracking stored a raw query string or failed to record the normalized page path.');
     }
-    $sourceStmt = $pdo->prepare('SELECT source_type, source_name, source_medium FROM visitor_events WHERE visitor_hash=? ORDER BY id LIMIT 1');
+    $sourceStmt = $pdo->prepare('SELECT s.source_type, s.source_name, s.source_medium FROM visitor_events e INNER JOIN visitor_event_sources s ON s.event_id=e.id WHERE e.visitor_hash=? ORDER BY e.id LIMIT 1');
     $sourceStmt->execute([$hash]);
     $source = $sourceStmt->fetch();
     if (!$source || $source['source_type'] !== 'social' || $source['source_name'] !== 'facebook.com'
