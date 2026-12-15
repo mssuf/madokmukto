@@ -60,3 +60,10 @@ grep -Fq "'seo-settings.php'" includes/admin_layout.php
 grep -Fq "admin-seo-settings.css" admin/seo-settings.php
 grep -Fq "@media(max-width:640px)" assets/css/admin-seo-settings.css
 echo "PASS: bilingual homepage SEO settings, safe allowlist, RBAC, CSRF, audit and responsive UI contracts"
+
+# Live SEO audit must preserve curl transfer status and report only safe headers.
+grep -Fq 'fetch_http_200()' tests/seo-live-audit.sh
+grep -Fq 'curl_exit=$?' tests/seo-live-audit.sh
+grep -Fq 'curl exit: $curl_exit' tests/seo-live-audit.sh
+grep -Fq '--retry-all-errors' tests/seo-live-audit.sh
+grep -Fq 'response-headers.txt' tests/seo-live-audit.sh
