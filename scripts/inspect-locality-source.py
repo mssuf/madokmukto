@@ -74,7 +74,17 @@ def xlsx_report(path):
                 if element.tag == MAIN+"row":
                     rows += 1
                     if rows == 1:
-                        for cell in element.findall(MAIN+"c"):
+                        indexed_headers={}
+                        for position, cell in enumerate(element.findall(MAIN+"c")):
+                            reference=cell.attrib.get("r","")
+                            letters="".join(ch for ch in reference if ch.isalpha())
+                            if letters:
+                                column_index=0
+                                for char in letters.upper():
+                                    column_index=column_index*26+ord(char)-64
+                                column_index-=1
+                            else:
+                                column_index=position
                             typ=cell.attrib.get("t",""); node=cell.find(MAIN+"v")
                             value=node.text if node is not None else ""
                             if typ=="s" and value:
@@ -82,7 +92,11 @@ def xlsx_report(path):
                                 except (ValueError,IndexError): value=""
                             elif typ=="inlineStr":
                                 value="".join(t.text or "" for t in cell.iter(MAIN+"t"))
-                            headers.append(value or "")
+                            indexed_headers[column_index]=value or ""
+                        if indexed_headers:
+                            headers=[""]*(max(indexed_headers)+1)
+                            for column_index, value in indexed_headers.items():
+                                headers[column_index]=value
                     element.clear()
             sheets.append({"name":sheet.attrib.get("name",""),"records":max(0,rows-1),
                            "columns":headers,"column_count":len(headers),"header_assumption":"first_row"})
