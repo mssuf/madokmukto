@@ -79,3 +79,10 @@ The latest operator-supplied authenticated Production report is 3/4 checks ready
 - Wait for HostNin deployment and main PHP workflow, then request a new Production Preflight report with ready count, exact stage and reference.
 - PR #32 updates the Production smoke workflow to fail on curl transfer errors even when the last HTTP status is 200. Its 26-job workflow passed; review remains pending.
 - Preserve all migration and backup safeguards.
+
+
+## 2026-12-15 — Production smoke workflow hardening
+
+- PR #32 merged as `993dbe8843830d027be875a901b7359f8a1434e8`; curl's nonzero transfer status is now independently enforced, even if HTTP reports 200.
+- CI passed 26/26 jobs and Code Review found no major issues. PR #28 was closed as superseded.
+- Verify HostNin deployment, main PHP workflow and Production smoke before considering this workflow update released.
