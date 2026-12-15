@@ -46,7 +46,7 @@ function madokmukto_validate_bbs_geocode(string $code, string $localityType): ar
 {
     $segments = madokmukto_bbs_geocode_segments($code);
     if ($segments === null) {
-        return ['valid' => false, 'message' => 'BBS Geocode ৮ বা ১১ সংখ্যার numeric code হতে হবে; মূল কোড string হিসেবে দিতে হবে।'];
+        return ['valid' => false, 'message' => 'BBS Geocode ২, ৪, ৬, ৮ বা ১১ সংখ্যার numeric code হতে হবে; মূল কোড string হিসেবে দিতে হবে।'];
     }
     $expected = madokmukto_bbs_geocode_expected_length($localityType);
     if ($expected === null) {
