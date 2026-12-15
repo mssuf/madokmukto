@@ -4,10 +4,10 @@ Updated: 2026-12-15
 Baseline: `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
 
 ## P0 — Confirm Preflight diagnosis
-- [x] Confirm latest authenticated Production Preflight report: failure at `initial application schema`, reference `12bf7a74a8ea`; operator reports no database changes.
-- [x] Inspect the current `admin/database-preflight.php` path and existing read-only contract test.
-- [ ] Merge and deploy the new single-query schema diagnostic, then capture the next exact failure stage/reference.
-- [ ] If metadata query fails in Production, correlate the reference with private hosting error logs; never request credentials or database names.
+- [x] Confirm latest authenticated Production Preflight report: 3/4 checks ready; DB connection, 11 required base tables and `community_localities` exist; failure at `canonical locality schema`, reference `3d884d4a2e92`; no database changes.
+- [x] Merge/deploy PR #27's single-query base-schema diagnostic; Production progressed beyond the initial schema stage.
+- [ ] Complete CI/review for the canonical-locality diagnostic refinement, deploy safely, then capture a fresh exact failure stage/reference.
+- [ ] If approved private hosting logs are available, correlate the new reference without exposing credentials or database names.
 
 ## P0 — Backup and migration safety
 - [ ] Specify actual backup archive format, encryption-at-rest, checksum manifest and retention policy.
@@ -50,3 +50,10 @@ Baseline: `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
 - [ ] Resolve PR #28 smoke-test retry/logging improvement through CI and review; keep HTTP 200 assertion strict.
 - [ ] Resolve PR #25 documentation PR or supersede it with the consolidated documentation update.
 - [ ] Keep Migration 029–033 disabled/unapplied until separate approval and independently verified backup/restore evidence.
+
+
+## Production evidence update — 2026-12-15
+
+- Main commit `1a691d1c96a6ab72b1ea9e8adb351e1d5fa71a15` was deployed by HostNin run `49527234128`; PHP syntax/integration run `49527234005` passed.
+- Subsequent Production availability/security smoke run `49527446029` passed. The earlier HTTP 401 in run `49527187617` was transient from the available evidence; its infrastructure cause is not known.
+- Latest operator Preflight is 3/4 ready and fails at `canonical locality schema`, reference `3d884d4a2e92`. PR #29 adds read-only stage isolation; CI/review/deployment and a new Production retest are pending.
