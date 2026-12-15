@@ -121,6 +121,17 @@ try {
         : 'Required code-system columns or BBS Thana locality types are missing.');
     db_preflight_add($checks, 'Migration 031 tracking record', in_array('031', $applied, true), in_array('031', $applied, true) ? '031 is recorded in schema_migrations.' : '031 is not recorded in schema_migrations.');
 
+    $failureStage = 'Migration 032 visitor source attribution schema';
+    $sourceTableExists = db_preflight_table_exists($pdo, 'visitor_event_sources');
+    $sourceColumns = $sourceTableExists ? db_preflight_columns($pdo, 'visitor_event_sources') : [];
+    $requiredSourceColumns = ['event_id', 'source_type', 'source_name', 'source_medium'];
+    $missingSourceColumns = array_values(array_diff($requiredSourceColumns, $sourceColumns));
+    $source032Ready = $sourceTableExists && !$missingSourceColumns;
+    db_preflight_add($checks, 'Migration 032 visitor source attribution schema', $source032Ready, !$sourceTableExists
+        ? 'visitor_event_sources is missing.'
+        : ($source032Ready ? 'Separate normalized source/medium attribution columns are present.' : 'Missing columns: ' . implode(', ', $missingSourceColumns)));
+    db_preflight_add($checks, 'Migration 032 tracking record', in_array('032', $applied, true), in_array('032', $applied, true) ? '032 is recorded in schema_migrations.' : '032 is not recorded in schema_migrations.');
+
     $failureStage = 'Migration 033 visitor location schema';
     $locationTableExists = db_preflight_table_exists($pdo, 'visitor_event_locations');
     $locationColumns = $locationTableExists ? db_preflight_columns($pdo, 'visitor_event_locations') : [];
@@ -159,7 +170,10 @@ try {
     error_log('Madokmukto database preflight failed ref=' . $failureReference . ' stage=' . $failureStage
         . ' type=' . get_class($exception) . ' message=' . str_replace(["\\r", "\\n"], ' ', $exception->getMessage())
         . ' file=' . $exception->getFile() . ' line=' . $exception->getLine());
-    $errors[] = 'Database preflight could not complete at ' . $failureStage . '. Reference: ' . $failureReference . '. No database changes were made.';
+    $message = 'Database preflight could not complete at ' . $failureStage . '. Reference: ' . $failureReference . '. No database changes were made.';
+    $errors[] = $message;
+    // A failed/incomplete run must never display every evaluated check as ready.
+    $checks[] = ['label' => 'Preflight completion', 'ready' => false, 'detail' => $message];
 }
 
 $readyCount = 0;
@@ -189,7 +203,7 @@ foreach ($checks as $check) if ($check['ready']) $readyCount++;
 <?php admin_render_header($user, 'Database Preflight', 'database-preflight'); ?>
 <main id="admin-main-content" class="database-preflight" tabindex="-1">
 <h1>Production Database Preflight</h1>
-<p class="muted">এটি কেবল-পঠনযোগ্য পরীক্ষা। বর্তমান সংযোগ, প্রয়োজনীয় টেবিল, Migration 029/030/031/033-এর কাঠামো এবং ব্যাকআপ-সংক্রান্ত নথির অবস্থা দেখায়। কোনো Migration, INSERT, UPDATE, DELETE বা Import চালায় না।</p>
+<p class="muted">এটি কেবল-পঠনযোগ্য পরীক্ষা। বর্তমান সংযোগ, প্রয়োজনীয় টেবিল, Migration 029/030/031/032/033-এর কাঠামো এবং ব্যাকআপ-সংক্রান্ত নথির অবস্থা দেখায়। কোনো Migration, INSERT, UPDATE, DELETE বা Import চালায় না।</p>
 <section class="panel">
 <h2>পরীক্ষার সারাংশ</h2>
 <p><strong><?= (int) $readyCount ?> / <?= count($checks) ?> checks ready</strong></p>
