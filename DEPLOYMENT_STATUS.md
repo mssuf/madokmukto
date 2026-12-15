@@ -82,3 +82,10 @@ Use the approved HostNin deployment workflow and repository history for code rol
 - HostNin automatic FTP deployment run `49532455126`: queued at the time of this update.
 - Main PHP syntax/integration run `49532455249`: queued at the time of this update.
 - Do not claim Production contains PR #31 until the HostNin run succeeds. After deployment, run/verify Production smoke and then request a new authenticated Database Preflight.
+
+
+## 2026-12-15 — Latest deployment queue after PR #32
+
+- Current main commit: `993dbe8843830d027be875a901b7359f8a1434e8`.
+- HostNin deployment run `49532676085`, PHP/integration run `49532676090`, and Production smoke run `49532676161` were pending at the time of this update.
+- PR #31's earlier HostNin deployment run `49532455126` succeeded for commit `d0fc966`; the later PR #32 commit updates the smoke workflow.
