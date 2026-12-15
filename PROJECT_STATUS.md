@@ -50,3 +50,15 @@ Follow the repository's Master Development Command: inspect before changing, pre
 - Main commit `1a691d1c96a6ab72b1ea9e8adb351e1d5fa71a15` was deployed by HostNin run `49527234128`; PHP syntax/integration run `49527234005` passed.
 - Subsequent Production availability/security smoke run `49527446029` passed. The earlier HTTP 401 in run `49527187617` was transient from the available evidence; its infrastructure cause is not known.
 - Latest operator Preflight is 3/4 ready and fails at `canonical locality schema`, reference `3d884d4a2e92`. PR #29 adds read-only stage isolation; CI/review/deployment and a new Production retest are pending.
+
+
+## Authoritative continuation — 2026-12-15, after PR #29
+
+- Current verified main commit: `1e5b3941948fdf500b2b27be16ed61a7d49690a7` (PR #29 merged).
+- HostNin automatic FTP deployment for this commit: run [49529147497](https://github.com/mssuf/madokmukto/actions/runs/49529147497) — success.
+- PHP syntax/integration workflow: run [49529148338](https://github.com/mssuf/madokmukto/actions/runs/49529148338) — success. The isolated integration suite and contract checks completed successfully; responsive browser execution was skipped because an approved staging URL was not configured.
+- Production availability/security smoke: run [49529399402](https://github.com/mssuf/madokmukto/actions/runs/49529399402) — success.
+- Scheduled SEO audit [49529399584](https://github.com/mssuf/madokmukto/actions/runs/49529399584) was still in progress at the time of this update; no result is claimed.
+- PR #29's canonical-locality diagnostics are now deployed. The previous operator-supplied Preflight report (3/4 ready, failure at canonical locality schema, reference `3d884d4a2e92`) predates this deployment. A new authenticated Production Preflight result is required to identify the isolated failing stage.
+- PR #28 remains open at head `83857b08fc0ebd5cdf5a2cf4293634a3a91a4593`; its PHP syntax workflow [49528923913](https://github.com/mssuf/madokmukto/actions/runs/49528923913) passed. Re-review and remaining required checks are not yet verified.
+- No Production database migration, import, backup, restore, or data mutation was performed.
