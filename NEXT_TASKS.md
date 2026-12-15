@@ -57,3 +57,31 @@ Baseline: `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
 - Main commit `1a691d1c96a6ab72b1ea9e8adb351e1d5fa71a15` was deployed by HostNin run `49527234128`; PHP syntax/integration run `49527234005` passed.
 - Subsequent Production availability/security smoke run `49527446029` passed. The earlier HTTP 401 in run `49527187617` was transient from the available evidence; its infrastructure cause is not known.
 - Latest operator Preflight is 3/4 ready and fails at `canonical locality schema`, reference `3d884d4a2e92`. PR #29 adds read-only stage isolation; CI/review/deployment and a new Production retest are pending.
+
+
+## Current next tasks — verified 2026-12-15 after PR #34
+
+### P0 — Production Database Preflight
+- [x] Merge and deploy PR #34 read-only Migration 029 diagnostic stages.
+- [x] Verify HostNin deployment `49547377699`, PHP/integration CI `49547377734` (26/26), and Production smoke `49547536557`.
+- [ ] Re-run authenticated `/admin/database-preflight.php` after this deployment; provide ready count, exact failing substage and reference ID only.
+- [ ] Diagnose the new exact stage without exposing exception details, database names or credentials.
+
+### P0 — Database safety
+- [ ] Independently verify an actual encrypted backup archive, checksum manifest and isolated restore.
+- [ ] Keep migrations 029–033 and high-risk locality gate disabled until separate explicit approval and verified backup/restore evidence.
+
+### P1 — SEO audit
+- [ ] Complete latest PR #33 CI and Codex review after the rate-limit-aware backoff correction.
+- [ ] Merge/deploy only after all required checks and review are clean; verify live SEO audit after deployment.
+
+### P1 — Public and Admin feature activation
+- [ ] Maintain the feature-status matrices; do not mark ACTIVE from code presence or source contracts alone.
+- [ ] Continue end-to-end public forms, Admin approval, content publication and role-specific workflows in isolated test environments.
+- [ ] Review mobile public journeys and Admin UI at meaningful preview milestones.
+
+### P2 — Bangladesh locality data and performance
+- [ ] Complete source/license/coverage/provenance matrix and parent-link validation in staging only.
+- [ ] Configure approved PageSpeed API access if scores are required; otherwise report unavailable, not a score.
+
+**Typographic correction:** Any earlier malformed baseline label or truncated table-count text in this document is superseded by the verified records above. The correct baseline is `300cdd02720610f2c7b99a5791590b51662a6dd9`.
