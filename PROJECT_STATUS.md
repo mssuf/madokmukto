@@ -88,3 +88,10 @@ Follow the repository's Master Development Command: inspect before changing, pre
 - PR #32 merged as `993dbe8843830d027be875a901b7359f8a1434e8`; it preserves curl transfer exit status separately from HTTP status and retains strict HTTP 200/final-response-header checks.
 - PR #32 PHP/integration CI: 26/26 jobs passed; Code Review completed with no major issues. PR #28 was closed as superseded.
 - HostNin deployment run `49532676085`, main PHP workflow `49532676090`, and Production smoke run `49532676161` were pending at the time of this update.
+
+
+## Production verification — 2026-12-15 (supersedes queued status above)
+
+- PR #31 main commit `d0fc966414b0309f39c8676b9c3850a3b85c5121` deployed successfully via HostNin run [49532455126](https://github.com/mssuf/madokmukto/actions/runs/49532455126); main PHP/integration run [49532455249](https://github.com/mssuf/madokmukto/actions/runs/49532455249) passed.
+- PR #32 main commit `993dbe8843830d027be875a901b7359f8a1434e8` deployed successfully via HostNin run [49532676085](https://github.com/mssuf/madokmukto/actions/runs/49532676085); Production smoke [49532676161](https://github.com/mssuf/madokmukto/actions/runs/49532676161) passed.
+- Production now has the migration-tracking diagnostic stages from PR #31. A fresh authenticated Preflight report is still required to identify the next isolated stage.
