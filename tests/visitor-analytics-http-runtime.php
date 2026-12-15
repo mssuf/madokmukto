@@ -74,6 +74,7 @@ try {
     $sourceMigration = file_get_contents($root . '/database/migrations/032_visitor_source_attribution.sql');
     if (!is_string($sourceMigration) || trim($sourceMigration) === '') throw new RuntimeException('Visitor source attribution migration 032 is missing or empty.');
     foreach (array_filter(array_map('trim', explode(';', $sourceMigration))) as $statement) $pdo->exec($statement);
+    foreach (array_filter(array_map('trim', explode(';', $sourceMigration))) as $statement) $pdo->exec($statement);
     $ready = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('visitor_events','visitor_sessions')")->fetchColumn();
     if ($ready !== 2) throw new RuntimeException('Migration 024 replay did not leave both analytics tables ready.');
 
@@ -217,7 +218,7 @@ try {
     // Authenticated report, period filters, live JSON and CSV export.
     $report = $request('/admin/analytics.php?period=day', $admin);
     if ($report['status'] !== 200 || strpos($report['body'], '/analytics-ci-current') === false
-        || strpos($report['body'], 'Page Views') === false) {
+        || strpos($report['body'], 'Page Views') === false || strpos($report['body'], 'facebook.com') === false) {
         throw new RuntimeException('Authenticated daily analytics report did not render its current fixture.');
     }
     $all = $request('/admin/analytics.php?period=all', $admin);
