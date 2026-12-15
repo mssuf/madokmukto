@@ -75,7 +75,7 @@ try {
     );
 
     $failureStage = 'initial application schema metadata fetch';
-    if (!$baseTableStatement instanceof PDOStatement) {
+    if (!($baseTableStatement instanceof PDOStatement)) {
         throw new RuntimeException('Initial schema metadata query did not return a statement.');
     }
     $presentTableNames = $baseTableStatement->fetchAll(PDO::FETCH_COLUMN);
