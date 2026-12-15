@@ -87,6 +87,23 @@ try {
     $locality030Ready = $batchExists && $candidateExists;
     db_preflight_add($checks, 'Migration 030 staging tables', $locality030Ready, 'locality_import_batches: ' . ($batchExists ? 'present' : 'missing') . '; locality_import_candidates: ' . ($candidateExists ? 'present' : 'missing') . '.');
     db_preflight_add($checks, 'Migration 030 tracking record', in_array('030', $applied, true), in_array('030', $applied, true) ? '030 is recorded in schema_migrations.' : '030 is not recorded in schema_migrations.');
+    
+    $locality031Ready = false;
+    if ($localityExists && $candidateExists) {
+        $localityColumns = db_preflight_columns($pdo, 'community_localities');
+        $candidateColumns = db_preflight_columns($pdo, 'locality_import_candidates');
+        $typeStmt = $pdo->prepare("SELECT COLUMN_TYPE FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'community_localities' AND column_name = 'locality_type'");
+        $typeStmt->execute();
+        $typeDefinition = (string) $typeStmt->fetchColumn();
+        $locality031Ready = in_array('code_system', $localityColumns, true)
+            && in_array('source_code_system', $candidateColumns, true)
+            && strpos($typeDefinition, "'thana'") !== false
+            && strpos($typeDefinition, "'metropolitan_thana'") !== false;
+    }
+    db_preflight_add($checks, 'Migration 031 BBS/BGISP geocode schema', $locality031Ready, $locality031Ready
+        ? 'Distinct code-system fields and BBS Thana / Metropolitan Thana types are present.'
+        : 'Required code-system columns or BBS Thana locality types are missing.');
+    db_preflight_add($checks, 'Migration 031 tracking record', in_array('031', $applied, true), in_array('031', $applied, true) ? '031 is recorded in schema_migrations.' : '031 is not recorded in schema_migrations.');
 
     $backupTablesReady = db_preflight_table_exists($pdo, 'backup_operations') && db_preflight_table_exists($pdo, 'backup_restore_tests');
     $backupEvidence = 'Backup evidence tables are missing.';
