@@ -37,6 +37,10 @@ file_put_contents($configPath, "<?php\nreturn " . var_export($config, true) . ";
 
 $server = null;
 $logPath = sys_get_temp_dir() . '/madokmukto-analytics-' . getmypid() . '.log';
+$geoipDir = $root . '/storage/geoip';
+$createdGeoipDir = false;
+$geoipBinary = $geoipDir . '/dbip-bangladesh.bin';
+$geoipVersion = $geoipDir . '/dbip-bangladesh.version';
 
 try {
     $pdo->exec("CREATE TABLE admin_users (
@@ -75,8 +79,12 @@ try {
     if (!is_string($sourceMigration) || trim($sourceMigration) === '') throw new RuntimeException('Visitor source attribution migration 032 is missing or empty.');
     foreach (array_filter(array_map('trim', explode(';', $sourceMigration))) as $statement) $pdo->exec($statement);
     foreach (array_filter(array_map('trim', explode(';', $sourceMigration))) as $statement) $pdo->exec($statement);
-    $ready = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('visitor_events','visitor_sessions')")->fetchColumn();
-    if ($ready !== 2) throw new RuntimeException('Migration 024 replay did not leave both analytics tables ready.');
+    $locationMigration = file_get_contents($root . '/database/migrations/033_visitor_approximate_locations.sql');
+    if (!is_string($locationMigration) || trim($locationMigration) === '') throw new RuntimeException('Visitor location migration 033 is missing or empty.');
+    foreach (array_filter(array_map('trim', explode(';', $locationMigration))) as $statement) $pdo->exec($statement);
+    foreach (array_filter(array_map('trim', explode(';', $locationMigration))) as $statement) $pdo->exec($statement);
+    $ready = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('visitor_events','visitor_sessions','visitor_event_locations')")->fetchColumn();
+    if ($ready !== 3) throw new RuntimeException('Visitor analytics migrations 024/032/033 replay did not leave all required tables ready.');
 
     $syntheticPassword = 'CI-ANALYTICS-' . bin2hex(random_bytes(18));
     $hash = password_hash($syntheticPassword, PASSWORD_DEFAULT);
@@ -97,6 +105,30 @@ try {
     $event->execute([$visitorA, '/analytics-ci-current', $nowValue]);
     $event->execute([$visitorA, '/analytics-ci-current', $nowValue]);
     $event->execute([$visitorB, '/analytics-ci-stale', $staleValue]);
+
+    // Synthetic local GeoIP database fixture: the HTTP server itself uses a private loopback IP,
+    // so location rows are seeded explicitly to test the report without collecting real IPs.
+    if (!is_dir($geoipDir)) {
+        if (!mkdir($geoipDir, 0700, true) && !is_dir($geoipDir)) throw new RuntimeException('Could not create temporary GeoIP test directory.');
+        $createdGeoipDir = true;
+    }
+    if (is_file($geoipBinary) || is_file($geoipVersion)) throw new RuntimeException('Refusing to overwrite an existing GeoIP database fixture.');
+    $geoipStart = str_repeat("\0", 10) . "\xff\xff" . inet_pton('1.1.1.0');
+    $geoipEnd = str_repeat("\0", 10) . "\xff\xff" . inet_pton('1.1.1.255');
+    $geoipPayload = json_encode(['region' => 'Dhaka', 'city' => 'Dhaka'], JSON_UNESCAPED_UNICODE);
+    $geoipRecordsEnd = 16 + 40;
+    file_put_contents($geoipBinary,
+        pack('a8NN', 'MFBDGEO1', 1, $geoipRecordsEnd)
+        . pack('a16a16NN', $geoipStart, $geoipEnd, $geoipRecordsEnd, strlen($geoipPayload))
+        . $geoipPayload
+    );
+    file_put_contents($geoipVersion, "2026-12\n");
+    $eventIds = $pdo->prepare('SELECT id FROM visitor_events WHERE visitor_hash=? ORDER BY id LIMIT 2');
+    $eventIds->execute([$visitorA]);
+    $locationInsert = $pdo->prepare('INSERT INTO visitor_event_locations(event_id,country_code,region_name,city_name,geo_source,database_version) VALUES(?,?,?,?,?,?)');
+    foreach ($eventIds->fetchAll(PDO::FETCH_COLUMN) as $eventId) {
+        $locationInsert->execute([(int) $eventId, 'BD', 'Dhaka', 'Dhaka', 'dbip-lite', '2026-12']);
+    }
     $session = $pdo->prepare('INSERT INTO visitor_sessions(visitor_hash,first_seen,last_seen,last_path,page_views) VALUES(?,?,?,?,?)');
     $session->execute([$visitorA, $firstSeen, $nowValue, '/analytics-ci-current', 2]);
     $session->execute([$visitorB, $staleValue, $staleValue, '/analytics-ci-stale', 1]);
@@ -226,7 +258,8 @@ try {
     $report = $request('/admin/analytics.php?period=day', $admin);
     if ($report['status'] !== 200 || strpos($report['body'], '/analytics-ci-current') === false
         || strpos($report['body'], 'Page Views') === false || strpos($report['body'], 'facebook.com') === false
-        || strpos($report['body'], '<th>ধরন</th>') === false || strpos($report['body'], '<th>মাধ্যম</th>') === false) {
+        || strpos($report['body'], '<th>ধরন</th>') === false || strpos($report['body'], '<th>মাধ্যম</th>') === false
+        || strpos($report['body'], 'Dhaka') === false || strpos($report['body'], '<th>অঞ্চল / বিভাগ</th>') === false) {
         throw new RuntimeException('Authenticated daily analytics report did not render its current fixture.');
     }
     $all = $request('/admin/analytics.php?period=all', $admin);
@@ -276,6 +309,9 @@ try {
     echo "PASS: role gates, first-party cookie, path normalization, bot/admin/asset exclusion, period reports, live JSON, CSV and privacy schema\n";
 } finally {
     if (is_resource($server)) { proc_terminate($server); proc_close($server); }
+    if (is_file($geoipBinary)) @unlink($geoipBinary);
+    if (is_file($geoipVersion)) @unlink($geoipVersion);
+    if ($createdGeoipDir && is_dir($geoipDir)) @rmdir($geoipDir);
     if (is_file($configPath)) unlink($configPath);
     if ($createdConfigDir && is_dir($configDir)) @rmdir($configDir);
     if (is_file($logPath)) unlink($logPath);
