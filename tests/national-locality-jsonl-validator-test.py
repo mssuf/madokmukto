@@ -30,6 +30,8 @@ with tempfile.TemporaryDirectory() as tmp:
     write(broken,rows)
     bad=module.validate(broken)
     assert bad["parent_integrity_errors"]==1 and bad["promotion_ready"] is False
+    rows[3]["relations"]["parent"]["key"]="u1"
+
     # Duplicate non-empty BBS codes block promotion.
     duplicate_rows=[dict(row) for row in rows]
     duplicate_rows[1]=dict(duplicate_rows[1], bbsCode="BD30")
@@ -56,7 +58,6 @@ with tempfile.TemporaryDirectory() as tmp:
     assert "zilla" not in zilla_report["type_counts"]
     assert zilla_report["parent_integrity_errors"]==0
 
-    rows[3]["relations"]["parent"]["key"]="u1"
     rows[4]["qualityFlags"]=["low_confidence_name_match"]
     write(broken,rows)
     flagged=module.validate(broken)
