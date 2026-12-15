@@ -77,3 +77,10 @@ Historical code presence does not prove the corresponding Production database mi
 - Exact HTTP 200 and final-response-only security header checks remain mandatory; response bodies and raw curl diagnostics are not logged.
 - PHP/integration CI passed 26/26 jobs; Code Review found no major issues. PR #28 was closed as superseded.
 - HostNin deployment, main PHP workflow and Production smoke were pending at the time of this entry.
+
+
+## 2026-12-15 — Production deployment verified for PR #31 and #32
+
+- PR #31 deployed successfully via HostNin run `49532455126`; main PHP/integration run `49532455249` passed.
+- PR #32 deployed successfully via HostNin run `49532676085`; Production availability/security smoke run `49532676161` passed.
+- The new migration-tracking diagnostic stages are live. Await a fresh authenticated Preflight result; no Production DB mutation was performed.
