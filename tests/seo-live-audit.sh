@@ -34,7 +34,7 @@ fetch_http_200() {
 
     # Respect rate limiting with a slower backoff instead of repeatedly
     # retrying HTTP 429 at a fixed three-second interval.
-    if [[ "$status" == "429" && "$attempt" -lt "${#rate_limit_backoff[@]}" ]]; then
+    if [[ "$status" == "429" && "$rate_limit_attempt" -lt "${#rate_limit_backoff[@]}" ]]; then
       rate_limit_delay="${rate_limit_backoff[$rate_limit_attempt]}"
       echo "WARN: $label was rate-limited (HTTP 429); retrying after ${rate_limit_delay}s."
       sleep "$rate_limit_delay"
