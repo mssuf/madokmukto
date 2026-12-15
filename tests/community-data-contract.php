@@ -32,7 +32,8 @@ $locality = $read('database/migrations/010_locality_provenance.sql');
 
 $checks = [
     [$publicSections, "['upazila','thana','metropolitan_thana','city_corporation','municipality']", 'public locality picker loads all district-level administrative types'],
-    [$publicSections, "selected.type==='city_corporation'||selected.type==='municipality'||selected.type==='thana'||selected.type==='metropolitan_thana'", 'public locality picker treats city corporations and thana types as direct administrative roots'],
+    [$publicSections, "selected.type==='city_corporation'||selected.type==='municipality'||selected.type==='thana'||selected.type==='metropolitan_thana'", 'public locality picker recognizes city corporations and thana as selectable administrative roots'],
+    [$publicSections, "select.required=false;select.disabled=true", 'legacy locality fallback disables hidden required cascade controls'],
     [$localityOptions, "'district','upazila','thana','metropolitan_thana','city_corporation','municipality','union'", 'lazy locality API orders and returns thana, metropolitan thana and city corporation administrative records'],
     [$adminLocality, "'mouza'=>['union','ward']", 'Admin locality hierarchy keeps mouza as a distinct geographic type'],
     [$adminLocality, "option value=\"mouza\">মৌজা", 'Admin locality form can register mouza records'],
