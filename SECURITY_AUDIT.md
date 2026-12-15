@@ -52,3 +52,14 @@ No production credentials or private database identifiers should be committed to
 - Main commit `1a691d1c96a6ab72b1ea9e8adb351e1d5fa71a15` was deployed by HostNin run `49527234128`; PHP syntax/integration run `49527234005` passed.
 - Subsequent Production availability/security smoke run `49527446029` passed. The earlier HTTP 401 in run `49527187617` was transient from the available evidence; its infrastructure cause is not known.
 - Latest operator Preflight is 3/4 ready and fails at `canonical locality schema`, reference `3d884d4a2e92`. PR #29 adds read-only stage isolation; CI/review/deployment and a new Production retest are pending.
+
+
+## 2026-12-15 — Post-PR #29 verification
+
+- Canonical locality Preflight stage-isolation code from PR #29 is deployed at main commit `1e5b3941948fdf500b2b27be16ed61a7d49690a7`.
+- PHP syntax/integration [49529148338](https://github.com/mssuf/madokmukto/actions/runs/49529148338) and Production smoke [49529399402](https://github.com/mssuf/madokmukto/actions/runs/49529399402) passed.
+- The earlier Preflight reference `3d884d4a2e92` is from before this deployment. Request a fresh authenticated report and record only its ready count, exact failing stage and reference ID; do not request credentials or expose database identifiers.
+- Production DB migration state remains unverified. No migrations/imports or writes were run.
+- The responsive browser QA step was skipped because an approved staging URL was unavailable; do not count it as verified.
+- Actual encrypted backup archive, checksum validation and isolated restore evidence remain absent. High-risk migration gate must remain disabled.
+- PR #28 retry workflow change remains open; it keeps strict HTTP 200 and checks headers from the final response only. Current-head review is still required before merge.
