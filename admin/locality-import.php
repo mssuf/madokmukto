@@ -5,6 +5,8 @@ require_once dirname(__DIR__) . '/includes/admin_layout.php';
 $user = admin_require_login();
 admin_require_permission($user, 'community.import');
 $pdo = admin_pdo();
+$candidateColumns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='locality_import_candidates'")->fetchAll(PDO::FETCH_COLUMN);
+$codeSystemSelect = in_array('source_code_system', $candidateColumns, true) ? 'source_code_system' : 'NULL AS source_code_system';
 
 function li_e($value): string { return admin_escape((string) ($value ?? '')); }
 $batchId = max(0, (int) ($_GET['batch'] ?? 0));
@@ -34,7 +36,7 @@ if ($batchId > 0) {
         $totalPages = max(1, (int) ceil($totalCandidates / 50));
         if ($pageNumber > $totalPages) $pageNumber = $totalPages;
         $offset = ($pageNumber - 1) * 50;
-        $candidateQuery = $pdo->prepare("SELECT id,source_record_key,locality_type,name_bn,name_en,source_code,parent_source_key,validation_status,validation_message,matched_locality_id FROM locality_import_candidates WHERE {$where} ORDER BY id ASC LIMIT 50 OFFSET {$offset}");
+        $candidateQuery = $pdo->prepare("SELECT id,source_record_key,locality_type,name_bn,name_en,source_code,{$codeSystemSelect},parent_source_key,validation_status,validation_message,matched_locality_id FROM locality_import_candidates WHERE {$where} ORDER BY id ASC LIMIT 50 OFFSET {$offset}");
         $candidateQuery->execute($params);
         $candidates = $candidateQuery->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -91,14 +93,14 @@ $baseUrl = 'locality-import.php?batch=' . $batchId;
 <form class="filter" method="get"><input type="hidden" name="batch" value="<?= (int) $batchId ?>"><label for="status">Validation filter</label><select id="status" name="status">
 <?php foreach ($allowedFilters as $option): ?><option value="<?= li_e($option) ?>"<?= $filter === $option ? ' selected' : '' ?>><?= li_e($option) ?></option><?php endforeach; ?>
 </select><button class="btn" type="submit">ফিল্টার</button></form>
-<div class="table-wrap"><table><thead><tr><th>Source key</th><th>ধরন</th><th>বাংলা / English নাম</th><th>Code</th><th>Parent source key</th><th>Validation</th></tr></thead><tbody>
+<div class="table-wrap"><table><thead><tr><th>Source key</th><th>ধরন</th><th>বাংলা / English নাম</th><th>Code system / Code</th><th>Parent source key</th><th>Validation</th></tr></thead><tbody>
 <?php foreach ($candidates as $candidate): ?><tr>
 <td><?= li_e($candidate['source_record_key']) ?></td><td><?= li_e($candidate['locality_type']) ?></td>
 <td><?= li_e($candidate['name_bn']) ?><br><small><?= li_e($candidate['name_en']) ?></small></td>
-<td><?= li_e($candidate['source_code']) ?></td><td><?= li_e($candidate['parent_source_key']) ?></td>
+<td><?= li_e($candidate['source_code_system']) ?><br><small><?= li_e($candidate['source_code']) ?></small></td><td><?= li_e($candidate['parent_source_key']) ?></td>
 <td><span class="pill <?= in_array($candidate['validation_status'], ['invalid','duplicate_batch','duplicate_existing'], true) ? 'invalid' : ($candidate['validation_status'] === 'valid' ? 'good' : 'warning') ?>"><?= li_e($candidate['validation_status']) ?></span><br><small><?= li_e($candidate['validation_message']) ?></small></td>
 </tr><?php endforeach; ?>
-<?php if (!$candidates): ?><tr><td colspan="6">এই ফিল্টারে কোনো রেকর্ড পাওয়া যায়নি।</td></tr><?php endif; ?>
+<?php if (!$candidates): ?><tr><td colspan="7">এই ফিল্টারে কোনো রেকর্ড পাওয়া যায়নি।</td></tr><?php endif; ?>
 </tbody></table></div>
 <p class="muted">দেখানো হচ্ছে <?= $totalCandidates ? ($offset + 1) : 0 ?>–<?= min($offset + 50, $totalCandidates) ?> / <?= number_format($totalCandidates) ?> রেকর্ড।</p>
 <div class="filter">
