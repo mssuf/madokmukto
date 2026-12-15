@@ -32,17 +32,27 @@ try {
     if ($rootRow['parent_id'] !== null) {
         $validParentChain = $rootType === 'union'
             ? ($rootRow['parent_type'] === 'upazila' && $rootRow['grand_type'] === 'district' && $rootRow['great_type'] === 'division')
-            : (in_array($rootType, ['municipality'], true)
+            : ($rootType === 'municipality'
                 ? (($rootRow['parent_type'] === 'upazila' && $rootRow['grand_type'] === 'district' && $rootRow['great_type'] === 'division')
                     || ($rootRow['parent_type'] === 'district' && $rootRow['grand_type'] === 'division'))
                 : ($rootRow['parent_type'] === 'district' && $rootRow['grand_type'] === 'division'));
         if (!$validParentChain) pc_fail('নির্বাচিত এলাকার প্রশাসনিক অভিভাবক-সম্পর্ক যাচাই করা যায়নি।');
     } elseif (in_array($rootType, ['city_corporation','thana','metropolitan_thana'], true)) {
-        pc_fail('সিটি কর্পোরেশনের জেলা-সম্পর্ক অনুপস্থিত; প্রশাসকের যাচাই প্রয়োজন।');
+        pc_fail('নির্বাচিত এলাকার জেলা-সম্পর্ক অনুপস্থিত; প্রশাসকের যাচাই প্রয়োজন।');
     }
-    $wardCheck = $pdo->prepare("SELECT id FROM community_localities WHERE id=? AND parent_id=? AND locality_type='ward' AND is_active=1");
-    $wardCheck->execute([$wardId,$rootId]);
-    if (!$wardCheck->fetchColumn()) pc_fail('নির্বাচিত ওয়ার্ডটি এই ইউনিয়ন/পৌরসভার অন্তর্ভুক্ত নয়।');
+    $wardCheck = $pdo->prepare("SELECT id,parent_id FROM community_localities WHERE id=? AND locality_type='ward' AND is_active=1");
+    $wardCheck->execute([$wardId]);
+    $wardRow = $wardCheck->fetch(PDO::FETCH_ASSOC);
+    $wardAncestorId = (int)($wardRow['parent_id'] ?? 0);
+    $wardBelongsToRoot = false;
+    for ($depth = 0; $depth < 12 && $wardAncestorId > 0; $depth++) {
+        if ($wardAncestorId === $rootId) { $wardBelongsToRoot = true; break; }
+        $ancestorCheck->execute([$wardAncestorId]);
+        $ancestorParent = $ancestorCheck->fetchColumn();
+        if ($ancestorParent === false || $ancestorParent === null) break;
+        $wardAncestorId = (int)$ancestorParent;
+    }
+    if (!$wardRow || !$wardBelongsToRoot) pc_fail('নির্বাচিত ওয়ার্ডটি এই প্রশাসনিক এলাকার অন্তর্ভুক্ত নয়।');
     $placeCheck = $pdo->prepare("SELECT id,parent_id,locality_type FROM community_localities WHERE id=? AND is_active=1");
     $placeCheck->execute([$localityId]);
     $placeRow = $placeCheck->fetch(PDO::FETCH_ASSOC);
