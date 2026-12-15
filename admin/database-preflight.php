@@ -234,33 +234,94 @@ try {
         'detail' => $migrationTrackingDetail,
     ];
 
-    $failureStage = 'Migration 029 locality schema';
     $locality029Ready = false;
+    $locality029Detail = 'Cannot inspect locality columns because community_localities is missing.';
     if ($localityExists) {
-        $columns = db_preflight_columns($pdo, 'community_localities');
+        $failureStage = 'Migration 029 columns metadata query preparation';
+        $localityColumnsStatement = $pdo->prepare(
+            'SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = :name'
+        );
+        if (!($localityColumnsStatement instanceof PDOStatement)) {
+            throw new RuntimeException('Migration 029 columns metadata query did not return a statement.');
+        }
+
+        $failureStage = 'Migration 029 columns metadata query execution';
+        $localityColumnsStatement->execute(['name' => 'community_localities']);
+
+        $failureStage = 'Migration 029 columns metadata result fetch';
+        $localityColumnsResult = $localityColumnsStatement->fetchAll(PDO::FETCH_COLUMN);
+        if (!is_array($localityColumnsResult)) {
+            throw new RuntimeException('Migration 029 columns metadata query returned no column list.');
+        }
+
+        $failureStage = 'Migration 029 columns normalization';
+        $localityColumns = array_map('strval', $localityColumnsResult);
+
+        $failureStage = 'Migration 029 required columns evaluation';
         $requiredColumns = ['source_title', 'source_url', 'relationship_status', 'source_checked_on', 'source_publisher', 'source_record_key', 'dataset_version', 'verification_note'];
-        $missingColumns = array_values(array_diff($requiredColumns, $columns));
-        $typeStmt = $pdo->prepare("SELECT COLUMN_TYPE FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'community_localities' AND column_name = 'locality_type'");
-        $typeStmt->execute();
-        $localityType = (string) $typeStmt->fetchColumn();
+        $missingColumns = array_values(array_diff($requiredColumns, $localityColumns));
+
+        $failureStage = 'Migration 029 locality type metadata query preparation';
+        $typeStatement = $pdo->prepare(
+            "SELECT COLUMN_TYPE FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'community_localities' AND column_name = 'locality_type'"
+        );
+        if (!($typeStatement instanceof PDOStatement)) {
+            throw new RuntimeException('Migration 029 locality type metadata query did not return a statement.');
+        }
+
+        $failureStage = 'Migration 029 locality type metadata query execution';
+        $typeStatement->execute();
+
+        $failureStage = 'Migration 029 locality type metadata result fetch';
+        $localityTypeValue = $typeStatement->fetchColumn();
+        $localityType = is_string($localityTypeValue) ? $localityTypeValue : '';
+
+        $failureStage = 'Migration 029 required locality types evaluation';
         $requiredTypes = ["'division'", "'district'", "'upazila'", "'city_corporation'", "'municipality'", "'union'", "'ward'", "'mouza'", "'village'", "'neighbourhood'"];
         $missingTypes = [];
         foreach ($requiredTypes as $type) {
             if (strpos($localityType, $type) === false) $missingTypes[] = trim($type, "'");
         }
-        $indexStmt = $pdo->prepare("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'community_localities' AND index_name = 'uq_locality_source_record'");
-        $indexStmt->execute();
-        $hasIndex = (int) $indexStmt->fetchColumn() > 0;
+
+        $failureStage = 'Migration 029 source-record index metadata query preparation';
+        $indexStatement = $pdo->prepare(
+            "SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'community_localities' AND index_name = 'uq_locality_source_record'"
+        );
+        if (!($indexStatement instanceof PDOStatement)) {
+            throw new RuntimeException('Migration 029 source-record index metadata query did not return a statement.');
+        }
+
+        $failureStage = 'Migration 029 source-record index metadata query execution';
+        $indexStatement->execute();
+
+        $failureStage = 'Migration 029 source-record index metadata result fetch';
+        $indexValue = $indexStatement->fetchColumn();
+        $hasIndex = is_numeric($indexValue) && (int) $indexValue > 0;
+
+        $failureStage = 'Migration 029 schema readiness evaluation';
         $locality029Ready = !$missingColumns && !$missingTypes && $hasIndex;
+
+        $failureStage = 'Migration 029 schema detail preparation';
         $parts = [];
         if ($missingColumns) $parts[] = 'missing columns: ' . implode(', ', $missingColumns);
         if ($missingTypes) $parts[] = 'missing locality types: ' . implode(', ', $missingTypes);
         if (!$hasIndex) $parts[] = 'source-record unique index missing';
-        db_preflight_add($checks, 'Migration 029 schema prerequisites/result', $locality029Ready, $locality029Ready ? 'Required columns, locality types and source-key index are present.' : implode('; ', $parts));
-    } else {
-        db_preflight_add($checks, 'Migration 029 schema prerequisites/result', false, 'Cannot inspect locality columns because community_localities is missing.');
+        $locality029Detail = $locality029Ready
+            ? 'Required columns, locality types and source-key index are present.'
+            : implode('; ', $parts);
     }
-    db_preflight_add($checks, 'Migration 029 tracking record', in_array('029', $applied, true), in_array('029', $applied, true) ? '029 is recorded in schema_migrations.' : '029 is not recorded in schema_migrations.');
+
+    $failureStage = 'Migration 029 schema result append';
+    db_preflight_add($checks, 'Migration 029 schema prerequisites/result', $locality029Ready, $locality029Detail);
+
+    $failureStage = 'Migration 029 tracking record evaluation';
+    $locality029Tracked = in_array('029', $applied, true);
+    $locality029TrackingDetail = $locality029Tracked
+        ? '029 is recorded in schema_migrations.'
+        : '029 is not recorded in schema_migrations.';
+
+    $failureStage = 'Migration 029 tracking record append';
+    db_preflight_add($checks, 'Migration 029 tracking record', $locality029Tracked, $locality029TrackingDetail);
 
     $failureStage = 'Migration 030 staging schema';
     $batchExists = db_preflight_table_exists($pdo, 'locality_import_batches');
