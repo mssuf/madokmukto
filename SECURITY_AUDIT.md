@@ -86,3 +86,10 @@ No production credentials or private database identifiers should be committed to
 - PR #32 merged as `993dbe8843830d027be875a901b7359f8a1434e8`; the smoke workflow now fails on nonzero curl transfer exit even if the last received HTTP code is 200.
 - Strict HTTP 200 and final-response-only security-header validation remain intact. Response bodies, cookies, redirect targets and raw curl diagnostics are not logged.
 - 26-job PHP/integration CI passed and Code Review found no major issues. Production deployment/smoke evidence is pending.
+
+
+## 2026-12-15 — Post-deployment verification
+
+- PR #31 and PR #32 are merged and deployed. PR #32 Production smoke run `49532676161` passed after HostNin deployment `49532676085`.
+- Migration tracking Preflight now reports granular read-only stages; a fresh authenticated result is needed to locate the next issue.
+- No Production database migration, import, backup, restore or data write was performed.
