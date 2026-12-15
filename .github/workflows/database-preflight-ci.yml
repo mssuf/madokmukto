@@ -6,6 +6,16 @@ on:
       - main
     paths:
       - 'admin/database-preflight.php'
+      - 'admin/database-update.php'
+      - 'admin/locality-import.php'
+      - 'includes/bbs-geocode.php'
+      - 'includes/locality-import-adapter.php'
+      - 'includes/public_sections.php'
+      - 'locality-options.php'
+      - 'scripts/locality-import-preview.php'
+      - 'database/migrations/031_bbs_bgisp_geocode_systems.sql'
+      - 'tests/bbs-geocode-contract.php'
+      - 'tests/locality-import-preview-contract.php'
       - 'includes/admin_layout.php'
       - 'tests/database-preflight-contract.sh'
       - 'tests/admin-layout-contract.sh'
@@ -30,10 +40,26 @@ jobs:
           coverage: none
 
       - name: Check PHP syntax
-        run: php -l admin/database-preflight.php
+        run: |
+          php -l admin/database-preflight.php
+          php -l admin/database-update.php
+          php -l admin/locality-import.php
+          php -l includes/bbs-geocode.php
+          php -l includes/locality-import-adapter.php
+          php -l includes/public_sections.php
+          php -l locality-options.php
+          php -l scripts/locality-import-preview.php
+          php -l tests/bbs-geocode-contract.php
+          php -l tests/locality-import-preview-contract.php
 
       - name: Check read-only database preflight contract
         run: bash tests/database-preflight-contract.sh
+
+      - name: Check BBS geocode contract
+        run: php tests/bbs-geocode-contract.php
+
+      - name: Check locality import contract
+        run: php tests/locality-import-preview-contract.php
 
       - name: Check shared Admin layout contract
         run: bash tests/admin-layout-contract.sh
