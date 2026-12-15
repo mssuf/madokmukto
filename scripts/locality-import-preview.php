@@ -103,7 +103,7 @@ $allowedParents = [
     'ward' => ['union', 'municipality', 'city_corporation', 'thana', 'metropolitan_thana'],
     'mouza' => ['union', 'ward'],
     'village' => ['union', 'ward', 'mouza'],
-    'neighbourhood' => ['municipality', 'city_corporation', 'ward', 'mouza'],
+    'neighbourhood' => ['municipality', 'city_corporation', 'thana', 'metropolitan_thana', 'ward', 'mouza'],
 ];
 
 $insert = $pdo->prepare("INSERT INTO locality_import_candidates
@@ -145,6 +145,7 @@ try {
             'bbsGeocode' => 'BBS_GEOCODE',
             'bbsCode' => 'BBS_CODE',
             'bgispGeocode' => 'BGISP_GEOCODE',
+            'bgispCode' => 'BGISP_CODE',
             'nationalPortalBbsCode' => 'NATIONAL_PORTAL_BBS',
             'communitySeriesBbsCode' => 'BBS_COMMUNITY_SERIES',
             'sourceCode' => 'SOURCE_NATIVE',
