@@ -161,7 +161,7 @@ $periodLabels = ['day' => 'আজ', 'week' => 'এই সপ্তাহ', 'mont
 </div></section></div>
 <div class="analytics-columns">
 <section class="analytics-panel"><h2>ভিজিটর আসার সোর্স / মাধ্যম — শীর্ষ ১০</h2>
-<?php if (!$sourceReady): ?><p class="analytics-muted">সোর্স রিপোর্ট চালু করতে Migration 032 প্রয়োগ প্রয়োজন। Migration না হওয়া পর্যন্ত আগের ভিজিটর গণনা সচল থাকবে।</p>
+<?php if (!$sourceReady): ?><p class="analytics-muted">সোর্স রিপোর্ট চালু করতে Migration 032 প্রয়োগ প্রয়োজন। Migration না হওয়া পর্যন্ত আগের ভিজিটর গণনা সচল থাকবে। <a href="database-update.php">Super Admin ডেটাবেজ আপডেট</a></p>
 <?php elseif ($sourceRows): ?><div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>সোর্স</th><th>মাধ্যম</th><th>ভিজিটর</th><th>পেজ ভিউ</th></tr></thead><tbody>
 <?php foreach ($sourceRows as $source): ?><tr><td><?= analytics_e((string) $source['source_name']) ?></td><td><?= analytics_e((string) $source['source_type']) ?></td><td><?= number_format((int) $source['visitors']) ?></td><td><?= number_format((int) $source['views']) ?></td></tr><?php endforeach; ?>
 </tbody></table></div><?php else: ?><p class="analytics-muted">এখনো সোর্স-সংক্রান্ত নতুন ডেটা নেই। পুরোনো ভিজিটরের সোর্স অনুমান করে দেখানো হয় না।</p><?php endif; ?>
