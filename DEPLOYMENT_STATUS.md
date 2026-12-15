@@ -3,35 +3,36 @@
 **Last verified:** 2026-12-15  
 **Production URL:** https://madokmuktofoundation.com/  
 **Branch:** `main`  
-**Commit:** `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
+**Commit:** `4df3c591daabacaf2febaa0d136c3f0cf84ee950`
 
 ## Latest deployment
 
-- HostNin automatic FTP deployment run: [49523658672](https://github.com/mssuf/madokmukto/actions/runs/49523658672) — **success** for documentation merge commit `9d4501c`.
-- PHP syntax check run: [49523658813](https://github.com/mssuf/madokmukto/actions/runs/49523658813) — **success**.
-- Production availability/security smoke test: [49523865617](https://github.com/mssuf/madokmukto/actions/runs/49523865617) — **success**.
-- Scheduled SEO health audit: [49523865516](https://github.com/mssuf/madokmukto/actions/runs/49523865516) — **workflow success**; no PageSpeed score is claimed without its API key.
-
-
-- HostNin automatic FTP deployment run: [49521633458](https://github.com/mssuf/madokmukto/actions/runs/49521633458) — **success**.
-- PHP syntax check run: [49521633591](https://github.com/mssuf/madokmukto/actions/runs/49521633591) — **success**.
-- Production availability/security smoke test: [49521882316](https://github.com/mssuf/madokmukto/actions/runs/49521882316) — **success**.
-- Scheduled SEO health audit: [49521882528](https://github.com/mssuf/madokmukto/actions/runs/49521882528) — **workflow success**.
+- HostNin automatic FTP deployment run: [49525439410](https://github.com/mssuf/madokmukto/actions/runs/49525439410) — **success** for commit `4df3c59`.
+- PHP syntax and integration workflow: [49525439365](https://github.com/mssuf/madokmukto/actions/runs/49525439365) — **success, 26/26 jobs**.
+- Production availability/security smoke test: [49525612963](https://github.com/mssuf/madokmukto/actions/runs/49525612963) — **success** for commit `4df3c59`.
 
 ## Smoke test evidence
 
-- Homepage HTTP 200.
-- Admin login page HTTP 200.
-- Unauthenticated Analytics route HTTP 302.
-- Contact, Join, Donate, Privacy, Terms and Sitemap routes HTTP 200.
-- GeoIP private artifact, sticky header assets, selected Admin authentication behavior, sitemap and robots checks passed.
+The latest automated Production smoke test completed successfully. The workflow's established checks cover:
+- Homepage and public route availability.
+- Admin login route availability and unauthenticated protected-route redirect behavior.
+- Selected security headers and asset access restrictions.
+- Sitemap and robots checks.
+- GeoIP private artifact access restrictions.
+
+See the linked workflow run for the authoritative job result and detailed step output.
+
+## CI evidence
+
+All 26 jobs in the PHP syntax/integration workflow passed, including disposable authenticated HTTP/MySQL runtime coverage for multiple Admin modules and read-only responsive browser QA. These are CI test-environment results, not authenticated Production CRUD acceptance evidence.
 
 ## Not covered by this deployment evidence
 
-- Authenticated Admin CRUD or role-specific workflows.
+- Authenticated Production Admin CRUD or role-specific workflows.
 - Actual Production database migration state or data integrity.
+- Fresh authenticated Production Database Preflight after PR #24.
 - Real backup archive and restore.
-- Google PageSpeed scores: API key was absent, so mobile audit reported `needs_api_key`.
+- Google PageSpeed scores unless its API key is configured.
 
 ## Rollback / safety
 
