@@ -89,3 +89,10 @@ Use the approved HostNin deployment workflow and repository history for code rol
 - Current main commit: `993dbe8843830d027be875a901b7359f8a1434e8`.
 - HostNin deployment run `49532676085`, PHP/integration run `49532676090`, and Production smoke run `49532676161` were pending at the time of this update.
 - PR #31's earlier HostNin deployment run `49532455126` succeeded for commit `d0fc966`; the later PR #32 commit updates the smoke workflow.
+
+
+## Production deployment verified — 2026-12-15 (supersedes queued status above)
+
+- PR #31 main commit `d0fc966414b0309f39c8676b9c3850a3b85c5121`: HostNin deployment [49532455126](https://github.com/mssuf/madokmukto/actions/runs/49532455126) succeeded; PHP/integration [49532455249](https://github.com/mssuf/madokmukto/actions/runs/49532455249) passed.
+- PR #32 main commit `993dbe8843830d027be875a901b7359f8a1434e8`: HostNin deployment [49532676085](https://github.com/mssuf/madokmukto/actions/runs/49532676085) succeeded; Production smoke [49532676161](https://github.com/mssuf/madokmukto/actions/runs/49532676161) passed.
+- The migration-tracking diagnostics are now deployed. Request a new authenticated Preflight result before further diagnosis.
