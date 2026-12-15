@@ -8,6 +8,8 @@ $read = function (string $path) use ($root): string {
 };
 $script = $read('scripts/locality-import-preview.php');
 $adapter = $read('includes/locality-import-adapter.php');
+$bbs = $read('includes/bbs-geocode.php');
+$bbsTest = $read('tests/bbs-geocode-contract.php');
 $page = $read('admin/locality-import.php');
 $migration = $read('database/migrations/030_locality_import_preview.sql');
 $databaseUpdate = $read('admin/database-update.php');
@@ -16,6 +18,13 @@ $publicSections = $read('includes/public_sections.php');
 $publicApi = $read('locality-options.php');
 $checks = [
     [$script, "if (PHP_SAPI !== 'cli')", 'CLI-only import runner'],
+    [$script, "require_once dirname(__DIR__) . '/includes/bbs-geocode.php'", 'BBS geocode validation is loaded'],
+    [$script, "'metropolitan-thana' => 'metropolitan_thana'", 'metropolitan thana is a distinct locality type'],
+    [$script, 'source_code_system', 'staging stores the code-system identity'],
+    [$script, 'BGISP_GEOCODE', 'BGISP code remains separate from BBS code'],
+    [$script, 'madokmukto_validate_bbs_geocode', 'BBS code is validated by hierarchy level'],
+    [$bbs, 'mouza_or_mahallah', 'BBS geocode segment parser'],
+    [$bbsTest, 'leading-zero preservation', 'BBS leading-zero test'],
     [$script, 'hash_file(', 'input checksum'],
     [$script, "locality_import_parent_key(\$record, \$type)", 'source-aware immediate parent resolver'],
     [$adapter, "'village' => ['mouzaKey', 'wardKey', 'unionKey']", 'village flat parent keys prefer the closest locality level'],
@@ -32,6 +41,7 @@ $checks = [
     [$page, 'admin_escape', 'escaped output'],
     [$migration, 'locality_import_batches', 'batch staging table'],
     [$migration, 'locality_import_candidates', 'candidate staging table'],
+    [$read('database/migrations/031_bbs_bgisp_geocode_systems.sql'), 'metropolitan_thana', 'migration keeps metropolitan thana distinct'],
     [$migration, 'ON DELETE CASCADE', 'batch candidate lifecycle'],
     [$databaseUpdate, "'030' => '030_locality_import_preview.sql'", 'migration allowlist'],
     [$navigation, "'locality-import.php', 'community.import'", 'Admin navigation'],
@@ -40,6 +50,9 @@ $checks = [
     [$publicSections, 'locality-options.php?mode=places', 'public locality picker loads selected area descendants'],
     [$publicApi, 'LIMIT 1001', 'public locality endpoint caps descendant response'],
     [$publicApi, 'LIMIT 20', 'public division response is bounded'],
+    [$publicApi, "'metropolitan_thana'", 'public selector accepts metropolitan thana as an administrative root'],
+    [$page, 'https://gis.gov.bd/', 'Admin links to official BGISP source'],
+    [$page, 'BBS Geocode স্তর', 'Admin explains BBS geocode hierarchy'],
 ];
 foreach ($checks as $check) {
     if (strpos($check[0], $check[1]) === false) {
@@ -59,6 +72,7 @@ if (strpos($script, 'INSERT INTO community_localities') !== false
     exit(1);
 }
 require_once $root . '/includes/locality-import-adapter.php';
+require_once $root . '/includes/bbs-geocode.php';
 $parentCases = [
     ['village localArea beats upazila administrativeArea', [
         'relations' => [
