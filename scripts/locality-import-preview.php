@@ -22,6 +22,7 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require_once dirname(__DIR__) . '/includes/locality-import-adapter.php';
+require_once dirname(__DIR__) . '/includes/bbs-geocode.php';
 
 $options = getopt('', ['file:', 'publisher:', 'dataset:', 'version:', 'url:', 'license::', 'actor:']);
 $required = ['file', 'publisher', 'dataset', 'version', 'url', 'actor'];
@@ -75,6 +76,9 @@ $typeMap = [
     'zilla' => 'district',
     'district' => 'district',
     'upazila' => 'upazila',
+    'thana' => 'thana',
+    'metropolitan-thana' => 'metropolitan_thana',
+    'metropolitan_thana' => 'metropolitan_thana',
     'city-corporation' => 'city_corporation',
     'city_corporation' => 'city_corporation',
     'municipality' => 'municipality',
@@ -91,18 +95,20 @@ $allowedParents = [
     'division' => [],
     'district' => ['division'],
     'upazila' => ['district'],
+    'thana' => ['district'],
+    'metropolitan_thana' => ['district'],
     'city_corporation' => ['district'],
     'municipality' => ['upazila', 'district'],
     'union' => ['upazila'],
-    'ward' => ['union', 'municipality', 'city_corporation'],
+    'ward' => ['union', 'municipality', 'city_corporation', 'thana', 'metropolitan_thana'],
     'mouza' => ['union', 'ward'],
     'village' => ['union', 'ward', 'mouza'],
     'neighbourhood' => ['municipality', 'city_corporation', 'ward', 'mouza'],
 ];
 
 $insert = $pdo->prepare("INSERT INTO locality_import_candidates
-(batch_id,source_record_key,locality_type,name_bn,name_en,source_code,parent_source_key,normalized_name,validation_status,validation_message,raw_payload_json)
-VALUES(?,?,?,?,?,?,?,?,?,?,?)");
+(batch_id,source_record_key,locality_type,name_bn,name_en,source_code,source_code_system,parent_source_key,normalized_name,validation_status,validation_message,raw_payload_json)
+VALUES(?,?,?,?,?,?,?,?,?,?,?,?)");
 $existingKey = $pdo->prepare("SELECT id FROM community_localities WHERE source_publisher=? AND source_record_key=? LIMIT 1");
 $markMatched = $pdo->prepare("UPDATE locality_import_candidates SET matched_locality_id=? WHERE batch_id=? AND source_record_key=?");
 $lineNumber = 0;
@@ -135,7 +141,25 @@ try {
         $name = is_array($record['name'] ?? null) ? $record['name'] : [];
         $nameBn = trim((string) ($name['bn'] ?? ''));
         $nameEn = trim((string) ($name['en'] ?? ''));
-        $code = trim((string) ($record['bbsCode'] ?? $record['nationalPortalBbsCode'] ?? $record['communitySeriesBbsCode'] ?? ''));
+        $codeFields = [
+            'bbsGeocode' => 'BBS_GEOCODE',
+            'bbsCode' => 'BBS_GEOCODE',
+            'bgispGeocode' => 'BGISP_GEOCODE',
+            'nationalPortalBbsCode' => 'NATIONAL_PORTAL_BBS',
+            'communitySeriesBbsCode' => 'BBS_COMMUNITY_SERIES',
+            'sourceCode' => 'SOURCE_NATIVE',
+        ];
+        $code = '';
+        $codeSystem = '';
+        $rawCodeValue = null;
+        foreach ($codeFields as $field => $system) {
+            if (array_key_exists($field, $record) && $record[$field] !== null && $record[$field] !== '') {
+                $rawCodeValue = $record[$field];
+                $code = trim((string) $rawCodeValue);
+                $codeSystem = $system;
+                break;
+            }
+        }
         $relations = is_array($record['relations'] ?? null) ? $record['relations'] : [];
         $parentKey = locality_import_parent_key($record, $type);
         $sourceRefs = is_array($record['sourceRefs'] ?? null) ? $record['sourceRefs'] : [];
@@ -151,10 +175,22 @@ try {
             $status = 'invalid';
             $message = 'নাম, কোড অথবা parent key নির্ধারিত সীমার বাইরে।';
         } else {
+            if ($codeSystem === 'BBS_GEOCODE' && $code !== '') {
+                if (!is_string($rawCodeValue)) {
+                    $warningReasons[] = 'BBS Geocode JSON-এ string হিসেবে দিতে হবে, যাতে শুরুর zero অক্ষত থাকে।';
+                }
+                $bbsCheck = madokmukto_validate_bbs_geocode($code, $type);
+                if (!$bbsCheck['valid']) {
+                    $status = 'invalid';
+                    $message = $bbsCheck['message'];
+                } elseif (!empty($bbsCheck['review'])) {
+                    $warningReasons[] = $bbsCheck['message'];
+                }
+            }
             if (!$hasSourceRef) $warningReasons[] = 'রেকর্ডে sourceRefs নেই; উৎস-প্রমাণ যাচাই প্রয়োজন।';
             if (in_array('low_confidence_name_match', $qualityFlags, true)) $warningReasons[] = 'উৎস Build Report-এ নামের মিল low-confidence হিসেবে চিহ্নিত; BBS নাম ও স্থানীয় নাম হাতে যাচাই প্রয়োজন।';
             if (in_array('legacy_without_bbs_code', $qualityFlags, true)) $warningReasons[] = 'রেকর্ডে BBS code নেই; এটিকে BBS-যাচাইকৃত কোড হিসেবে ব্যবহার করা যাবে না।';
-            if ($warningReasons) {
+            if ($warningReasons && $status !== 'invalid') {
                 $status = 'warning';
                 $message = implode(' ', $warningReasons);
             }
@@ -179,6 +215,7 @@ try {
                 $batchId, $key !== '' ? $key : 'invalid-line-' . $lineNumber,
                 $type !== '' ? $type : 'unsupported', $nameBn !== '' ? $nameBn : null,
                 $nameEn !== '' ? $nameEn : null, $code !== '' ? $code : null,
+                $codeSystem !== '' ? $codeSystem : null,
                 $parentKey !== '' ? $parentKey : null, $normalized,
                 $status, $message !== '' ? $message : null, $payload
             ]);
