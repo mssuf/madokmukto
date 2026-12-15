@@ -33,7 +33,7 @@ def sha256_file(path: Path) -> str:
 
 def safe_member_name(name: str) -> bool:
     """Reject absolute paths, traversal, backslashes and platform ambiguity."""
-    if not name or "\\\\" in name:
+    if not name or chr(92) in name:
         return False
     path = PurePosixPath(name)
     return not path.is_absolute() and all(part not in ("", ".", "..") for part in path.parts)
@@ -136,7 +136,7 @@ def intake(archive: Path, expected_sha256: str, output: Path) -> dict:
                         if total_records > MAX_RECORDS:
                             raise ValueError("JSONL record count exceeds one million")
                     if line_buffer.strip():
-                        destination.write(b"\\n")
+                        destination.write(bytes([10]))
                     if member_records == 0:
                         raise ValueError("JSONL archive member contains no records")
             process.stdout.close()
