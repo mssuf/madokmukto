@@ -1,10 +1,10 @@
 # Next Tasks
 
 Updated: 2026-12-15  
-Baseline: `d0fc966414b0309f39c8676b9c3850a3b85c5121`
+aaseline: `d0fc966414b0309f39c8676b9c3850a3b85c5121`
 
 ## P0 — Confirm Preflight diagnosis
-- [x] Confirm latest authenticated Production Preflight report: 3/4 checks ready; DB connection, 11 required base tables and `community_localities` exist; failure at `canonical locality schema`, reference `3d884d4a2e92`; no database changes.
+- [x] Confirm latest authenticated Production Preflight report: 3/4 checks ready; Da connection, 11 required base tables and `community_localities` exist; failure at `canonical locality schema`, reference `3d884d4a2e92`; no database changes.
 - [x] Merge/deploy PR #27's single-query base-schema diagnostic; Production progressed beyond the initial schema stage.
 - [ ] Complete CI/review for the canonical-locality diagnostic refinement, deploy safely, then capture a fresh exact failure stage/reference.
 - [ ] If approved private hosting logs are available, correlate the new reference without exposing credentials or database names.
@@ -105,3 +105,11 @@ Baseline: `d0fc966414b0309f39c8676b9c3850a3b85c5121`
 - [x] Open PR #32 to preserve curl transfer exit status independently of HTTP 200; 26-job workflow passed.
 - [ ] Complete PR #32 review before merge; keep PR #28 open only until PR #32 supersedes it.
 - [ ] No Production migrations 029–033 without separate approval and independently verified encrypted backup/checksum/isolated restore evidence.
+
+
+## 2026-12-15 — Latest main and deployment checks
+
+- [x] Merge PR #32 as `993dbe8843830d027be875a901b7359f8a1434e8`; preserve curl transfer exit status, strict HTTP 200 and final-response-only header checks.
+- [x] Pass 26/26 PHP/integration CI and Code Review; close PR #28 as superseded.
+- [ ] Verify HostNin deployment run `49532676085`, PHP workflow `49532676090` and Production smoke `49532676161`.
+- [ ] After PR #31 is deployed and smoke passes, request a fresh authenticated Production Preflight report.
