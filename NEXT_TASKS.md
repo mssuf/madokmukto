@@ -1,7 +1,7 @@
 # Next Tasks
 
 Updated: 2026-12-15  
-Baseline: `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
+Baseline: `1e5b3941948fdf500b2b27be16ed61a7d49690a7`
 
 ## P0 — Confirm Preflight diagnosis
 - [x] Confirm latest authenticated Production Preflight report: 3/4 checks ready; DB connection, 11 required base tables and `community_localities` exist; failure at `canonical locality schema`, reference `3d884d4a2e92`; no database changes.
