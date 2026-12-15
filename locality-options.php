@@ -21,6 +21,9 @@ try {
     if ($mode === 'roots') {
         $search = trim((string) ($_GET['q'] ?? ''));
         $legacyOnly = (string) ($_GET['scope'] ?? '') === 'legacy';
+        if (!$legacyOnly && mb_strlen($search) < 2) {
+            locality_json(['ok'=>false,'items'=>[],'message'=>'এলাকার নামের অন্তত ২টি অক্ষর লিখুন।'],400);
+        }
         if (mb_strlen($search) > 120) {
             locality_json(['ok'=>false,'items'=>[],'message'=>'এলাকার নাম ১২০ অক্ষরের মধ্যে লিখুন।'],400);
         }
