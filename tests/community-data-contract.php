@@ -32,7 +32,8 @@ $locality = $read('database/migrations/010_locality_provenance.sql');
 
 $checks = [
     [$publicSections, "['upazila','thana','metropolitan_thana','city_corporation','municipality']", 'public locality picker loads all district-level administrative types'],
-    [$publicSections, "selected.type==='city_corporation'||selected.type==='municipality'||selected.type==='thana'||selected.type==='metropolitan_thana'", 'public locality picker treats city corporations and thana types as direct administrative roots'],
+    [$publicSections, "['city_corporation','municipality','thana','metropolitan_thana'].indexOf(selected.type)!==-1", 'public locality picker recognizes city corporations and thana as selectable administrative roots'],
+    [$publicSections, "select.required=false;select.disabled=true", 'legacy locality fallback disables hidden required cascade controls'],
     [$localityOptions, "'district','upazila','thana','metropolitan_thana','city_corporation','municipality','union'", 'lazy locality API orders and returns thana, metropolitan thana and city corporation administrative records'],
     [$adminLocality, "'mouza'=>['union','ward']", 'Admin locality hierarchy keeps mouza as a distinct geographic type'],
     [$adminLocality, "option value=\"mouza\">মৌজা", 'Admin locality form can register mouza records'],
@@ -40,7 +41,7 @@ $checks = [
     [$publicSubmit, "['village','mouza','neighbourhood']", 'public submissions accept village, mouza and mahalla as distinct types'],
     [$base, "'union','ward','mouza','village'", 'base locality schema includes a distinct mouza type'],
     [$publicSections, "['union','municipality']", 'public locality picker loads union and municipality children under upazilas'],
-    [$publicSubmit, "['union','municipality','city_corporation']", 'public submission accepts nationwide administrative roots'],
+    [$publicSubmit, "['union','municipality','city_corporation','thana','metropolitan_thana']", 'public submission accepts all supported nationwide administrative roots'],
     [$publicSubmit, 'if ($ancestorId === $rootId) { $belongsToRoot = true; break; }', 'nested locality validation walks ancestors to the selected administrative root'],
     [$publicSubmit, "parent_type'] === 'upazila' && \$rootRow['grand_type'] === 'district' && \$rootRow['great_type'] === 'division'", 'parented union/municipality roots require valid administrative ancestry'],
     [$publicSubmit, "\$rootRow['parent_type'] === 'district' && \$rootRow['grand_type'] === 'division'", 'city corporation requires district and division ancestry'],
@@ -80,6 +81,12 @@ $checks = [
 ];
 foreach ($checks as $check) {
     $assert($check[0], $check[1], $check[2]);
+}
+$wardAncestorQuery = strpos($publicSubmit, '$ancestorCheck = $pdo->prepare("SELECT parent_id FROM community_localities WHERE id=? AND is_active=1");');
+$wardAncestorLoop = strpos($publicSubmit, 'for ($depth = 0; $depth < 12 && $wardAncestorId > 0; $depth++)');
+if ($wardAncestorQuery === false || $wardAncestorLoop === false || $wardAncestorQuery > $wardAncestorLoop) {
+    fwrite(STDERR, "FAIL: ward ancestor query must be prepared before nested ward validation.\\n");
+    exit(1);
 }
 
 $requiredMigrations = [

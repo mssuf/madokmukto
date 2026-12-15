@@ -248,6 +248,28 @@ try {
     $wardId = (int) $pdo->query("SELECT id FROM community_localities WHERE code='GPR-UN-04-W01'")->fetchColumn();
     if ($unionId < 1 || $wardId < 1) throw new RuntimeException('Maoha union / ward seed is missing.');
 
+    // Public locality picker must work with the existing legacy Gauripur seed,
+    // even before nationwide Division/District/Upazila rows are imported.
+    $legacyRootsResponse = $request('/locality-options.php?mode=roots&scope=legacy');
+    $legacyRoots = json_decode($legacyRootsResponse['body'], true);
+    if ($legacyRootsResponse['status'] !== 200 || empty($legacyRoots['ok'])
+        || !in_array($unionId, array_map(static function ($item) { return (int) $item['id']; }, $legacyRoots['items'] ?? []), true)) {
+        throw new RuntimeException('Public locality picker did not return the existing legacy union roots.');
+    }
+    $rootSearchResponse = $request('/locality-options.php?mode=roots&q=' . rawurlencode('মাওহা'));
+    $rootSearch = json_decode($rootSearchResponse['body'], true);
+    if ($rootSearchResponse['status'] !== 200 || empty($rootSearch['ok'])
+        || !in_array($unionId, array_map(static function ($item) { return (int) $item['id']; }, $rootSearch['items'] ?? []), true)) {
+        throw new RuntimeException('Public locality root search did not find Maoha union.');
+    }
+    $placesResponse = $request('/locality-options.php?mode=places&parent_id=' . $unionId);
+    $places = json_decode($placesResponse['body'], true);
+    if ($placesResponse['status'] !== 200 || empty($places['ok'])
+        || !in_array($wardId, array_map(static function ($item) { return (int) $item['id']; }, $places['items'] ?? []), true)) {
+        throw new RuntimeException('Public locality picker did not return the selected union ward list.');
+    }
+
+
     $editorPage = $request('/admin/community-data.php', $editor);
     $token = $csrf($editorPage['body']);
     $noCsrf = $request('/admin/community-data.php', $editor, ['action' => 'household', 'contact_name' => 'No CSRF']);
