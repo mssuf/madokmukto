@@ -1,5 +1,5 @@
 -- Separate attribution table keeps the original event schema and all existing analytics reads compatible.
--- Historical events intentionally have no attribution row; their source remains unknown.
+-- Historical events intentionally have no attribution row. Their source remains unknown.
 CREATE TABLE IF NOT EXISTS visitor_event_sources (
     event_id BIGINT UNSIGNED NOT NULL,
     source_type VARCHAR(20) NOT NULL,
