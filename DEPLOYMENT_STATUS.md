@@ -24,7 +24,7 @@ See the linked workflow run for the authoritative job result and detailed step o
 
 ## CI evidence
 
-All 26 jobs in the PHP syntax/integration workflow passed, including disposable authenticated HTTP/MySQL runtime coverage for multiple Admin modules and read-only responsive browser QA. These are CI test-environment results, not authenticated Production CRUD acceptance evidence.
+All 26 jobs in the PHP syntax/integration workflow passed, including disposable authenticated HTTP/MySQL runtime coverage for multiple Admin modules. The responsive browser viewport-check step was skipped because `RESPONSIVE_QA_BASE_URL` was not configured; no responsive viewport result is claimed. These are CI test-environment results, not authenticated Production CRUD acceptance evidence.
 
 ## Not covered by this deployment evidence
 
