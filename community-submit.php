@@ -27,17 +27,17 @@ try {
     $rootCheck = $pdo->prepare("SELECT l.id,l.parent_id,l.locality_type,p.locality_type AS parent_type,g.locality_type AS grand_type,h.locality_type AS great_type FROM community_localities l LEFT JOIN community_localities p ON p.id=l.parent_id LEFT JOIN community_localities g ON g.id=p.parent_id LEFT JOIN community_localities h ON h.id=g.parent_id WHERE l.id=? AND l.is_active=1");
     $rootCheck->execute([$rootId]);
     $rootRow = $rootCheck->fetch(PDO::FETCH_ASSOC);
-    if (!$rootRow || !in_array((string)$rootRow['locality_type'], ['union','municipality','city_corporation'], true)) pc_fail('নির্বাচিত প্রশাসনিক এলাকার তথ্য সঠিক নয়।');
+    if (!$rootRow || !in_array((string)$rootRow['locality_type'], ['union','municipality','city_corporation','thana','metropolitan_thana'], true)) pc_fail('নির্বাচিত প্রশাসনিক এলাকার তথ্য সঠিক নয়।');
     $rootType = (string)$rootRow['locality_type'];
     if ($rootRow['parent_id'] !== null) {
         $validParentChain = $rootType === 'union'
             ? ($rootRow['parent_type'] === 'upazila' && $rootRow['grand_type'] === 'district' && $rootRow['great_type'] === 'division')
-            : ($rootType === 'municipality'
+            : (in_array($rootType, ['municipality'], true)
                 ? (($rootRow['parent_type'] === 'upazila' && $rootRow['grand_type'] === 'district' && $rootRow['great_type'] === 'division')
                     || ($rootRow['parent_type'] === 'district' && $rootRow['grand_type'] === 'division'))
                 : ($rootRow['parent_type'] === 'district' && $rootRow['grand_type'] === 'division'));
         if (!$validParentChain) pc_fail('নির্বাচিত এলাকার প্রশাসনিক অভিভাবক-সম্পর্ক যাচাই করা যায়নি।');
-    } elseif ($rootType === 'city_corporation') {
+    } elseif (in_array($rootType, ['city_corporation','thana','metropolitan_thana'], true)) {
         pc_fail('সিটি কর্পোরেশনের জেলা-সম্পর্ক অনুপস্থিত; প্রশাসকের যাচাই প্রয়োজন।');
     }
     $wardCheck = $pdo->prepare("SELECT id FROM community_localities WHERE id=? AND parent_id=? AND locality_type='ward' AND is_active=1");
