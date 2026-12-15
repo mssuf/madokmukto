@@ -13,7 +13,8 @@ fetch_http_200() {
   local headers="$TMP_DIR/response-headers.txt"
   local status=""
   local curl_exit=0
-  local attempt=0
+  local rate_limit_attempt=0
+  local transient_attempt=0
   local retry_delay=3
   local rate_limit_delay
   local -a rate_limit_backoff=(10 20 30 40)
@@ -34,21 +35,21 @@ fetch_http_200() {
     # Respect rate limiting with a slower backoff instead of repeatedly
     # retrying HTTP 429 at a fixed three-second interval.
     if [[ "$status" == "429" && "$attempt" -lt "${#rate_limit_backoff[@]}" ]]; then
-      rate_limit_delay="${rate_limit_backoff[$attempt]}"
+      rate_limit_delay="${rate_limit_backoff[$rate_limit_attempt]}"
       echo "WARN: $label was rate-limited (HTTP 429); retrying after ${rate_limit_delay}s."
       sleep "$rate_limit_delay"
-      attempt=$((attempt + 1))
+      rate_limit_attempt=$((rate_limit_attempt + 1))
       continue
     fi
 
     # Retry transient transport failures and server errors with bounded
     # exponential backoff. Do not retry authentication/client errors.
-    if { [[ "$curl_exit" -ne 0 && ( -z "$status" || "$status" == "000" ) ]] || [[ "$status" =~ ^5[0-9][0-9]$ ]]; } && [[ "$attempt" -lt 4 ]]; then
-      retry_delay=$((3 * (2 ** attempt)))
+    if { [[ "$curl_exit" -ne 0 && ( -z "$status" || "$status" == "000" ) ]] || [[ "$status" =~ ^5[0-9][0-9]$ ]]; } && [[ "$transient_attempt" -lt 4 ]]; then
+      retry_delay=$((3 * (2 ** transient_attempt)))
       if [[ "$retry_delay" -gt 30 ]]; then retry_delay=30; fi
       echo "WARN: $label had a transient failure (curl exit: $curl_exit; HTTP: ${status:-unavailable}); retrying after ${retry_delay}s."
       sleep "$retry_delay"
-      attempt=$((attempt + 1))
+      transient_attempt=$((transient_attempt + 1))
       continue
     fi
 
