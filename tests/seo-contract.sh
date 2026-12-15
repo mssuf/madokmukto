@@ -60,3 +60,23 @@ grep -Fq "'seo-settings.php'" includes/admin_layout.php
 grep -Fq "admin-seo-settings.css" admin/seo-settings.php
 grep -Fq "@media(max-width:640px)" assets/css/admin-seo-settings.css
 echo "PASS: bilingual homepage SEO settings, safe allowlist, RBAC, CSRF, audit and responsive UI contracts"
+
+# Live SEO audit must preserve curl transfer status and report only safe headers.
+grep -Fq 'fetch_http_200()' tests/seo-live-audit.sh
+grep -Fq 'curl_exit=$?' tests/seo-live-audit.sh
+grep -Fq 'curl exit: $curl_exit' tests/seo-live-audit.sh
+grep -Fq 'rate_limit_backoff=(10 20 30 40)' tests/seo-live-audit.sh
+grep -Fq 'status" == "429"' tests/seo-live-audit.sh
+grep -Fq 'status" == "429" && "$rate_limit_attempt"' tests/seo-live-audit.sh
+! grep -Fq 'status" == "429" && "$attempt"' tests/seo-live-audit.sh
+grep -Fq 'status" == "000"' tests/seo-live-audit.sh
+grep -Fq 'rate_limit_attempt=0' tests/seo-live-audit.sh
+grep -Fq 'transient_attempt=0' tests/seo-live-audit.sh
+grep -Fq 'rate_limit_backoff[$rate_limit_attempt]' tests/seo-live-audit.sh
+grep -Fq '3 * (2 ** transient_attempt)' tests/seo-live-audit.sh
+grep -Fq 'retry_delay=$((3 * (2 ** transient_attempt)))' tests/seo-live-audit.sh
+! grep -Fq -- '--retry-delay 3' tests/seo-live-audit.sh
+grep -Fq 'response-headers.txt' tests/seo-live-audit.sh
+
+bash -n tests/seo-live-audit.sh
+echo "PASS: live SEO audit Bash syntax"

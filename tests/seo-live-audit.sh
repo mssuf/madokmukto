@@ -6,8 +6,61 @@ VERIFY_TOKEN="rx4LIlgBPd-w63LjS8rxWBBNyrdNfCbG85Rs-XadW7E"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
-curl --fail --silent --show-error --location --max-time 30 --retry 3 --retry-all-errors --retry-delay 2 \
-  "$BASE_URL/" -o "$TMP_DIR/home.html"
+fetch_http_200() {
+  local url="$1"
+  local output="$2"
+  local label="$3"
+  local headers="$TMP_DIR/response-headers.txt"
+  local status=""
+  local curl_exit=0
+  local rate_limit_attempt=0
+  local transient_attempt=0
+  local retry_delay=3
+  local rate_limit_delay
+  local -a rate_limit_backoff=(10 20 30 40)
+
+  while :; do
+    : > "$headers"
+    set +e
+    status="$(curl --fail --silent --show-error --location --max-time 30 \
+      --dump-header "$headers" --output "$output" --write-out '%{http_code}' \
+      "$url" 2>"$TMP_DIR/curl-error")"
+    curl_exit=$?
+    set -e
+
+    if [[ "$curl_exit" -eq 0 && "$status" == "200" ]]; then
+      return 0
+    fi
+
+    # Respect rate limiting with a slower backoff instead of repeatedly
+    # retrying HTTP 429 at a fixed three-second interval.
+    if [[ "$status" == "429" && "$rate_limit_attempt" -lt "${#rate_limit_backoff[@]}" ]]; then
+      rate_limit_delay="${rate_limit_backoff[$rate_limit_attempt]}"
+      echo "WARN: $label was rate-limited (HTTP 429); retrying after ${rate_limit_delay}s."
+      sleep "$rate_limit_delay"
+      rate_limit_attempt=$((rate_limit_attempt + 1))
+      continue
+    fi
+
+    # Retry transient transport failures and server errors with bounded
+    # exponential backoff. Do not retry authentication/client errors.
+    if { [[ "$curl_exit" -ne 0 && ( -z "$status" || "$status" == "000" ) ]] || [[ "$status" =~ ^5[0-9][0-9]$ ]]; } && [[ "$transient_attempt" -lt 4 ]]; then
+      retry_delay=$((3 * (2 ** transient_attempt)))
+      if [[ "$retry_delay" -gt 30 ]]; then retry_delay=30; fi
+      echo "WARN: $label had a transient failure (curl exit: $curl_exit; HTTP: ${status:-unavailable}); retrying after ${retry_delay}s."
+      sleep "$retry_delay"
+      transient_attempt=$((transient_attempt + 1))
+      continue
+    fi
+
+    echo "FAIL: $label failed (curl exit: $curl_exit; final HTTP status: ${status:-unavailable})"
+    # Emit only allowlisted transport headers; never print bodies or raw curl diagnostics.
+    grep -iE '^(HTTP/|server:|via:|cf-ray:|x-cache:|x-served-by:)' "$headers" | tail -12 || true
+    return 1
+  done
+}
+
+fetch_http_200 "$BASE_URL/" "$TMP_DIR/home.html" "homepage"
 grep -Fq "name=\"google-site-verification\" content=\"$VERIFY_TOKEN\"" "$TMP_DIR/home.html"
 grep -Fq 'rel="canonical"' "$TMP_DIR/home.html"
 grep -Fq 'hreflang="bn-BD"' "$TMP_DIR/home.html"
@@ -62,16 +115,20 @@ print("PASS: mobile viewport and valid organization JSON-LD")
 PY
 
 
-curl --fail --silent --show-error --location --max-time 20 --retry 3 --retry-all-errors --retry-delay 2 \
-  "$BASE_URL/robots.txt" -o "$TMP_DIR/robots.txt"
+fetch_http_200 "$BASE_URL/robots.txt" "$TMP_DIR/robots.txt" "robots.txt"
 grep -Fq "Sitemap: $BASE_URL/sitemap.php" "$TMP_DIR/robots.txt"
 if grep -Fq 'Disallow: /admin/' "$TMP_DIR/robots.txt"; then
   echo "FAIL: /admin/ must be crawlable so crawlers can read its noindex response header"
   exit 1
 fi
-admin_status="$(curl --silent --show-error --max-time 20 -D "$TMP_DIR/admin-headers.txt" -o /dev/null --write-out '%{http_code}' "$BASE_URL/admin/members.php")"
-if [[ "$admin_status" != 3* ]]; then
-  echo "FAIL: unauthenticated Admin route should redirect to login (got HTTP $admin_status)"
+set +e
+admin_status="$(curl --silent --show-error --max-time 20 -D "$TMP_DIR/admin-headers.txt" \
+  -o /dev/null --write-out '%{http_code}' "$BASE_URL/admin/members.php" 2>"$TMP_DIR/admin-curl-error")"
+admin_curl_exit=$?
+set -e
+if [[ "$admin_curl_exit" -ne 0 || "$admin_status" != 3* ]]; then
+  echo "FAIL: unauthenticated Admin route should complete and redirect to login (curl exit: $admin_curl_exit; HTTP: ${admin_status:-unavailable})"
+  grep -iE '^(HTTP/|server:|via:|cf-ray:|x-cache:|x-served-by:)' "$TMP_DIR/admin-headers.txt" | tail -12 || true
   exit 1
 fi
 grep -Eiq '^X-Robots-Tag:[[:space:]]*noindex,[[:space:]]*nofollow,[[:space:]]*noarchive,[[:space:]]*nosnippet' "$TMP_DIR/admin-headers.txt" || {
@@ -80,8 +137,7 @@ grep -Eiq '^X-Robots-Tag:[[:space:]]*noindex,[[:space:]]*nofollow,[[:space:]]*no
 }
 echo "PASS: live robots rules, Admin login redirect, noindex response header and sitemap declaration"
 
-curl --fail --silent --show-error --location --max-time 30 --retry 3 --retry-all-errors --retry-delay 2 \
-  "$BASE_URL/sitemap.php" -o "$TMP_DIR/sitemap.xml"
+fetch_http_200 "$BASE_URL/sitemap.php" "$TMP_DIR/sitemap.xml" "sitemap.php"
 
 python3 - "$TMP_DIR/sitemap.xml" "$TMP_DIR/sitemap-urls.txt" <<'PY'
 import sys
@@ -125,20 +181,7 @@ while IFS= read -r url; do
   page_file="$TMP_DIR/page-$(printf '%s' "$url" | sha256sum | cut -c1-16).html"
   # Avoid triggering host-side request throttling by fetching sitemap entries serially.
   sleep 12
-  status="000"
-  for attempt in 1 2 3 4; do
-    status="$(curl --silent --show-error --location --max-time 30 \
-      --output "$page_file" --write-out '%{http_code}' "$url" || true)"
-    [[ "$status" == "200" ]] && break
-    if [[ "$status" == "429" || "$status" == 5* || "$status" == "000" ]]; then
-      delay=$((attempt * 10))
-      echo "WARN: transient HTTP $status for $url; retrying in ${delay}s (attempt $attempt/4)"
-      sleep "$delay"
-    else
-      break
-    fi
-  done
-  [[ "$status" == "200" ]] || { echo "FAIL: sitemap URL returned HTTP $status after throttling-aware retries: $url"; exit 1; }
+  fetch_http_200 "$url" "$page_file" "sitemap URL $url"
   python3 - "$page_file" "$url" <<'PY'
 import sys
 from html.parser import HTMLParser
