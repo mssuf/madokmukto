@@ -1,17 +1,17 @@
 # Development Roadmap
 
-**Baseline:** main commit `f61867e77d1c8664391717c665f6fd63deb98794` (2026-12-15).
+**Baseline:** main commit `4df3c591daabacaf2febaa0d136c3f0cf84ee950` (2026-12-15).
 
 ## Priority 1 — Production database diagnostics and recovery safety
-- Obtain a fresh authenticated Database Preflight result and identify the exact failing sub-stage after PR #22.
+- Obtain a fresh authenticated Database Preflight result after PR #24 deployment and identify the exact failing sub-stage, if any.
 - Keep diagnostics read-only and avoid exposing database names, credentials or raw SQL exception details.
 - Design and verify real backup archive creation, encryption, checksum validation and isolated restore evidence.
 - Keep high-risk locality migrations disabled until backup/restore proof and explicit approval exist.
 
 ## Priority 2 — Admin security and operational assurance
-- Exercise authenticated CRUD and role/permission boundaries in a disposable integration environment.
+- Exercise authenticated CRUD and role/permission boundaries in disposable integration environments.
 - Expand CSRF, session, upload, audit-log and authorization regression coverage.
-- Separate public HTTP smoke checks from authenticated Admin acceptance tests.
+- Separate public HTTP smoke checks from authenticated Production Admin acceptance tests.
 - Add safe monitoring for application errors where hosting access permits; do not assume inaccessible server logs are available.
 
 ## Priority 3 — Bangladesh-wide locality data
@@ -36,7 +36,12 @@
 ## Release discipline
 Every production change must pass applicable CI, be merged through reviewed PR, deploy through HostNin automation, and pass post-deploy smoke tests. Database changes remain a separate, explicitly approved operation.
 
+## 2026-12-15 PR #24 verification
 
-## 2026-12-15 Preflight incident follow-up
+PR #24 is merged to main as `4df3c591daabacaf2febaa0d136c3f0cf84ee950`. HostNin FTP deployment run `49525439410`, the 26-job PHP syntax/integration workflow `49525439365`, and Production availability/security smoke test `49525612963` all succeeded. The code change consolidates base-table discovery into one read-only metadata inventory query and isolates subsequent diagnostic stages. This does **not** establish that the earlier Production Preflight failure is fixed; a fresh authenticated operator retest is still required. No Production database migration or data mutation was performed.
 
-The latest operator report identifies `initial application schema` (reference `12bf7a74a8ea`) after earlier connection diagnostics passed. Consolidate the eleven base-table metadata lookups into one read-only inventory query, isolate each subsequent processing stage, run CI contract/syntax checks, deploy through the approved workflow, and re-test Production. Do not run migrations or modify Production data during diagnosis.
+## Next release gate
+
+1. Obtain the fresh Production Preflight result and capture only ready count, exact failure stage and reference ID.
+2. If Preflight is ready, preserve the evidence and move to verified backup/restore readiness.
+3. If it fails, investigate only the newly reported diagnostic stage; use approved private host logs if available, without requesting credentials.
