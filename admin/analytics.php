@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/admin_auth.php';
 require_once dirname(__DIR__) . '/includes/admin_layout.php';
+require_once dirname(__DIR__) . '/includes/geoip_local.php';
 $user = admin_require_login();
 admin_require_permission($user, 'analytics.view');
 $pdo = admin_pdo();
@@ -42,7 +43,8 @@ if (!in_array($period, ['day', 'week', 'month', 'year', 'all'], true)) $period =
 $start = analytics_period_start($period);
 $tableCheck = $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN ('visitor_events','visitor_sessions')");
 $analyticsReady = (int) $tableCheck->fetchColumn() === 2;
-$totalViews = 0; $uniqueVisitors = 0; $liveVisitors = 0; $pageRows = []; $historyRows = []; $sourceRows = []; $sourceReady = false;
+$totalViews = 0; $uniqueVisitors = 0; $liveVisitors = 0; $pageRows = []; $historyRows = []; $sourceRows = []; $sourceReady = false; $locationRows = []; $locationSchemaReady = false;
+$geoipReady = madokmukto_geoip_database_ready();
 if ($analyticsReady) {
     $liveVisitors = (int) $pdo->query("SELECT COUNT(*) FROM visitor_sessions WHERE last_seen >= DATE_SUB(NOW(), INTERVAL 5 MINUTE)")->fetchColumn();
     if ($start !== null) {
@@ -88,6 +90,19 @@ if ($analyticsReady) {
         } else {
             $sourceSql .= ' GROUP BY s.source_type, s.source_name, s.source_medium ORDER BY visitors DESC, views DESC LIMIT 10';
             $sourceRows = $pdo->query($sourceSql)->fetchAll();
+        }
+    }
+    $locationTableCount = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'visitor_event_locations'")->fetchColumn();
+    $locationSchemaReady = $locationTableCount === 1;
+    if ($locationSchemaReady && $geoipReady) {
+        $locationSql = "SELECT COALESCE(NULLIF(l.region_name, ''), 'অজানা অঞ্চল') AS region_name, COALESCE(NULLIF(l.city_name, ''), 'অজানা শহর') AS city_name, COUNT(*) AS views, COUNT(DISTINCT e.visitor_hash) AS visitors FROM visitor_events e INNER JOIN visitor_event_locations l ON l.event_id = e.id WHERE l.country_code = 'BD'";
+        if ($start !== null) {
+            $locationSql .= ' AND e.visited_at >= ?';
+            $locationSql .= ' GROUP BY l.region_name, l.city_name ORDER BY visitors DESC, views DESC LIMIT 10';
+            $locationStmt = $pdo->prepare($locationSql); $locationStmt->execute([$start]); $locationRows = $locationStmt->fetchAll();
+        } else {
+            $locationSql .= ' GROUP BY l.region_name, l.city_name ORDER BY visitors DESC, views DESC LIMIT 10';
+            $locationRows = $pdo->query($locationSql)->fetchAll();
         }
     }
 }
@@ -166,9 +181,16 @@ $periodLabels = ['day' => 'আজ', 'week' => 'এই সপ্তাহ', 'mont
 <?php foreach ($sourceRows as $source): ?><tr><td><?= analytics_e((string) $source['source_name']) ?></td><td><?= analytics_e((string) $source['source_type']) ?></td><td><?= analytics_e((string) $source['source_medium']) ?></td><td><?= number_format((int) $source['visitors']) ?></td><td><?= number_format((int) $source['views']) ?></td></tr><?php endforeach; ?>
 </tbody></table></div><?php else: ?><p class="analytics-muted">এখনো সোর্স-সংক্রান্ত নতুন ডেটা নেই। পুরোনো ভিজিটরের সোর্স অনুমান করে দেখানো হয় না।</p><?php endif; ?>
 </section>
-<section class="analytics-panel"><h2>শীর্ষ ১০ ভিজিটর এলাকা</h2><p class="analytics-muted">বর্তমান গোপনীয়তা নীতিতে IP ঠিকানা সংগ্রহ বা তৃতীয় পক্ষের GeoIP-তে পাঠানো হয় না। তাই নির্ভরযোগ্য এলাকা-তথ্য এখনো নেই; অনুমানভিত্তিক জেলা/উপজেলা দেখানো হচ্ছে না। নিরাপদ ও সম্মতিভিত্তিক লোকেশন পদ্ধতি যুক্ত না হওয়া পর্যন্ত এই রিপোর্ট অনুপলভ্য থাকবে।</p></section>
+<section class="analytics-panel"><h2>শীর্ষ ১০ ভিজিটর এলাকা</h2>
+<?php if (!$locationSchemaReady): ?><p class="analytics-muted">এলাকা রিপোর্ট চালু করতে Migration 033 প্রয়োগ প্রয়োজন। <a href="database-update.php">Super Admin ডেটাবেজ আপডেট</a></p>
+<?php elseif (!$geoipReady): ?><p class="analytics-muted">স্থানীয় GeoIP ডেটাবেস এখনো সার্ভারে পাওয়া যায়নি। নিরাপদ ডেটাবেস আপডেট সম্পন্ন হলে নতুন ভিজিটরের আনুমানিক এলাকা এখানে দেখা যাবে।</p>
+<?php elseif ($locationRows): ?><div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>অঞ্চল / বিভাগ</th><th>শহর / এলাকা</th><th>ভিজিটর</th><th>পেজ ভিউ</th></tr></thead><tbody>
+<?php foreach ($locationRows as $location): ?><tr><td><?= analytics_e((string) $location['region_name']) ?></td><td><?= analytics_e((string) $location['city_name']) ?></td><td><?= number_format((int) $location['visitors']) ?></td><td><?= number_format((int) $location['views']) ?></td></tr><?php endforeach; ?>
+</tbody></table></div><p class="analytics-muted">ডেটাবেস সংস্করণ: <?= analytics_e(madokmukto_geoip_database_version()) ?> · <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a></p>
+<?php else: ?><p class="analytics-muted">এখনো স্থানীয় ডেটাবেসে মেলা নতুন বাংলাদেশি ভিজিটর পাওয়া যায়নি। অমিল IP-কে কোনো এলাকা হিসেবে অনুমান করা হয় না।</p><?php endif; ?>
+<p class="analytics-muted">এটি IP-ভিত্তিক আনুমানিক অঞ্চল/শহর; নির্দিষ্ট ঠিকানা, উপজেলা বা ইউনিয়ন শনাক্ত করার নিশ্চয়তা নয়।</p></section>
 </div>
-<div class="analytics-note">গণনার নিয়ম: Page Views প্রতিটি পেজ লোড গণনা করে; Unique Visitors প্রথম-পক্ষের র‍্যান্ডম ব্রাউজার কুকির ভিত্তিতে আনুমানিক। পরিচিত বট ও অ্যাডমিন সেশন বাদ দেওয়া হয়। IP ঠিকানা, নাম, ইমেইল বা অপ্রয়োজনীয় URL query parameter সংরক্ষণ করা হয় না; সংবাদ ও তথ্য পেজের প্রকাশ্য slug শুধু পেজ শনাক্ত করতে রাখা হয়। সোর্স রিপোর্টে কেবল রেফারার ডোমেইন বা সীমিত UTM লেবেল রাখা হয়—পূর্ণ URL নয়। এই Lifetime হিসাব Analytics চালুর পর থেকে গণনা শুরু করবে; আগের ভিজিটর ইতিহাস পাওয়া যাবে।</div> Page Views প্রতিটি পেজ লোড গণনা করে; Unique Visitors প্রথম-পক্ষের র‍্যান্ডম ব্রাউজার কুকির ভিত্তিতে আনুমানিক। পরিচিত বট ও অ্যাডমিন সেশন বাদ দেওয়া হয়। IP ঠিকানা, নাম, ইমেইল বা অপ্রয়োজনীয় URL query parameter সংরক্ষণ করা হয় না; সংবাদ ও তথ্য পেজের প্রকাশ্য slug শুধু পেজ শনাক্ত করতে রাখা হয়। এই Lifetime হিসাব Analytics চালুর পর থেকে গণনা শুরু করবে; আগের ভিজিটর ইতিহাস পাওয়া যাবে না।</div>
+<div class="analytics-note">গণনার নিয়ম: Page Views প্রতিটি পেজ লোড গণনা করে; Unique Visitors প্রথম-পক্ষের র‍্যান্ডম ব্রাউজার কুকির ভিত্তিতে আনুমানিক। পরিচিত বট ও অ্যাডমিন সেশন বাদ দেওয়া হয়। IP ঠিকানা, নাম, ইমেইল বা User-Agent সংরক্ষণ করা হয় না। সরাসরি সংযোগের IP কেবল স্থানীয় DB-IP Lite ডেটাবেসে সাময়িকভাবে মিলিয়ে আনুমানিক বাংলাদেশি অঞ্চল/শহরের নাম নির্ণয় করা হয়; মিলে গেলে শুধু সেই লেবেল ও ডেটাবেস সংস্করণ রাখা হয়। IP তৃতীয় পক্ষের GeoIP সেবায় পাঠানো হয় না। ডেটা অসম্পূর্ণ বা ভুল হতে পারে। <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a>।</div> Page Views প্রতিটি পেজ লোড গণনা করে; Unique Visitors প্রথম-পক্ষের র‍্যান্ডম ব্রাউজার কুকির ভিত্তিতে আনুমানিক। পরিচিত বট ও অ্যাডমিন সেশন বাদ দেওয়া হয়। IP ঠিকানা, নাম, ইমেইল বা অপ্রয়োজনীয় URL query parameter সংরক্ষণ করা হয় না; সংবাদ ও তথ্য পেজের প্রকাশ্য slug শুধু পেজ শনাক্ত করতে রাখা হয়। এই Lifetime হিসাব Analytics চালুর পর থেকে গণনা শুরু করবে; আগের ভিজিটর ইতিহাস পাওয়া যাবে না।</div>
 <?php endif; ?>
 </main>
 <script>
