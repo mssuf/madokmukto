@@ -42,7 +42,7 @@ if (!in_array($period, ['day', 'week', 'month', 'year', 'all'], true)) $period =
 $start = analytics_period_start($period);
 $tableCheck = $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN ('visitor_events','visitor_sessions')");
 $analyticsReady = (int) $tableCheck->fetchColumn() === 2;
-$totalViews = 0; $uniqueVisitors = 0; $liveVisitors = 0; $pageRows = []; $historyRows = [];
+$totalViews = 0; $uniqueVisitors = 0; $liveVisitors = 0; $pageRows = []; $historyRows = []; $sourceRows = []; $sourceReady = false;
 if ($analyticsReady) {
     $liveVisitors = (int) $pdo->query("SELECT COUNT(*) FROM visitor_sessions WHERE last_seen >= DATE_SUB(NOW(), INTERVAL 5 MINUTE)")->fetchColumn();
     if ($start !== null) {
@@ -77,6 +77,19 @@ if ($analyticsReady) {
         $historySql = "SELECT DATE_FORMAT(visited_at, '%Y-%m') AS period_label, COUNT(*) AS views, COUNT(DISTINCT visitor_hash) AS visitors FROM visitor_events GROUP BY DATE_FORMAT(visited_at, '%Y-%m') ORDER BY period_label DESC";
     }
     $historyRows = $pdo->query($historySql)->fetchAll();
+    $sourceColumnCount = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'visitor_event_sources'")->fetchColumn();
+    $sourceReady = $sourceColumnCount === 1;
+    if ($sourceReady) {
+        $sourceSql = "SELECT COALESCE(s.source_type, 'unknown') AS source_type, COALESCE(s.source_name, 'অজানা / পুরোনো ডেটা') AS source_name, COALESCE(s.source_medium, 'unknown') AS source_medium, COUNT(*) AS views, COUNT(DISTINCT e.visitor_hash) AS visitors FROM visitor_events e LEFT JOIN visitor_event_sources s ON s.event_id = e.id";
+        if ($start !== null) {
+            $sourceSql .= ' WHERE e.visited_at >= ?';
+            $sourceSql .= ' GROUP BY s.source_type, s.source_name, s.source_medium ORDER BY visitors DESC, views DESC LIMIT 10';
+            $sourceStmt = $pdo->prepare($sourceSql); $sourceStmt->execute([$start]); $sourceRows = $sourceStmt->fetchAll();
+        } else {
+            $sourceSql .= ' GROUP BY s.source_type, s.source_name, s.source_medium ORDER BY visitors DESC, views DESC LIMIT 10';
+            $sourceRows = $pdo->query($sourceSql)->fetchAll();
+        }
+    }
 }
 if (isset($_GET['export']) && $_GET['export'] === 'csv') {
     if (!$analyticsReady) { http_response_code(503); exit('Analytics database migration is required.'); }
@@ -146,7 +159,16 @@ $periodLabels = ['day' => 'আজ', 'week' => 'এই সপ্তাহ', 'mont
 <?php foreach ($historyRows as $history): ?><div class="analytics-history-row"><span><?= analytics_e($history['period_label']) ?></span><div class="analytics-track"><span style="width:<?= (int) round(100 * (int) $history['views'] / $maxViews) ?>%"></span></div><strong><?= number_format((int) $history['visitors']) ?></strong></div><?php endforeach; ?>
 <?php if (!$historyRows): ?><p class="analytics-muted">ডেটা সংগ্রহ শুরু হলে ইতিহাস এখানে দেখা যাবে।</p><?php endif; ?>
 </div></section></div>
-<div class="analytics-note">গণনার নিয়ম: Page Views প্রতিটি পেজ লোড গণনা করে; Unique Visitors প্রথম-পক্ষের র‍্যান্ডম ব্রাউজার কুকির ভিত্তিতে আনুমানিক। পরিচিত বট ও অ্যাডমিন সেশন বাদ দেওয়া হয়। IP ঠিকানা, নাম, ইমেইল বা অপ্রয়োজনীয় URL query parameter সংরক্ষণ করা হয় না; সংবাদ ও তথ্য পেজের প্রকাশ্য slug শুধু পেজ শনাক্ত করতে রাখা হয়। এই Lifetime হিসাব Analytics চালুর পর থেকে গণনা শুরু করবে; আগের ভিজিটর ইতিহাস পাওয়া যাবে না।</div>
+<div class="analytics-columns">
+<section class="analytics-panel"><h2>ভিজিটর আসার সোর্স / মাধ্যম — শীর্ষ ১০</h2>
+<?php if (!$sourceReady): ?><p class="analytics-muted">সোর্স রিপোর্ট চালু করতে Migration 032 প্রয়োগ প্রয়োজন। Migration না হওয়া পর্যন্ত আগের ভিজিটর গণনা সচল থাকবে। <a href="database-update.php">Super Admin ডেটাবেজ আপডেট</a></p>
+<?php elseif ($sourceRows): ?><div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>সোর্স</th><th>ধরন</th><th>মাধ্যম</th><th>ভিজিটর</th><th>পেজ ভিউ</th></tr></thead><tbody>
+<?php foreach ($sourceRows as $source): ?><tr><td><?= analytics_e((string) $source['source_name']) ?></td><td><?= analytics_e((string) $source['source_type']) ?></td><td><?= analytics_e((string) $source['source_medium']) ?></td><td><?= number_format((int) $source['visitors']) ?></td><td><?= number_format((int) $source['views']) ?></td></tr><?php endforeach; ?>
+</tbody></table></div><?php else: ?><p class="analytics-muted">এখনো সোর্স-সংক্রান্ত নতুন ডেটা নেই। পুরোনো ভিজিটরের সোর্স অনুমান করে দেখানো হয় না।</p><?php endif; ?>
+</section>
+<section class="analytics-panel"><h2>শীর্ষ ১০ ভিজিটর এলাকা</h2><p class="analytics-muted">বর্তমান গোপনীয়তা নীতিতে IP ঠিকানা সংগ্রহ বা তৃতীয় পক্ষের GeoIP-তে পাঠানো হয় না। তাই নির্ভরযোগ্য এলাকা-তথ্য এখনো নেই; অনুমানভিত্তিক জেলা/উপজেলা দেখানো হচ্ছে না। নিরাপদ ও সম্মতিভিত্তিক লোকেশন পদ্ধতি যুক্ত না হওয়া পর্যন্ত এই রিপোর্ট অনুপলভ্য থাকবে।</p></section>
+</div>
+<div class="analytics-note">গণনার নিয়ম: Page Views প্রতিটি পেজ লোড গণনা করে; Unique Visitors প্রথম-পক্ষের র‍্যান্ডম ব্রাউজার কুকির ভিত্তিতে আনুমানিক। পরিচিত বট ও অ্যাডমিন সেশন বাদ দেওয়া হয়। IP ঠিকানা, নাম, ইমেইল বা অপ্রয়োজনীয় URL query parameter সংরক্ষণ করা হয় না; সংবাদ ও তথ্য পেজের প্রকাশ্য slug শুধু পেজ শনাক্ত করতে রাখা হয়। সোর্স রিপোর্টে কেবল রেফারার ডোমেইন বা সীমিত UTM লেবেল রাখা হয়—পূর্ণ URL নয়। এই Lifetime হিসাব Analytics চালুর পর থেকে গণনা শুরু করবে; আগের ভিজিটর ইতিহাস পাওয়া যাবে।</div> Page Views প্রতিটি পেজ লোড গণনা করে; Unique Visitors প্রথম-পক্ষের র‍্যান্ডম ব্রাউজার কুকির ভিত্তিতে আনুমানিক। পরিচিত বট ও অ্যাডমিন সেশন বাদ দেওয়া হয়। IP ঠিকানা, নাম, ইমেইল বা অপ্রয়োজনীয় URL query parameter সংরক্ষণ করা হয় না; সংবাদ ও তথ্য পেজের প্রকাশ্য slug শুধু পেজ শনাক্ত করতে রাখা হয়। এই Lifetime হিসাব Analytics চালুর পর থেকে গণনা শুরু করবে; আগের ভিজিটর ইতিহাস পাওয়া যাবে না।</div>
 <?php endif; ?>
 </main>
 <script>

@@ -43,6 +43,7 @@ $migrations = [
     '029' => '029_nationwide_locality_hierarchy.sql',
     '030' => '030_locality_import_preview.sql',
     '031' => '031_bbs_bgisp_geocode_systems.sql',
+    '032' => '032_visitor_source_attribution.sql',
 ];
 $requiredTables = [
     '002' => ['media_gallery'],
@@ -75,6 +76,7 @@ $requiredTables = [
     '029' => ['community_localities'],
     '030' => ['locality_import_batches', 'locality_import_candidates'],
     '031' => ['community_localities', 'locality_import_candidates'],
+    '032' => ['visitor_events', 'visitor_event_sources'],
 ];
 
 function db_update_table_exists(PDO $pdo, string $table): bool

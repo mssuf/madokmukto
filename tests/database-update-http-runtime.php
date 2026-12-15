@@ -176,8 +176,8 @@ try {
         throw new RuntimeException('Super Admin could not apply the allowlisted database migrations: HTTP ' . $applied['status'] . '; ' . substr(strip_tags($applied['body']), 0, 800));
     }
     $versions = $pdo->query('SELECT version,migration_name FROM schema_migrations ORDER BY version')->fetchAll();
-    if (count($versions) !== 30 || $versions[0]['version'] !== '002' || $versions[count($versions)-1]['version'] !== '031') {
-        throw new RuntimeException('Database Update did not track all 30 migration versions.');
+    if (count($versions) !== 31 || $versions[0]['version'] !== '002' || $versions[count($versions)-1]['version'] !== '032') {
+        throw new RuntimeException('Database Update did not track all 31 migration versions.');
     }
     $required = [
         'media_gallery','admin_login_limits','finance_adjustment_requests','donation_payment_channels',
@@ -333,13 +333,13 @@ try {
     $replayToken = $csrf($statusPage['body']);
     $replayed = $request('/admin/database-update.php', $super, ['csrf' => $replayToken]);
     if ($replayed['status'] !== 302 || strpos(implode("\n", $replayed['headers']), 'Location: database-update.php?saved=1') === false
-        || (int) $pdo->query('SELECT COUNT(*) FROM schema_migrations')->fetchColumn() !== 30
+        || (int) $pdo->query('SELECT COUNT(*) FROM schema_migrations')->fetchColumn() !== 31
         || (int) $pdo->query("SELECT COUNT(*) FROM pages WHERE slug='ci-preserve-page'")->fetchColumn() !== 1) {
         throw new RuntimeException('Database Update migration replay was not idempotent.');
     }
 
     echo "PASS: Database Update authenticated HTTP/MySQL runtime acceptance\n";
-    echo "PASS: Super Admin boundary, initial-schema guard, CSRF, 30 allowlisted migrations, locality import preview tables, locality seed counts, content preservation, audit chain and idempotent replay\n";
+    echo "PASS: Super Admin boundary, initial-schema guard, CSRF, 31 allowlisted migrations, locality import preview tables, locality seed counts, content preservation, audit chain and idempotent replay\n";
 } finally {
     if (is_resource($server)) { proc_terminate($server); proc_close($server); }
     if (is_file($configPath)) unlink($configPath);
