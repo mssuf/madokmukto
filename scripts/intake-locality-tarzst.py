@@ -113,8 +113,6 @@ def intake(archive: Path, expected_sha256: str, output: Path) -> dict:
                         destination.write(chunk)
                         line_buffer += chunk
                         while bytes([10]) in line_buffer:
-                        if len(line_buffer) > MAX_LINE_BYTES:
-                            raise ValueError("JSONL record exceeds the 2 MiB line limit")
                             line, line_buffer = line_buffer.split(bytes([10]), 1)
                             if not line.strip():
                                 continue
@@ -127,6 +125,8 @@ def intake(archive: Path, expected_sha256: str, output: Path) -> dict:
                             total_records += 1
                             if total_records > MAX_RECORDS:
                                 raise ValueError("JSONL record count exceeds one million")
+                    if len(line_buffer) > MAX_LINE_BYTES:
+                        raise ValueError("JSONL record exceeds the 2 MiB line limit")
                     if line_buffer.strip():
                         if len(line_buffer) > MAX_LINE_BYTES:
                             raise ValueError("JSONL record exceeds the 2 MiB line limit")
