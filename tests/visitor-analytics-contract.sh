@@ -2,6 +2,13 @@
 set -euo pipefail
 grep -Fq 'visitor_events' database/migrations/024_visitor_analytics.sql
 grep -Fq 'visitor_sessions' database/migrations/024_visitor_analytics.sql
+grep -Fq 'source_type' database/migrations/032_visitor_source_attribution.sql
+grep -Fq 'source_name' database/migrations/032_visitor_source_attribution.sql
+grep -Fq 'source_medium' database/migrations/032_visitor_source_attribution.sql
+grep -Fq 'HTTP_REFERER' includes/visitor_tracking.php
+grep -Fq 'utm_source' includes/visitor_tracking.php
+grep -Fq 'শীর্ষ ১০' admin/analytics.php
+grep -Fq 'GeoIP' privacy.php
 grep -Fq 'admin_require_permission' admin/analytics.php
 grep -Fq 'analytics.view' admin/analytics.php
 grep -Fq 'analytics.view' includes/admin_auth.php
