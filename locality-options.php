@@ -35,7 +35,7 @@ try {
         }
         $query = $pdo->prepare("SELECT id,parent_id,locality_type AS type,COALESCE(NULLIF(name_bn,''),name_en) AS name
           FROM community_localities WHERE parent_id=? AND is_active=1
-          ORDER BY FIELD(locality_type,'district','upazila','city_corporation','union','municipality'),sort_order,name_bn,id
+          ORDER BY FIELD(locality_type,'district','upazila','thana','metropolitan_thana','city_corporation','municipality','union'),sort_order,name_bn,id
           LIMIT 1001");
         $query->execute([$parentId]);
         $items = $query->fetchAll(PDO::FETCH_ASSOC);
@@ -46,7 +46,7 @@ try {
     if ($mode === 'places') {
         $parentId = (int) ($_GET['parent_id'] ?? 0);
         if ($parentId < 1) locality_json(['ok'=>false,'items'=>[],'message'=>'ইউনিয়ন/পৌরসভা/সিটি কর্পোরেশনের পরিচয় সঠিক নয়।'],400);
-        $root = $pdo->prepare("SELECT id FROM community_localities WHERE id=? AND is_active=1 AND locality_type IN ('union','municipality','city_corporation') LIMIT 1");
+        $root = $pdo->prepare("SELECT id FROM community_localities WHERE id=? AND is_active=1 AND locality_type IN ('union','municipality','city_corporation','thana','metropolitan_thana') LIMIT 1");
         $root->execute([$parentId]);
         if (!$root->fetchColumn()) locality_json(['ok'=>false,'items'=>[],'message'=>'নির্বাচিত প্রশাসনিক এলাকা পাওয়া যায়নি।'],404);
         $query = $pdo->prepare("SELECT l.id,l.parent_id,l.locality_type AS type,COALESCE(NULLIF(l.name_bn,''),l.name_en) AS name
