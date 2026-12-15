@@ -36,3 +36,14 @@
 ## Rollback / safety
 
 Use the approved HostNin deployment workflow and repository history for code rollback planning. Do not roll back or alter Production database state automatically. Database migration and recovery operations require a separate verified backup and explicit approval.
+
+
+## 2026-12-15 — Latest deployment and health evidence
+
+- Current main commit at last repository inspection: `1a691d1c96a6ab72b1ea9e8adb351e1d5fa71a15` (includes PR #27 and PR #26).
+- PR #27 deployment for `7e1251b`: HostNin automatic FTP run `49527063818` succeeded; PHP syntax/integration run `49527063868` succeeded.
+- Production smoke run `49527187617` failed: homepage returned HTTP 401. Hosting-side cause is unknown; no authentication bypass is authorized.
+- HostNin deployment for `1a691d1` was still in progress at last verification. Confirm its final result before claiming that commit is deployed.
+- Latest operator Preflight report: 3/4 ready; failure at `canonical locality schema`, reference `3d884d4a2e92`; no database changes.
+- PR #28 is open and proposes robust retry handling for transient HTTP errors while retaining strict HTTP 200 checks and safer log output. Not merged/deployed.
+- No Production database migration, import, or data mutation was performed.
