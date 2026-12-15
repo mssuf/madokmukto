@@ -1,5 +1,5 @@
 -- Store only coarse location labels resolved from a local DB-IP Lite database.
--- The visitor IP is never stored; historical events remain location-unknown.
+-- The visitor IP is never stored. Historical events remain location-unknown.
 CREATE TABLE IF NOT EXISTS visitor_event_locations (
     event_id BIGINT UNSIGNED NOT NULL,
     country_code CHAR(2) NOT NULL,
