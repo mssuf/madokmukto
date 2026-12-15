@@ -152,6 +152,10 @@ jobs:
 
       - name: Verify nationwide locality import preview contracts
         run: php tests/locality-import-preview-contract.php
+      - name: Verify national locality source inspector
+        run: python3 tests/national-locality-source-inspector-test.py
+      - name: Verify national locality JSONL validator
+        run: python3 tests/national-locality-jsonl-validator-test.py
 
       - name: Verify centralized role permissions
         run: php tests/admin-permission-contract.php
