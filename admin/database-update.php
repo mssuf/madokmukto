@@ -43,6 +43,7 @@ $migrations = [
     '029' => '029_nationwide_locality_hierarchy.sql',
     '030' => '030_locality_import_preview.sql',
     '031' => '031_bbs_bgisp_geocode_systems.sql',
+    '032' => '032_visitor_source_attribution.sql',
 ];
 $requiredTables = [
     '002' => ['media_gallery'],
@@ -75,6 +76,7 @@ $requiredTables = [
     '029' => ['community_localities'],
     '030' => ['locality_import_batches', 'locality_import_candidates'],
     '031' => ['community_localities', 'locality_import_candidates'],
+    '032' => ['visitor_events'],
 ];
 
 function db_update_table_exists(PDO $pdo, string $table): bool
@@ -153,6 +155,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         && in_array('source_code_system', $candidateColumns, true)
                         && strpos($typeDefinition, "'thana'") !== false
                         && strpos($typeDefinition, "'metropolitan_thana'") !== false;
+                }
+                if ($version === '032' && $tablesReady) {
+                    $eventColumns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'visitor_events'")->fetchAll(PDO::FETCH_COLUMN);
+                    foreach (['source_type', 'source_name', 'source_medium'] as $requiredColumn) {
+                        if (!in_array($requiredColumn, $eventColumns, true)) $tablesReady = false;
+                    }
                 }
                 // Re-run allowlisted idempotent migrations if tracking exists but required objects are missing.
                 if (in_array($version, $applied, true) && $tablesReady) continue;
