@@ -41,7 +41,7 @@ $checks = [
     [$publicSubmit, "['village','mouza','neighbourhood']", 'public submissions accept village, mouza and mahalla as distinct types'],
     [$base, "'union','ward','mouza','village'", 'base locality schema includes a distinct mouza type'],
     [$publicSections, "['union','municipality']", 'public locality picker loads union and municipality children under upazilas'],
-    [$publicSubmit, "['union','municipality','city_corporation']", 'public submission accepts nationwide administrative roots'],
+    [$publicSubmit, "['union','municipality','city_corporation','thana','metropolitan_thana']", 'public submission accepts all supported nationwide administrative roots'],
     [$publicSubmit, 'if ($ancestorId === $rootId) { $belongsToRoot = true; break; }', 'nested locality validation walks ancestors to the selected administrative root'],
     [$publicSubmit, "parent_type'] === 'upazila' && \$rootRow['grand_type'] === 'district' && \$rootRow['great_type'] === 'division'", 'parented union/municipality roots require valid administrative ancestry'],
     [$publicSubmit, "\$rootRow['parent_type'] === 'district' && \$rootRow['grand_type'] === 'division'", 'city corporation requires district and division ancestry'],
