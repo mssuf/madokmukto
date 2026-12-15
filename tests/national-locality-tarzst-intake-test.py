@@ -16,7 +16,7 @@ class LocalityTarZstIntakeTests(unittest.TestCase):
     def test_safe_member_paths(self):
         for name in ("records/data.jsonl", "nested/collection.ndjson", "manifest.json"):
             self.assertTrue(MODULE.safe_member_name(name), name)
-        for name in ("../escape.jsonl", "/absolute.jsonl", "a/../../escape", "a\\\\b.jsonl", ""):
+        for name in ("../escape.jsonl", "/absolute.jsonl", "a/../../escape", "a" + chr(92) + "b.jsonl", ""):
             self.assertFalse(MODULE.safe_member_name(name), name)
 
     def test_digest_mismatch_stops_before_decompression(self):
