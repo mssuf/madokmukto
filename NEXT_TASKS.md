@@ -39,3 +39,14 @@ Baseline: `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
 - No secrets in Git.
 - No direct Production DB mutation, migration, import or destructive operation without explicit approval.
 - Do not describe a route smoke test as proof of complete application readiness.
+
+
+## P0 — Current Production Preflight (2026-12-15)
+- [x] Confirm latest operator report: 3/4 checks ready; DB connection, 11 required base tables and `community_localities` exist; failure at `canonical locality schema`, reference `3d884d4a2e92`; no DB changes.
+- [x] Merge/deploy PR #27's consolidated base-schema inventory; Production retest advanced beyond the initial schema stage.
+- [ ] Complete CI/review for the canonical-locality diagnostic refinement, deploy only after required checks pass, then capture a fresh exact failure stage/reference.
+- [ ] Determine hosting-side exception through approved private logs if available; do not request credentials or expose DB names.
+- [ ] Verify final HostNin deployment result for main commit `1a691d1`.
+- [ ] Resolve PR #28 smoke-test retry/logging improvement through CI and review; keep HTTP 200 assertion strict.
+- [ ] Resolve PR #25 documentation PR or supersede it with the consolidated documentation update.
+- [ ] Keep Migration 029–033 disabled/unapplied until separate approval and independently verified backup/restore evidence.
