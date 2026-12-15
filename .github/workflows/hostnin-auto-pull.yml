@@ -140,16 +140,25 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          homepage_status="$(curl --silent --show-error --location --max-time 30 --retry 5 --retry-all-errors --retry-delay 3 --retry-max-time 45 \
+          # --fail keeps --retry-all-errors effective for transient HTTP 4xx/5xx responses.
+          if homepage_status="$(curl --fail --silent --show-error --location --max-time 30 --retry 5 --retry-all-errors --retry-delay 3 --retry-max-time 45 \
             --output /tmp/homepage-response.html \
             --dump-header /tmp/homepage-headers.txt \
             --write-out '%{http_code}' \
-            https://madokmuktofoundation.com/)"
-          echo "Homepage HTTP status: ${homepage_status}"
-          # Print only non-sensitive diagnostic headers; never dump cookies or the full response.
-          grep -iE '^(HTTP/|server:|www-authenticate:|location:|via:|cf-ray:|x-cache:|x-served-by:)' /tmp/homepage-headers.txt | tail -12 || true
+            https://madokmuktofoundation.com/)"; then
+            echo "Homepage HTTP status: ${homepage_status}"
+          else
+            curl_exit=$?
+            homepage_status="$(awk '/^HTTP\\// { code=$2 } END { print code }' /tmp/homepage-headers.txt 2>/dev/null || true)"
+            echo "Homepage request failed after retries (curl exit: ${curl_exit}; final HTTP status: ${homepage_status:-unknown})."
+            # Never log Location, WWW-Authenticate, cookies, or response bodies.
+            grep -iE '^(HTTP/|server:|via:|cf-ray:|x-cache:|x-served-by:)' /tmp/homepage-headers.txt | tail -12 || true
+            exit 1
+          fi
+          # Print only non-sensitive diagnostic headers; never dump cookies, redirects, or body.
+          grep -iE '^(HTTP/|server:|via:|cf-ray:|x-cache:|x-served-by:)' /tmp/homepage-headers.txt | tail -12 || true
           if [[ "${homepage_status}" != "200" ]]; then
-            echo "::error::Homepage did not return HTTP 200; inspect the safe response headers above to identify the access-control layer."
+            echo "::error::Homepage did not return HTTP 200."
             exit 1
           fi
           grep -Fq 'name="google-site-verification" content="rx4LIlgBPd-w63LjS8rxWBBNyrdNfCbG85Rs-XadW7E"' /tmp/homepage-response.html || {
