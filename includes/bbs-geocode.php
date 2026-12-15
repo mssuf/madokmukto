@@ -24,7 +24,7 @@ function madokmukto_bbs_geocode_segments(string $code)
     ];
 }
 
-function madokmukto_bbs_geocode_expected_length(string $localityType): ?int
+function madokmukto_bbs_geocode_expected_length(string $localityType)
 {
     $lengths = [
         'division' => 2,
