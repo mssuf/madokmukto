@@ -30,6 +30,32 @@ with tempfile.TemporaryDirectory() as tmp:
     write(broken,rows)
     bad=module.validate(broken)
     assert bad["parent_integrity_errors"]==1 and bad["promotion_ready"] is False
+    # Duplicate non-empty BBS codes block promotion.
+    duplicate_rows=[dict(row) for row in rows]
+    duplicate_rows[1]=dict(duplicate_rows[1], bbsCode="BD30")
+    write(broken,duplicate_rows)
+    duplicate_report=module.validate(broken,source_terms_approved=True)
+    assert duplicate_report["duplicate_bbs_code_groups"]==1
+    assert duplicate_report["duplicate_bbs_code_blocking_errors"]==1
+    assert duplicate_report["integrity_errors"]==1
+    assert duplicate_report["promotion_ready"] is False
+
+    # Flattened relations.unionKey parent reference is supported.
+    flattened=[dict(row) for row in rows]
+    flattened[4]={"key":"w1","kind":"ward","name":{"bn":"১ নং ওয়ার্ড","en":"Ward 1"},"relations":{"unionKey":"un1"},"sourceRefs":[{"publisher":"BBS","dataset":"test","license":"CC BY-IGO"}]}
+    write(broken,flattened)
+    flat_report=module.validate(broken)
+    assert flat_report["parent_integrity_errors"]==0
+
+    # Source-native zilla is normalized to district.
+    zilla_rows=[dict(row) for row in rows]
+    zilla_rows[1]=dict(zilla_rows[1],kind="zilla")
+    write(broken,zilla_rows)
+    zilla_report=module.validate(broken)
+    assert zilla_report["type_counts"]["district"]==1
+    assert "zilla" not in zilla_report["type_counts"]
+    assert zilla_report["parent_integrity_errors"]==0
+
     rows[3]["relations"]["parent"]["key"]="u1"
     rows[4]["qualityFlags"]=["low_confidence_name_match"]
     write(broken,rows)
