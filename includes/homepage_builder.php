@@ -196,5 +196,6 @@ function madokmukto_homepage_section_href(string $key, string $fallback): string
     if (!isset($registry[$key]) || !madokmukto_homepage_section_visible($key)) {
         return $fallback;
     }
-    return '#' . $key;
+    $anchor = $key === 'hero' ? 'home' : $key;
+    return '#' . $anchor;
 }
