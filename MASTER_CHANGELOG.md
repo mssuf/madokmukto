@@ -69,3 +69,11 @@ Historical code presence does not prove the corresponding Production database mi
 - Database Preflight Safety and 26-job PHP/integration workflow passed. Code Review reported no major issues; automated security-review setup failed, with manual static review completed before merge.
 - HostNin deployment run `49532455126` and main PHP workflow `49532455249` were queued at this entry; deployment is pending verification.
 - PR #32 contains the subsequent curl transfer-exit reliability fix; 26-job workflow passed, review pending.
+
+
+## 2026-12-15 — PR #32 merged
+
+- Merged PR #32 as `993dbe8843830d027be875a901b7359f8a1434e8`, preserving curl transfer exit status separately from the final HTTP status.
+- Exact HTTP 200 and final-response-only security header checks remain mandatory; response bodies and raw curl diagnostics are not logged.
+- PHP/integration CI passed 26/26 jobs; Code Review found no major issues. PR #28 was closed as superseded.
+- HostNin deployment, main PHP workflow and Production smoke were pending at the time of this entry.
