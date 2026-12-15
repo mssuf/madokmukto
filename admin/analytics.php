@@ -46,7 +46,7 @@ $totalViews = 0; $uniqueVisitors = 0; $liveVisitors = 0; $pageRows = []; $histor
 if ($analyticsReady) {
     $liveVisitors = (int) $pdo->query("SELECT COUNT(*) FROM visitor_sessions WHERE last_seen >= DATE_SUB(NOW(), INTERVAL 5 MINUTE)")->fetchColumn();
     if ($start !== null) {
-        $stmt = $pdo->prepare('SELECT COUNT(*) AS views, COUNT(DISTINCT visitor_hash) AS visitors FROM visitor_events WHERE e.visited_at >= ?');
+        $stmt = $pdo->prepare('SELECT COUNT(*) AS views, COUNT(DISTINCT visitor_hash) AS visitors FROM visitor_events WHERE visited_at >= ?');
         $stmt->execute([$start]);
         $totals = $stmt->fetch();
         $totalViews = (int) $totals['views'];
@@ -78,15 +78,15 @@ if ($analyticsReady) {
     }
     $historyRows = $pdo->query($historySql)->fetchAll();
     $sourceColumnCount = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'visitor_event_sources'")->fetchColumn();
-    $sourceReady = $sourceColumnCount === 3;
+    $sourceReady = $sourceColumnCount === 1;
     if ($sourceReady) {
         $sourceSql = "SELECT COALESCE(s.source_type, 'unknown') AS source_type, COALESCE(s.source_name, 'অজানা / পুরোনো ডেটা') AS source_name, COALESCE(s.source_medium, 'unknown') AS source_medium, COUNT(*) AS views, COUNT(DISTINCT e.visitor_hash) AS visitors FROM visitor_events e LEFT JOIN visitor_event_sources s ON s.event_id = e.id";
         if ($start !== null) {
-            $sourceSql .= ' WHERE visited_at >= ?';
+            $sourceSql .= ' WHERE e.visited_at >= ?';
             $sourceSql .= ' GROUP BY s.source_type, s.source_name, s.source_medium ORDER BY visitors DESC, views DESC LIMIT 10';
             $sourceStmt = $pdo->prepare($sourceSql); $sourceStmt->execute([$start]); $sourceRows = $sourceStmt->fetchAll();
         } else {
-            $sourceSql .= ' GROUP BY source_type, source_name, source_medium ORDER BY visitors DESC, views DESC LIMIT 10';
+            $sourceSql .= ' GROUP BY s.source_type, s.source_name, s.source_medium ORDER BY visitors DESC, views DESC LIMIT 10';
             $sourceRows = $pdo->query($sourceSql)->fetchAll();
         }
     }
