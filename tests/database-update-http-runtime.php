@@ -176,8 +176,8 @@ try {
         throw new RuntimeException('Super Admin could not apply the allowlisted database migrations: HTTP ' . $applied['status'] . '; ' . substr(strip_tags($applied['body']), 0, 800));
     }
     $versions = $pdo->query('SELECT version,migration_name FROM schema_migrations ORDER BY version')->fetchAll();
-    if (count($versions) !== 30 || $versions[0]['version'] !== '002' || $versions[count($versions)-1]['version'] !== '031') {
-        throw new RuntimeException('Database Update did not track all 30 migration versions.');
+    if (count($versions) !== 31 || $versions[0]['version'] !== '002' || $versions[count($versions)-1]['version'] !== '032') {
+        throw new RuntimeException('Database Update did not track all 31 migration versions.');
     }
     $required = [
         'media_gallery','admin_login_limits','finance_adjustment_requests','donation_payment_channels',
