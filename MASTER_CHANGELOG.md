@@ -54,3 +54,10 @@ Historical code presence does not prove the corresponding Production database mi
 - SEO audit [49529399584](https://github.com/mssuf/madokmukto/actions/runs/49529399584) was in progress at the time of this entry.
 - PR #28 remains open at head `83857b08fc0ebd5cdf5a2cf4293634a3a91a4593`; PHP syntax workflow [49528923913](https://github.com/mssuf/madokmukto/actions/runs/49528923913) passed. Do not merge until current-head review and required CI are verified.
 - No Production database operation was performed. A new authenticated Preflight report is still needed after deployment.
+
+
+## 2026-12-15 — Migration tracking diagnostic refinement opened
+
+- New operator Preflight report: 4/5 checks ready; 32 migration version records displayed; completion fails at `migration tracking schema`, reference `e5ab85a53fab`.
+- Opened PR #31 to split migration tracking metadata queries, version record retrieval, normalization, evaluation, detail preparation and direct append into 15 explicit read-only diagnostic stages.
+- PR #31 CI/review and deployment are pending. No Production DB writes or migrations performed.
