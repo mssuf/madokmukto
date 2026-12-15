@@ -63,3 +63,11 @@ The latest operator-supplied authenticated Production report is 3/4 checks ready
 - PR #28 remains open; verify the current head review and all required checks before merge.
 - Responsive browser QA remains an evidence gap until a safe staging URL is configured and the actual browser step executes; a skipped step is not a pass.
 - SEO audit run [49529399584](https://github.com/mssuf/madokmukto/actions/runs/49529399584) was still running at documentation time.
+
+
+## 2026-12-15 — Migration tracking Preflight follow-up
+
+- New Production report: 4/5 checks ready; migration tracking shows 32 version records, but Preflight completion fails at `migration tracking schema`, reference `e5ab85a53fab`.
+- PR #31 splits migration tracking table existence, columns metadata, version-record retrieval, normalization, readiness, detail and append into granular read-only stages.
+- After CI/review/merge/deployment, obtain a new authenticated Preflight report and use the exact isolated stage/reference to continue diagnosis.
+- No Production migration, import, or data change is authorized by this diagnostic work.
