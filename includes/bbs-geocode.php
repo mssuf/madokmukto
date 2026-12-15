@@ -10,7 +10,7 @@ declare(strict_types=1);
 function madokmukto_bbs_geocode_segments(string $code): ?array
 {
     $digits = preg_replace('/[\\s-]+/u', '', trim($code));
-    if (!is_string($digits) || !preg_match('/^\\d{8}(?:\\d{3})?$/D', $digits)) {
+    if (!is_string($digits) || !preg_match('/^(?:\\d{2}|\\d{4}|\\d{6}|\\d{8}|\\d{11})$/D', $digits)) {
         return null;
     }
     return [
