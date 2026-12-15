@@ -76,7 +76,7 @@ $requiredTables = [
     '029' => ['community_localities'],
     '030' => ['locality_import_batches', 'locality_import_candidates'],
     '031' => ['community_localities', 'locality_import_candidates'],
-    '032' => ['visitor_events'],
+    '032' => ['visitor_events', 'visitor_event_sources'],
 ];
 
 function db_update_table_exists(PDO $pdo, string $table): bool
@@ -155,12 +155,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         && in_array('source_code_system', $candidateColumns, true)
                         && strpos($typeDefinition, "'thana'") !== false
                         && strpos($typeDefinition, "'metropolitan_thana'") !== false;
-                }
-                if ($version === '032' && $tablesReady) {
-                    $eventColumns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'visitor_events'")->fetchAll(PDO::FETCH_COLUMN);
-                    foreach (['source_type', 'source_name', 'source_medium'] as $requiredColumn) {
-                        if (!in_array($requiredColumn, $eventColumns, true)) $tablesReady = false;
-                    }
                 }
                 // Re-run allowlisted idempotent migrations if tracking exists but required objects are missing.
                 if (in_array($version, $applied, true) && $tablesReady) continue;
