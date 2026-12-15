@@ -135,6 +135,8 @@ def intake(archive: Path, expected_sha256: str, output: Path) -> dict:
                         total_records += 1
                         if total_records > MAX_RECORDS:
                             raise ValueError("JSONL record count exceeds one million")
+                    if line_buffer.strip():
+                        destination.write(b"\\n")
                     if member_records == 0:
                         raise ValueError("JSONL archive member contains no records")
             process.stdout.close()
