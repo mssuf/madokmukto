@@ -14,10 +14,13 @@ on:
       - 'locality-options.php'
       - 'scripts/locality-import-preview.php'
       - 'database/migrations/031_bbs_bgisp_geocode_systems.sql'
+      - 'database/migrations/033_visitor_approximate_locations.sql'
+      - 'includes/geoip_local.php'
       - 'tests/bbs-geocode-contract.php'
       - 'tests/locality-import-preview-contract.php'
       - 'includes/admin_layout.php'
       - 'tests/database-preflight-contract.sh'
+      - 'tests/visitor-analytics-contract.sh'
       - 'tests/admin-layout-contract.sh'
       - '.github/workflows/database-preflight-ci.yml'
 
@@ -41,6 +44,7 @@ jobs:
 
       - name: Check PHP syntax
         run: |
+          php -l includes/geoip_local.php
           php -l admin/database-preflight.php
           php -l admin/database-update.php
           php -l admin/locality-import.php
@@ -54,6 +58,9 @@ jobs:
 
       - name: Check read-only database preflight contract
         run: bash tests/database-preflight-contract.sh
+
+      - name: Check visitor analytics and local GeoIP contracts
+        run: bash tests/visitor-analytics-contract.sh
 
       - name: Check BBS geocode contract
         run: php tests/bbs-geocode-contract.php

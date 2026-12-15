@@ -28,7 +28,16 @@ grep -Fq 'publicSlug' includes/visitor_tracking.php
 grep -Fq 'setInterval(refresh,30000)' admin/analytics.php
 grep -Fq 'analytics-live.php' admin/analytics.php
 grep -Fq 'admin_require_permission' admin/analytics-live.php
-! grep -Eiq 'REMOTE_ADDR|HTTP_X_FORWARDED_FOR|HTTP_USER_AGENT.*INSERT|ip_address' includes/visitor_tracking.php
+! grep -Eiq 'HTTP_X_FORWARDED_FOR|ip_address|INSERT[^;]*(REMOTE_ADDR|HTTP_USER_AGENT)' includes/visitor_tracking.php
+grep -Fq 'REMOTE_ADDR' includes/visitor_tracking.php
+grep -Fq 'madokmukto_geoip_lookup' includes/visitor_tracking.php
+grep -Fq 'visitor_event_locations' includes/visitor_tracking.php
+grep -Fq 'visitor_event_locations' admin/analytics.php
+grep -Fq 'visitor_event_locations' admin/database-update.php
+grep -Fq 'visitor_event_locations' database/migrations/033_visitor_approximate_locations.sql
+grep -Fq 'db-ip.com' privacy.php
+grep -Fq 'db-ip.com' admin/analytics.php
+grep -Fq 'MFBDGEO1' includes/geoip_local.php
 for file in index.php contact.php donate.php join.php news.php page.php privacy.php terms.php 404.php; do
   grep -Fq 'includes/visitor_tracking.php' "$file" || { echo "FAIL: visitor tracking missing: $file"; exit 1; }
 done

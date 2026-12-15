@@ -121,6 +121,17 @@ try {
         : 'Required code-system columns or BBS Thana locality types are missing.');
     db_preflight_add($checks, 'Migration 031 tracking record', in_array('031', $applied, true), in_array('031', $applied, true) ? '031 is recorded in schema_migrations.' : '031 is not recorded in schema_migrations.');
 
+    $failureStage = 'Migration 033 visitor location schema';
+    $locationTableExists = db_preflight_table_exists($pdo, 'visitor_event_locations');
+    $locationColumns = $locationTableExists ? db_preflight_columns($pdo, 'visitor_event_locations') : [];
+    $requiredLocationColumns = ['event_id', 'country_code', 'region_name', 'city_name', 'geo_source', 'database_version'];
+    $missingLocationColumns = array_values(array_diff($requiredLocationColumns, $locationColumns));
+    $location033Ready = $locationTableExists && !$missingLocationColumns;
+    db_preflight_add($checks, 'Migration 033 approximate visitor location schema', $location033Ready, !$locationTableExists
+        ? 'visitor_event_locations is missing.'
+        : ($location033Ready ? 'Only approximate country/region/city labels and source version columns are present.' : 'Missing columns: ' . implode(', ', $missingLocationColumns)));
+    db_preflight_add($checks, 'Migration 033 tracking record', in_array('033', $applied, true), in_array('033', $applied, true) ? '033 is recorded in schema_migrations.' : '033 is not recorded in schema_migrations.');
+
     $failureStage = 'backup and restore evidence schema';
     $backupOperationsExists = db_preflight_table_exists($pdo, 'backup_operations');
     $backupRestoreTestsExists = db_preflight_table_exists($pdo, 'backup_restore_tests');
@@ -178,7 +189,7 @@ foreach ($checks as $check) if ($check['ready']) $readyCount++;
 <?php admin_render_header($user, 'Database Preflight', 'database-preflight'); ?>
 <main id="admin-main-content" class="database-preflight" tabindex="-1">
 <h1>Production Database Preflight</h1>
-<p class="muted">এটি কেবল-পঠনযোগ্য পরীক্ষা। বর্তমান সংযোগ, প্রয়োজনীয় টেবিল, Migration 029/030-এর কাঠামো এবং ব্যাকআপ-সংক্রান্ত নথির অবস্থা দেখায়। কোনো Migration, INSERT, UPDATE, DELETE বা Import চালায় না।</p>
+<p class="muted">এটি কেবল-পঠনযোগ্য পরীক্ষা। বর্তমান সংযোগ, প্রয়োজনীয় টেবিল, Migration 029/030/031/033-এর কাঠামো এবং ব্যাকআপ-সংক্রান্ত নথির অবস্থা দেখায়। কোনো Migration, INSERT, UPDATE, DELETE বা Import চালায় না।</p>
 <section class="panel">
 <h2>পরীক্ষার সারাংশ</h2>
 <p><strong><?= (int) $readyCount ?> / <?= count($checks) ?> checks ready</strong></p>

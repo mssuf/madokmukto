@@ -132,9 +132,13 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
   <span class="eyebrow"><?= e($t['hero_tag']) ?></span><p class="hero-org"><?= e($t['tag']) ?></p>
   <h1><?= $t['hero_title'] ?></h1><p class="hero-copy"><?= e($t['hero_text']) ?></p>
   <div class="hero-actions"><a class="btn btn-primary" href="#about"><?= e($t['learn']) ?> <span>↗</span></a><a class="btn btn-outline" href="#work"><?= e($t['activities_btn']) ?></a></div>
+  <div class="hero-secondary-actions">
+   <a href="join.php"><?= e($lang === 'bn' ? 'স্বেচ্ছাসেবক হিসেবে যুক্ত হোন' : 'Become a volunteer') ?> ↗</a>
+   <a href="contact.php"><?= e($lang === 'bn' ? 'এলাকার উদ্যোগের প্রস্তাব দিন' : 'Suggest a community initiative') ?> ↗</a>
+  </div>
   <div class="hero-note"><span class="note-dot"></span><?= e($t['nonprofit']) ?></div>
  </div>
- <div class="hero-side" aria-label="Foundation focus areas">
+ <div class="hero-side" aria-hidden="true">
   <div class="visual-glow"></div>
   <div class="visual-ring ring-a"></div><div class="visual-ring ring-b"></div>
   <div class="visual-core"><span class="core-mark">মু</span><span class="core-caption">MADOKMUKTO<br>FOUNDATION</span></div>

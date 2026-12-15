@@ -56,6 +56,16 @@ jobs:
       - name: Block deployment on visitor analytics regressions
         run: bash tests/visitor-analytics-contract.sh
 
+      - name: Verify homepage Red Team UX contracts
+        run: bash tests/homepage-redteam-contract.sh
+
+      - name: Block deployment on local GeoIP reader and builder regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tests/geoip-builder-test.py
+          php tests/geoip-reader-test.php
+
       - name: Block deployment on Admin runtime diagnostics regressions
         run: bash tests/admin-runtime-guard-contract.sh
 

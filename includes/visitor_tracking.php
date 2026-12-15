@@ -3,10 +3,12 @@ declare(strict_types=1);
 
 /**
  * First-party, cookie-based visitor analytics.
- * Stores a pseudonymous random browser token only; no IP address, user-agent,
- * names, email addresses or arbitrary query-string values are persisted.
+ * Stores a pseudonymous browser token and coarse DB-IP region/city labels only.
+ * The direct peer IP is processed in memory against a local database and never persisted.
  * Tracking is best-effort and must never interrupt public page delivery.
  */
+require_once __DIR__ . '/geoip_local.php';
+
 if (PHP_SAPI !== 'cli'
     && strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'GET'
     && empty($_SESSION['admin_user'])
@@ -88,6 +90,31 @@ if (PHP_SAPI !== 'cli'
             $event = $pdo->prepare('INSERT INTO visitor_events (visitor_hash, page_path, visited_at) VALUES (?, ?, NOW())');
             $event->execute([$visitorHash, $normalizedPath]);
             $eventId = (int) $pdo->lastInsertId();
+
+            // Resolve only the direct socket peer against the local Bangladesh database.
+            // No forwarded headers are trusted and the raw IP is never written to storage.
+            $peerAddress = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+            $approximateLocation = madokmukto_geoip_lookup($peerAddress);
+            if ($approximateLocation !== null) {
+                try {
+                    $locationInsert = $pdo->prepare(
+                        'INSERT INTO visitor_event_locations (event_id, country_code, region_name, city_name, geo_source, database_version)
+                         VALUES (?, ?, ?, ?, ?, ?)'
+                    );
+                    $locationInsert->execute([
+                        $eventId,
+                        $approximateLocation['country_code'],
+                        $approximateLocation['region_name'],
+                        $approximateLocation['city_name'],
+                        $approximateLocation['geo_source'],
+                        $approximateLocation['database_version'],
+                    ]);
+                } catch (PDOException $locationSchemaError) {
+                    // Until Migration 033 is applied, existing page-view tracking remains available.
+                    if ($locationSchemaError->getCode() !== '42S02') throw $locationSchemaError;
+                }
+            }
+
             try {
                 $sourceInsert = $pdo->prepare('INSERT INTO visitor_event_sources (event_id, source_type, source_name, source_medium) VALUES (?, ?, ?, ?)');
                 $sourceInsert->execute([$eventId, $sourceType, substr($sourceName, 0, 120), substr($sourceMedium, 0, 40)]);
