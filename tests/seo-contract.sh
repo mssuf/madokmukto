@@ -67,3 +67,6 @@ grep -Fq 'curl_exit=$?' tests/seo-live-audit.sh
 grep -Fq 'curl exit: $curl_exit' tests/seo-live-audit.sh
 grep -Fq -- '--retry-all-errors' tests/seo-live-audit.sh
 grep -Fq 'response-headers.txt' tests/seo-live-audit.sh
+
+bash -n tests/seo-live-audit.sh
+echo "PASS: live SEO audit Bash syntax"
