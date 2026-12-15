@@ -1,0 +1,35 @@
+# Madokmukto Foundation — Project Status
+
+**Last verified:** 2026-12-15  
+**Repository:** `mssuf/madokmukto`  
+**Production:** https://madokmuktofoundation.com/  
+**Default branch:** `main`  
+**Verified main commit:** `f61867e77d1c8664391717c665f6fd63deb98794`
+
+## Current state
+
+- PHP/MySQL foundation with UTF-8 support and modular public/admin areas.
+- Public homepage, contact, volunteer join, donation information, privacy, terms and sitemap routes are responding in the latest production smoke test.
+- Admin login route responds; unauthenticated protected Analytics route redirects to login.
+- Local Bangladesh-only DB-IP Lite GeoIP lookup is designed to process the direct peer IP transiently and retain only coarse country/region/city labels. It does not trust forwarded IP headers and does not store raw visitor IPs in the analytics location table.
+- GeoIP binary and version artifacts are blocked from direct public HTTP access.
+- CI, PHP 7.0 syntax gate, HostNin FTP deployment, production smoke test and SEO workflow are enabled.
+
+## Important operational limitations
+
+- Production DB migrations 029–033 have **not** been confirmed applied. Do not assume schema changes are live.
+- Migration 029/030/031 are protected by a server-side configuration gate. The gate is disabled by default; do not enable it without independently verified encrypted backup archive, SHA-256 evidence, isolated restore proof and explicit migration approval.
+- Backup Operations metadata is not evidence that an actual backup archive exists or can be restored.
+- Production preflight previously reached PDO connection, server-version and active-database selection, then failed during connection-check rendering. PR #22 split that stage into smaller diagnostic steps. A fresh authenticated preflight result is still required to verify the next stage.
+- The latest deployment smoke tests do not prove authenticated Admin CRUD, full RBAC, finance integrity, or database migration state.
+- Google PageSpeed mobile workflow completed in needs_api_key mode; no Lighthouse scores were produced.
+
+## Current production confidence
+
+Public route availability and selected security/asset checks: **verified by automated smoke test**.  
+Authenticated Admin workflows and live DB migration state: **not yet verified**.  
+Nationwide village/mouza/ward dataset completeness: **not yet verified**.
+
+## Working rules
+
+Follow the repository's Master Development Command: inspect before changing, preserve working features, use PR-based changes, test before merge, deploy only through the approved GitHub Actions workflow, and never claim unverified production or database state.

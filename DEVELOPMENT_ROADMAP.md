@@ -1,0 +1,37 @@
+# Development Roadmap
+
+**Baseline:** main commit `f61867e77d1c8664391717c665f6fd63deb98794` (2026-12-15).
+
+## Priority 1 — Production database diagnostics and recovery safety
+- Obtain a fresh authenticated Database Preflight result and identify the exact failing sub-stage after PR #22.
+- Keep diagnostics read-only and avoid exposing database names, credentials or raw SQL exception details.
+- Design and verify real backup archive creation, encryption, checksum validation and isolated restore evidence.
+- Keep high-risk locality migrations disabled until backup/restore proof and explicit approval exist.
+
+## Priority 2 — Admin security and operational assurance
+- Exercise authenticated CRUD and role/permission boundaries in a disposable integration environment.
+- Expand CSRF, session, upload, audit-log and authorization regression coverage.
+- Separate public HTTP smoke checks from authenticated Admin acceptance tests.
+- Add safe monitoring for application errors where hosting access permits; do not assume inaccessible server logs are available.
+
+## Priority 3 — Bangladesh-wide locality data
+- Establish a source register with publisher, dataset version, license, retrieval date, checksum and provenance.
+- Compare official BGISP/BBS sources with candidate datasets; document coverage gaps and code-system differences.
+- Import only into isolated staging/preview tables; detect duplicates and parent-child inconsistencies.
+- Review and approve candidates before any canonical locality write.
+- Do not label data complete or official without evidence.
+
+## Priority 4 — Public Website and Admin experience
+- Review homepage and key public journeys on mobile and desktop.
+- Improve bilingual content architecture, accessibility, performance and content management.
+- Expand Admin dashboard reporting and operational diagnostics without weakening permission checks.
+- Preview meaningful UI milestones before broad visual changes.
+
+## Priority 5 — Automation and quality
+- Maintain PHP 7.0 syntax compatibility until the production runtime is deliberately upgraded.
+- Keep deployment, smoke, SEO and GeoIP update workflows observable and failure-safe.
+- Add reproducible integration and regression tests for each new module.
+- Run PageSpeed/Lighthouse only when its API credential is configured; clearly mark skipped/unavailable scores.
+
+## Release discipline
+Every production change must pass applicable CI, be merged through reviewed PR, deploy through HostNin automation, and pass post-deploy smoke tests. Database changes remain a separate, explicitly approved operation.
