@@ -32,11 +32,24 @@ function db_preflight_add(array &$checks, string $label, bool $ready, string $de
 }
 
 try {
+    $failureStage = 'PDO connection initialization';
     $pdo = admin_pdo();
-    $failureStage = 'database connection metadata';
+
+    $failureStage = 'PDO driver metadata';
     $driver = (string) $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+
+    $failureStage = 'PDO server version metadata';
     $serverVersion = (string) $pdo->getAttribute(PDO::ATTR_SERVER_VERSION);
-    db_preflight_add($checks, 'Database connection', $driver === 'mysql', $driver === 'mysql' ? 'MySQL/MariaDB connection established; server version ' . $serverVersion : 'Unexpected database driver: ' . $driver);
+
+    $failureStage = 'active database selection metadata';
+    $activeDatabase = (string) $pdo->query('SELECT DATABASE()')->fetchColumn();
+    $databaseSelected = $activeDatabase !== '';
+
+    $failureStage = 'database connection check rendering';
+    db_preflight_add($checks, 'Database connection', $driver === 'mysql' && $databaseSelected,
+        $driver === 'mysql' && $databaseSelected
+            ? 'MySQL/MariaDB connection established; server version ' . $serverVersion . '; active database selected.'
+            : 'Database driver or active database selection is not as expected.');
 
     $failureStage = 'initial application schema';
     $baseTables = [
