@@ -24,5 +24,6 @@ RedirectMatch 404 ^/\.git(?:/|$)
  RewriteEngine On
  # Internal source, migration, test and documentation directories are not web assets.
  RewriteRule ^(database|docs|tests|\.github)(/|$) - [F,NC,L]
+ RewriteRule ^storage/geoip(?:/|$) - [F,NC,L]
  RewriteRule ^uploads/.*\.(php[0-9]?|phtml|phar|cgi|pl|py|sh|asp|aspx|jsp)$ - [F,NC,L]
 </IfModule>
