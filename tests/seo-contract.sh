@@ -72,7 +72,7 @@ grep -Fq 'rate_limit_attempt=0' tests/seo-live-audit.sh
 grep -Fq 'transient_attempt=0' tests/seo-live-audit.sh
 grep -Fq 'rate_limit_backoff[$rate_limit_attempt]' tests/seo-live-audit.sh
 grep -Fq '3 * (2 ** transient_attempt)' tests/seo-live-audit.sh
-grep -Fq 'retry_delay=$((3 * (2 ** attempt)))' tests/seo-live-audit.sh
+grep -Fq 'retry_delay=$((3 * (2 ** transient_attempt)))' tests/seo-live-audit.sh
 ! grep -Fq -- '--retry-delay 3' tests/seo-live-audit.sh
 grep -Fq 'response-headers.txt' tests/seo-live-audit.sh
 
