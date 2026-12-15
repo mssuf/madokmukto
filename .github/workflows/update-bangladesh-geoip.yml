@@ -1,0 +1,106 @@
+name: Update local Bangladesh GeoIP database
+
+on:
+  schedule:
+    - cron: '35 4 3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bangladesh-geoip-database
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Build and securely publish local Bangladesh GeoIP data
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Select and download latest DB-IP Lite City release
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          current="$(date -u +%Y-%m)"
+          previous="$(date -u -d '1 month ago' +%Y-%m)"
+          downloaded=""
+          for version in "$current" "$previous"; do
+            url="https://download.db-ip.com/free/dbip-city-lite-$\{version}.csv.gz"
+            if curl --fail --location --silent --show-error --retry 3 --retry-all-errors --max-time 1200 "$url" --output /tmp/dbip-city-lite.csv.gz; then
+              if gzip -t /tmp/dbip-city-lite.csv.gz; then
+                downloaded="$\{version}"
+                break
+              fi
+            fi
+          done
+          if [[ -z "$downloaded" ]]; then
+            echo "::error::Could not download a valid current or previous DB-IP Lite City release."
+            exit 1
+          fi
+          echo "version=$downloaded" >> "$GITHUB_OUTPUT"
+          echo "Downloaded DB-IP Lite City release: $downloaded"
+          ls -lh /tmp/dbip-city-lite.csv.gz
+
+      - name: Build Bangladesh-only local database
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p storage/geoip
+          python3 scripts/build-bangladesh-geoip.py \
+            --input /tmp/dbip-city-lite.csv.gz \
+            --output storage/geoip/dbip-bangladesh.bin \
+            --version "$\{{ steps.source.outputs.version }}"
+          test -s storage/geoip/dbip-bangladesh.bin
+          size="$(stat -c %s storage/geoip/dbip-bangladesh.bin)"
+          if (( size > 20000000 )); then
+            echo "::error::Filtered GeoIP database exceeds the 20 MB safety limit."
+            exit 1
+          fi
+          sha256sum storage/geoip/dbip-bangladesh.bin
+          rm -f /tmp/dbip-city-lite.csv.gz
+
+      - name: Verify FTP deployment credentials
+        shell: bash
+        env:
+          FTP_SERVER: $\{{ secrets.FTP_SERVER }}
+          FTP_USERNAME: $\{{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: $\{{ secrets.FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in FTP_SERVER FTP_USERNAME FTP_PASSWORD; do
+            if [[ -z "$\{!name}" ]]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+
+      - name: Upload protected local GeoIP files to HostNin
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: $\{{ secrets.FTP_SERVER }}
+          username: $\{{ secrets.FTP_USERNAME }}
+          password: $\{{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          server-dir: ./storage/geoip/
+          local-dir: ./storage/geoip/
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/*.csv
+            **/*.csv.gz
+
+      - name: Verify local database artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s storage/geoip/dbip-bangladesh.bin
+          test -s storage/geoip/dbip-bangladesh.version
+          grep -Eq '^20[0-9]{2}-(0[1-9]|1[0-2])$' storage/geoip/dbip-bangladesh.version
+          echo "Local Bangladesh GeoIP database built and uploaded; raw IP addresses are not part of this artifact."
