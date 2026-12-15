@@ -37,7 +37,7 @@ grep -Fq 'visitor_event_locations' admin/database-update.php
 grep -Fq 'visitor_event_locations' database/migrations/033_visitor_approximate_locations.sql
 grep -Fq 'db-ip.com' privacy.php
 grep -Fq 'db-ip.com' admin/analytics.php
-grep -Fq 'local GeoIP' includes/geoip_local.php
+grep -Fq 'MFBDGEO1' includes/geoip_local.php
 for file in index.php contact.php donate.php join.php news.php page.php privacy.php terms.php 404.php; do
   grep -Fq 'includes/visitor_tracking.php' "$file" || { echo "FAIL: visitor tracking missing: $file"; exit 1; }
 done
