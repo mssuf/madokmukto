@@ -94,8 +94,24 @@ try {
         }
     }
 
-    $failureStage = 'initial application schema result append';
-    db_preflight_add($checks, 'Initial application schema', count($missingBase) === 0, $missingBase ? 'Missing tables: ' . implode(', ', $missingBase) : count($baseTables) . ' required tables are present.');
+    $failureStage = 'initial application schema readiness evaluation';
+    $initialSchemaReady = count($missingBase) === 0;
+
+    $failureStage = 'initial application schema detail preparation';
+    if ($initialSchemaReady) {
+        $initialSchemaDetail = count($baseTables) . ' required tables are present.';
+    } else {
+        $initialSchemaDetail = 'Missing tables: ' . implode(', ', $missingBase);
+    }
+
+    // Append this critical first schema result directly, matching the already
+    // successful connection-check path and avoiding the shared helper.
+    $failureStage = 'initial application schema direct result append';
+    $checks[] = [
+        'label' => 'Initial application schema',
+        'ready' => $initialSchemaReady,
+        'detail' => $initialSchemaDetail,
+    ];
 
     $failureStage = 'canonical locality schema';
     $localityExists = db_preflight_table_exists($pdo, 'community_localities');
