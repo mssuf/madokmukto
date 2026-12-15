@@ -67,6 +67,8 @@ grep -Fq 'curl_exit=$?' tests/seo-live-audit.sh
 grep -Fq 'curl exit: $curl_exit' tests/seo-live-audit.sh
 grep -Fq 'rate_limit_backoff=(10 20 30 40)' tests/seo-live-audit.sh
 grep -Fq 'status" == "429"' tests/seo-live-audit.sh
+grep -Fq 'status" == "429" && "$rate_limit_attempt"' tests/seo-live-audit.sh
+! grep -Fq 'status" == "429" && "$attempt"' tests/seo-live-audit.sh
 grep -Fq 'status" == "000"' tests/seo-live-audit.sh
 grep -Fq 'rate_limit_attempt=0' tests/seo-live-audit.sh
 grep -Fq 'transient_attempt=0' tests/seo-live-audit.sh
