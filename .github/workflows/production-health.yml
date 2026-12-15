@@ -41,11 +41,13 @@ jobs:
           for page in "${pages[@]}"; do
             headers="$tmp/headers"
             body="$tmp/body"
-            status="$(curl --silent --show-error --location --max-time 25 --retry 5 --retry-all-errors --retry-delay 3 --retry-max-time 60 \
-              --dump-header "$headers" --output "$body" --write-out '%{http_code}' "$base$page")"
+            status="$(curl --fail --silent --show-error --location --max-time 25 --retry 5 --retry-all-errors --retry-delay 3 --retry-max-time 60 \
+              --dump-header "$headers" --output "$body" --write-out '%{http_code}' "$base$page" || true)"
             if [[ "$status" != "200" ]]; then
-              echo "::error::Production route $page returned HTTP $status"
-              head -c 600 "$body" || true
+              echo "::error::Production route $page did not return HTTP 200 (final status: ${status:-request failed})."
+              # Log only non-sensitive transport headers; never expose response bodies,
+              # cookies, redirect targets, or authentication challenges in Actions logs.
+              grep -iE '^(HTTP/|server:|via:|cf-ray:|x-cache:|x-served-by:)' "$headers" | tail -12 || true
               exit 1
             fi
             if ! grep -Eiq '^x-content-type-options:[[:space:]]*nosniff' "$headers"; then
