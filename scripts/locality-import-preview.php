@@ -130,7 +130,7 @@ try {
         $record = json_decode($line, true);
         if (!is_array($record) || json_last_error() !== JSON_ERROR_NONE) {
             $badKey = '__invalid-line-' . $lineNumber;
-            $insert->execute([$batchId,$badKey,'unsupported',null,null,null,null,$badKey,'invalid','লাইনটি বৈধ JSON নয়।',json_encode(['rawLineBase64'=>base64_encode(substr($line,0,8000))])]);
+            $insert->execute([$batchId,$badKey,'unsupported',null,null,null,null,null,$badKey,'invalid','লাইনটি বৈধ JSON নয়।',json_encode(['rawLineBase64'=>base64_encode(substr($line,0,8000))])]);
             $invalid++;
             $total++;
             continue;
@@ -143,7 +143,7 @@ try {
         $nameEn = trim((string) ($name['en'] ?? ''));
         $codeFields = [
             'bbsGeocode' => 'BBS_GEOCODE',
-            'bbsCode' => 'BBS_GEOCODE',
+            'bbsCode' => 'BBS_CODE',
             'bgispGeocode' => 'BGISP_GEOCODE',
             'nationalPortalBbsCode' => 'NATIONAL_PORTAL_BBS',
             'communitySeriesBbsCode' => 'BBS_COMMUNITY_SERIES',
