@@ -3,7 +3,7 @@
 **Last verified:** 2026-12-15  
 **Production URL:** https://madokmuktofoundation.com/  
 **Branch:** `main`  
-**Commit:** `1e5b3941948fdf500b2b27be16ed61a7d49690a7`
+**Commit:** `d0fc966414b0309f39c8676b9c3850a3b85c5121`
 
 ## Latest deployment
 
@@ -74,3 +74,11 @@ Use the approved HostNin deployment workflow and repository history for code rol
 - Preflight completion fails at `migration tracking schema`, reference `e5ab85a53fab`. No database changes were made.
 - PR #31 contains the next read-only diagnostic refinement and is not yet merged/deployed. Do not rerun Preflight until it is deployed.
 - Production migration state and backup/restore evidence remain unverified.
+
+
+## 2026-12-15 — Deployment queue after PR #31
+
+- Current main commit: `d0fc966414b0309f39c8676b9c3850a3b85c5121`.
+- HostNin automatic FTP deployment run `49532455126`: queued at the time of this update.
+- Main PHP syntax/integration run `49532455249`: queued at the time of this update.
+- Do not claim Production contains PR #31 until the HostNin run succeeds. After deployment, run/verify Production smoke and then request a new authenticated Database Preflight.
