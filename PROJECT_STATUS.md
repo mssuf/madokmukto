@@ -81,3 +81,10 @@ Follow the repository's Master Development Command: inspect before changing, pre
 - Latest operator Preflight before PR #31: 4/5 ready; 32 migration version records shown; failure at `migration tracking schema`, reference `e5ab85a53fab`. Obtain a fresh report only after the new deployment.
 - PR #32 replaces the earlier PR #28 smoke-workflow proposal and preserves curl transfer exit status separately from HTTP status; its 26-job PHP/integration workflow passed, review pending.
 - No Production DB migration, import, backup, restore or data mutation was performed.
+
+
+## 2026-12-15 — Production smoke workflow hardening
+
+- PR #32 merged as `993dbe8843830d027be875a901b7359f8a1434e8`; it preserves curl transfer exit status separately from HTTP status and retains strict HTTP 200/final-response-header checks.
+- PR #32 PHP/integration CI: 26/26 jobs passed; Code Review completed with no major issues. PR #28 was closed as superseded.
+- HostNin deployment run `49532676085`, main PHP workflow `49532676090`, and Production smoke run `49532676161` were pending at the time of this update.
