@@ -54,3 +54,15 @@ Use the approved HostNin deployment workflow and repository history for code rol
 - Main commit `1a691d1c96a6ab72b1ea9e8adb351e1d5fa71a15` was deployed by HostNin run `49527234128`; PHP syntax/integration run `49527234005` passed.
 - Subsequent Production availability/security smoke run `49527446029` passed. The earlier HTTP 401 in run `49527187617` was transient from the available evidence; its infrastructure cause is not known.
 - Latest operator Preflight is 3/4 ready and fails at `canonical locality schema`, reference `3d884d4a2e92`. PR #29 adds read-only stage isolation; CI/review/deployment and a new Production retest are pending.
+
+
+## Latest authoritative deployment — 2026-12-15
+
+- **Production branch/commit:** `main` / `1e5b3941948fdf500b2b27be16ed61a7d49690a7`.
+- **HostNin automatic FTP deployment:** [49529147497](https://github.com/mssuf/madokmukto/actions/runs/49529147497) — success.
+- **PHP syntax/integration:** [49529148338](https://github.com/mssuf/madokmukto/actions/runs/49529148338) — success.
+- **Production availability/security smoke:** [49529399402](https://github.com/mssuf/madokmukto/actions/runs/49529399402) — success.
+- **Scheduled SEO audit:** [49529399584](https://github.com/mssuf/madokmukto/actions/runs/49529399584) — in progress at the time of this update; no final outcome claimed.
+- Responsive browser QA was skipped because no approved staging URL was configured. Production smoke is route/transport evidence only, not authenticated Admin acceptance.
+- PR #29 is deployed. The earlier Production Preflight report (3/4 checks, failure at `canonical locality schema`, reference `3d884d4a2e92`) predates this deployment. A fresh authenticated Preflight run is needed.
+- No Production database migration, import, backup/restore or data mutation was performed.
