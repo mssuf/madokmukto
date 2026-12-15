@@ -62,3 +62,12 @@ Follow the repository's Master Development Command: inspect before changing, pre
 - PR #29's canonical-locality diagnostics are now deployed. The previous operator-supplied Preflight report (3/4 ready, failure at canonical locality schema, reference `3d884d4a2e92`) predates this deployment. A new authenticated Production Preflight result is required to identify the isolated failing stage.
 - PR #28 remains open at head `83857b08fc0ebd5cdf5a2cf4293634a3a91a4593`; its PHP syntax workflow [49528923913](https://github.com/mssuf/madokmukto/actions/runs/49528923913) passed. Re-review and remaining required checks are not yet verified.
 - No Production database migration, import, backup, restore, or data mutation was performed.
+
+
+## New Production Preflight evidence — 2026-12-15
+
+- After PR #29 deployment, the operator supplied a fresh authenticated report: 4/5 checks ready.
+- Database connection, initial application schema (11 tables), canonical locality table and migration tracking (32 version records) display as ready.
+- Preflight then fails at `migration tracking schema`, reference `e5ab85a53fab`. The page reports no database changes.
+- The current migration-tracking block has a single broad failure stage around table metadata, column metadata, version-record SELECT/fetch and result rendering. PR #31 now separates these into 15 read-only diagnostic stages; not merged or deployed.
+- The new report does not establish whether migrations 029–033 are applied or whether their schema prerequisites are satisfied.
