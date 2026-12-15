@@ -113,3 +113,11 @@ aaseline: `d0fc966414b0309f39c8676b9c3850a3b85c5121`
 - [x] Pass 26/26 PHP/integration CI and Code Review; close PR #28 as superseded.
 - [ ] Verify HostNin deployment run `49532676085`, PHP workflow `49532676090` and Production smoke `49532676161`.
 - [ ] After PR #31 is deployed and smoke passes, request a fresh authenticated Production Preflight report.
+
+
+## 2026-12-15 — Latest deployment verified
+
+- [x] PR #31 deployed successfully (HostNin `49532455126`); PHP/integration `49532455249` passed.
+- [x] PR #32 deployed successfully (HostNin `49532676085`); Production smoke `49532676161` passed.
+- [ ] Obtain fresh authenticated Production Preflight after PR #31 deployment; record only ready count, exact failing stage and reference.
+- [ ] Continue diagnosis from the isolated stage; do not run migrations 029–033 without separate approval and independently verified backup/restore evidence.
