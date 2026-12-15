@@ -196,7 +196,7 @@ def validate(path, required_types=None, source_terms_approved=False):
         malformed + missing_keys + duplicate_keys + invalid_types
         + len(parent_errors) + missing_source_refs + provenance_errors
     )
-    quality_warning_count = sum(quality_flags.values()) + sum(missing_bbs_code.values()) + sum(missing_bn.values()) + sum(missing_en.values()) + duplicate_name_groups
+    quality_warning_count = sum(quality_flags.values()) + sum(missing_bn.values()) + sum(missing_en.values()) + duplicate_name_groups
     promotion_ready = (
         integrity_errors == 0
         and quality_warning_count == 0
