@@ -42,6 +42,7 @@ $migrations = [
     '028' => '028_backup_operations.sql',
     '029' => '029_nationwide_locality_hierarchy.sql',
     '030' => '030_locality_import_preview.sql',
+    '031' => '031_bbs_bgisp_geocode_systems.sql',
 ];
 $requiredTables = [
     '002' => ['media_gallery'],
@@ -73,6 +74,7 @@ $requiredTables = [
     '028' => ['backup_operations', 'backup_restore_tests'],
     '029' => ['community_localities'],
     '030' => ['locality_import_batches', 'locality_import_candidates'],
+    '031' => ['community_localities', 'locality_import_candidates'],
 ];
 
 function db_update_table_exists(PDO $pdo, string $table): bool
@@ -142,6 +144,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $columns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = '" . $tableName . "'")->fetchAll(PDO::FETCH_COLUMN);
                         if (!in_array('ward_id', $columns, true)) $tablesReady = false;
                     }
+                }
+                if ($version === '031' && $tablesReady) {
+                    $localityColumns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'community_localities'")->fetchAll(PDO::FETCH_COLUMN);
+                    $candidateColumns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'locality_import_candidates'")->fetchAll(PDO::FETCH_COLUMN);
+                    $typeDefinition = (string) $pdo->query("SELECT COLUMN_TYPE FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'community_localities' AND column_name = 'locality_type'")->fetchColumn();
+                    $tablesReady = in_array('code_system', $localityColumns, true)
+                        && in_array('source_code_system', $candidateColumns, true)
+                        && strpos($typeDefinition, "'thana'") !== false
+                        && strpos($typeDefinition, "'metropolitan_thana'") !== false;
                 }
                 // Re-run allowlisted idempotent migrations if tracking exists but required objects are missing.
                 if (in_array($version, $applied, true) && $tablesReady) continue;
@@ -230,6 +241,17 @@ foreach ($migrations as $version => $filename) {
             if (!in_array('ward_id', $columns, true)) $objectsReady = false;
         }
         $recordStatus = $objectsReady ? 'পরিবার ও উন্নয়ন তথ্যে আলাদা ওয়ার্ড সংরক্ষণ কলাম প্রস্তুত' : 'ওয়ার্ড সংরক্ষণ কলাম অনুপস্থিত';
+        $recordReady = $objectsReady && in_array($version, $applied, true);
+    }
+    if ($version === '031' && $objectsReady) {
+        $localityColumns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'community_localities'")->fetchAll(PDO::FETCH_COLUMN);
+        $candidateColumns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'locality_import_candidates'")->fetchAll(PDO::FETCH_COLUMN);
+        $typeDefinition = (string) $pdo->query("SELECT COLUMN_TYPE FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'community_localities' AND column_name = 'locality_type'")->fetchColumn();
+        $objectsReady = in_array('code_system', $localityColumns, true)
+            && in_array('source_code_system', $candidateColumns, true)
+            && strpos($typeDefinition, "'thana'") !== false
+            && strpos($typeDefinition, "'metropolitan_thana'") !== false;
+        $recordStatus = $objectsReady ? 'BBS/BGISP code-system fields ও Thana স্তর প্রস্তুত' : 'Geocode schema update প্রয়োজন';
         $recordReady = $objectsReady && in_array($version, $applied, true);
     }
     $statuses[] = [

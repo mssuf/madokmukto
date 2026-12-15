@@ -5,6 +5,8 @@ require_once dirname(__DIR__) . '/includes/admin_layout.php';
 $user = admin_require_login();
 admin_require_permission($user, 'community.import');
 $pdo = admin_pdo();
+$candidateColumns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='locality_import_candidates'")->fetchAll(PDO::FETCH_COLUMN);
+$codeSystemSelect = in_array('source_code_system', $candidateColumns, true) ? 'source_code_system' : 'NULL AS source_code_system';
 
 function li_e($value): string { return admin_escape((string) ($value ?? '')); }
 $batchId = max(0, (int) ($_GET['batch'] ?? 0));
@@ -34,7 +36,7 @@ if ($batchId > 0) {
         $totalPages = max(1, (int) ceil($totalCandidates / 50));
         if ($pageNumber > $totalPages) $pageNumber = $totalPages;
         $offset = ($pageNumber - 1) * 50;
-        $candidateQuery = $pdo->prepare("SELECT id,source_record_key,locality_type,name_bn,name_en,source_code,parent_source_key,validation_status,validation_message,matched_locality_id FROM locality_import_candidates WHERE {$where} ORDER BY id ASC LIMIT 50 OFFSET {$offset}");
+        $candidateQuery = $pdo->prepare("SELECT id,source_record_key,locality_type,name_bn,name_en,source_code,{$codeSystemSelect},parent_source_key,validation_status,validation_message,matched_locality_id FROM locality_import_candidates WHERE {$where} ORDER BY id ASC LIMIT 50 OFFSET {$offset}");
         $candidateQuery->execute($params);
         $candidates = $candidateQuery->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -46,6 +48,23 @@ $baseUrl = 'locality-import.php?batch=' . $batchId;
 </style></head><body class="admin-module-page"><?php admin_render_header($user, 'জাতীয় এলাকার ডেটা আমদানি যাচাই', 'locality-import'); ?><main class="wrap" id="admin-main-content">
 <h1>জাতীয় এলাকার ডেটা আমদানি যাচাই</h1>
 <p class="muted">এটি কেবল CLI-তে তৈরি করা Import Preview দেখায়। এই পৃষ্ঠা canonical community_localities টেবিলে কোনো তথ্য যোগ বা পরিবর্তন করে না। উৎসের লাইসেন্স ও প্রশাসনিক সম্পর্ক যাচাই না হওয়া পর্যন্ত কোনো রেকর্ড প্রকাশিত হবে না।</p>
+<section class="panel">
+<h2>সরকারি Geocode উৎস ও প্রশাসনিক কাঠামো</h2>
+<p class="muted">BGISP-এর সরকারি পোর্টালে Division থেকে Village পর্যন্ত hierarchical geocode নির্বাচন, map filtering এবং Excel download সুবিধা বর্ণিত আছে। প্রকৃত Export ফাইল সংগ্রহ না করে কোনো API বা ডেটা-স্কিমা অনুমান করা হবে না।</p>
+<div class="grid">
+<div class="metric"><strong>BGISP</strong><small><a href="https://gis.gov.bd/" target="_blank" rel="noopener noreferrer">সরকারি GIS Platform ↗</a></small></div>
+<div class="metric"><strong>BBS</strong><small><a href="https://bbs.gov.bd/pages/static-pages/6922dce2933eb65569e128ee" target="_blank" rel="noopener noreferrer">Geocode / Code Classification ↗</a></small></div>
+<div class="metric"><strong>BBS Guide</strong><small><a href="https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bbs/2026/4/ffc348ca-0f64-4883-a727-c8a739fe1842.pdf" target="_blank" rel="noopener noreferrer">২০২৬ Geocode নির্দেশিকা ↗</a></small></div>
+<div class="metric"><strong>সতর্কতা</strong><small>BGISP Export এখনো এই সিস্টেমে সংযুক্ত/যাচাইকৃত নয়</small></div>
+</div>
+<h3>BBS Geocode স্তর</h3>
+<div class="table-wrap"><table><thead><tr><th>স্তর</th><th>কোডের অংশ</th><th>মোট দৈর্ঘ্য</th></tr></thead><tbody>
+<tr><td>বিভাগ</td><td>২ digit</td><td>২</td></tr><tr><td>জেলা (Zila)</td><td>২ digit</td><td>৪</td></tr>
+<tr><td>উপজেলা / থানা / পৌরসভা / সিটি কর্পোরেশন</td><td>২ digit</td><td>৬</td></tr>
+<tr><td>ইউনিয়ন / ওয়ার্ড</td><td>২ digit</td><td>৮</td></tr><tr><td>মৌজা / মহল্লা</td><td>৩ digit</td><td>১১</td></tr>
+</tbody></table></div>
+<p class="muted">কোড string হিসেবে সংরক্ষিত হবে, যাতে শুরুতে থাকা শূন্য বাদ না যায়। BBS ২০২৬ নির্দেশিকার প্রদর্শিত ১১ digit কাঠামো মৌজা/মহল্লা পর্যন্ত; আলাদা Village code segment এই নির্দেশিকায় নির্দিষ্ট নেই। তাই Village identifier BGISP বা অন্য যাচাইকৃত উৎস থেকে আলাদাভাবে নিতে হবে। BBS, BGISP, National Portal ও source-native code কখনো একত্র বা পরস্পরের বিকল্প করা হবে না।</p>
+</section>
 <section class="panel"><h2>সাম্প্রতিক Preview Batch</h2><div class="table-wrap"><table><thead><tr><th>Batch</th><th>উৎস</th><th>Version</th><th>রেকর্ড</th><th>Valid / Warning</th><th>Duplicate / Invalid</th><th>License</th><th>অবস্থা</th><th></th></tr></thead><tbody>
 <?php foreach ($batchRows as $batch): ?><tr>
 <td>#<?= (int) $batch['id'] ?><br><small><?= li_e($batch['created_at']) ?></small></td>
@@ -74,11 +93,11 @@ $baseUrl = 'locality-import.php?batch=' . $batchId;
 <form class="filter" method="get"><input type="hidden" name="batch" value="<?= (int) $batchId ?>"><label for="status">Validation filter</label><select id="status" name="status">
 <?php foreach ($allowedFilters as $option): ?><option value="<?= li_e($option) ?>"<?= $filter === $option ? ' selected' : '' ?>><?= li_e($option) ?></option><?php endforeach; ?>
 </select><button class="btn" type="submit">ফিল্টার</button></form>
-<div class="table-wrap"><table><thead><tr><th>Source key</th><th>ধরন</th><th>বাংলা / English নাম</th><th>Code</th><th>Parent source key</th><th>Validation</th></tr></thead><tbody>
+<div class="table-wrap"><table><thead><tr><th>Source key</th><th>ধরন</th><th>বাংলা / English নাম</th><th>Code system / Code</th><th>Parent source key</th><th>Validation</th></tr></thead><tbody>
 <?php foreach ($candidates as $candidate): ?><tr>
 <td><?= li_e($candidate['source_record_key']) ?></td><td><?= li_e($candidate['locality_type']) ?></td>
 <td><?= li_e($candidate['name_bn']) ?><br><small><?= li_e($candidate['name_en']) ?></small></td>
-<td><?= li_e($candidate['source_code']) ?></td><td><?= li_e($candidate['parent_source_key']) ?></td>
+<td><?= li_e($candidate['source_code_system']) ?><br><small><?= li_e($candidate['source_code']) ?></small></td><td><?= li_e($candidate['parent_source_key']) ?></td>
 <td><span class="pill <?= in_array($candidate['validation_status'], ['invalid','duplicate_batch','duplicate_existing'], true) ? 'invalid' : ($candidate['validation_status'] === 'valid' ? 'good' : 'warning') ?>"><?= li_e($candidate['validation_status']) ?></span><br><small><?= li_e($candidate['validation_message']) ?></small></td>
 </tr><?php endforeach; ?>
 <?php if (!$candidates): ?><tr><td colspan="6">এই ফিল্টারে কোনো রেকর্ড পাওয়া যায়নি।</td></tr><?php endif; ?>

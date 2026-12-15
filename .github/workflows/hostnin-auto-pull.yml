@@ -62,6 +62,12 @@ jobs:
       - name: Block deployment on read-only database preflight regressions
         run: bash tests/database-preflight-contract.sh
 
+      - name: Block deployment on BBS geocode regressions
+        shell: bash
+        run: |
+          php tests/bbs-geocode-contract.php
+          php tests/locality-import-preview-contract.php
+
       - name: Block deployment on SEO regressions
         shell: bash
         run: bash tests/seo-contract.sh

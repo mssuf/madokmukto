@@ -37,13 +37,15 @@ function locality_import_parent_key(array $record, string $type): string
     $flatKeysByType = [
         'district' => ['divisionKey'],
         'upazila' => ['zillaKey', 'districtKey'],
+        'thana' => ['zillaKey', 'districtKey'],
+        'metropolitan_thana' => ['zillaKey', 'districtKey'],
         'city_corporation' => ['zillaKey', 'districtKey'],
         'municipality' => ['upazilaKey', 'zillaKey', 'districtKey'],
         'union' => ['upazilaKey'],
-        'ward' => ['unionKey', 'municipalityKey', 'cityCorporationKey'],
+        'ward' => ['unionKey', 'municipalityKey', 'cityCorporationKey', 'thanaKey', 'metropolitanThanaKey'],
         'mouza' => ['wardKey', 'unionKey'],
         'village' => ['mouzaKey', 'wardKey', 'unionKey'],
-        'neighbourhood' => ['wardKey', 'mouzaKey', 'municipalityKey', 'cityCorporationKey'],
+        'neighbourhood' => ['wardKey', 'mouzaKey', 'municipalityKey', 'cityCorporationKey', 'thanaKey', 'metropolitanThanaKey'],
     ];
 
     // Some publishers flatten relations into direct keys. When no explicit

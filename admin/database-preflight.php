@@ -7,9 +7,10 @@ require_once dirname(__DIR__) . '/includes/admin_layout.php';
 $user = admin_require_login();
 admin_require_permission($user, 'database.manage');
 
-$pdo = admin_pdo();
 $checks = [];
 $errors = [];
+$failureStage = 'database connection';
+$failureReference = substr(hash('sha256', uniqid('', true)), 0, 12);
 
 function db_preflight_table_exists(PDO $pdo, string $table): bool
 {
@@ -31,10 +32,13 @@ function db_preflight_add(array &$checks, string $label, bool $ready, string $de
 }
 
 try {
+    $pdo = admin_pdo();
+    $failureStage = 'database connection metadata';
     $driver = (string) $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
     $serverVersion = (string) $pdo->getAttribute(PDO::ATTR_SERVER_VERSION);
     db_preflight_add($checks, 'Database connection', $driver === 'mysql', $driver === 'mysql' ? 'MySQL/MariaDB connection established; server version ' . $serverVersion : 'Unexpected database driver: ' . $driver);
 
+    $failureStage = 'initial application schema';
     $baseTables = [
         'admin_users', 'audit_logs', 'site_settings', 'pages', 'news_posts',
         'activities', 'members', 'volunteers', 'donations', 'finance_transactions', 'contact_messages',
@@ -45,16 +49,26 @@ try {
     }
     db_preflight_add($checks, 'Initial application schema', count($missingBase) === 0, $missingBase ? 'Missing tables: ' . implode(', ', $missingBase) : count($baseTables) . ' required tables are present.');
 
+    $failureStage = 'canonical locality schema';
     $localityExists = db_preflight_table_exists($pdo, 'community_localities');
     db_preflight_add($checks, 'Canonical locality table', $localityExists, $localityExists ? 'community_localities exists; rows were not read or changed.' : 'community_localities table is missing.');
 
+    $failureStage = 'migration tracking schema';
     $migrationTable = db_preflight_table_exists($pdo, 'schema_migrations');
     $applied = [];
+    $migrationTrackingReady = false;
     if ($migrationTable) {
-        $applied = $pdo->query('SELECT version FROM schema_migrations')->fetchAll(PDO::FETCH_COLUMN);
+        $migrationColumns = db_preflight_columns($pdo, 'schema_migrations');
+        if (in_array('version', $migrationColumns, true)) {
+            $applied = $pdo->query('SELECT version FROM schema_migrations')->fetchAll(PDO::FETCH_COLUMN);
+            $migrationTrackingReady = true;
+        }
     }
-    db_preflight_add($checks, 'Migration tracking', $migrationTable, $migrationTable ? count($applied) . ' migration version records found.' : 'schema_migrations is absent; no migration record was created.');
+    db_preflight_add($checks, 'Migration tracking', $migrationTrackingReady, !$migrationTable
+        ? 'schema_migrations is absent; no migration record was created.'
+        : ($migrationTrackingReady ? count($applied) . ' migration version records found.' : 'schema_migrations exists but its required version column is missing.'));
 
+    $failureStage = 'Migration 029 locality schema';
     $locality029Ready = false;
     if ($localityExists) {
         $columns = db_preflight_columns($pdo, 'community_localities');
@@ -82,23 +96,59 @@ try {
     }
     db_preflight_add($checks, 'Migration 029 tracking record', in_array('029', $applied, true), in_array('029', $applied, true) ? '029 is recorded in schema_migrations.' : '029 is not recorded in schema_migrations.');
 
+    $failureStage = 'Migration 030 staging schema';
     $batchExists = db_preflight_table_exists($pdo, 'locality_import_batches');
     $candidateExists = db_preflight_table_exists($pdo, 'locality_import_candidates');
     $locality030Ready = $batchExists && $candidateExists;
     db_preflight_add($checks, 'Migration 030 staging tables', $locality030Ready, 'locality_import_batches: ' . ($batchExists ? 'present' : 'missing') . '; locality_import_candidates: ' . ($candidateExists ? 'present' : 'missing') . '.');
     db_preflight_add($checks, 'Migration 030 tracking record', in_array('030', $applied, true), in_array('030', $applied, true) ? '030 is recorded in schema_migrations.' : '030 is not recorded in schema_migrations.');
+    
+    $failureStage = 'Migration 031 BBS/BGISP schema';
+    $locality031Ready = false;
+    if ($localityExists && $candidateExists) {
+        $localityColumns = db_preflight_columns($pdo, 'community_localities');
+        $candidateColumns = db_preflight_columns($pdo, 'locality_import_candidates');
+        $typeStmt = $pdo->prepare("SELECT COLUMN_TYPE FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'community_localities' AND column_name = 'locality_type'");
+        $typeStmt->execute();
+        $typeDefinition = (string) $typeStmt->fetchColumn();
+        $locality031Ready = in_array('code_system', $localityColumns, true)
+            && in_array('source_code_system', $candidateColumns, true)
+            && strpos($typeDefinition, "'thana'") !== false
+            && strpos($typeDefinition, "'metropolitan_thana'") !== false;
+    }
+    db_preflight_add($checks, 'Migration 031 BBS/BGISP geocode schema', $locality031Ready, $locality031Ready
+        ? 'Distinct code-system fields and BBS Thana / Metropolitan Thana types are present.'
+        : 'Required code-system columns or BBS Thana locality types are missing.');
+    db_preflight_add($checks, 'Migration 031 tracking record', in_array('031', $applied, true), in_array('031', $applied, true) ? '031 is recorded in schema_migrations.' : '031 is not recorded in schema_migrations.');
 
-    $backupTablesReady = db_preflight_table_exists($pdo, 'backup_operations') && db_preflight_table_exists($pdo, 'backup_restore_tests');
+    $failureStage = 'backup and restore evidence schema';
+    $backupOperationsExists = db_preflight_table_exists($pdo, 'backup_operations');
+    $backupRestoreTestsExists = db_preflight_table_exists($pdo, 'backup_restore_tests');
+    $backupTablesReady = $backupOperationsExists && $backupRestoreTestsExists;
     $backupEvidence = 'Backup evidence tables are missing.';
     if ($backupTablesReady) {
-        $verifiedCount = (int) $pdo->query("SELECT COUNT(*) FROM backup_operations WHERE status = 'verified'")->fetchColumn();
-        $restorePassCount = (int) $pdo->query("SELECT COUNT(*) FROM backup_restore_tests WHERE result = 'passed' AND environment_type = 'isolated_staging'")->fetchColumn();
-        $backupEvidence = 'Recorded metadata: ' . $verifiedCount . ' verified backup row(s), ' . $restorePassCount . ' passed restore-test row(s). This page cannot verify archive bytes or independently prove a restore.';
+        $backupColumns = db_preflight_columns($pdo, 'backup_operations');
+        $restoreColumns = db_preflight_columns($pdo, 'backup_restore_tests');
+        $missingBackupColumns = array_values(array_diff(['status'], $backupColumns));
+        $missingRestoreColumns = array_values(array_diff(['result', 'environment_type'], $restoreColumns));
+        if ($missingBackupColumns || $missingRestoreColumns) {
+            $backupTablesReady = false;
+            $details = [];
+            if ($missingBackupColumns) $details[] = 'backup_operations missing columns: ' . implode(', ', $missingBackupColumns);
+            if ($missingRestoreColumns) $details[] = 'backup_restore_tests missing columns: ' . implode(', ', $missingRestoreColumns);
+            $backupEvidence = 'Backup evidence tables exist but their schema is incomplete: ' . implode('; ', $details) . '.';
+        } else {
+            $verifiedCount = (int) $pdo->query("SELECT COUNT(*) FROM backup_operations WHERE status = 'verified'")->fetchColumn();
+            $restorePassCount = (int) $pdo->query("SELECT COUNT(*) FROM backup_restore_tests WHERE result = 'passed' AND environment_type = 'isolated_staging'")->fetchColumn();
+            $backupEvidence = 'Recorded metadata: ' . $verifiedCount . ' verified backup row(s), ' . $restorePassCount . ' passed restore-test row(s). This page cannot verify archive bytes or independently prove a restore.';
+        }
     }
     db_preflight_add($checks, 'Backup / restore evidence records', $backupTablesReady, $backupEvidence);
 } catch (Throwable $exception) {
-    error_log('Madokmukto database preflight failed: ' . $exception->getMessage());
-    $errors[] = 'Database preflight could not complete. Check the private server error log; no database changes were made.';
+    error_log('Madokmukto database preflight failed ref=' . $failureReference . ' stage=' . $failureStage
+        . ' type=' . get_class($exception) . ' message=' . str_replace(["\\r", "\\n"], ' ', $exception->getMessage())
+        . ' file=' . $exception->getFile() . ' line=' . $exception->getLine());
+    $errors[] = 'Database preflight could not complete at ' . $failureStage . '. Reference: ' . $failureReference . '. No database changes were made.';
 }
 
 $readyCount = 0;
