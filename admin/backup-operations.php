@@ -96,7 +96,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $complete = backup_ops_has_required_coverage($backup);
                     if (!$complete || !(int)$backup['is_encrypted'] || !(int)$backup['is_offsite']
                         || (int)$backup['archive_size_bytes'] < 1 || !preg_match('/^[a-f0-9]{64}$/', (string)$backup['checksum_sha256'])) {
-                        throw new InvalidArgumentException('Verified করতে Database, application files, uploads, private evidence, server config, encryption, offsite copy, archive size এবং SHA-256 checksum আবশ্যক।');
+                        throw new InvalidArgumentException('নির্বাচিত Backup type-এর প্রয়োজনীয় coverage, encryption, offsite copy, archive size এবং SHA-256 checksum পূরণ করতে হবে।');
                     }
                     $newStatus = 'verified';
                     $auditAction = 'backup_inventory_verified';
