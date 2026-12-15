@@ -86,3 +86,11 @@ Baseline: `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
 - [ ] Expand authenticated RBAC/CSRF/upload and finance-integrity integration tests.
 - [ ] Complete Bangladesh locality source/license/coverage matrix and staged parent-link validation; no canonical Production import.
 - [ ] Continue mobile-first public-site/accessibility review and preview milestones.
+
+
+## Latest Production Preflight — 2026-12-15
+- [x] Confirm post-PR #29 report: 4/5 checks ready; 32 migration version records; failure at `migration tracking schema`, reference `e5ab85a53fab`; no DB changes.
+- [x] Open PR #31 with 15 read-only diagnostic stages for migration tracking table/column/version retrieval and result handling.
+- [ ] Complete PR #31 review and CI, merge and deploy; then request a fresh authenticated Preflight report.
+- [ ] Do not run migrations 029–033 without separate approval and independently verified encrypted backup/checksum/isolated restore evidence.
+- [x] SEO audit run [49529399584](https://github.com/mssuf/madokmukto/actions/runs/49529399584) completed successfully.
