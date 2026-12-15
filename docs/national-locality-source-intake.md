@@ -36,3 +36,12 @@ After inspecting the exact official export headers and codebook, create a source
 - Preview batches remain isolated. No canonical write, production publication or legacy-row replacement is part of source intake.
 
 This inspector is a metadata gate, not a source adapter or an assertion that any national dataset has been obtained or imported.
+
+
+## Independent village-level candidate (not an official government publication)
+
+The public release `data-2026.08.04` from https://github.com/montasim/bangladesh-location-registry advertises a broader government-source-derived registry, including villages, rural/urban wards, metropolitan thanas and paurashavas. Its JSONL archive metadata lists 8,825,445 bytes and publisher-declared SHA-256 `a2121917f5303560add8a4d11b404f4b0b8fcb457f926637163441906695308f`.
+
+The publisher's manifests report 90,049 villages, 41,553 rural wards, 3,142 urban wards, 105 metropolitan thanas, 4,762 unions and 14 unresolved union rows. These are snapshot claims, not independently verified counts. The publisher explicitly describes the project as independent, not a Government of Bangladesh publication or endorsement. Its code MIT licence does not grant blanket rights over underlying government data; source-specific terms remain applicable.
+
+The release archive has not been downloaded or checksum-verified here. The current inspector supports CSV, JSONL/NDJSON and XLSX, not `.tar.zst`. Treat this release as a candidate for source evaluation and isolated preview only. Do not promote it to Production until the archive digest, actual payload, source-level provenance, source terms, unresolved relationships and existing Gauripur records have been independently reconciled.
