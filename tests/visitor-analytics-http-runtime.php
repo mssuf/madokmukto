@@ -225,7 +225,8 @@ try {
     // Authenticated report, period filters, live JSON and CSV export.
     $report = $request('/admin/analytics.php?period=day', $admin);
     if ($report['status'] !== 200 || strpos($report['body'], '/analytics-ci-current') === false
-        || strpos($report['body'], 'Page Views') === false || strpos($report['body'], 'facebook.com') === false) {
+        || strpos($report['body'], 'Page Views') === false || strpos($report['body'], 'facebook.com') === false
+        || strpos($report['body'], '<th>ধরন</th>') === false || strpos($report['body'], '<th>মাধ্যম</th>') === false) {
         throw new RuntimeException('Authenticated daily analytics report did not render its current fixture.');
     }
     $all = $request('/admin/analytics.php?period=all', $admin);
