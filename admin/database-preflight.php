@@ -63,15 +63,38 @@ try {
         'detail' => $databaseConnectionDetail,
     ];
 
-    $failureStage = 'initial application schema';
+    $failureStage = 'initial application schema metadata query';
     $baseTables = [
         'admin_users', 'audit_logs', 'site_settings', 'pages', 'news_posts',
         'activities', 'members', 'volunteers', 'donations', 'finance_transactions', 'contact_messages',
     ];
+    // Read the required table inventory in one metadata-only query. This avoids
+    // issuing eleven separate prepared statements during the first schema check.
+    $baseTableStatement = $pdo->query(
+        'SELECT TABLE_NAME FROM information_schema.tables WHERE TABLE_SCHEMA = DATABASE()'
+    );
+
+    $failureStage = 'initial application schema metadata fetch';
+    if (!($baseTableStatement instanceof PDOStatement)) {
+        throw new RuntimeException('Initial schema metadata query did not return a statement.');
+    }
+    $presentTableNames = $baseTableStatement->fetchAll(PDO::FETCH_COLUMN);
+    if (!is_array($presentTableNames)) {
+        throw new RuntimeException('Initial schema metadata fetch did not return a table list.');
+    }
+
+    $failureStage = 'initial application schema metadata normalization';
+    $presentBaseTables = array_fill_keys(array_map('strval', $presentTableNames), true);
+
+    $failureStage = 'initial application schema missing-table evaluation';
     $missingBase = [];
     foreach ($baseTables as $table) {
-        if (!db_preflight_table_exists($pdo, $table)) $missingBase[] = $table;
+        if (!isset($presentBaseTables[$table])) {
+            $missingBase[] = $table;
+        }
     }
+
+    $failureStage = 'initial application schema result append';
     db_preflight_add($checks, 'Initial application schema', count($missingBase) === 0, $missingBase ? 'Missing tables: ' . implode(', ', $missingBase) : count($baseTables) . ' required tables are present.');
 
     $failureStage = 'canonical locality schema';

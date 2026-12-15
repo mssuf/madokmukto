@@ -1,5 +1,12 @@
 # Master Changelog
 
+## 2026-12-15 — Production Preflight follow-up (in progress)
+
+- Received a fresh authenticated Preflight failure at `initial application schema`, reference `12bf7a74a8ea`; the operator reported no database changes.
+- Repository inspection found eleven sequential prepared table-existence lookups in the initial schema check. The planned fix consolidates this into one read-only `information_schema.tables` inventory query and isolates query, fetch, normalization, missing-table evaluation and result append stages.
+- This is a diagnostic/resilience change, not a confirmed root-cause fix until Production Preflight is re-run.
+
+
 ## 2026-12-15 — Verified baseline
 
 - Merged PR #22, splitting Production Database Preflight's connection-check rendering into evaluation, detail preparation and record append diagnostic stages.

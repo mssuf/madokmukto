@@ -1,12 +1,13 @@
 # Next Tasks
 
 Updated: 2026-12-15  
-Baseline: `f61867e77d1c8664391717c665f6fd63deb98794`
+Baseline: `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
 
 ## P0 — Confirm Preflight diagnosis
-- [ ] Ask operator to refresh the authenticated Database Preflight page after PR #22 deployment.
-- [ ] Record ready count, exact failure stage and reference ID only; never request credentials.
-- [ ] If failure persists, inspect only the newly isolated stage and add a safe reproducible test.
+- [x] Confirm latest authenticated Production Preflight report: failure at `initial application schema`, reference `12bf7a74a8ea`; operator reports no database changes.
+- [x] Inspect the current `admin/database-preflight.php` path and existing read-only contract test.
+- [ ] Merge and deploy the new single-query schema diagnostic, then capture the next exact failure stage/reference.
+- [ ] If metadata query fails in Production, correlate the reference with private hosting error logs; never request credentials or database names.
 
 ## P0 — Backup and migration safety
 - [ ] Specify actual backup archive format, encryption-at-rest, checksum manifest and retention policy.

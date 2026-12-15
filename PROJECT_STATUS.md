@@ -4,7 +4,7 @@
 **Repository:** `mssuf/madokmukto`  
 **Production:** https://madokmuktofoundation.com/  
 **Default branch:** `main`  
-**Verified main commit:** `f61867e77d1c8664391717c665f6fd63deb98794`
+**Verified main commit:** `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
 
 ## Current state
 
@@ -20,7 +20,7 @@
 - Production DB migrations 029–033 have **not** been confirmed applied. Do not assume schema changes are live.
 - Migration 029/030/031 are protected by a server-side configuration gate. The gate is disabled by default; do not enable it without independently verified encrypted backup archive, SHA-256 evidence, isolated restore proof and explicit migration approval.
 - Backup Operations metadata is not evidence that an actual backup archive exists or can be restored.
-- Production preflight previously reached PDO connection, server-version and active-database selection, then failed during connection-check rendering. PR #22 split that stage into smaller diagnostic steps. A fresh authenticated preflight result is still required to verify the next stage.
+- Production preflight now reports failure at `initial application schema` (reference `12bf7a74a8ea`). The operator reports no database changes. The next code change is designed to consolidate the required base-table inventory into one read-only metadata query and split query/fetch/normalization/evaluation/append diagnostics. Root cause is not yet confirmed.
 - The latest deployment smoke tests do not prove authenticated Admin CRUD, full RBAC, finance integrity, or database migration state.
 - Google PageSpeed mobile workflow completed in needs_api_key mode; no Lighthouse scores were produced.
 
