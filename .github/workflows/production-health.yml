@@ -63,6 +63,20 @@ jobs:
             echo "PASS: $page HTTP 200 and baseline security headers"
           done
 
+      - name: Verify private GeoIP database artifacts are not web-accessible
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://madokmuktofoundation.com"
+          for path in /storage/geoip/dbip-bangladesh.version /storage/geoip/dbip-bangladesh.bin; do
+            status="$(curl --silent --show-error --max-time 25 --output /dev/null --write-out '%{http_code}' "$base$path")"
+            if [[ "$status" != "403" && "$status" != "404" ]]; then
+              echo "::error::Private GeoIP artifact $path returned HTTP $status; expected 403 or 404."
+              exit 1
+            fi
+            echo "PASS: $path is not publicly accessible (HTTP $status)"
+          done
+
       - name: Verify branded favicon asset and page integration
         shell: bash
         run: |
