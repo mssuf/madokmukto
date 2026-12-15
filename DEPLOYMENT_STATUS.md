@@ -66,3 +66,11 @@ Use the approved HostNin deployment workflow and repository history for code rol
 - Responsive browser QA was skipped because no approved staging URL was configured. Production smoke is route/transport evidence only, not authenticated Admin acceptance.
 - PR #29 is deployed. The earlier Production Preflight report (3/4 checks, failure at `canonical locality schema`, reference `3d884d4a2e92`) predates this deployment. A fresh authenticated Preflight run is needed.
 - No Production database migration, import, backup/restore or data mutation was performed.
+
+
+## Latest Production Preflight — 2026-12-15
+
+- New operator report after PR #29 deployment: 4/5 checks ready; connection, initial schema, canonical locality table and migration tracking (32 records) are ready.
+- Preflight completion fails at `migration tracking schema`, reference `e5ab85a53fab`. No database changes were made.
+- PR #31 contains the next read-only diagnostic refinement and is not yet merged/deployed. Do not rerun Preflight until it is deployed.
+- Production migration state and backup/restore evidence remain unverified.
