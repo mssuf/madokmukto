@@ -31,7 +31,7 @@ function madokmukto_geoip_database_ready(string $path = ''): bool
  * Returns only approximate Bangladesh region/city labels; never returns the queried IP.
  * The optional path parameter exists for deterministic isolated tests.
  */
-function madokmukto_geoip_lookup(string $ip, string $path = ''): ?array
+function madokmukto_geoip_lookup(string $ip, string $path = '')
 {
     if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) return null;
     $packedIp = @inet_pton($ip);
