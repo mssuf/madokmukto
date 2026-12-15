@@ -52,3 +52,13 @@ The latest operator-supplied authenticated Production report is 3/4 checks ready
 - Main commit `1a691d1c96a6ab72b1ea9e8adb351e1d5fa71a15` was deployed by HostNin run `49527234128`; PHP syntax/integration run `49527234005` passed.
 - Subsequent Production availability/security smoke run `49527446029` passed. The earlier HTTP 401 in run `49527187617` was transient from the available evidence; its infrastructure cause is not known.
 - Latest operator Preflight is 3/4 ready and fails at `canonical locality schema`, reference `3d884d4a2e92`. PR #29 adds read-only stage isolation; CI/review/deployment and a new Production retest are pending.
+
+
+## 2026-12-15 — Roadmap update after PR #34
+
+1. P0: rerun authenticated Production Database Preflight after PR #34 deployment and capture ready count, exact Migration 029 substage and reference.
+2. P0: keep migrations 029–033 blocked until actual encrypted backup archive, checksum and isolated restore evidence exist and separate explicit approval is granted.
+3. P1: finish PR #33 CI and review for rate-limit-aware SEO live-audit retries; retain strict HTTP 200 and safe logging.
+4. P1: maintain public feature and Admin module status matrices; distinguish source/CI coverage from verified Production ACTIVE state.
+5. P1: continue mobile-first public journey and Admin acceptance testing; use the successful configured responsive browser QA as baseline, not full-site certification.
+6. P2: verify PageSpeed scores only after approved API configuration; no score is claimed from a workflow success alone.
