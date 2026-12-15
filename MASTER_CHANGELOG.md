@@ -61,3 +61,11 @@ Historical code presence does not prove the corresponding Production database mi
 - New operator Preflight report: 4/5 checks ready; 32 migration version records displayed; completion fails at `migration tracking schema`, reference `e5ab85a53fab`.
 - Opened PR #31 to split migration tracking metadata queries, version record retrieval, normalization, evaluation, detail preparation and direct append into 15 explicit read-only diagnostic stages.
 - PR #31 CI/review and deployment are pending. No Production DB writes or migrations performed.
+
+
+## 2026-12-15 — PR #31 merged
+
+- Merged PR #31 as `d0fc966414b0309f39c8676b9c3850a3b85c5121` to isolate migration tracking table, column, version-record, evaluation and result stages.
+- Database Preflight Safety and 26-job PHP/integration workflow passed. Code Review reported no major issues; automated security-review setup failed, with manual static review completed before merge.
+- HostNin deployment run `49532455126` and main PHP workflow `49532455249` were queued at this entry; deployment is pending verification.
+- PR #32 contains the subsequent curl transfer-exit reliability fix; 26-job workflow passed, review pending.
