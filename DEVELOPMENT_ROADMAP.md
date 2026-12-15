@@ -86,3 +86,10 @@ The latest operator-supplied authenticated Production report is 3/4 checks ready
 - PR #32 merged as `993dbe8843830d027be875a901b7359f8a1434e8`; curl's nonzero transfer status is now independently enforced, even if HTTP reports 200.
 - CI passed 26/26 jobs and Code Review found no major issues. PR #28 was closed as superseded.
 - Verify HostNin deployment, main PHP workflow and Production smoke before considering this workflow update released.
+
+
+## 2026-12-15 — Deployment verification complete
+
+- PR #31 deployed successfully (HostNin [49532455126](https://github.com/mssuf/madokmukto/actions/runs/49532455126)); main PHP/integration [49532455249](https://github.com/mssuf/madokmukto/actions/runs/49532455249) passed.
+- PR #32 deployed successfully (HostNin [49532676085](https://github.com/mssuf/madokmukto/actions/runs/49532676085)); Production smoke [49532676161](https://github.com/mssuf/madokmukto/actions/runs/49532676161) passed.
+- Next P0 action: run a fresh authenticated Production Database Preflight and continue from the exact stage/reference. No migration is authorized.
