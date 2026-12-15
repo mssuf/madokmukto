@@ -50,3 +50,13 @@ Follow the repository's Master Development Command: inspect before changing, pre
 - Main commit `1a691d1c96a6ab72b1ea9e8adb351e1d5fa71a15` was deployed by HostNin run `49527234128`; PHP syntax/integration run `49527234005` passed.
 - Subsequent Production availability/security smoke run `49527446029` passed. The earlier HTTP 401 in run `49527187617` was transient from the available evidence; its infrastructure cause is not known.
 - Latest operator Preflight is 3/4 ready and fails at `canonical locality schema`, reference `3d884d4a2e92`. PR #29 adds read-only stage isolation; CI/review/deployment and a new Production retest are pending.
+
+
+## Authoritative continuation — 2026-12-15 (after PR #34)
+
+- Current `main`: `300cdd02720610f2c7b99a5791590b51662a6dd9`.
+- PR #34 merged Migration 029 read-only diagnostic isolation. HostNin deployment run `49547377699` succeeded; PHP/integration run `49547377734` passed 26/26 jobs; Production availability/security smoke run `49547536557` succeeded.
+- Production responsive browser QA completed successfully in the same 26-job workflow. This is workflow evidence for the configured routes, not a claim that every public feature is fully active.
+- Latest operator-supplied Preflight report (before PR #34 deployment): 5/6 checks ready; failure at `Migration 029 locality schema`, reference `c256f8f012a2`; no database changes. Re-run the authenticated Preflight after PR #34 deployment to identify the isolated substage.
+- Migrations 029–033 remain unconfirmed in Production. No migration/import/DDL/DML/backup/restore was performed.
+- PR #33 remains open for SEO live-audit retry/backoff diagnostics; latest head CI and review are pending.
