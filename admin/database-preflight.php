@@ -311,8 +311,15 @@ try {
             : implode('; ', $parts);
     }
 
+    // Append this result directly, matching the earlier verified schema-result
+    // path. This keeps the Migration 029 result independent from the shared
+    // typed helper while the Production append failure is being isolated.
     $failureStage = 'Migration 029 schema result append';
-    db_preflight_add($checks, 'Migration 029 schema prerequisites/result', $locality029Ready, $locality029Detail);
+    $checks[] = [
+        'label' => 'Migration 029 schema prerequisites/result',
+        'ready' => $locality029Ready,
+        'detail' => $locality029Detail,
+    ];
 
     $failureStage = 'Migration 029 tracking record evaluation';
     $locality029Tracked = in_array('029', $applied, true);
