@@ -16,6 +16,7 @@ $databaseUpdate = $read('admin/database-update.php');
 $navigation = $read('includes/admin_layout.php');
 $publicSections = $read('includes/public_sections.php');
 $publicApi = $read('locality-options.php');
+$submit = $read('community-submit.php');
 $checks = [
     [$script, "if (PHP_SAPI !== 'cli')", 'CLI-only import runner'],
     [$script, "require_once dirname(__DIR__) . '/includes/bbs-geocode.php'", 'BBS geocode validation is loaded'],
@@ -51,7 +52,7 @@ $checks = [
     [$publicApi, 'LIMIT 1001', 'public locality endpoint caps descendant response'],
     [$publicApi, 'LIMIT 20', 'public division response is bounded'],
     [$publicApi, "'metropolitan_thana'", 'public selector accepts metropolitan thana as an administrative root'],
-    [$publicApi, "if ($mode === 'roots')", 'public locality API provides searchable administrative roots'],
+    [$publicApi, 'if ($mode === \'roots\')', 'public locality API provides searchable administrative roots'],
     [$publicApi, "parent_id IS NULL AND locality_type IN ('union','municipality')", 'legacy root fallback is limited to registered top-level unions and municipalities'],
     [$publicApi, "name_bn LIKE ? OR name_en LIKE ?", 'public administrative root search uses bound parameters'],
     [$publicApi, 'LIMIT 1001', 'public root search is bounded'],
