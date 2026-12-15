@@ -43,7 +43,7 @@ fetch_http_200() {
 
     # Retry transient transport failures and server errors with bounded
     # exponential backoff. Do not retry authentication/client errors.
-    if { [[ "$curl_exit" -ne 0 && -z "$status" ]] || [[ "$status" =~ ^5[0-9][0-9]$ ]]; } && [[ "$attempt" -lt 4 ]]; then
+    if { [[ "$curl_exit" -ne 0 && ( -z "$status" || "$status" == "000" ) ]] || [[ "$status" =~ ^5[0-9][0-9]$ ]]; } && [[ "$attempt" -lt 4 ]]; then
       retry_delay=$((3 * (2 ** attempt)))
       if [[ "$retry_delay" -gt 30 ]]; then retry_delay=30; fi
       echo "WARN: $label had a transient failure (curl exit: $curl_exit; HTTP: ${status:-unavailable}); retrying after ${retry_delay}s."
