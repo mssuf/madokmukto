@@ -63,14 +63,15 @@ if (PHP_SAPI !== 'cli'
             $visitorHash = hash('sha256', $visitorToken);
             $pdo = require __DIR__ . '/db.php';
             $pdo->exec("SET time_zone = '+06:00'");
-            $event = $pdo->prepare('INSERT INTO visitor_events (visitor_hash, page_path, source_type, source_name, source_medium, visited_at) VALUES (?, ?, ?, ?, ?, NOW())');
+            $event = $pdo->prepare('INSERT INTO visitor_events (visitor_hash, page_path, visited_at) VALUES (?, ?, NOW())');
+            $event->execute([$visitorHash, $normalizedPath]);
+            $eventId = (int) $pdo->lastInsertId();
             try {
-                $event->execute([$visitorHash, $normalizedPath, $sourceType, substr($sourceName, 0, 120), substr($sourceMedium, 0, 40)]);
-            } catch (PDOException $schemaError) {
-                // Keep legacy tracking functional until the additive source migration is applied.
-                if ($schemaError->getCode() !== '42S22') throw $schemaError;
-                $legacyEvent = $pdo->prepare('INSERT INTO visitor_events (visitor_hash, page_path, visited_at) VALUES (?, ?, NOW())');
-                $legacyEvent->execute([$visitorHash, $normalizedPath]);
+                $sourceInsert = $pdo->prepare('INSERT INTO visitor_event_sources (event_id, source_type, source_name, source_medium) VALUES (?, ?, ?, ?)');
+                $sourceInsert->execute([$eventId, $sourceType, substr($sourceName, 0, 120), substr($sourceMedium, 0, 40)]);
+            } catch (PDOException $sourceSchemaError) {
+                // Older production databases keep counting page views until Migration 032 is applied.
+                if ($sourceSchemaError->getCode() !== '42S02') throw $sourceSchemaError;
             }
             $session = $pdo->prepare(
                 'INSERT INTO visitor_sessions (visitor_hash, first_seen, last_seen, last_path, page_views)
