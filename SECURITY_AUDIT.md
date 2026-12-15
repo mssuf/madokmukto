@@ -22,9 +22,15 @@
 - Full CSRF, XSS, SQL injection, upload validation, session hardening and finance-integrity coverage must be assessed module-by-module; do not mark the whole application audit complete based on a limited gate.
 - PageSpeed/Lighthouse audit did not run because `PAGESPEED_API_KEY` was absent; this is a performance evidence gap, not a security pass.
 
+## Preflight incident — 2026-12-15
+
+- Fresh operator report: `initial application schema`, reference `12bf7a74a8ea`; operator confirms no database changes.
+- The current code performs eleven sequential `information_schema.tables` prepared lookups for the base schema. A change is being prepared to consolidate these into one read-only inventory query and separately label query/fetch/normalization/evaluation/append failures.
+- The actual Production exception is not yet known because approved access to the hosting error log is unavailable. Do not claim a root cause or ask for credentials.
+
 ## Required next actions
 
-1. Verify the next exact failure stage from a fresh authenticated Preflight.
+1. Deploy the diagnostic refinement only after CI and review; then verify the exact next stage from a fresh authenticated Preflight.
 2. Build and test backup/restore evidence in a safe isolated environment.
 3. Add authenticated Admin integration tests using disposable CI credentials/data only.
 4. Re-run security and regression checks after each relevant code change.
