@@ -11,23 +11,52 @@ fetch_http_200() {
   local output="$2"
   local label="$3"
   local headers="$TMP_DIR/response-headers.txt"
-  local status
-  local curl_exit
+  local status=""
+  local curl_exit=0
+  local attempt=0
+  local retry_delay=3
+  local rate_limit_delay
+  local -a rate_limit_backoff=(10 20 30 40)
 
-  set +e
-  status="$(curl --fail --silent --show-error --location --max-time 30 \
-    --retry 5 --retry-all-errors --retry-delay 3 --retry-max-time 90 \
-    --dump-header "$headers" --output "$output" --write-out '%{http_code}' \
-    "$url" 2>"$TMP_DIR/curl-error")"
-  curl_exit=$?
-  set -e
+  while :; do
+    : > "$headers"
+    set +e
+    status="$(curl --fail --silent --show-error --location --max-time 30 \
+      --dump-header "$headers" --output "$output" --write-out '%{http_code}' \
+      "$url" 2>"$TMP_DIR/curl-error")"
+    curl_exit=$?
+    set -e
 
-  if [[ "$curl_exit" -ne 0 || "$status" != "200" ]]; then
+    if [[ "$curl_exit" -eq 0 && "$status" == "200" ]]; then
+      return 0
+    fi
+
+    # Respect rate limiting with a slower backoff instead of repeatedly
+    # retrying HTTP 429 at a fixed three-second interval.
+    if [[ "$status" == "429" && "$attempt" -lt "${#rate_limit_backoff[@]}" ]]; then
+      rate_limit_delay="${rate_limit_backoff[$attempt]}"
+      echo "WARN: $label was rate-limited (HTTP 429); retrying after ${rate_limit_delay}s."
+      sleep "$rate_limit_delay"
+      attempt=$((attempt + 1))
+      continue
+    fi
+
+    # Retry transient transport failures and server errors with bounded
+    # exponential backoff. Do not retry authentication/client errors.
+    if { [[ "$curl_exit" -ne 0 && -z "$status" ]] || [[ "$status" =~ ^5[0-9][0-9]$ ]]; } && [[ "$attempt" -lt 4 ]]; then
+      retry_delay=$((3 * (2 ** attempt)))
+      if [[ "$retry_delay" -gt 30 ]]; then retry_delay=30; fi
+      echo "WARN: $label had a transient failure (curl exit: $curl_exit; HTTP: ${status:-unavailable}); retrying after ${retry_delay}s."
+      sleep "$retry_delay"
+      attempt=$((attempt + 1))
+      continue
+    fi
+
     echo "FAIL: $label failed (curl exit: $curl_exit; final HTTP status: ${status:-unavailable})"
     # Emit only allowlisted transport headers; never print bodies or raw curl diagnostics.
     grep -iE '^(HTTP/|server:|via:|cf-ray:|x-cache:|x-served-by:)' "$headers" | tail -12 || true
     return 1
-  fi
+  done
 }
 
 fetch_http_200 "$BASE_URL/" "$TMP_DIR/home.html" "homepage"
