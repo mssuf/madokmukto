@@ -48,6 +48,7 @@ if (madokmukto_homepage_section_href('unknown', '/') !== '/') throw new RuntimeE
 $navigationPayload['sections']['hero']['visible'] = true;
 $navigationPayload['sections']['about']['visible'] = true;
 $GLOBALS['MADOKMUKTO_HOMEPAGE_PREVIEW_PAYLOAD'] = $navigationPayload;
+if (madokmukto_homepage_section_href('hero', '/') !== '#home') throw new RuntimeException('Visible hero must use its rendered home anchor.');
 if (madokmukto_homepage_section_href('about', 'organization.php') !== '#about') throw new RuntimeException('Visible About section should retain its in-page anchor.');
 unset($GLOBALS['MADOKMUKTO_HOMEPAGE_PREVIEW_PAYLOAD']);
 echo "PASS: homepage navigation falls back safely when builder sections are hidden\n";
