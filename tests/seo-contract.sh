@@ -65,5 +65,5 @@ echo "PASS: bilingual homepage SEO settings, safe allowlist, RBAC, CSRF, audit a
 grep -Fq 'fetch_http_200()' tests/seo-live-audit.sh
 grep -Fq 'curl_exit=$?' tests/seo-live-audit.sh
 grep -Fq 'curl exit: $curl_exit' tests/seo-live-audit.sh
-grep -Fq '--retry-all-errors' tests/seo-live-audit.sh
+grep -Fq -- '--retry-all-errors' tests/seo-live-audit.sh
 grep -Fq 'response-headers.txt' tests/seo-live-audit.sh
