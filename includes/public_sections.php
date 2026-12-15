@@ -100,7 +100,7 @@ $communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়�
      <div class="community-honeypot" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
      <label>যোগাযোগকারীর নাম *<input name="contact_name" maxlength="180" required autocomplete="name"></label>
      <label>ফোন নম্বর (ঐচ্ছিক)<input name="contact_phone" maxlength="30" inputmode="tel" autocomplete="tel"></label>
-     <div class="community-location-picker" data-community-location><div class="community-location-head"><strong>⌖ এলাকার সঠিক অবস্থান</strong><span>ধাপে ধাপে নির্বাচন করুন</span></div><label>বিভাগ<select class="community-division" required><option value="">বিভাগ নির্বাচন করুন</option></select></label><label>জেলা<select class="community-district" required disabled><option value="">প্রথমে বিভাগ নির্বাচন করুন</option></select></label><label>উপজেলা / সিটি কর্পোরেশন<select class="community-upazila" required disabled><option value="">প্রথমে জেলা নির্বাচন করুন</option></select></label><div class="community-location-steps" aria-hidden="true"><span class="is-active">১ · বিভাগ</span><span>২ · জেলা</span><span>৩ · উপজেলা/সিটি কর্পোরেশন</span><span>৪ · ইউনিয়ন/পৌরসভা</span><span>৫ · গ্রাম/মৌজা/মহল্লা</span><span>৬ · ওয়ার্ড</span></div><label class="community-root-wrap">ইউনিয়ন / পৌরসভার নাম<select class="community-root" required><option value="">এলাকা খুঁজে ফলাফল নির্বাচন করুন</option></select></label><label>গ্রাম / মৌজা / মহল্লার নাম<select class="community-village" required disabled><option value="">প্রথমে প্রশাসনিক এলাকা নির্বাচন করুন</option></select></label><label>সংশ্লিষ্ট ওয়ার্ড নম্বর (ম্যানুয়ালি নির্বাচন করুন)<select class="community-ward" name="ward_id" required disabled><option value="">ওয়ার্ড নম্বর নির্বাচন করুন</option></select></label><input type="hidden" name="root_id" value=""><div class="community-location-summary" aria-live="polite">এখনো কোনো এলাকা নির্বাচন করা হয়নি।</div><input type="hidden" name="locality_id" value="0"><small class="community-location-help">প্রশাসনিক এলাকা নির্বাচন করে গ্রামের নাম এবং সংশ্লিষ্ট ওয়ার্ড নম্বর—দুটিই ড্রপডাউন থেকে নির্বাচন করুন।</small></div>
+     <div class="community-location-picker" data-community-location><div class="community-location-head"><strong>⌖ এলাকার সঠিক অবস্থান</strong><span>ধাপে ধাপে নির্বাচন করুন</span></div><label>বিভাগ<select class="community-division" required><option value="">বিভাগ নির্বাচন করুন</option></select></label><label>জেলা<select class="community-district" required disabled><option value="">প্রথমে বিভাগ নির্বাচন করুন</option></select></label><label>উপজেলা / থানা / পৌরসভা / সিটি কর্পোরেশন<select class="community-upazila" required disabled><option value="">প্রথমে জেলা নির্বাচন করুন</option></select></label><div class="community-location-steps" aria-hidden="true"><span class="is-active">১ · বিভাগ</span><span>২ · জেলা</span><span>৩ · উপজেলা/সিটি কর্পোরেশন</span><span>৪ · ইউনিয়ন/পৌরসভা</span><span>৫ · গ্রাম/মৌজা/মহল্লা</span><span>৬ · ওয়ার্ড</span></div><label class="community-root-wrap">ইউনিয়ন / পৌরসভার নাম<select class="community-root" required><option value="">এলাকা খুঁজে ফলাফল নির্বাচন করুন</option></select></label><label>গ্রাম / মৌজা / মহল্লার নাম<select class="community-village" required disabled><option value="">প্রথমে প্রশাসনিক এলাকা নির্বাচন করুন</option></select></label><label>সংশ্লিষ্ট ওয়ার্ড নম্বর (ম্যানুয়ালি নির্বাচন করুন)<select class="community-ward" name="ward_id" required disabled><option value="">ওয়ার্ড নম্বর নির্বাচন করুন</option></select></label><input type="hidden" name="root_id" value=""><div class="community-location-summary" aria-live="polite">এখনো কোনো এলাকা নির্বাচন করা হয়নি।</div><input type="hidden" name="locality_id" value="0"><small class="community-location-help">প্রশাসনিক এলাকা নির্বাচন করে গ্রামের নাম এবং সংশ্লিষ্ট ওয়ার্ড নম্বর—দুটিই ড্রপডাউন থেকে নির্বাচন করুন।</small></div>
      <label>পরিবারের সদস্যসংখ্যা *<input type="number" name="household_size" min="1" max="50" value="1" required></label>
      <fieldset><legend>কী ধরনের সহায়তা প্রয়োজন? *</legend><div class="community-checks"><?php foreach(['extreme_poverty'=>'হতদরিদ্র','poverty'=>'দরিদ্র','elderly'=>'বয়স্ক','widow'=>'বিধবা','disability'=>'প্রতিবন্ধিতা','orphan'=>'এতিম','education'=>'শিক্ষা','medical'=>'চিকিৎসা','food'=>'খাদ্য','housing'=>'বাসস্থান','disaster'=>'দুর্যোগ','other'=>'অন্যান্য'] as $key=>$label): ?><label><input type="checkbox" name="categories[]" value="<?=$key?>"> <?=$label?></label><?php endforeach; ?></div></fieldset>
      <label>ঠিকানা / সংক্ষিপ্ত বিবরণ (ঐচ্ছিক)<textarea name="address_details" maxlength="500" rows="2"></textarea></label>
@@ -153,7 +153,7 @@ $communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়�
       }
       function resetAfterDistrict(){
         sequence.admin++;sequence.root++;sequence.places++;
-        reset(admin,'উপজেলা / সিটি কর্পোরেশন নির্বাচন করুন');reset(root,'প্রথমে উপজেলা নির্বাচন করুন');
+        reset(admin,'উপজেলা / থানা / পৌরসভা / সিটি কর্পোরেশন নির্বাচন করুন');reset(root,'প্রথমে উপজেলা নির্বাচন করুন');
         reset(village,'প্রথমে প্রশাসনিক এলাকা নির্বাচন করুন');reset(ward,'প্রথমে প্রশাসনিক এলাকা নির্বাচন করুন');
         roots=[];places=[];rootHidden.value='';hidden.value='0';root.required=true;if(rootWrap)rootWrap.style.display='';
       }
@@ -208,7 +208,7 @@ $communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়�
         rootHidden.value='';hidden.value='0';
         if(rootWrap)rootWrap.style.display='';
         if(!selected){updateSummary();return;}
-        if(selected.type==='city_corporation'||selected.type==='municipality'){
+        if(selected.type==='city_corporation'||selected.type==='municipality'||selected.type==='thana'||selected.type==='metropolitan_thana'){
           if(rootWrap)rootWrap.style.display='none';
           root.required=false;root.disabled=true;option(root,String(selected.id),selected.name);root.value=String(selected.id);
           loadPlaces(Number(selected.id));
@@ -230,7 +230,7 @@ $communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়�
       });
       district.addEventListener('change',function(){
         resetAfterDistrict();admins=[];var id=Number(district.value||0);
-        loadChildren(id,admin,['upazila','city_corporation','municipality'],'উপজেলা / সিটি কর্পোরেশন নির্বাচন করুন','admin').then(function(items){admins=items;updateSummary();});
+        loadChildren(id,admin,['upazila','thana','metropolitan_thana','city_corporation','municipality'],'উপজেলা / সিটি কর্পোরেশন নির্বাচন করুন','admin').then(function(items){admins=items;updateSummary();});
         updateSummary();
       });
       admin.addEventListener('change',chooseAdmin);
