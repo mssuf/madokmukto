@@ -42,3 +42,13 @@ Historical code presence does not prove the corresponding Production database mi
 - Main commit `1a691d1c96a6ab72b1ea9e8adb351e1d5fa71a15` was deployed by HostNin run `49527234128`; PHP syntax/integration run `49527234005` passed.
 - Subsequent Production availability/security smoke run `49527446029` passed. The earlier HTTP 401 in run `49527187617` was transient from the available evidence; its infrastructure cause is not known.
 - Latest operator Preflight is 3/4 ready and fails at `canonical locality schema`, reference `3d884d4a2e92`. PR #29 adds read-only stage isolation; CI/review/deployment and a new Production retest are pending.
+
+
+## 2026-12-15 — PR #34 merged and deployed
+
+- PR #34 merged to `main` as `300cdd02720610f2c7b99a5791590b51662a6dd9`.
+- Migration 029 Preflight now reports separate read-only stages for locality column metadata, required columns, ENUM metadata/types, source-record index, readiness/detail and migration tracking record.
+- Database Preflight Safety passed before merge; Codex Code Review found no major issues.
+- HostNin deployment `49547377699` succeeded; PHP/integration CI `49547377734` passed 26/26 jobs; Production smoke `49547536557` succeeded.
+- Operator's 5/6 report (reference `c256f8f012a2`) predates this deployment. A fresh authenticated Preflight is required.
+- No Production database writes, migration, import, backup or restore were performed.
