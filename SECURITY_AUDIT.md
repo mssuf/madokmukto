@@ -71,3 +71,11 @@ No production credentials or private database identifiers should be committed to
 - The broad stage does not identify which metadata query, column check, version SELECT/fetch, normalization or result operation failed. It is not safe to infer the root cause from the displayed row.
 - PR #31 adds 15 distinct diagnostic stages using metadata reads and SELECT only. CI/review/deployment are pending.
 - No migration, DDL, DML, import, backup or restore operation was run. Migration gate remains unchanged.
+
+
+## 2026-12-15 — Latest migration-tracking diagnostic review
+
+- PR #31 merged as `d0fc966414b0309f39c8676b9c3850a3b85c5121`. Its changes are limited to read-only metadata queries and SELECTs, stage-specific result handling and contract tests; no DDL/DML was added.
+- Database Preflight Safety and 26-job PHP/integration workflows passed. Automated Code Review returned no major issues. The automated security-review service repeatedly failed during setup; manual review confirmed permission checks remain in place, identifiers are fixed literals, and no write statements were added.
+- Production deployment remains pending until HostNin run `49532455126` and main PHP workflow `49532455249` complete.
+- PR #32 addresses curl transfer failure handling in the production smoke workflow; 26-job CI passed and review is pending.
