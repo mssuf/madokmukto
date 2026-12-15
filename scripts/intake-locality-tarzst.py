@@ -73,6 +73,7 @@ def intake(archive: Path, expected_sha256: str, output: Path) -> dict:
         raise RuntimeError("Could not open decompression stream")
 
     total_expanded = 0
+    total_member_bytes = 0
     total_records = 0
     jsonl_members = 0
     member_count = 0
@@ -94,6 +95,9 @@ def intake(archive: Path, expected_sha256: str, output: Path) -> dict:
                         raise ValueError("Archive contains an unsupported member type")
                     if member.size < 0 or member.size > MAX_MEMBER_BYTES:
                         raise ValueError("Archive member exceeds the size limit")
+                    total_member_bytes += member.size
+                    if total_member_bytes > MAX_EXPANDED_BYTES:
+                        raise ValueError("Total expanded archive members exceed the 256 MiB limit")
                     suffix = PurePosixPath(member.name).suffix.lower()
                     if suffix not in (".jsonl", ".ndjson"):
                         continue
