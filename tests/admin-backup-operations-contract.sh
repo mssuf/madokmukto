@@ -37,5 +37,7 @@ echo "PASS: Backup Operations authorization, CSRF, audit, immutable restore evid
 
 # Backup verification must enforce the selected backup type's coverage policy.
 grep -Fq "backup_ops_has_required_coverage(\$backup)" "$PAGE"
+grep -Fq "নির্বাচিত Backup type-এর প্রয়োজনীয় coverage" "$PAGE"
+if grep -Fq "Verified করতে Database, application files, uploads, private evidence, server config" "$PAGE"; then echo "FAIL: Backup verification message incorrectly requires every coverage type."; exit 1; fi
 grep -Fq "includes_private_evidence" "$ROOT/includes/backup_operations.php"
 echo "PASS: backup verification uses backup-type-aware coverage policy"
