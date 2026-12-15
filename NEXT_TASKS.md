@@ -1,13 +1,15 @@
 # Next Tasks
 
 Updated: 2026-12-15  
-Baseline: `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
+Baseline: `4df3c591daabacaf2febaa0d136c3f0cf84ee950`
 
-## P0 — Confirm Preflight diagnosis
-- [x] Confirm latest authenticated Production Preflight report: failure at `initial application schema`, reference `12bf7a74a8ea`; operator reports no database changes.
-- [x] Inspect the current `admin/database-preflight.php` path and existing read-only contract test.
-- [ ] Merge and deploy the new single-query schema diagnostic, then capture the next exact failure stage/reference.
-- [ ] If metadata query fails in Production, correlate the reference with private hosting error logs; never request credentials or database names.
+## P0 — Confirm Production Preflight after PR #24
+- [x] Merge the read-only schema diagnostic refinement.
+- [x] Deploy commit `4df3c59` through HostNin automatic FTP.
+- [x] Confirm PHP syntax/integration workflow: 26/26 jobs succeeded.
+- [x] Confirm Production availability/security smoke test succeeded.
+- [ ] Ask operator to rerun authenticated `/admin/database-preflight.php` and capture ready count, exact failure stage and reference ID only.
+- [ ] If Preflight fails, correlate the new reference with approved private hosting error logs if available; never request credentials or database names.
 
 ## P0 — Backup and migration safety
 - [ ] Specify actual backup archive format, encryption-at-rest, checksum manifest and retention policy.
@@ -16,9 +18,10 @@ Baseline: `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
 - [ ] Do not run migrations 029–033 against Production without separate approval.
 
 ## P1 — Admin assurance
-- [ ] Add authenticated CRUD and granular RBAC integration tests using disposable CI database/users.
+- [ ] Continue authenticated CRUD and granular RBAC integration tests using disposable CI database/users.
 - [ ] Verify CSRF/session and upload protections for each Admin module.
 - [ ] Add audit-log and finance integrity regression cases.
+- [ ] Treat CI coverage as separate from Production authenticated acceptance.
 
 ## P1 — Bangladesh locality registry
 - [ ] Build a documented source/coverage/license matrix.
