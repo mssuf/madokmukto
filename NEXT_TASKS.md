@@ -57,3 +57,32 @@ Baseline: `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
 - Main commit `1a691d1c96a6ab72b1ea9e8adb351e1d5fa71a15` was deployed by HostNin run `49527234128`; PHP syntax/integration run `49527234005` passed.
 - Subsequent Production availability/security smoke run `49527446029` passed. The earlier HTTP 401 in run `49527187617` was transient from the available evidence; its infrastructure cause is not known.
 - Latest operator Preflight is 3/4 ready and fails at `canonical locality schema`, reference `3d884d4a2e92`. PR #29 adds read-only stage isolation; CI/review/deployment and a new Production retest are pending.
+
+
+## Current execution queue — verified 2026-12-15 after PR #29
+
+### P0 — Fresh Production Preflight
+- [x] Merge PR #29 canonical-locality diagnostic isolation.
+- [x] Deploy main commit `1e5b3941948fdf500b2b27be16ed61a7d49690a7` via HostNin run [49529147497](https://github.com/mssuf/madokmukto/actions/runs/49529147497).
+- [x] Verify PHP syntax/integration [49529148338](https://github.com/mssuf/madokmukto/actions/runs/49529148338) and Production smoke [49529399402](https://github.com/mssuf/madokmukto/actions/runs/49529399402).
+- [ ] Re-run authenticated `/admin/database-preflight.php` on the deployed site; report only ready count, exact failing stage and reference ID.
+- [ ] If all stages pass, separately verify migration state using the read-only preflight evidence; do not infer migration readiness from table presence.
+
+### P0 — Backup and migration safety
+- [ ] Verify real encrypted backup archive, checksum manifest and isolated restore in a non-production environment.
+- [ ] Keep migrations 029–033 and the high-risk locality gate untouched until evidence and separate explicit approval exist.
+
+### P1 — PR #28 smoke workflow
+- [x] Fix retry behavior for HTTP errors while retaining strict HTTP 200.
+- [x] Restrict security-header validation to the final response block; suppress response-body logging.
+- [x] PHP syntax workflow [49528923913](https://github.com/mssuf/madokmukto/actions/runs/49528923913) passed for current PR head.
+- [ ] Obtain/verify a fresh review for head `83857b08fc0ebd5cdf5a2cf4293634a3a91a4593` and complete remaining required checks before merge.
+
+### P1 — QA evidence
+- [ ] Configure an approved staging URL and execute responsive browser QA; the latest browser step was skipped, not passed.
+- [ ] Verify the final result of scheduled SEO audit [49529399584](https://github.com/mssuf/madokmukto/actions/runs/49529399584).
+
+### P1/P2 — Ongoing platform work
+- [ ] Expand authenticated RBAC/CSRF/upload and finance-integrity integration tests.
+- [ ] Complete Bangladesh locality source/license/coverage matrix and staged parent-link validation; no canonical Production import.
+- [ ] Continue mobile-first public-site/accessibility review and preview milestones.
