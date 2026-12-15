@@ -321,6 +321,15 @@ try {
     if ($statusPage['status'] !== 200 || strpos($statusPage['body'], 'ডেটাবেজ আপডেট প্রক্রিয়া সম্পন্ন হয়েছে') === false) {
         throw new RuntimeException('Database Update status page did not report a completed migration state.');
     }
+
+    // Exercise the read-only Production Database Preflight against the fully migrated isolated MySQL schema.
+    $preflightPage = $request('/admin/database-preflight.php', $super);
+    if ($preflightPage['status'] !== 200
+        || strpos($preflightPage['body'], 'Production Database Preflight') === false
+        || strpos($preflightPage['body'], 'Migration 031 BBS/BGISP geocode schema') === false
+        || strpos($preflightPage['body'], 'Database preflight could not complete') !== false) {
+        throw new RuntimeException('Read-only Database Preflight failed against the fully migrated isolated MySQL schema.');
+    }
     $replayToken = $csrf($statusPage['body']);
     $replayed = $request('/admin/database-update.php', $super, ['csrf' => $replayToken]);
     if ($replayed['status'] !== 302 || strpos(implode("\n", $replayed['headers']), 'Location: database-update.php?saved=1') === false
