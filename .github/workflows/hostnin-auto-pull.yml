@@ -149,7 +149,7 @@ jobs:
             echo "Homepage HTTP status: ${homepage_status}"
           else
             curl_exit=$?
-            homepage_status="$(awk '/^HTTP\\// { code=$2 } END { print code }' /tmp/homepage-headers.txt 2>/dev/null || true)"
+            homepage_status="$(awk '/^HTTP\// { code=$2 } END { print code }' /tmp/homepage-headers.txt 2>/dev/null || true)"
             echo "Homepage request failed after retries (curl exit: ${curl_exit}; final HTTP status: ${homepage_status:-unknown})."
             # Never log Location, WWW-Authenticate, cookies, or response bodies.
             grep -iE '^(HTTP/|server:|via:|cf-ray:|x-cache:|x-served-by:)' /tmp/homepage-headers.txt | tail -12 || true
