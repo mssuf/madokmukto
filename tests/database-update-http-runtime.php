@@ -215,7 +215,7 @@ try {
         if ((int)$exists->fetchColumn() !== 1) throw new RuntimeException('Nationwide locality provenance column missing: ' . $column);
     }
 
-    $candidateCodeSystem = $pdo->prepare("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='locality_import_candidates' AND column_name='source_code_system'");
+    $candidateCodeSystem = $pdo->query("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='locality_import_candidates' AND column_name='source_code_system'");
     if ((int)$candidateCodeSystem->fetchColumn() !== 1) throw new RuntimeException('Locality import candidate code-system field missing after migration 031.');
 
     // Verify the public lookup endpoint returns each hierarchy level on demand.
