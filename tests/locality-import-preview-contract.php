@@ -51,6 +51,17 @@ $checks = [
     [$publicApi, 'LIMIT 1001', 'public locality endpoint caps descendant response'],
     [$publicApi, 'LIMIT 20', 'public division response is bounded'],
     [$publicApi, "'metropolitan_thana'", 'public selector accepts metropolitan thana as an administrative root'],
+    [$publicApi, "if ($mode === 'roots')", 'public locality API provides searchable administrative roots'],
+    [$publicApi, "parent_id IS NULL AND locality_type IN ('union','municipality')", 'legacy root fallback is limited to registered top-level unions and municipalities'],
+    [$publicApi, "name_bn LIKE ? OR name_en LIKE ?", 'public administrative root search uses bound parameters'],
+    [$publicApi, 'LIMIT 1001', 'public root search is bounded'],
+    [$publicSections, "if(division&&district&&admin)", 'full administrative cascade is initialized only when its controls exist'],
+    [$publicSections, "else if(rootSearch)", 'issue form uses its own searchable root picker without requiring absent cascade controls'],
+    [$publicSections, "mode=roots&scope=legacy", 'household form falls back to existing legacy root records when nationwide divisions are not seeded'],
+    [$publicSections, "rootSearch.addEventListener('input'", 'issue form search input loads matching administrative roots'],
+    [$publicSections, 'নিবন্ধিত ইউনিয়ন / পৌরসভা নির্বাচন করুন', 'legacy fallback clearly labels the limited registered locality list'],
+    [$submit, "['union','municipality','city_corporation','thana','metropolitan_thana']", 'public submission validates all supported administrative root types'],
+
     [$page, 'https://gis.gov.bd/', 'Admin links to official BGISP source'],
     [$page, 'BBS Geocode স্তর', 'Admin explains BBS geocode hierarchy'],
 ];
