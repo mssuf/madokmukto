@@ -19,7 +19,7 @@
 
 - PR #24 merged to `main`; merge commit: `4df3c591daabacaf2febaa0d136c3f0cf84ee950`.
 - HostNin automatic FTP deployment run [49525439410](https://github.com/mssuf/madokmukto/actions/runs/49525439410) succeeded.
-- PHP syntax and integration workflow [49525439365](https://github.com/mssuf/madokmukto/actions/runs/49525439365) succeeded across all 26 jobs, including authenticated Admin/MySQL module tests and read-only responsive browser QA.
+- PHP syntax and integration workflow [49525439365](https://github.com/mssuf/madokmukto/actions/runs/49525439365) succeeded across all 26 jobs, including authenticated Admin/MySQL module tests. The responsive browser viewport-check step was skipped because `RESPONSIVE_QA_BASE_URL` was not configured; no responsive viewport result is claimed.
 - Production availability/security smoke test [49525612963](https://github.com/mssuf/madokmukto/actions/runs/49525612963) succeeded.
 
 ## Important operational limitations
