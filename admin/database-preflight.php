@@ -45,11 +45,23 @@ try {
     $activeDatabase = (string) $pdo->query('SELECT DATABASE()')->fetchColumn();
     $databaseSelected = $activeDatabase !== '';
 
-    $failureStage = 'database connection check rendering';
-    db_preflight_add($checks, 'Database connection', $driver === 'mysql' && $databaseSelected,
-        $driver === 'mysql' && $databaseSelected
-            ? 'MySQL/MariaDB connection established; server version ' . $serverVersion . '; active database selected.'
-            : 'Database driver or active database selection is not as expected.');
+    $failureStage = 'database connection check evaluation';
+    $databaseConnectionReady = ($driver === 'mysql') && ($databaseSelected === true);
+
+    $failureStage = 'database connection check detail preparation';
+    if ($databaseConnectionReady) {
+        $databaseConnectionDetail = 'MySQL/MariaDB connection established; server version ' . $serverVersion . '; active database selected.';
+    } else {
+        $databaseConnectionDetail = 'Database driver or active database selection is not as expected.';
+    }
+
+    // Append the first check directly to isolate it from helper/type issues.
+    $failureStage = 'database connection check record append';
+    $checks[] = [
+        'label' => 'Database connection',
+        'ready' => $databaseConnectionReady,
+        'detail' => $databaseConnectionDetail,
+    ];
 
     $failureStage = 'initial application schema';
     $baseTables = [
