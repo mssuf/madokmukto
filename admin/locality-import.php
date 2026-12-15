@@ -100,7 +100,7 @@ $baseUrl = 'locality-import.php?batch=' . $batchId;
 <td><?= li_e($candidate['source_code_system']) ?><br><small><?= li_e($candidate['source_code']) ?></small></td><td><?= li_e($candidate['parent_source_key']) ?></td>
 <td><span class="pill <?= in_array($candidate['validation_status'], ['invalid','duplicate_batch','duplicate_existing'], true) ? 'invalid' : ($candidate['validation_status'] === 'valid' ? 'good' : 'warning') ?>"><?= li_e($candidate['validation_status']) ?></span><br><small><?= li_e($candidate['validation_message']) ?></small></td>
 </tr><?php endforeach; ?>
-<?php if (!$candidates): ?><tr><td colspan="7">এই ফিল্টারে কোনো রেকর্ড পাওয়া যায়নি।</td></tr><?php endif; ?>
+<?php if (!$candidates): ?><tr><td colspan="6">এই ফিল্টারে কোনো রেকর্ড পাওয়া যায়নি।</td></tr><?php endif; ?>
 </tbody></table></div>
 <p class="muted">দেখানো হচ্ছে <?= $totalCandidates ? ($offset + 1) : 0 ?>–<?= min($offset + 50, $totalCandidates) ?> / <?= number_format($totalCandidates) ?> রেকর্ড।</p>
 <div class="filter">
