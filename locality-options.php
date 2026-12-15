@@ -18,6 +18,35 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
 try {
     $pdo = require __DIR__ . '/includes/db.php';
     $mode = (string) ($_GET['mode'] ?? '');
+    if ($mode === 'roots') {
+        $search = trim((string) ($_GET['q'] ?? ''));
+        $legacyOnly = (string) ($_GET['scope'] ?? '') === 'legacy';
+        if (mb_strlen($search) > 120) {
+            locality_json(['ok'=>false,'items'=>[],'message'=>'এলাকার নাম ১২০ অক্ষরের মধ্যে লিখুন।'],400);
+        }
+        $types = ['union','municipality','city_corporation','thana','metropolitan_thana'];
+        $placeholders = implode(',', array_fill(0, count($types), '?'));
+        $sql = "SELECT id,parent_id,locality_type AS type,COALESCE(NULLIF(name_bn,''),name_en) AS name
+          FROM community_localities
+          WHERE is_active=1 AND locality_type IN ($placeholders)";
+        $params = $types;
+        if ($legacyOnly) {
+            $sql .= " AND parent_id IS NULL AND locality_type IN ('union','municipality')";
+        }
+        if ($search !== '') {
+            $sql .= " AND (name_bn LIKE ? OR name_en LIKE ?)";
+            $like = '%' . $search . '%';
+            $params[] = $like;
+            $params[] = $like;
+        }
+        $sql .= " ORDER BY FIELD(locality_type,'union','municipality','city_corporation','thana','metropolitan_thana'),sort_order,name_bn,id LIMIT 1001";
+        $query = $pdo->prepare($sql);
+        $query->execute($params);
+        $items = $query->fetchAll(PDO::FETCH_ASSOC);
+        $truncated = count($items) > 1000;
+        if ($truncated) $items = array_slice($items, 0, 1000);
+        locality_json(['ok'=>true,'items'=>$items,'truncated'=>$truncated,'limit'=>1000,'scope'=>$legacyOnly?'legacy':'search']);
+    }
     if ($mode === 'top') {
         $query = $pdo->query("SELECT id,parent_id,locality_type AS type,COALESCE(NULLIF(name_bn,''),name_en) AS name
           FROM community_localities WHERE is_active=1 AND locality_type='division'
