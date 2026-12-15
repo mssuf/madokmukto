@@ -56,6 +56,9 @@ jobs:
       - name: Block deployment on visitor analytics regressions
         run: bash tests/visitor-analytics-contract.sh
 
+      - name: Verify homepage Red Team UX contracts
+        run: bash tests/homepage-redteam-contract.sh
+
       - name: Block deployment on local GeoIP reader and builder regressions
         shell: bash
         run: |
