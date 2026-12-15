@@ -6,6 +6,11 @@ $user = admin_require_login();
 admin_require_permission($user, 'database.manage');
 
 $pdo = admin_pdo();
+$privateConfigPath = dirname(__DIR__) . '/config/config.php';
+$privateConfig = is_file($privateConfigPath) ? require $privateConfigPath : [];
+$allowHighRiskLocalityMigrations = is_array($privateConfig)
+    && isset($privateConfig['allow_high_risk_locality_migrations'])
+    && $privateConfig['allow_high_risk_locality_migrations'] === true;
 $error = '';
 $success = '';
 $baseTables = [
@@ -94,6 +99,49 @@ function db_update_applied(PDO $pdo): array
     return $pdo->query('SELECT version FROM schema_migrations')->fetchAll(PDO::FETCH_COLUMN);
 }
 
+/** Return locality migrations that are not safely complete. */
+function db_update_locality_migrations_pending(PDO $pdo, array $applied): array
+{
+    $pending = [];
+    $localityExists = db_update_table_exists($pdo, 'community_localities');
+    $localityColumns = $localityExists
+        ? $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'community_localities'")->fetchAll(PDO::FETCH_COLUMN)
+        : [];
+    $localityType = $localityExists
+        ? (string) $pdo->query("SELECT COLUMN_TYPE FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'community_localities' AND column_name = 'locality_type'")->fetchColumn()
+        : '';
+    $sourceIndex = $localityExists
+        ? (int) $pdo->query("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'community_localities' AND index_name = 'uq_locality_source_record'")->fetchColumn()
+        : 0;
+    $required029Columns = ['source_title', 'source_url', 'relationship_status', 'source_checked_on', 'source_publisher', 'source_record_key', 'dataset_version', 'verification_note'];
+    $required029Types = ['division', 'district', 'upazila', 'city_corporation', 'municipality', 'union', 'ward', 'mouza', 'village', 'neighbourhood'];
+    $ready029 = in_array('029', $applied, true) && $localityExists && $sourceIndex > 0;
+    foreach ($required029Columns as $column) {
+        if (!in_array($column, $localityColumns, true)) $ready029 = false;
+    }
+    foreach ($required029Types as $type) {
+        if (strpos($localityType, "'" . $type . "'") === false) $ready029 = false;
+    }
+    if (!$ready029) $pending[] = '029';
+
+    $ready030 = in_array('030', $applied, true)
+        && db_update_table_exists($pdo, 'locality_import_batches')
+        && db_update_table_exists($pdo, 'locality_import_candidates');
+    if (!$ready030) $pending[] = '030';
+
+    $candidateColumns = db_update_table_exists($pdo, 'locality_import_candidates')
+        ? $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'locality_import_candidates'")->fetchAll(PDO::FETCH_COLUMN)
+        : [];
+    $ready031 = in_array('031', $applied, true)
+        && in_array('code_system', $localityColumns, true)
+        && in_array('source_code_system', $candidateColumns, true)
+        && strpos($localityType, "'thana'") !== false
+        && strpos($localityType, "'metropolitan_thana'") !== false;
+    if (!$ready031) $pending[] = '031';
+
+    return $pending;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!admin_verify_csrf()) {
         $error = 'সেশন যাচাই হয়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।';
@@ -105,6 +153,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }));
             if ($missingBaseTables) {
                 throw new InvalidArgumentException('প্রাথমিক ডেটাবেজ স্কিমার প্রয়োজনীয় টেবিল অনুপস্থিত: ' . implode(', ', $missingBaseTables) . '। আগে database/schema.sql phpMyAdmin দিয়ে সঠিক ডেটাবেজে Import করুন; বিদ্যমান টেবিলের তথ্য মুছবেন না।');
+            }
+
+            // Read-only gate runs before schema_migrations creation or any other write.
+            $pendingLocalityMigrations = db_update_locality_migrations_pending($pdo, db_update_applied($pdo));
+            if ($pendingLocalityMigrations && !$allowHighRiskLocalityMigrations) {
+                throw new InvalidArgumentException(
+                    'Migration ' . implode(', ', $pendingLocalityMigrations)
+                    . ' স্থগিত আছে। বাস্তব Backup archive, SHA-256 checksum এবং আলাদা isolated restore সফলভাবে যাচাই করে hosting-এর ব্যক্তিগত config.php-তে allow_high_risk_locality_migrations=true না দেওয়া পর্যন্ত কোনো Database Update চালানো হবে না। Backup metadata একা যথেষ্ট নয়।'
+                );
             }
 
             $pdo->exec("CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -216,6 +273,12 @@ foreach ($baseTables as $table) {
     $baseStatuses[] = ['table' => $table, 'table_exists' => db_update_table_exists($pdo, $table)];
 }
 $statuses = [];
+$pendingLocalityMigrations = [];
+try {
+    $pendingLocalityMigrations = db_update_locality_migrations_pending($pdo, $applied);
+} catch (Throwable $exception) {
+    error_log('Madokmukto locality migration gate status failed: ' . $exception->getMessage());
+}
 foreach ($migrations as $version => $filename) {
     $tables = $requiredTables[$version];
     $missingTables = array_values(array_filter($tables, static function (string $table) use ($pdo): bool {
@@ -292,6 +355,7 @@ foreach ($migrations as $version => $filename) {
 <main class="wrap"><h1>নিরাপদ ডেটাবেজ আপডেট</h1><p class="muted">এই পেজ কেবল নির্দিষ্ট, সংস্করণ-নিয়ন্ত্রিত এবং পুনরায় চালানো-নিরাপদ টেবিল আপডেট প্রয়োগ করে। কোনো সদস্য, অনুদান, সংবাদ, অ্যাডমিন বা বিদ্যমান লেনদেন মুছে ফেলা বা পরিবর্তন করা হয় না।</p>
 <?php if($error !== ''): ?><div class="msg err"><?=admin_escape($error)?></div><?php endif; ?>
 <?php if($success !== ''): ?><div class="msg"><?=admin_escape($success)?></div><?php endif; ?>
+<?php if($pendingLocalityMigrations && !$allowHighRiskLocalityMigrations): ?><div class="msg err">Migration <?=admin_escape(implode(', ', $pendingLocalityMigrations))?> নিরাপত্তার কারণে স্থগিত। প্রকৃত Backup archive ও SHA-256 checksum এবং আলাদা isolated restore যাচাই না হওয়া পর্যন্ত সাধারণ Update বোতাম কোনো Migration চালাবে না। কেবল hosting-এর ব্যক্তিগত config.php-তে server-side অনুমোদন দেওয়া যায়; browser request দিয়ে এটি bypass করা যায় না।</div><?php endif; ?>
 <section class="panel"><h2>আপডেটের অবস্থা</h2><table><thead><tr><th>Migration</th><th>টেবিল</th><th>অবস্থা</th><th>রেকর্ড</th></tr></thead><tbody>
 <?php foreach($statuses as $status): ?><tr><td><?=admin_escape($status['version'] . ' · ' . $status['filename'])?></td><td><?=admin_escape($status['table'])?></td><td class="<?=$status['table_exists']?'ok':'pending'?>"><?=$status['table_exists']?'সম্পূর্ণ':'অসম্পূর্ণ'?></td><td class="<?=$status['tracked']?'ok':'pending'?>"><?=admin_escape($status['record_status'])?></td></tr><?php endforeach; ?>
 </tbody></table>

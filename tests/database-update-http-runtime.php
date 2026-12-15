@@ -30,6 +30,7 @@ $config = [
     'base_url' => 'http://127.0.0.1:18784',
     'timezone' => 'Asia/Dhaka',
     'database' => ['host' => $host, 'name' => $name, 'user' => $user, 'password' => $password, 'charset' => 'utf8mb4'],
+    'allow_high_risk_locality_migrations' => false,
 ];
 file_put_contents($configPath, "<?php\nreturn " . var_export($config, true) . ";\n");
 
@@ -170,6 +171,20 @@ try {
         || (int) $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='schema_migrations'")->fetchColumn() !== 0) {
         throw new RuntimeException('Database Update accepted a missing CSRF token or created migration state.');
     }
+
+    // Default-deny must stop before creating migration tracking or changing schema.
+    $blocked = $request('/admin/database-update.php', $super, ['csrf' => $csrf($page['body'])]);
+    if ($blocked['status'] !== 200
+        || strpos($blocked['body'], 'বাস্তব Backup archive') === false
+        || (int) $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='schema_migrations'")->fetchColumn() !== 0) {
+        throw new RuntimeException('Protected locality migrations were not blocked before the first database write.');
+    }
+
+    // Explicit opt-in exists only in this disposable CI config, never in the deployed private config.
+    $config['allow_high_risk_locality_migrations'] = true;
+    file_put_contents($configPath, "<?php\nreturn " . var_export($config, true) . ";\n");
+    $page = $request('/admin/database-update.php', $super);
+    if ($page['status'] !== 200) throw new RuntimeException('Database Update page failed after enabling isolated CI-only migration approval.');
 
     $applied = $request('/admin/database-update.php', $super, ['csrf' => $csrf($page['body'])]);
     if ($applied['status'] !== 302 || strpos(implode("\n", $applied['headers']), 'Location: database-update.php?saved=1') === false) {
