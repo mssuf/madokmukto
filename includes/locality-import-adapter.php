@@ -45,7 +45,7 @@ function locality_import_parent_key(array $record, string $type): string
         'ward' => ['unionKey', 'municipalityKey', 'cityCorporationKey', 'thanaKey', 'metropolitanThanaKey'],
         'mouza' => ['wardKey', 'unionKey'],
         'village' => ['mouzaKey', 'wardKey', 'unionKey'],
-        'neighbourhood' => ['wardKey', 'mouzaKey', 'municipalityKey', 'cityCorporationKey'],
+        'neighbourhood' => ['wardKey', 'mouzaKey', 'municipalityKey', 'cityCorporationKey', 'thanaKey', 'metropolitanThanaKey'],
     ];
 
     // Some publishers flatten relations into direct keys. When no explicit
