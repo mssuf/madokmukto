@@ -188,3 +188,13 @@ function madokmukto_homepage_section_visible(string $key): bool
     $payload = madokmukto_homepage_public_payload();
     return (bool) ($payload['sections'][$key]['visible'] ?? $registry[$key]['default']);
 }
+
+/** Return an in-page anchor only when its target section is currently visible. */
+function madokmukto_homepage_section_href(string $key, string $fallback): string
+{
+    $registry = madokmukto_homepage_section_registry();
+    if (!isset($registry[$key]) || !madokmukto_homepage_section_visible($key)) {
+        return $fallback;
+    }
+    return '#' . $key;
+}
