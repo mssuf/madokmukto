@@ -213,7 +213,7 @@ $communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়�
         if(!root)return;
         reset(root,'এলাকার ফলাফল নির্বাচন করুন');
         resetDescendants();
-        if(query&&query.length<2){message('এলাকার নামের অন্তত ২টি অক্ষর লিখুন।');return;}
+        if(query.length<2){message(query?'এলাকার নামের অন্তত ২টি অক্ষর লিখুন।':'এলাকার নাম লিখে খুঁজুন।');return;}
         var url='locality-options.php?mode=roots'+(query?'&q='+encodeURIComponent(query):'');
         request(url).then(function(data){
           if(token!==sequence.search)return;
