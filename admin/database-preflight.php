@@ -148,20 +148,91 @@ try {
         'detail' => $localityDetail,
     ];
 
-    $failureStage = 'migration tracking schema';
-    $migrationTable = db_preflight_table_exists($pdo, 'schema_migrations');
+    $migrationTable = false;
+    $migrationColumns = [];
     $applied = [];
     $migrationTrackingReady = false;
+
+    $failureStage = 'migration tracking table existence query preparation';
+    $migrationTableStatement = $pdo->prepare(
+        'SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = :name'
+    );
+    if (!($migrationTableStatement instanceof PDOStatement)) {
+        throw new RuntimeException('Migration tracking table metadata query did not return a statement.');
+    }
+
+    $failureStage = 'migration tracking table existence query execution';
+    $migrationTableStatement->execute(['name' => 'schema_migrations']);
+
+    $failureStage = 'migration tracking table existence result fetch';
+    $migrationTableCount = $migrationTableStatement->fetchColumn();
+    if ($migrationTableCount === false || !is_numeric($migrationTableCount)) {
+        throw new RuntimeException('Migration tracking table metadata query returned no valid count.');
+    }
+
+    $failureStage = 'migration tracking table readiness evaluation';
+    $migrationTable = (int) $migrationTableCount > 0;
+
     if ($migrationTable) {
-        $migrationColumns = db_preflight_columns($pdo, 'schema_migrations');
-        if (in_array('version', $migrationColumns, true)) {
-            $applied = $pdo->query('SELECT version FROM schema_migrations')->fetchAll(PDO::FETCH_COLUMN);
+        $failureStage = 'migration tracking columns metadata query preparation';
+        $migrationColumnsStatement = $pdo->prepare(
+            'SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = :name'
+        );
+        if (!($migrationColumnsStatement instanceof PDOStatement)) {
+            throw new RuntimeException('Migration tracking columns query did not return a statement.');
+        }
+
+        $failureStage = 'migration tracking columns metadata query execution';
+        $migrationColumnsStatement->execute(['name' => 'schema_migrations']);
+
+        $failureStage = 'migration tracking columns metadata result fetch';
+        $migrationColumnsResult = $migrationColumnsStatement->fetchAll(PDO::FETCH_COLUMN);
+        if (!is_array($migrationColumnsResult)) {
+            throw new RuntimeException('Migration tracking columns query returned no column list.');
+        }
+
+        $failureStage = 'migration tracking columns normalization';
+        $migrationColumns = array_map('strval', $migrationColumnsResult);
+
+        $failureStage = 'migration tracking required column evaluation';
+        $hasVersionColumn = in_array('version', $migrationColumns, true);
+
+        if ($hasVersionColumn) {
+            $failureStage = 'migration tracking version records query';
+            $migrationVersionsStatement = $pdo->query('SELECT version FROM schema_migrations');
+            if (!($migrationVersionsStatement instanceof PDOStatement)) {
+                throw new RuntimeException('Migration tracking version query did not return a statement.');
+            }
+
+            $failureStage = 'migration tracking version records result fetch';
+            $migrationVersionsResult = $migrationVersionsStatement->fetchAll(PDO::FETCH_COLUMN);
+            if (!is_array($migrationVersionsResult)) {
+                throw new RuntimeException('Migration tracking version query returned no record list.');
+            }
+
+            $failureStage = 'migration tracking version records normalization';
+            $applied = array_map('strval', $migrationVersionsResult);
+
+            $failureStage = 'migration tracking readiness evaluation';
             $migrationTrackingReady = true;
         }
     }
-    db_preflight_add($checks, 'Migration tracking', $migrationTrackingReady, !$migrationTable
-        ? 'schema_migrations is absent; no migration record was created.'
-        : ($migrationTrackingReady ? count($applied) . ' migration version records found.' : 'schema_migrations exists but its required version column is missing.'));
+
+    $failureStage = 'migration tracking detail preparation';
+    if (!$migrationTable) {
+        $migrationTrackingDetail = 'schema_migrations is absent; no migration record was created.';
+    } elseif (!$hasVersionColumn) {
+        $migrationTrackingDetail = 'schema_migrations exists but its required version column is missing.';
+    } else {
+        $migrationTrackingDetail = count($applied) . ' migration version records found.';
+    }
+
+    $failureStage = 'migration tracking direct result append';
+    $checks[] = [
+        'label' => 'Migration tracking',
+        'ready' => $migrationTrackingReady,
+        'detail' => $migrationTrackingDetail,
+    ];
 
     $failureStage = 'Migration 029 locality schema';
     $locality029Ready = false;
