@@ -50,16 +50,19 @@ jobs:
               grep -iE '^(HTTP/|server:|via:|cf-ray:|x-cache:|x-served-by:)' "$headers" | tail -12 || true
               exit 1
             fi
-            if ! grep -Eiq '^x-content-type-options:[[:space:]]*nosniff' "$headers"; then
-              echo "::error::Missing X-Content-Type-Options on $page"
+            # curl may append headers from retry attempts. Validate only the final
+            # response block so an earlier 401/403 cannot satisfy the 200's checks.
+            awk 'BEGIN { RS="\\r\\n\\r\\n"; ORS="\\r\\n" } /^HTTP\\// { final=$0 } END { if (final == "") exit 1; print final }' "$headers" > "$tmp/final-headers"
+            if ! grep -Eiq '^x-content-type-options:[[:space:]]*nosniff' "$tmp/final-headers"; then
+              echo "::error::Missing X-Content-Type-Options on final response for $page"
               exit 1
             fi
-            if ! grep -Eiq '^referrer-policy:[[:space:]]*strict-origin-when-cross-origin' "$headers"; then
-              echo "::error::Missing Referrer-Policy on $page"
+            if ! grep -Eiq '^referrer-policy:[[:space:]]*strict-origin-when-cross-origin' "$tmp/final-headers"; then
+              echo "::error::Missing Referrer-Policy on final response for $page"
               exit 1
             fi
-            if ! grep -Eiq '^x-frame-options:[[:space:]]*sameorigin' "$headers"; then
-              echo "::error::Missing X-Frame-Options on $page"
+            if ! grep -Eiq '^x-frame-options:[[:space:]]*sameorigin' "$tmp/final-headers"; then
+              echo "::error::Missing X-Frame-Options on final response for $page"
               exit 1
             fi
             echo "PASS: $page HTTP 200 and baseline security headers"
