@@ -201,6 +201,13 @@ try {
     if ($publicAgain['status'] !== 200 || (int) $pdo->query("SELECT page_views FROM visitor_sessions WHERE visitor_hash=" . $pdo->quote($hash))->fetchColumn() !== 2) {
         throw new RuntimeException('Returning first-party visitor session did not update its page-view count.');
     }
+    $sourceAgain = $pdo->prepare('SELECT s.source_type, s.source_name, s.source_medium FROM visitor_events e INNER JOIN visitor_event_sources s ON s.event_id=e.id WHERE e.visitor_hash=? ORDER BY e.id DESC LIMIT 1');
+    $sourceAgain->execute([$hash]);
+    $rememberedSource = $sourceAgain->fetch(PDO::FETCH_ASSOC);
+    if (!$rememberedSource || $rememberedSource['source_type'] !== 'social'
+        || $rememberedSource['source_name'] !== 'facebook.com' || $rememberedSource['source_medium'] !== 'social') {
+        throw new RuntimeException('First-touch social attribution was not retained on a later direct/internal page view.');
+    }
     $countAfterPublic = (int) $pdo->query('SELECT COUNT(*) FROM visitor_events')->fetchColumn();
     $adminPublicPage = $request('/privacy.php?admin-preview=1', $admin);
     if ($adminPublicPage['status'] !== 200 || (int) $pdo->query('SELECT COUNT(*) FROM visitor_events')->fetchColumn() !== $countAfterPublic) {
