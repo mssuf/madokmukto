@@ -32,6 +32,8 @@ ALLOWED_PARENTS = {
     "neighbourhood": {"municipality", "city-corporation", "city_corporation", "thana", "metropolitan_thana", "ward", "mouza", "mauza"},
 }
 DEFAULT_REQUIRED = ["division", "district", "upazila", "union", "ward", "village"]
+KIND_ALIASES = {"zilla": "district"}
+PARENT_RELATION_KEYS = ("parentKey", "divisionKey", "districtKey", "zillaKey", "upazilaKey", "thanaKey", "metropolitanThanaKey", "cityCorporationKey", "municipalityKey", "paurashavaKey", "unionKey", "wardKey", "mouzaKey", "mauzaKey", "villageKey", "mahallaKey")
 
 
 def digest(path):
@@ -42,6 +44,10 @@ def digest(path):
     return h.hexdigest()
 
 
+def normalize_kind(value):
+    return KIND_ALIASES.get(value, value)
+
+
 def parent_key(record):
     relations = record.get("relations")
     if isinstance(relations, dict):
@@ -49,6 +55,12 @@ def parent_key(record):
             relation = relations.get(relation_name)
             if isinstance(relation, dict) and isinstance(relation.get("key"), str) and relation["key"].strip():
                 return relation["key"].strip()
+        for field in PARENT_RELATION_KEYS:
+            value = relations.get(field)
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+            if isinstance(value, dict) and isinstance(value.get("key"), str) and value["key"].strip():
+                return value["key"].strip()
     value = record.get("parentKey")
     return value.strip() if isinstance(value, str) else ""
 
@@ -98,7 +110,8 @@ def validate(path, required_types=None, source_terms_approved=False):
             if len(records) >= MAX_RECORDS:
                 raise ValueError("Record count exceeds the 1,000,000 safety limit")
 
-            kind = record.get("kind") or record.get("entityType") or ""
+            raw_kind = record.get("kind") or record.get("entityType") or ""
+            kind = normalize_kind(raw_kind)
             types[str(kind)] += 1
             if kind not in ALLOWED_PARENTS:
                 invalid_types += 1
@@ -165,7 +178,7 @@ def validate(path, required_types=None, source_terms_approved=False):
         if parent is None:
             parent_errors.append((item["key"], "unresolved_parent"))
             continue
-        parent_kind = parent.get("kind") or parent.get("entityType") or ""
+        parent_kind = normalize_kind(parent.get("kind") or parent.get("entityType") or "")
         if parent_kind not in ALLOWED_PARENTS.get(item["kind"], set()):
             parent_errors.append((item["key"], "incompatible_parent_type"))
 
@@ -194,7 +207,7 @@ def validate(path, required_types=None, source_terms_approved=False):
     missing_required = [kind for kind in required if types.get(kind, 0) == 0]
     integrity_errors = (
         malformed + missing_keys + duplicate_keys + invalid_types
-        + len(parent_errors) + missing_source_refs + provenance_errors
+        + len(parent_errors) + missing_source_refs + provenance_errors + len(duplicate_codes)
     )
     quality_warning_count = sum(quality_flags.values()) + sum(missing_bn.values()) + sum(missing_en.values()) + duplicate_name_groups
     promotion_ready = (
@@ -219,6 +232,7 @@ def validate(path, required_types=None, source_terms_approved=False):
         "missing_bbs_code_counts": dict(sorted(missing_bbs_code.items())),
         "quality_flag_counts": dict(sorted(quality_flags.items())),
         "duplicate_bbs_code_groups": len(duplicate_codes),
+        "duplicate_bbs_code_blocking_errors": len(duplicate_codes),
         "duplicate_name_parent_groups": duplicate_name_groups,
         "malformed_records": malformed,
         "missing_keys": missing_keys,
