@@ -24,7 +24,7 @@ $checks = [
     [$script, 'BGISP_GEOCODE', 'BGISP code remains separate from BBS code'],
     [$script, 'madokmukto_validate_bbs_geocode', 'BBS code is validated by hierarchy level'],
     [$bbs, 'mouza_or_mahallah', 'BBS geocode segment parser'],
-    [$bbsTest, 'leading-zero preservation', 'BBS leading-zero test'],
+    [$bbsTest, 'division keeps leading zero', 'BBS leading-zero test'],
     [$script, 'hash_file(', 'input checksum'],
     [$script, "locality_import_parent_key(\$record, \$type)", 'source-aware immediate parent resolver'],
     [$adapter, "'village' => ['mouzaKey', 'wardKey', 'unionKey']", 'village flat parent keys prefer the closest locality level'],
