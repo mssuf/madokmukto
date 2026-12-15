@@ -52,3 +52,13 @@ No production credentials or private database identifiers should be committed to
 - Main commit `1a691d1c96a6ab72b1ea9e8adb351e1d5fa71a15` was deployed by HostNin run `49527234128`; PHP syntax/integration run `49527234005` passed.
 - Subsequent Production availability/security smoke run `49527446029` passed. The earlier HTTP 401 in run `49527187617` was transient from the available evidence; its infrastructure cause is not known.
 - Latest operator Preflight is 3/4 ready and fails at `canonical locality schema`, reference `3d884d4a2e92`. PR #29 adds read-only stage isolation; CI/review/deployment and a new Production retest are pending.
+
+
+## 2026-12-15 — Security evidence update after PR #34
+
+- PR #34 adds only read-only `information_schema.columns` and `information_schema.statistics` inspection plus in-memory evaluation/result assembly. It adds no DDL/DML and does not change authentication, authorization or migration approval gates.
+- Pre-merge Database Preflight Safety passed; PR Code Review reported no major issues. This is a scoped code review, not a complete penetration test.
+- Production smoke after deployment passed. The configured responsive browser QA job also passed; neither result proves every authenticated Admin permission path or every public workflow.
+- Latest operator Preflight (before deployment) was 5/6 ready and stopped at Migration 029 locality schema, reference `c256f8f012a2). Await fresh post-deployment stage details.
+- Keep migrations 029–033 gated. Production backup archive/checksum/restore evidence remains unverified.
+- PR #33 has an open P2 review finding about preserving slower backoff on HTTP 429. A bounded 10/20/30/40-second rate-limit backoff and bounded transient retry logic have been added; latest CI/review are pending.
