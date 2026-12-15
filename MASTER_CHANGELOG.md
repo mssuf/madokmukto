@@ -25,3 +25,20 @@
 - Production preflight read-only diagnostics and migration tracking checks.
 
 Historical code presence does not prove the corresponding Production database migrations have been applied.
+
+
+## 2026-12-15 — Canonical locality Preflight diagnostics (in progress)
+
+- PR #27 merged and deployed the consolidated read-only base-schema inventory. Production now confirms all 11 required application tables and `community_localities` exist.
+- Latest operator report: 3/4 checks ready; failure at `canonical locality schema`, reference `3d884d4a2e92`; no database changes.
+- Added a follow-up diagnostic change to isolate canonical locality metadata query, execution, result fetch, readiness evaluation, detail preparation and direct result append. Awaiting CI/review/deployment and a fresh Production retest.
+- PR #26 merged to main for backup-coverage validation wording; no backup archive operation or database change was performed.
+- PR #28 is open to improve retry handling and avoid response-body disclosure in Production smoke workflow logs; it is not yet merged.
+- Production smoke workflow run `49527187617` failed on homepage HTTP 401. This is tracked separately from the Database Preflight exception; hosting-side cause is unknown.
+
+
+## Production evidence update — 2026-12-15
+
+- Main commit `1a691d1c96a6ab72b1ea9e8adb351e1d5fa71a15` was deployed by HostNin run `49527234128`; PHP syntax/integration run `49527234005` passed.
+- Subsequent Production availability/security smoke run `49527446029` passed. The earlier HTTP 401 in run `49527187617` was transient from the available evidence; its infrastructure cause is not known.
+- Latest operator Preflight is 3/4 ready and fails at `canonical locality schema`, reference `3d884d4a2e92`. PR #29 adds read-only stage isolation; CI/review/deployment and a new Production retest are pending.

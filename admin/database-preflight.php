@@ -113,9 +113,40 @@ try {
         'detail' => $initialSchemaDetail,
     ];
 
-    $failureStage = 'canonical locality schema';
-    $localityExists = db_preflight_table_exists($pdo, 'community_localities');
-    db_preflight_add($checks, 'Canonical locality table', $localityExists, $localityExists ? 'community_localities exists; rows were not read or changed.' : 'community_localities table is missing.');
+    $failureStage = 'canonical locality table existence query';
+    $localityTableStatement = $pdo->prepare(
+        'SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = :name'
+    );
+
+    $failureStage = 'canonical locality table existence query execution';
+    if (!($localityTableStatement instanceof PDOStatement)) {
+        throw new RuntimeException('Canonical locality metadata query did not return a statement.');
+    }
+    $localityTableStatement->execute(['name' => 'community_localities']);
+
+    $failureStage = 'canonical locality table existence result fetch';
+    $localityCount = $localityTableStatement->fetchColumn();
+    if ($localityCount === false || !is_numeric($localityCount)) {
+        throw new RuntimeException('Canonical locality metadata query returned no valid count.');
+    }
+    $localityExists = (int) $localityCount > 0;
+
+    $failureStage = 'canonical locality table readiness evaluation';
+    $localityReady = ($localityExists === true);
+
+    $failureStage = 'canonical locality table detail preparation';
+    $localityDetail = $localityReady
+        ? 'community_localities exists; rows were not read or changed.'
+        : 'community_localities table is missing.';
+
+    // Keep this result append independent from the shared helper so a failure
+    // can be attributed to query, fetch, evaluation, detail preparation or append.
+    $failureStage = 'canonical locality table direct result append';
+    $checks[] = [
+        'label' => 'Canonical locality table',
+        'ready' => $localityReady,
+        'detail' => $localityDetail,
+    ];
 
     $failureStage = 'migration tracking schema';
     $migrationTable = db_preflight_table_exists($pdo, 'schema_migrations');
