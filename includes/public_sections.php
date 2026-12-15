@@ -222,6 +222,7 @@ $communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়�
         }).catch(function(error){if(token===sequence.search)message(error.message);});
       }
       function useLegacyRoots(){
+        [division,district,admin].forEach(function(select){if(select){select.required=false;select.disabled=true;}});
         hideLabel(division);hideLabel(district);hideLabel(admin);
         var stepWrap=box.querySelector('.community-location-steps');if(stepWrap)stepWrap.style.display='none';
         message('জাতীয় বিভাগ-জেলা-উপজেলা তালিকা এখনো সম্পূর্ণ নয়। বর্তমানে ডেটাবেজে নিবন্ধিত ইউনিয়ন/পৌরসভা থেকে নির্বাচন করুন।');
