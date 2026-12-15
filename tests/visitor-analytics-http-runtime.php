@@ -71,6 +71,9 @@ try {
     $statements = array_filter(array_map('trim', explode(';', $migration)));
     foreach ($statements as $statement) $pdo->exec($statement);
     foreach ($statements as $statement) $pdo->exec($statement);
+    $sourceMigration = file_get_contents($root . '/database/migrations/032_visitor_source_attribution.sql');
+    if (!is_string($sourceMigration) || trim($sourceMigration) === '') throw new RuntimeException('Visitor source attribution migration 032 is missing or empty.');
+    foreach (array_filter(array_map('trim', explode(';', $sourceMigration))) as $statement) $pdo->exec($statement);
     $ready = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('visitor_events','visitor_sessions')")->fetchColumn();
     if ($ready !== 2) throw new RuntimeException('Migration 024 replay did not leave both analytics tables ready.');
 
@@ -105,8 +108,9 @@ try {
     );
     if (!is_resource($server)) throw new RuntimeException('Could not start isolated Visitor Analytics HTTP server.');
 
-    $request = static function (string $path, array $cookies = [], $post = null, string $userAgent = 'CI Analytics Browser'): array {
+    $request = static function (string $path, array $cookies = [], $post = null, string $userAgent = 'CI Analytics Browser', string $referer = ''): array {
         $headers = ['User-Agent: ' . $userAgent];
+        if ($referer !== '') $headers[] = 'Referer: ' . $referer;
         if ($cookies) {
             $pairs = [];
             foreach ($cookies as $key => $value) $pairs[] = $key . '=' . $value;
@@ -172,7 +176,7 @@ try {
 
     // Public tracking: opaque first-party token, normalized path only, and no admin/bot/asset tracking.
     $eventsBeforePublic = (int) $pdo->query('SELECT COUNT(*) FROM visitor_events')->fetchColumn();
-    $public = $request('/privacy.php?secret=must-not-be-stored');
+    $public = $request('/privacy.php?secret=must-not-be-stored', [], null, 'CI Analytics Browser', 'https://www.facebook.com/example-post?private=not-stored');
     if ($public['status'] !== 200 || empty($public['cookies']['mf_visitor'])
         || !preg_match('/^[a-f0-9]{64}$/', $public['cookies']['mf_visitor'])) {
         throw new RuntimeException('Public privacy page did not issue the expected random visitor cookie.');
@@ -184,6 +188,13 @@ try {
     $paths = $tracked->fetchAll(PDO::FETCH_COLUMN);
     if (count($paths) !== 1 || $paths[0] !== '/privacy.php') {
         throw new RuntimeException('Public tracking stored a raw query string or failed to record the normalized page path.');
+    }
+    $sourceStmt = $pdo->prepare('SELECT source_type, source_name, source_medium FROM visitor_events WHERE visitor_hash=? ORDER BY id LIMIT 1');
+    $sourceStmt->execute([$hash]);
+    $source = $sourceStmt->fetch();
+    if (!$source || $source['source_type'] !== 'social' || $source['source_name'] !== 'facebook.com'
+        || $source['source_medium'] !== 'social') {
+        throw new RuntimeException('Normalized social referrer attribution was not captured correctly.');
     }
     $publicAgain = $request('/privacy.php?secret=second-value', $public['cookies']);
     if ($publicAgain['status'] !== 200 || (int) $pdo->query("SELECT page_views FROM visitor_sessions WHERE visitor_hash=" . $pdo->quote($hash))->fetchColumn() !== 2) {
