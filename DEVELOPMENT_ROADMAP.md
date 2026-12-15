@@ -1,6 +1,6 @@
 # Development Roadmap
 
-**Baseline:** main commit `f61867e77d1c8664391717c665f6fd63deb98794` (2026-12-15).
+**Baseline:** main commit `1e5b3941948fdf500b2b27be16ed61a7d49690a7` (2026-12-15).
 
 ## Priority 1 — Production database diagnostics and recovery safety
 - Obtain a fresh authenticated Database Preflight result and identify the exact failing sub-stage after PR #22.
