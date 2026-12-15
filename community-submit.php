@@ -40,6 +40,7 @@ try {
     } elseif (in_array($rootType, ['city_corporation','thana','metropolitan_thana'], true)) {
         pc_fail('নির্বাচিত এলাকার জেলা-সম্পর্ক অনুপস্থিত; প্রশাসকের যাচাই প্রয়োজন।');
     }
+    $ancestorCheck = $pdo->prepare("SELECT parent_id FROM community_localities WHERE id=? AND is_active=1");
     $wardCheck = $pdo->prepare("SELECT id,parent_id FROM community_localities WHERE id=? AND locality_type='ward' AND is_active=1");
     $wardCheck->execute([$wardId]);
     $wardRow = $wardCheck->fetch(PDO::FETCH_ASSOC);
@@ -59,7 +60,6 @@ try {
     if (!$placeRow || !in_array((string)$placeRow['locality_type'], ['village','mouza','neighbourhood'], true)) pc_fail('গ্রাম/মৌজা/মহল্লার নির্বাচন সঠিক নয়।');
     $ancestorId = (int)($placeRow['parent_id'] ?? 0);
     $belongsToRoot = false;
-    $ancestorCheck = $pdo->prepare("SELECT parent_id FROM community_localities WHERE id=? AND is_active=1");
     for ($depth = 0; $depth < 12 && $ancestorId > 0; $depth++) {
         if ($ancestorId === $rootId) { $belongsToRoot = true; break; }
         $ancestorCheck->execute([$ancestorId]);
