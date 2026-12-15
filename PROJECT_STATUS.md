@@ -4,7 +4,7 @@
 **Repository:** `mssuf/madokmukto`  
 **Production:** https://madokmuktofoundation.com/  
 **Default branch:** `main`  
-**Verified main commit:** `1e5b3941948fdf500b2b27be16ed61a7d49690a7`
+**Verified main commit:** `d0fc966414b0309f39c8676b9c3850a3b85c5121`
 
 ## Current state
 
@@ -71,3 +71,13 @@ Follow the repository's Master Development Command: inspect before changing, pre
 - Preflight then fails at `migration tracking schema`, reference `e5ab85a53fab`. The page reports no database changes.
 - The current migration-tracking block has a single broad failure stage around table metadata, column metadata, version-record SELECT/fetch and result rendering. PR #31 now separates these into 15 read-only diagnostic stages; not merged or deployed.
 - The new report does not establish whether migrations 029–033 are applied or whether their schema prerequisites are satisfied.
+
+
+## 2026-12-15 — Latest verified continuation after PR #31
+
+- PR #31 merged as main commit `d0fc966414b0309f39c8676b9c3850a3b85c5121`. It isolates migration-tracking Preflight into 15 read-only stages.
+- PR #31 Database Preflight Safety and PHP/integration workflows passed; Code Review returned no major issues. The separate automated security-review setup failed, so a manual read-only/security review was performed before merge.
+- HostNin deployment run `49532455126` and main PHP workflow `49532455249` were queued at documentation time; Production deployment is not yet claimed.
+- Latest operator Preflight before PR #31: 4/5 ready; 32 migration version records shown; failure at `migration tracking schema`, reference `e5ab85a53fab`. Obtain a fresh report only after the new deployment.
+- PR #32 replaces the earlier PR #28 smoke-workflow proposal and preserves curl transfer exit status separately from HTTP status; its 26-job PHP/integration workflow passed, review pending.
+- No Production DB migration, import, backup, restore or data mutation was performed.
