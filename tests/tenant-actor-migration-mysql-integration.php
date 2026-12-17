@@ -64,7 +64,15 @@ $statements = $planner->build($pdo);
 if (count($statements) < 5) {
     throw new RuntimeException('Planner did not produce the expected actor FK migration plan.');
 }
-foreach ($statements as $statement) {
+// Simulate interruption after the first FK conversion, then recover from metadata.
+foreach (array_slice($statements, 0, 3) as $statement) {
+    $pdo->exec($statement);
+}
+$recoveryStatements = $planner->build($pdo);
+if (count($recoveryStatements) >= count($statements)) {
+    throw new RuntimeException('Partial migration recovery did not isolate remaining actor FKs.');
+}
+foreach ($recoveryStatements as $statement) {
     $pdo->exec($statement);
 }
 
