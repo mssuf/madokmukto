@@ -1,6 +1,10 @@
 name: National locality source archive verification
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/national-locality-source-archive.yml'
   push:
     branches: [main]
     paths:
