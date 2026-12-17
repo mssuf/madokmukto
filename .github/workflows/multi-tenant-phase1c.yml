@@ -41,6 +41,7 @@ jobs:
           php -l includes/multi_tenant/TenantAdminActorSynchronizer.php
           php -l includes/multi_tenant/TenantDatabaseConnectionManager.php
           php -l includes/multi_tenant/TenantRuntimeResolver.php
+          php -l tests/tenant-runtime-resolver-contract.php
           php -l scripts/tenant-actor-migration-preview.php
           php -l scripts/tenant-auth-retirement-preview.php
           php -l tests/tenant-actor-migration-mysql-integration.php
@@ -49,6 +50,8 @@ jobs:
         run: python tests/tenant-schema-package-generator-test.py
       - name: Primary and Development database isolation
         run: php tests/tenant-database-isolation-contract.php
+      - name: Central Admin authorization before tenant PDO selection
+        run: php tests/tenant-runtime-resolver-contract.php
 
   mysql-actor-migration:
     name: Tenant actor migration on MySQL ${{ matrix.mysql-version }}
