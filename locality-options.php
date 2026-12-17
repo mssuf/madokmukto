@@ -6,6 +6,20 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 header('Cache-Control: public, max-age=180, stale-while-revalidate=300');
 
+function locality_page_args(): array {
+    $page = max(1, (int) ($_GET['page'] ?? 1));
+    $perPage = max(1, min(500, (int) ($_GET['per_page'] ?? 200)));
+    $offset = ($page - 1) * $perPage;
+    if ($offset > 500000) locality_json(['ok'=>false,'items'=>[],'message'=>'পৃষ্ঠা নম্বর অনুমোদিত সীমার বাইরে।'],400);
+    return [$page, $perPage, $offset];
+}
+function locality_page_payload(array $items, int $page, int $perPage): array {
+    $hasMore = count($items) > $perPage;
+    if ($hasMore) $items = array_slice($items, 0, $perPage);
+    return ['items'=>$items,'page'=>$page,'per_page'=>$perPage,'has_more'=>$hasMore,
+        'next_page'=>$hasMore ? $page + 1 : null,'truncated'=>$hasMore,'limit'=>$perPage];
+}
+
 function locality_json(array $payload, int $status = 200): void {
     http_response_code($status);
     echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
@@ -19,6 +33,7 @@ try {
     $pdo = require __DIR__ . '/includes/db.php';
     $mode = (string) ($_GET['mode'] ?? '');
     if ($mode === 'roots') {
+        list($page, $perPage, $offset) = locality_page_args();
         $search = trim((string) ($_GET['q'] ?? ''));
         $legacyOnly = (string) ($_GET['scope'] ?? '') === 'legacy';
         if (!$legacyOnly && mb_strlen($search) < 2) {
@@ -42,13 +57,11 @@ try {
             $params[] = $like;
             $params[] = $like;
         }
-        $sql .= " ORDER BY FIELD(locality_type,'union','municipality','city_corporation','thana','metropolitan_thana'),sort_order,name_bn,id LIMIT 1001";
+        $sql .= " ORDER BY FIELD(locality_type,'union','municipality','city_corporation','thana','metropolitan_thana'),sort_order,name_bn,id LIMIT " . ($perPage + 1) . " OFFSET " . $offset";
         $query = $pdo->prepare($sql);
         $query->execute($params);
-        $items = $query->fetchAll(PDO::FETCH_ASSOC);
-        $truncated = count($items) > 1000;
-        if ($truncated) $items = array_slice($items, 0, 1000);
-        locality_json(['ok'=>true,'items'=>$items,'truncated'=>$truncated,'limit'=>1000,'scope'=>$legacyOnly?'legacy':'search']);
+        $payload = locality_page_payload($query->fetchAll(PDO::FETCH_ASSOC), $page, $perPage);
+        locality_json(array_merge(['ok'=>true,'scope'=>$legacyOnly?'legacy':'search'], $payload));
     }
     if ($mode === 'top') {
         $query = $pdo->query("SELECT id,parent_id,locality_type AS type,COALESCE(NULLIF(name_bn,''),name_en) AS name
@@ -57,6 +70,7 @@ try {
         locality_json(['ok'=>true,'items'=>$query->fetchAll(PDO::FETCH_ASSOC)]);
     }
     if ($mode === 'children') {
+        list($page, $perPage, $offset) = locality_page_args();
         $parentId = (int) ($_GET['parent_id'] ?? 0);
         if ($parentId < 1) locality_json(['ok'=>false,'items'=>[],'message'=>'অভিভাবক এলাকার পরিচয় সঠিক নয়।'],400);
         $parent = $pdo->prepare("SELECT locality_type FROM community_localities WHERE id=? AND is_active=1 LIMIT 1");
@@ -68,14 +82,13 @@ try {
         $query = $pdo->prepare("SELECT id,parent_id,locality_type AS type,COALESCE(NULLIF(name_bn,''),name_en) AS name
           FROM community_localities WHERE parent_id=? AND is_active=1
           ORDER BY FIELD(locality_type,'district','upazila','thana','metropolitan_thana','city_corporation','municipality','union'),sort_order,name_bn,id
-          LIMIT 1001");
+          LIMIT " . ($perPage + 1) . " OFFSET " . $offset);
+
         $query->execute([$parentId]);
-        $items = $query->fetchAll(PDO::FETCH_ASSOC);
-        $truncated = count($items) > 1000;
-        if ($truncated) $items = array_slice($items,0,1000);
-        locality_json(['ok'=>true,'items'=>$items,'truncated'=>$truncated,'limit'=>1000]);
+        locality_json(array_merge(['ok'=>true], locality_page_payload($query->fetchAll(PDO::FETCH_ASSOC), $page, $perPage)));
     }
     if ($mode === 'places') {
+        list($page, $perPage, $offset) = locality_page_args();
         $parentId = (int) ($_GET['parent_id'] ?? 0);
         if ($parentId < 1) locality_json(['ok'=>false,'items'=>[],'message'=>'ইউনিয়ন/পৌরসভা/সিটি কর্পোরেশনের পরিচয় সঠিক নয়।'],400);
         $root = $pdo->prepare("SELECT id FROM community_localities WHERE id=? AND is_active=1 AND locality_type IN ('union','municipality','city_corporation','thana','metropolitan_thana') LIMIT 1");
@@ -106,12 +119,10 @@ try {
                 AND p.locality_type='mouza' AND l.locality_type='village')
             )
           ORDER BY FIELD(l.locality_type,'ward','mouza','village','neighbourhood'),l.sort_order,l.name_bn,l.id
-          LIMIT 1001");
+          LIMIT " . ($perPage + 1) . " OFFSET " . $offset);
+
         $query->execute([$parentId]);
-        $items = $query->fetchAll(PDO::FETCH_ASSOC);
-        $truncated = count($items) > 1000;
-        if ($truncated) $items = array_slice($items,0,1000);
-        locality_json(['ok'=>true,'items'=>$items,'truncated'=>$truncated,'limit'=>1000]);
+        locality_json(array_merge(['ok'=>true], locality_page_payload($query->fetchAll(PDO::FETCH_ASSOC), $page, $perPage)));
     }
     locality_json(['ok'=>false,'items'=>[],'message'=>'অনুরোধের ধরন সঠিক নয়।'],400);
 } catch (Throwable $error) {
