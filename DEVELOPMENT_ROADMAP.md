@@ -67,7 +67,7 @@ No phase authorizes a Production migration or deployment by implication.
 
 ## 2026-12-18 — Phase 1C CI result
 
-Phase 1C implementation PR #70 is open as Draft, based on Phase 1B PR #69. Full workflow run 50126645491 passed:
+Phase 1C implementation PR #70 is open as Draft, based on Phase 1B PR #69. Full workflow run 50127569690 passed:
 - PHP 7.0 syntax and contract checks.
 - Generated tenant package import on MySQL 5.7 and MySQL 8.0.
 - Tenant actor FK conversion with historical actor preservation and referential-action parity.
@@ -88,3 +88,15 @@ The Admin Development Progress Dashboard source in PR #70 now tracks:
 - Development tenant activation (blocked).
 
 Its completion percentage remains based on documented Production acceptance, not the number of code/CI milestones.
+
+ 
+## 2026-12-18 — Phase 1D hosting readiness preflight
+
+- Added a fail-closed onik deployment target guard and tests for exact domain/path, Primary overlap and symlink resolution.
+- Added SELECT-only Production schema and foreign-key inventory queries.
+- Added a non-mutating onik bootstrap preview and tests.
+- Added evidence reports for hosting, database, backup/restore and bootstrap readiness.
+- GitHub search reconfirmed main at bf7ab215058b40908d2b0bef0688f8ec47e81f41 and PR #68/#69/#70 open as Draft; no merge.
+- Latest fetched Phase 1C pull_request workflow run 50127569690 passed all three jobs.
+- HostNin FTP/Document Root mapping, DNS/SSL, MySQL version/capacity, separate Development DB and actual backup restore remain blocked or not verified.
+- Phase 1D does not authorize provisioning, marker insertion, migration, deployment, DNS/SSL/FTP/Document Root changes or tenant activation.
