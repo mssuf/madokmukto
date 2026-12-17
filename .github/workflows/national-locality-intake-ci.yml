@@ -5,6 +5,14 @@ on:
     branches: [main]
     paths:
       - 'scripts/intake-locality-tarzst.py'
+      - 'scripts/normalize-locality-source-jsonl.py'
+      - 'scripts/validate-locality-jsonl.py'
+      - 'tests/national-locality-source-normalizer-test.py'
+      - 'tests/national-locality-jsonl-validator-test.py'
+      - 'scripts/normalize-locality-source-jsonl.py'
+      - 'scripts/validate-locality-jsonl.py'
+      - 'tests/national-locality-source-normalizer-test.py'
+      - 'tests/national-locality-jsonl-validator-test.py'
       - 'tests/national-locality-tarzst-intake-test.py'
       - 'docs/national-dataset-intake-preview.md'
       - '.github/workflows/national-locality-intake-ci.yml'
@@ -12,6 +20,10 @@ on:
     branches: [main]
     paths:
       - 'scripts/intake-locality-tarzst.py'
+      - 'scripts/normalize-locality-source-jsonl.py'
+      - 'scripts/validate-locality-jsonl.py'
+      - 'tests/national-locality-source-normalizer-test.py'
+      - 'tests/national-locality-jsonl-validator-test.py'
       - 'tests/national-locality-tarzst-intake-test.py'
       - 'docs/national-dataset-intake-preview.md'
       - '.github/workflows/national-locality-intake-ci.yml'
@@ -30,5 +42,9 @@ jobs:
           python-version: '3.12'
       - name: Test checksum gate and archive path validation
         run: python tests/national-locality-tarzst-intake-test.py
-      - name: Compile intake utility
-        run: python -m py_compile scripts/intake-locality-tarzst.py
+      - name: Test source entity normalization
+        run: python tests/national-locality-source-normalizer-test.py
+      - name: Test normalized locality validator
+        run: python tests/national-locality-jsonl-validator-test.py
+      - name: Compile intake and normalization utilities
+        run: python -m py_compile scripts/intake-locality-tarzst.py scripts/normalize-locality-source-jsonl.py scripts/validate-locality-jsonl.py

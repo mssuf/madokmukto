@@ -33,6 +33,7 @@ ALLOWED_PARENTS = {
 }
 DEFAULT_REQUIRED = ["division", "district", "upazila", "union", "ward", "village"]
 KIND_ALIASES = {"zilla": "district"}
+CODE_FIELDS = {"bbsCode": "BBS_CODE", "bbsGeocode": "BBS_GEOCODE", "nationalPortalBbsCode": "NATIONAL_PORTAL_BBS", "communitySeriesBbsCode": "BBS_COMMUNITY_SERIES", "bgispGeocode": "BGISP_GEOCODE", "bgispCode": "BGISP_CODE", "sourceCode": "SOURCE_NATIVE"}
 PARENT_RELATION_KEYS = ("parentKey", "divisionKey", "districtKey", "zillaKey", "upazilaKey", "thanaKey", "metropolitanThanaKey", "cityCorporationKey", "municipalityKey", "paurashavaKey", "unionKey", "wardKey", "mouzaKey", "mauzaKey", "villageKey", "mahallaKey")
 
 
@@ -91,6 +92,7 @@ def validate(path, required_types=None, source_terms_approved=False):
     name_owners = {}
     parent_errors = []
     provenance_errors = 0
+    source_terms_unapproved = 0
 
     with path.open("rb") as handle:
         for line_number, raw in enumerate(handle, 1):
@@ -131,14 +133,19 @@ def validate(path, required_types=None, source_terms_approved=False):
             if not en.strip():
                 missing_en[str(kind)] += 1
 
-            code = record.get("bbsCode")
-            if isinstance(code, str) and code.strip():
-                code_key = ("BBS_CODE", code.strip())
+            has_bbs_code = False
+            for code_field, code_system in CODE_FIELDS.items():
+                code = record.get(code_field)
+                if not isinstance(code, str) or not code.strip():
+                    continue
+                if code_system in {"BBS_CODE", "BBS_GEOCODE", "NATIONAL_PORTAL_BBS", "BBS_COMMUNITY_SERIES"}:
+                    has_bbs_code = True
+                code_key = (code_system, code.strip())
                 if code_key in code_owners:
                     duplicate_codes[code_key] += 1
                 else:
                     code_owners[code_key] = key
-            else:
+            if not has_bbs_code:
                 missing_bbs_code[str(kind)] += 1
 
             refs = record.get("sourceRefs")
@@ -151,6 +158,8 @@ def validate(path, required_types=None, source_terms_approved=False):
                         for field in ("publisher", "dataset", "license")
                     ):
                         provenance_errors += 1
+                    elif ref["license"].strip().lower() in {"unknown", "review_required", "restricted", "internal_preview_only"}:
+                        source_terms_unapproved += 1
 
             flags = record.get("qualityFlags")
             if isinstance(flags, list):
@@ -215,6 +224,7 @@ def validate(path, required_types=None, source_terms_approved=False):
         and quality_warning_count == 0
         and not missing_required
         and source_terms_approved
+        and source_terms_unapproved == 0
     )
     return {
         "file_name": path.name,
@@ -241,6 +251,7 @@ def validate(path, required_types=None, source_terms_approved=False):
         "parent_integrity_errors": len(parent_errors),
         "missing_source_refs": missing_source_refs,
         "invalid_source_ref_entries": provenance_errors,
+        "source_terms_unapproved_references": source_terms_unapproved,
         "integrity_errors": integrity_errors,
         "quality_warning_count": quality_warning_count,
         "source_terms_approved": bool(source_terms_approved),
@@ -249,7 +260,7 @@ def validate(path, required_types=None, source_terms_approved=False):
             (["integrity_errors"] if integrity_errors else [])
             + (["quality_warnings"] if quality_warning_count else [])
             + (["missing_required_types"] if missing_required else [])
-            + ([] if source_terms_approved else ["source_terms_not_approved"])
+            + ([] if source_terms_approved and source_terms_unapproved == 0 else ["source_terms_not_approved"])
         ),
         "record_values_emitted": False,
     }
