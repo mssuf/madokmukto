@@ -122,3 +122,17 @@ Baseline: `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
 - [ ] Live founder/Admin routes could not be independently fetched through the available verification channel; hosting status remains unconfirmed.
 - [ ] Obtain and review verifiable backup plus restore evidence before requesting any Production migration approval. Migration 034 remains unapplied.
 - [ ] No automatic publication or network collection is enabled. Authorized public source URLs and RSS/API permissions are still required before adapter work.
+
+
+## Founder Knowledge Hub — Phase 2C retry update (2026-12-18)
+
+- [x] Re-verified baseline before work: `2f1f50fce20b7437cc358a75f863ad5de1d9bdf3` was the latest `main` head.
+- [x] Added `tests/founder-knowledge-hub-mysql-integration.php` for disposable MySQL fresh apply/replay, duplicate source URL, duplicate canonical URL, duplicate normalized hash, verified-disabled source reactivation, soft-remove non-reactivation and transaction rollback.
+- [x] Added a dedicated MySQL 8.0 service job to PHP Actions for Migration 034 integration.
+- [x] Extended Founder source contract coverage to assert verified-source activation/reactivation behavior.
+- [ ] Latest PHP Actions run `50152159575` is queued; Founder MySQL integration job `154652410001` is queued. No test result is yet confirmed.
+- [ ] PHP 7.0 syntax and Founder contract results remain pending until run completion.
+- [ ] HostNin run `50152159626` is pending; live Admin route verification remains unconfirmed.
+- [ ] Review backup/restore evidence before any Production migration request. Migration 034 remains unapplied to Production.
+- [ ] Authenticated Admin HTTP lifecycle/RBAC/CSRF/audit execution remains a separate runtime QA requirement; static contract tests and schema-level MySQL tests do not prove it.
+- [ ] Automated collection remains disabled pending exact organization-authorized source URLs and feed/API permissions.
