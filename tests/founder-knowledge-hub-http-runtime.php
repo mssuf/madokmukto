@@ -15,7 +15,7 @@ if ($host === '' || $name === '' || $user === '') {
     exit(1);
 }
 function founder_http_assert($ok, $message) {
-    if (!$ok) { fwrite(STDERR, "FAIL: " . $message . "\n"); exit(1); }
+    if (!$ok) { throw new RuntimeException('FAIL: ' . $message); }
 }
 $pdo = new PDO('mysql:host='.$host.';dbname='.$name.';charset=utf8mb4', $user, $password, [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
@@ -117,7 +117,7 @@ try {
     $adminPage=$request('/admin/founder-sources.php',$adminCookies);
     founder_http_assert($adminPage['status']===200&&strpos($adminPage['body'],'নতুন উৎস যোগ করুন')!==false,'admin can access Founder source management');
     $editorPage=$request('/admin/founder-sources.php',$editorCookies);
-    founder_http_assert($editorPage['status']===200&&strpos($editorPage['body'],'নতুন তথ্য পর্যালোচনায় যোগ করুন')!==false,'editor can access editorial review');
+    founder_http_assert($editorPage['status']===200&&strpos($editorPage['body'],'ম্যানুয়াল তথ্য Review Queue-তে দিন')!==false,'editor can access editorial review');
     founder_http_assert(strpos($editorPage['body'],'নতুন উৎস যোগ করুন')===false,'editor is not shown source-management form');
 
     $sourceData=['action'=>'source_add','entity_scope'=>'foundation','source_type'=>'official_website','access_method'=>'manual','label'=>'CI Foundation Source','source_url'=>'https://example.org/foundation-source','feed_url'=>'','authorization_note'=>'CI synthetic authorization fixture'];
