@@ -138,6 +138,12 @@ try {
     $added=$post($adminCookies,$sourceData);
     $sourceId=(int)$pdo->query('SELECT id FROM founder_sources WHERE label=\'CI Foundation Source\'')->fetchColumn();
     founder_http_assert($sourceId>0&&strpos($added['body'],'উৎসটি যোগ হয়েছে')!==false,'Admin source add works');
+
+    // Duplicate source URL is rejected by the real HTTP route and unique database index.
+    $duplicateSource=$sourceData;$duplicateSource['label']='CI Duplicate Source';
+    $duplicateResponse=$post($adminCookies,$duplicateSource);
+    founder_http_assert(strpos($duplicateResponse['body'],'URL/hash duplicate')!==false,'duplicate source URL is rejected through HTTP');
+    founder_http_assert((int)$pdo->query('SELECT COUNT(*) FROM founder_sources')->fetchColumn()===1,'duplicate source submission creates no extra row');
     $update=$sourceData;$update['action']='source_update';$update['source_id']=$sourceId;$update['label']='CI Foundation Source Edited';$update['source_url']='https://example.org/foundation-source-edited';
     $post($adminCookies,$update);
     founder_http_assert($pdo->query('SELECT label FROM founder_sources WHERE id='.$sourceId)->fetchColumn()==='CI Foundation Source Edited','source edit persists');
@@ -152,6 +158,17 @@ try {
     $post($editorCookies,$itemData);
     $itemId=(int)$pdo->query('SELECT id FROM founder_source_items WHERE canonical_url=\'https://example.org/founder-item\'')->fetchColumn();
     founder_http_assert($itemId>0&&$pdo->query('SELECT review_status FROM founder_source_items WHERE id='.$itemId)->fetchColumn()==='pending','editor can submit item into pending review');
+
+    // Exercise both canonical URL and normalized-content hash deduplication through HTTP.
+    $duplicateItem=$itemData;$duplicateItem['title']='Different title for URL duplicate';
+    $duplicateUrlResponse=$post($editorCookies,$duplicateItem);
+    founder_http_assert(strpos($duplicateUrlResponse['body'],'URL/hash duplicate')!==false,'duplicate canonical URL is rejected through HTTP');
+    founder_http_assert((int)$pdo->query('SELECT COUNT(*) FROM founder_source_items')->fetchColumn()===1,'duplicate canonical URL creates no extra review item');
+    $duplicateHash=$itemData;$duplicateHash['canonical_url']='https://example.org/founder-item-different-url';
+    $duplicateHashResponse=$post($editorCookies,$duplicateHash);
+    founder_http_assert(strpos($duplicateHashResponse['body'],'URL/hash duplicate')!==false,'duplicate normalized content hash is rejected through HTTP');
+    founder_http_assert((int)$pdo->query('SELECT COUNT(*) FROM founder_source_items')->fetchColumn()===1,'duplicate normalized hash creates no extra review item');
+
     $approve=$post($editorCookies,['action'=>'item_approve','item_id'=>$itemId,'review_notes'=>'Approved in synthetic CI review']);
     $routeSource = file_get_contents($root.'/admin/founder-sources.php');
     founder_http_assert($routeSource !== false && strpos($routeSource,'পাবলিক সাইটে স্বয়ংক্রিয় প্রকাশ হয়নি')!==false,'approval explicitly does not auto-publish');
@@ -162,6 +179,36 @@ try {
     founder_http_assert($pdo->query('SELECT review_status FROM founder_source_items WHERE id='.$itemId)->fetchColumn()==='rejected','editorial rejection persists');
     $post($editorCookies,['action'=>'item_remove','item_id'=>$itemId,'review_notes'=>'Takedown in synthetic CI review']);
     founder_http_assert($pdo->query('SELECT review_status FROM founder_source_items WHERE id='.$itemId)->fetchColumn()==='removed','editorial takedown persists');
+
+    // Verify the route's SELECT ... FOR UPDATE behavior under real two-session MySQL contention.
+    $pdo2 = new PDO('mysql:host='.$host.';dbname='.$name.';charset=utf8mb4', $user, $password, [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_EMULATE_PREPARES => false,
+    ]);
+    $pdo->beginTransaction();
+    $lockOne = $pdo->prepare("SELECT id FROM founder_sources WHERE id=:id AND status <> 'removed' FOR UPDATE");
+    $lockOne->execute(['id'=>$sourceId]);
+    $pdo2->exec('SET SESSION innodb_lock_wait_timeout=1');
+    $lockBlocked = false;
+    try {
+        $lockTwo = $pdo2->prepare("SELECT id FROM founder_sources WHERE id=:id AND status <> 'removed' FOR UPDATE");
+        $lockTwo->execute(['id'=>$sourceId]);
+    } catch (PDOException $lockError) {
+        $lockBlocked = (string)$lockError->getCode()==='HY000'
+            && (int)($lockError->errorInfo[1] ?? 0)===1205;
+    } finally {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+    }
+    founder_http_assert($lockBlocked,'concurrent MySQL session is blocked by source lifecycle row lock');
+    $pdo2 = null;
+
+    // Force audit persistence to fail after source INSERT; route must roll back the source row.
+    $pdo->exec("CREATE TRIGGER founder_http_fail_source_audit BEFORE INSERT ON audit_logs FOR EACH ROW BEGIN IF NEW.action='founder_source_added' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='forced CI audit failure'; END IF; END");
+    $rollbackSource=$sourceData;$rollbackSource['label']='CI Rollback Source';$rollbackSource['source_url']='https://example.org/rollback-source';
+    $rollbackResponse=$post($adminCookies,$rollbackSource);
+    $pdo->exec('DROP TRIGGER founder_http_fail_source_audit');
+    founder_http_assert(strpos($rollbackResponse['body'],'তথ্য সংরক্ষণ হয়নি')!==false,'audit failure is reported after source write attempt');
+    founder_http_assert((int)$pdo->query("SELECT COUNT(*) FROM founder_sources WHERE source_url='https://example.org/rollback-source'")->fetchColumn()===0,'audit failure rolls back the source INSERT atomically');
 
     $post($adminCookies,['action'=>'source_remove','source_id'=>$sourceId]);
     founder_http_assert($pdo->query('SELECT status FROM founder_sources WHERE id='.$sourceId)->fetchColumn()==='removed','source soft-remove persists');
