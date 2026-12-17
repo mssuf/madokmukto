@@ -1,0 +1,84 @@
+name: Multi-tenant Phase 1B registry contracts
+
+on:
+  pull_request:
+    branches:
+      - main
+      - docs/multi-tenant-phase1-architecture
+    paths:
+      - 'database/migrations/034_website_registry.sql'
+      - 'includes/multi_tenant/**'
+      - 'scripts/website-registry-migration-preview.php'
+      - 'tests/website-registry-*'
+      - 'docs/multi-tenant/PHASE1B_*.md'
+      - '.github/workflows/multi-tenant-phase1b.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  php70-contracts:
+    name: PHP 7.0 syntax and tenant policy contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up PHP 7.0
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '7.0'
+          coverage: none
+      - name: PHP 7.0 syntax validation
+        run: |
+          php -l includes/multi_tenant/WebsiteRegistry.php
+          php -l includes/multi_tenant/WebsiteDomainResolver.php
+          php -l includes/multi_tenant/WebsiteAccessPolicy.php
+          php -l scripts/website-registry-migration-preview.php
+          php -l tests/website-registry-domain-policy-contract.php
+      - name: Host and website permission contracts
+        run: php tests/website-registry-domain-policy-contract.php
+      - name: Migration, idempotency and rollback contracts
+        run: bash tests/website-registry-migration-contract.sh
+
+  mysql-migration-replay:
+    name: MySQL 8.0 additive migration replay
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-registry-password
+          MYSQL_DATABASE: website_registry_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-registry-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create isolated central identity fixture
+        env:
+          MYSQL_PWD: ci-registry-password
+        run: |
+          mysql -h 127.0.0.1 -uroot website_registry_test <<'SQL'
+          CREATE TABLE admin_users (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            PRIMARY KEY (id)
+          ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+          SQL
+      - name: Apply migration twice to disposable MySQL database
+        env:
+          MYSQL_PWD: ci-registry-password
+        run: |
+          mysql -h 127.0.0.1 -uroot website_registry_test < database/migrations/034_website_registry.sql
+          mysql -h 127.0.0.1 -uroot website_registry_test < database/migrations/034_website_registry.sql
+      - name: Verify registry schema and foreign keys
+        env:
+          MYSQL_PWD: ci-registry-password
+        run: |
+          actual="$(mysql -N -h 127.0.0.1 -uroot website_registry_test -e "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('websites','website_domains','website_admin_access','website_database_profiles','website_deployments')")"
+          test "$actual" = "5"
+          fk_count="$(mysql -N -h 127.0.0.1 -uroot website_registry_test -e "SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('websites','website_domains','website_admin_access','website_database_profiles','website_deployments') AND REFERENCED_TABLE_NAME IS NOT NULL")"
+          test "$fk_count" = "8"
+          echo "PASS: migration 034 applied twice; 5 registry tables and 8 foreign keys verified."
