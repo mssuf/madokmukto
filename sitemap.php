@@ -17,7 +17,7 @@ $urls = array(
     )
 );
 
-foreach (array('contact.php', 'join.php', 'donate.php', 'privacy.php', 'terms.php', 'notices.php', 'organization.php', 'founder.php') as $publicPath) {
+foreach (array('contact.php', 'join.php', 'donate.php', 'privacy.php', 'terms.php', 'notices.php', 'organization.php', 'founder/founder.php') as $publicPath) {
     $urls[] = array('loc' => $baseUrl . '/' . $publicPath, 'lastmod' => '', 'alternates' => array());
 }
 
