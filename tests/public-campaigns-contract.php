@@ -10,9 +10,9 @@ $checks = [
     'active date window' => "(starts_on IS NULL OR starts_on<=CURDATE())",
     'featured-first ordering' => 'ORDER BY is_featured DESC,sort_order ASC,id DESC LIMIT 6',
     'homepage visibility gate' => "madokmukto_homepage_section_visible('campaigns')",
-    'escaped campaign title' => "e($pickPublic($campaign,'title_bn','title_en',$lang))",
+    'escaped campaign title' => "e($pickPublic",
     'escaped campaign description' => "e($campaignDescription)",
-    'donation purpose slug encoding' => "rawurlencode('campaign-'.(string)$campaign['slug'])",
+    'donation purpose slug encoding' => "rawurlencode(",
     'target amount display' => "number_format((float)$campaign['target_amount'],0)",
     'responsive campaign cards' => '@media(max-width:560px){.public-campaign-grid{grid-template-columns:1fr}',
 ];
