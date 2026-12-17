@@ -11,6 +11,18 @@ import re
 from pathlib import Path
 
 CENTRAL_TABLES = {"admin_users", "admin_login_limits"}
+TENANT_DATABASE_IDENTITY_DDL = """-- Must be seeded with the intended non-Primary tenant code before tenant-only operations.
+CREATE TABLE IF NOT EXISTS tenant_database_identity (
+    singleton_id TINYINT UNSIGNED NOT NULL,
+    website_code VARCHAR(64) NOT NULL,
+    environment ENUM('development','staging','production') NOT NULL,
+    is_primary TINYINT(1) NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (singleton_id),
+    UNIQUE KEY uq_tenant_database_identity_code (website_code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+"""
+
 ACTOR_REFERENCE_DDL = """-- Tenant-local actor attribution only; no credentials or permissions.
 CREATE TABLE IF NOT EXISTS tenant_admin_actors (
     id BIGINT UNSIGNED NOT NULL,
@@ -148,7 +160,7 @@ def main():
             sources.append(path)
 
     output.mkdir(parents=True, exist_ok=True)
-    combined = [ACTOR_REFERENCE_DDL]
+    combined = [TENANT_DATABASE_IDENTITY_DDL, ACTOR_REFERENCE_DDL]
     manifest = {"format_version": 1, "central_tables_excluded": sorted(CENTRAL_TABLES),
                 "actor_reference_table": "tenant_admin_actors", "sources": [],
                 "excluded_registry_migration": "034_website_registry.sql"}
