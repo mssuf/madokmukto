@@ -36,6 +36,11 @@ founder_source_assert(strpos($route, 'item_approve') !== false && strpos($route,
 founder_source_assert(strpos($route, "INSERT INTO founder_source_items") !== false && strpos($route, "NOW(),'pending',:admin") !== false, 'new submitted items enter pending review');
 founder_source_assert(strpos($route, 'পাবলিক সাইটে স্বয়ংক্রিয় প্রকাশ হয়নি') !== false, 'approval does not automatically publish');
 founder_source_assert(strpos($route, 'curl_exec') === false && strpos($route, 'file_get_contents($url') === false, 'no unapproved network fetcher is enabled');
+founder_source_assert(strpos($route, 'LIMIT :page_limit OFFSET :page_offset') !== false, 'source and review queues use bounded database pagination');
+founder_source_assert(strpos($route, 'founder_source_page_url(') !== false, 'pagination links preserve active filters');
+founder_source_assert(strpos($route, "s.label LIKE :source_label_q") !== false && strpos($route, "i.title LIKE :item_title_q") !== false, 'source and editorial queues support parameterized search');
+founder_source_assert(strpos($route, "s.status = :source_status") !== false && strpos($route, "i.review_status = :review_status") !== false, 'source and editorial queues support allowlisted status filters');
+founder_source_assert(strpos($route, '$pageSize = 50;') !== false, 'each queue is limited to fifty records per page');
 founder_source_assert(strpos($layout, 'founder-sources.php') !== false, 'Founder Sources appears in Admin navigation');
 founder_source_assert(strpos($migration, 'UNIQUE KEY uq_founder_sources_url') !== false, 'source URL duplicate constraint exists');
 founder_source_assert(strpos($migration, 'UNIQUE KEY uq_founder_item_canonical_url') !== false, 'canonical URL duplicate constraint exists');
