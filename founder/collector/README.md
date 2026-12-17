@@ -29,3 +29,14 @@ Maintain a source-attributed collection of publicly available information about 
 - Legal/editorial approval for quoting or republishing third-party content.
 
 Until these prerequisites are met, collection is not active and the source registry remains empty.
+
+
+## Phase 2B implementation status
+
+The authenticated Admin source registry is implemented at `/admin/founder-sources.php` (after Migration 034 is installed). It supports source registration/editing, manual verification, disable/soft-remove, and a manual editorial intake queue with approve/reject/correct/takedown actions. URL normalization and canonical URL/content-hash uniqueness are used to reject duplicates.
+
+The Admin workflow records source and review provenance and requires role permissions, CSRF validation and audit logging. An approval in this queue is an editorial decision only; it does not publish the item to the public website.
+
+No RSS/API fetcher is enabled yet. It must only be added after exact organization-authorized source URLs and platform-approved access credentials/feed permissions are supplied. No arbitrary URL fetching, scraping, private-content access or automatic publication is performed.
+
+Migration 034 is additive and has not been applied to Production. Production activation requires a verified backup/restore process, isolated MySQL integration testing and explicit migration approval.
