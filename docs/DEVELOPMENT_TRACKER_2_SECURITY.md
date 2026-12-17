@@ -85,3 +85,10 @@ Use the provenance/freshness contract in the Database Architecture document. Add
 | Destructive or unauthorized release action | Tracker integrations remain read-only; no migration, merge, deployment, backup or restore trigger without separate explicit approval and protected operator path |
 
 All rows are design requirements, not evidence of implemented controls. Acceptance requires route/action tests and security review against the actual PHP implementation. New permission identifiers remain unregistered until approved.
+
+
+## 10. Continuation 08 — threat-model review outcome
+
+The threat list is now mapped to acceptance groups: authorization/IDOR, XSS/CSRF/SQLi, evidence poisoning and revocation, approval collusion, dependency graph abuse, provider/API abuse, secret/log leakage, malicious uploads and release-action misuse. These controls remain **design requirements**, not implemented security features. Existing central auth, role registry, CSRF helpers, audit writer and private evidence route are source-verified controls on current routes; they do not automatically secure future Tracker routes.
+
+Evidence revocation must be append-only, attributable, independently reviewed for Production/security evidence, and immediately remove the item from any active acceptance decision. Revoked evidence remains in restricted audit history. No evidence or approval may be physically erased through normal Tracker actions.
