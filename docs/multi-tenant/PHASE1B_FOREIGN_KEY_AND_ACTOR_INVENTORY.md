@@ -70,6 +70,41 @@ The inspected migrations also contain internal relationships unrelated to centra
 - Before Development schema import, generate a tenant-specific schema package: remove central-only tables and rewrite the 36 actor FKs to `tenant_admin_actors`; retain tenant-internal FKs. Test against a disposable MySQL 5.7/8.0 database.
 - If hosting cannot supply a second database, stop onboarding. A shared database with tenant_id on every tenant-owned row is a separate redesign, not an implicit fallback.
 
+## Tenant-internal foreign keys
+
+The following additional relationships were found in the inspected SQL sources. They do not point to central Admin identity and should remain local to the tenant schema unless a later domain-specific review proves otherwise.
+
+| Source | Constraint | Child column | Referenced table/column | Delete rule |
+|---|---|---|---|---|
+| database/schema.sql | fk_audit_chain_log | audit_log_chain.audit_log_id | audit_logs.id | CASCADE |
+| migration 007 | fk_locality_parent | community_localities.parent_id | community_localities.id | SET NULL |
+| migration 007 | fk_household_locality | household_support_cases.locality_id | community_localities.id | SET NULL |
+| migration 007 | fk_support_household | community_support_records.household_case_id | household_support_cases.id | CASCADE |
+| migration 007 | fk_issue_locality | development_issues.locality_id | community_localities.id | SET NULL |
+| migration 011 | fk_household_ward | household_support_cases.ward_id | community_localities.id | SET NULL |
+| migration 011 | fk_issue_ward | development_issues.ward_id | community_localities.id | SET NULL |
+| migration 013 | fk_issue_status_history_issue | development_issue_status_history.development_issue_id | development_issues.id | CASCADE |
+| migration 014 | fk_issue_progress_issue | development_issue_progress_updates.development_issue_id | development_issues.id | CASCADE |
+| migration 015 | fk_issue_inspection_issue | development_issue_inspections.development_issue_id | development_issues.id | CASCADE |
+| migration 016 | fk_issue_evidence_issue | development_issue_evidence.development_issue_id | development_issues.id | CASCADE |
+| migration 017 | fk_household_verification_case | household_verification_history.household_case_id | household_support_cases.id | CASCADE |
+| migration 018 | fk_support_status_history_record | community_support_status_history.support_record_id | community_support_records.id | CASCADE |
+| migration 020 | fk_chart_account_parent | chart_of_accounts.parent_id | chart_of_accounts.id | RESTRICT |
+| migration 020 | fk_journal_line_entry | journal_entry_lines.journal_entry_id | journal_entries.id | RESTRICT |
+| migration 020 | fk_journal_line_account | journal_entry_lines.account_id | chart_of_accounts.id | RESTRICT |
+| migration 026 | fk_homepage_revision_source | homepage_revisions.source_revision_id | homepage_revisions.id | SET NULL |
+| migration 026 | fk_homepage_publication_revision | homepage_publications.revision_id | homepage_revisions.id | SET NULL |
+| migration 026 | fk_homepage_history_revision | homepage_revision_history.revision_id | homepage_revisions.id | RESTRICT (default) |
+| migration 026 | fk_homepage_history_previous | homepage_revision_history.previous_revision_id | homepage_revisions.id | SET NULL |
+| migration 027 | fk_media_gallery_usage_media | media_gallery_usage.media_id | media_gallery.id | CASCADE |
+| migration 027 | fk_media_gallery_trash_media | media_gallery_trash.media_id | media_gallery.id | CASCADE |
+| migration 028 | fk_backup_restore_tests_backup | backup_restore_tests.backup_id | backup_operations.id | RESTRICT |
+| migration 030 | fk_locality_import_candidate_batch | locality_import_candidates.batch_id | locality_import_batches.id | CASCADE |
+| migration 032 | unnamed FK | visitor_source_attribution.event_id | visitor_events.id | CASCADE |
+| migration 033 | unnamed FK | visitor_approximate_locations.event_id | visitor_events.id | CASCADE |
+
+No internal FK above is a candidate for replacement with the central actor-reference table. These constraints are tenant-owned relationships and must remain within the same tenant database.
+
 ## Review limitations
 
 GitHub source inspection cannot prove Production's currently applied migration set, constraint names after manual changes, MySQL version, or live foreign-key state. A later read-only `information_schema` export from the actual database is required before any tenant schema transformation. No Production connection or query was made in this task.
