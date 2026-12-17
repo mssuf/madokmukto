@@ -50,3 +50,13 @@ Follow the repository's Master Development Command: inspect before changing, pre
 - Main commit `1a691d1c96a6ab72b1ea9e8adb351e1d5fa71a15` was deployed by HostNin run `49527234128`; PHP syntax/integration run `49527234005` passed.
 - Subsequent Production availability/security smoke run `49527446029` passed. The earlier HTTP 401 in run `49527187617` was transient from the available evidence; its infrastructure cause is not known.
 - Latest operator Preflight is 3/4 ready and fails at `canonical locality schema`, reference `3d884d4a2e92`. PR #29 adds read-only stage isolation; CI/review/deployment and a new Production retest are pending.
+
+
+## 2026-12-18 — Multi-tenant Phase 1C in review
+
+- Verified current `main` remains `bf7ab215058b40908d2b0bef0688f8ec47e81f41`.
+- PR #68 (Phase 1A architecture) and PR #69 (Phase 1B Registry foundation) remain Draft/Open/Unmerged. Their latest CI runs passed. PR #68's responsive browser check was skipped because no approved staging URL was configured.
+- Phase 1C branch adds an offline tenant schema package generator, tenant-local Admin actor reference migration planner, central-to-tenant non-secret actor synchronization, tenant PDO isolation manager and host-to-tenant runtime resolver.
+- Phase 1C CI is designed to test PHP 7.0, package transformation, cross-tenant isolation and MySQL 5.7/8.0 migration recovery. Results remain pending until the workflow run completes.
+- No Production DB connection, migration, data change, Admin RBAC change, hosting configuration change, merge or deployment was performed.
+- HostNin's second database capacity and actual DNS/SSL/Document Root/FTP mappings remain unverified. No tenant is activated.
