@@ -1,0 +1,71 @@
+# Development Tracker 2.0 — Acceptance Test Plan
+
+**Status:** Planned test matrix; not evidence of completed acceptance.
+
+## 1. Build and compatibility
+
+- PHP 7.0 syntax scan across every changed PHP file.
+- Run existing PHP lint, route, permission and module contract suites.
+- Fresh isolated MySQL install and upgrade from supported schema baselines.
+- Confirm InnoDB, utf8mb4 and collation for every proposed table.
+- Verify no unsupported PHP syntax or unavailable MySQL feature.
+
+## 2. Authorization matrix
+
+For every route and action, test anonymous, read-only, Admin, reviewer/QA and Super Admin identities where applicable:
+- View, list, search, filter, pagination.
+- Create/update/archive/restore where authorized.
+- Cross-record/object ID tampering.
+- Direct URL access and forged POST.
+- CSRF missing/invalid/expired.
+- Session expiry, role change and account disable.
+- Evidence download and attachment access.
+
+Expected behavior: deny by default; no data leakage; no mutation on denied requests; security-sensitive denials are audited safely.
+
+## 3. Lifecycle tests
+
+- Validate every permitted transition and reject invalid jumps.
+- Block Production Verified without required evidence and approval.
+- Failed/Blocked require reason and next action.
+- Reopen preserves prior status history.
+- Deprecated items excluded from denominator but retained historically.
+- Completion formula handles zero denominator and stale evidence.
+
+## 4. Integration tests
+
+- GitHub API success, pagination, missing permission, 401/403, 429, 5xx, timeout and stale cache.
+- Duplicate webhook/event idempotency if webhooks are later approved.
+- Workflow rerun creates new attempt without overwriting history.
+- HostNin deployment evidence is bound to exact commit SHA.
+- CI success alone never marks deployment or Production acceptance.
+- SEO 403 is surfaced as failed/blocked, not silently retried or passed.
+- PageSpeed report distinguishes API key missing, quota error and valid score artifact.
+
+## 5. Data integrity and audit
+
+- Unique stable keys, foreign keys and dependency-cycle rejection.
+- Append-only status history and approval decisions.
+- Central audit writer invoked for every state mutation.
+- Existing audit hash-chain integrity test remains green.
+- No raw secrets, cookies, private payloads or raw IPs in evidence.
+
+## 6. Backup and database safety
+
+- Existing backup metadata must not imply archive existence.
+- Verify checksum and encrypted archive only in isolated environment.
+- Restore test must be isolated and linked to a concrete backup evidence record.
+- Production preflight is read-only and requires authorized Admin session.
+- No migration runs during acceptance without explicit separate approval.
+
+## 7. UX and accessibility
+
+- Mobile widths, keyboard-only navigation, labels, focus order and contrast.
+- Bengali UTF-8 rendering and long text wrapping.
+- Empty, loading, stale, blocked, failed and permission-denied states.
+- Server-side pagination and filter persistence/reset.
+- No misleading green state for missing evidence.
+
+## 8. Release gates
+
+Required CI checks all green; code review approved; isolated migration tests pass; security findings triaged; deployment SHA matches approved commit; public smoke passes; authenticated Admin role/action matrix passes; read-only Production schema evidence captured; explicit Production acceptance recorded. A missing gate means “not verified”, not success.
