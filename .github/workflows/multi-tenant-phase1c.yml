@@ -35,6 +35,7 @@ jobs:
           python-version: '3.11'
       - name: PHP 7.0 syntax validation
         run: |
+          php -l includes/multi_tenant/TenantDatabaseIdentityGuard.php
           php -l includes/multi_tenant/TenantActorMigrationPlanner.php
           php -l includes/multi_tenant/TenantAdminActorSynchronizer.php
           php -l includes/multi_tenant/TenantDatabaseConnectionManager.php
