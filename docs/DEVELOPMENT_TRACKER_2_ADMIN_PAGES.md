@@ -125,3 +125,47 @@ The central registry currently has five roles: `super_admin`, `admin`, `editor`,
 - `evidence.view`: SA,A,R.
 
 No new `development.*` permission was registered. No proposed role mapping in the matrix is approved by this source inspection. Before implementation, obtain explicit approval for each new permission and test all five roles against each route/action. Existing route guards remain authoritative until then.
+
+
+## 8. Continuation 08 — exact current RBAC matrix
+
+The central registry `admin_role_can()` was read from `includes/admin_auth.php`. Role abbreviations: SA = super_admin, A = admin, E = editor, AC = accounts, R = reviewer. A blank cell means denied by default.
+
+| Existing permission | SA | A | E | AC | R |
+|---|:---:|:---:|:---:|:---:|:---:|
+| `development.progress.view` | ✓ | ✓ | — | — | — |
+| `database.manage` | ✓ | — | — | — | — |
+| `backup.manage` | ✓ | — | — | — | — |
+| `community.view` | ✓ | ✓ | ✓ | — | ✓ |
+| `community.manage` | ✓ | ✓ | ✓ | — | — |
+| `community.verify` | ✓ | ✓ | — | — | ✓ |
+| `community.import` | ✓ | — | — | — | — |
+| `notification.manage` | ✓ | ✓ | — | — | — |
+| `admin_users.manage` | ✓ | — | — | — | — |
+| `audit.view` | ✓ | ✓ | — | — | — |
+| `evidence.view` | ✓ | ✓ | — | — | ✓ |
+| `donation.review` | ✓ | ✓ | — | ✓ | — |
+| `donation.channels.manage` | ✓ | ✓ | — | — | — |
+| `analytics.view` | ✓ | ✓ | — | — | — |
+| `system.health.view` | ✓ | — | — | — | — |
+
+### Verified route/action policy
+
+| Existing route | Read access | Write / privileged action | CSRF / audit evidence |
+|---|---|---|---|
+| `development-progress.php` | SA,A via `development.progress.view` | No Tracker mutations verified | Existing dashboard route preserved |
+| `database-preflight.php` | SA via `database.manage` | Read-only preflight UI | No Production DB write authorized |
+| `backup-operations.php` | SA via `backup.manage` | Metadata/test record actions | POST CSRF; central audit writer |
+| `community-data.php` | SA,A,E,R via `community.view` | Locality/household/issue create or locality edit: SA,A,E; household/issue verification, progress, evidence and inspection: SA,A,R | POST CSRF; central audit writer |
+| `locality-import.php` | SA via `community.import` | Current page displays CLI-generated preview only; no canonical locality import mutation on this route | Route is read-only in inspected implementation |
+| `notifications.php` | Any authenticated role can load route | Management actions SA,A via `notification.manage` | POST CSRF; central audit writer |
+| `users.php` | SA via `admin_users.manage` | Create/update Admin users | POST CSRF; central audit writer |
+| `audit-logs.php` | SA,A via `audit.view` | Read-only | Central audit data |
+| `evidence-download.php` | SA,A,R via `evidence.view` | Download permitted evidence record | Access guard and central audit on download |
+| `donation-payments.php` | SA,A,AC via `donation.review` | Channel settings SA,A via `donation.channels.manage`; payment review SA,A,AC | POST CSRF; central audit writer |
+
+Important: the `admin_role_can` registry contains a duplicated `backup.manage` key with the same SA-only value; this is harmless at runtime but should be cleaned in a separate reviewed code change, not silently changed in this documentation PR. The route matrix is based on source guards and action-level checks, not sidebar visibility.
+
+### Proposed Tracker permission decision
+
+No new `development.*` permission is registered. Proposed view/create/update/approve/download permissions remain **UNAPPROVED / DEFAULT DENY**. Do not infer that a role's existing `community.verify` or `evidence.view` grant authorizes Tracker feature approval or release approval. Production/security approvals require independent actor checks and explicit new permission approval.
