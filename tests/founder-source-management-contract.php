@@ -33,7 +33,7 @@ founder_source_assert(strpos($route, "SELECT review_status FROM founder_source_i
 founder_source_assert(strpos($route, "['pending','corrected']") !== false, 'approval and rejection are restricted to pending or corrected items');
 founder_source_assert(strpos($route, "ইতিমধ্যে সরানো হয়েছে") !== false, 'removed or missing records cannot receive false lifecycle success');
 founder_source_assert(strpos($route, 'item_approve') !== false && strpos($route, 'item_reject') !== false && strpos($route, 'item_correct') !== false && strpos($route, 'item_remove') !== false, 'editorial approve/reject/correct/takedown workflow exists');
-founder_source_assert(strpos($route, "review_status='pending'") !== false, 'new submitted items enter pending review');
+founder_source_assert(strpos($route, "INSERT INTO founder_source_items") !== false && strpos($route, "NOW(),'pending',:admin") !== false, 'new submitted items enter pending review');
 founder_source_assert(strpos($route, 'স্বয়ংক্রিয়ভাবে প্রকাশ হয়নি') !== false, 'approval does not automatically publish');
 founder_source_assert(strpos($route, 'curl_exec') === false && strpos($route, 'file_get_contents($url') === false, 'no unapproved network fetcher is enabled');
 founder_source_assert(strpos($layout, 'founder-sources.php') !== false, 'Founder Sources appears in Admin navigation');
