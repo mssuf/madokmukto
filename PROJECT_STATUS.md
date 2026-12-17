@@ -60,3 +60,13 @@ Follow the repository's Master Development Command: inspect before changing, pre
 - Phase 1C CI is designed to test PHP 7.0, package transformation, cross-tenant isolation and MySQL 5.7/8.0 migration recovery. Results remain pending until the workflow run completes.
 - No Production DB connection, migration, data change, Admin RBAC change, hosting configuration change, merge or deployment was performed.
 - HostNin's second database capacity and actual DNS/SSL/Document Root/FTP mappings remain unverified. No tenant is activated.
+
+
+## 2026-12-18 — Phase 1C implementation and CI verified
+
+- Phase 1C implementation is preserved on branch feat/multi-tenant-phase1c-actor-isolation; Draft PR #70 targets the Phase 1B branch (PR #69), which in turn depends on Phase 1A PR #68.
+- Workflow run 50126645491 completed successfully: PHP 7.0 checks, package generation, SQLite tenant isolation and Admin authorization tests, full tenant schema import on disposable MySQL 5.7 and 8.0, actor FK conversion, partial recovery, replay, actor sync and guarded auth-table retirement.
+- Source generator rewrites 36 FK references (the source inventory has 35 logical actor constraints because one gallery definition is represented in both base schema and migration sources) and preserves 28 tenant-internal FK references in the package.
+- PR #68, #69 and #70 remain Draft/Open/Unmerged. Main remains bf7ab215058b40908d2b0bef0688f8ec47e81f41.
+- No Production database connection/migration/data change, RBAC change, hosting configuration change, tenant activation, merge or deployment was performed.
+- Production onboarding remains blocked pending live read-only schema evidence, HostNin second-database capacity, DNS/SSL/Document Root/FTP verification and isolated backup restore proof.
