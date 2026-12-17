@@ -112,3 +112,15 @@ Legend: TRACKER_* entities are proposed candidates only. DEVELOPMENT_ISSUES, AUD
 | External observations | no confirmed canonical Tracker evidence entity | Proposed evidence/integration records | Read-only provider data, provenance and freshness required |
 
 The source-level review confirms migration 007 creates `development_issues`, with migrations 013–016 extending that issue domain. Production migration application remains unverified. This is a repository-source matrix, not a live schema inventory.
+
+
+### Freshness contract clarification
+
+- PR/check status: poll every 30 minutes while active; completed evidence is current for up to 24 hours unless superseded by a new commit/run.
+- Deployment environment state: 24 hours; historical deployment remains immutable but is not proof of current health.
+- Production smoke: 6 hours for current-health display.
+- Authenticated manual acceptance: 30 days or until relevant code, permission, schema or configuration changes.
+- Read-only DB preflight: 24 hours for observation only; no migration inference.
+- Security review: 30 days or until relevant code/dependency/config changes.
+- Backup restore proof: 90 days or until backup format, key, storage or restore process changes.
+- Expired evidence becomes Stale/Unknown and cannot authorize a lifecycle transition. Newer evidence supersedes, never edits, the prior record.
