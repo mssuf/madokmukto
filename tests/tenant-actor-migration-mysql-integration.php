@@ -76,6 +76,24 @@ $pdo->exec("INSERT INTO tenant_parent (id) VALUES (77)");
 $pdo->exec("INSERT INTO tenant_child (parent_id) VALUES (77)");
 
 $planner = new TenantActorMigrationPlanner();
+$centralRejected = false;
+try {
+    $planner->build($centralPdo, 'onik');
+} catch (RuntimeException $error) {
+    $centralRejected = true;
+}
+if (!$centralRejected) {
+    throw new RuntimeException('Planner accepted the central identity database as a tenant.');
+}
+$mismatchedRejected = false;
+try {
+    $planner->build($pdo, 'another-tenant');
+} catch (RuntimeException $error) {
+    $mismatchedRejected = true;
+}
+if (!$mismatchedRejected) {
+    throw new RuntimeException('Planner accepted a mismatched tenant identity.');
+}
 $statements = $planner->build($pdo, 'onik');
 if (count($statements) < 5) {
     throw new RuntimeException('Planner did not produce the expected actor FK migration plan.');
