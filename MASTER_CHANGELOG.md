@@ -42,3 +42,14 @@ Historical code presence does not prove the corresponding Production database mi
 - Main commit `1a691d1c96a6ab72b1ea9e8adb351e1d5fa71a15` was deployed by HostNin run `49527234128`; PHP syntax/integration run `49527234005` passed.
 - Subsequent Production availability/security smoke run `49527446029` passed. The earlier HTTP 401 in run `49527187617` was transient from the available evidence; its infrastructure cause is not known.
 - Latest operator Preflight is 3/4 ready and fails at `canonical locality schema`, reference `3d884d4a2e92`. PR #29 adds read-only stage isolation; CI/review/deployment and a new Production retest are pending.
+
+
+## 2026-12-18 — Multi-tenant Phase 1C implementation (branch only)
+
+- Re-verified `main` at `bf7ab215058b40908d2b0bef0688f8ec47e81f41`; PR #68 and #69 remain Draft/Open/Unmerged.
+- Confirmed latest PR #68 PHP/integration CI and PR #69 PHP 7.0 + MySQL 8.0 registry CI completed successfully. PR #68 responsive browser execution was skipped because no approved staging URL was configured.
+- Added offline tenant schema package generator, central authentication-table exclusion and source actor-FK rewrite.
+- Added read-only tenant actor migration planner; it preserves historical actor IDs and existing FK ON DELETE/ON UPDATE rules, and leaves tenant-internal FKs unchanged.
+- Added central actor attribution synchronization (ID, display name, active state only), tenant database connection isolation and exact-host runtime composition.
+- Added Phase 1C tests and CI workflow targeting PHP 7.0 and disposable MySQL 5.7/8.0 environments.
+- No Production DB access/migration/data change, RBAC change, hosting/DNS/SSL/Document Root/FTP change, merge or deployment occurred. CI status for Phase 1C is pending its run.
