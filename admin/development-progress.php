@@ -144,7 +144,7 @@ $deploymentRun = '50082987444';
 <section class="dev-progress-stats" aria-label="উন্নয়নের সারাংশ">
 <article class="dev-progress-card dev-progress-stat"><strong><?= number_format($verifiedCount) ?></strong><span>Production-এ যাচাইকৃত</span></article>
 <article class="dev-progress-card dev-progress-stat"><strong><?= number_format($counts['ci']) ?></strong><span>CI পরীক্ষিত · Production বাকি</span></article>
-<article class="dev-progress-card dev-progress-stat"><strong><?= number_format($counts['progress'] + $counts['code'] + $counts['review']) ?></strong><span>কোড / চলমান / Review</span></article>
+<article class="dev-progress-card dev-progress-stat"><strong><?= number_format($counts['deployed'] + $counts['progress'] + $counts['code'] + $counts['review']) ?></strong><span>Deploy / কোড / চলমান / Review</span></article>
 <article class="dev-progress-card dev-progress-stat"><strong><?= number_format($counts['pending'] + $counts['blocked']) ?></strong><span>বাকি / বাধাগ্রস্ত</span></article>
 </section>
 
