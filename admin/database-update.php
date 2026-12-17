@@ -297,7 +297,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'ডেটাবেজ আপডেট সম্পন্ন হয়নি। সার্ভার লগ পরীক্ষা করুন; বিদ্যমান তথ্য পরিবর্তন বা মুছে ফেলা হয়নি।';
         }
     }
-    }
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $success !== '') {
     header('Location: database-update.php?saved=1');
