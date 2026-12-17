@@ -8,15 +8,34 @@ require dirname(__DIR__) . '/includes/multi_tenant/TenantAdminActorSynchronizer.
 $dsn = getenv('TENANT_TEST_DSN');
 $user = getenv('TENANT_TEST_USER');
 $password = getenv('TENANT_TEST_PASSWORD');
-if (!$dsn || $user === false || $password === false) {
+$centralDsn = getenv('TENANT_CENTRAL_DSN');
+if (!$dsn || !$centralDsn || $user === false || $password === false) {
     fwrite(STDERR, "Tenant MySQL integration environment is missing.\n");
     exit(2);
 }
+$centralPdo = new PDO($centralDsn, $user, $password, array(
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    PDO::ATTR_EMULATE_PREPARES => false
+));
 $pdo = new PDO($dsn, $user, $password, array(
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     PDO::ATTR_EMULATE_PREPARES => false
 ));
+
+$centralPdo->exec('SET FOREIGN_KEY_CHECKS=0');
+$centralPdo->exec('DROP TABLE IF EXISTS admin_users');
+$centralPdo->exec('SET FOREIGN_KEY_CHECKS=1');
+$centralPdo->exec("CREATE TABLE admin_users (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(150) NOT NULL,
+    status ENUM('active','disabled') NOT NULL DEFAULT 'active',
+    password_hash VARCHAR(255) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+$centralPdo->exec("INSERT INTO admin_users (id,name,status,password_hash)
+                   VALUES (41,'Central Reviewer','active','central-secret'),
+                          (42,'Central Disabled','disabled','central-secret')");
 
 $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
 foreach (array('tenant_child','tenant_parent','tenant_news','tenant_journal','tenant_admin_actors','tenant_database_identity','admin_users') as $table) {
@@ -26,12 +45,8 @@ $pdo->exec('SET FOREIGN_KEY_CHECKS=1');
 
 $pdo->exec("CREATE TABLE tenant_database_identity (singleton_id TINYINT UNSIGNED NOT NULL PRIMARY KEY, website_code VARCHAR(64) NOT NULL, is_primary TINYINT(1) NOT NULL DEFAULT 0) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 $pdo->exec("INSERT INTO tenant_database_identity (singleton_id, website_code, is_primary) VALUES (1, 'onik', 0)");
-$pdo->exec("CREATE TABLE admin_users (
-    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(150) NOT NULL,
-    status ENUM('active','disabled') NOT NULL DEFAULT 'active',
-    password_hash VARCHAR(255) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+$pdo->exec("CREATE TABLE admin_users (id BIGINT UNSIGNED NOT NULL PRIMARY KEY) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+$pdo->exec("INSERT INTO admin_users (id) VALUES (41),(42)");
 $pdo->exec("CREATE TABLE tenant_news (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     author_admin_id BIGINT UNSIGNED NULL,
@@ -54,9 +69,7 @@ $pdo->exec("CREATE TABLE tenant_child (
       REFERENCES tenant_parent(id) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
-$pdo->exec("INSERT INTO admin_users (id,name,status,password_hash)
-            VALUES (41,'Central Reviewer','active','must-not-copy'),
-                   (42,'Central Disabled','disabled','must-not-copy')");
+
 $pdo->exec("INSERT INTO tenant_news (author_admin_id) VALUES (41)");
 $pdo->exec("INSERT INTO tenant_journal (created_by) VALUES (42)");
 $pdo->exec("INSERT INTO tenant_parent (id) VALUES (77)");
@@ -116,14 +129,14 @@ if (strpos(implode(',', array_keys($actorRows[0])), 'password') !== false) {
 }
 
 $sync = new TenantAdminActorSynchronizer();
-if (!$sync->syncOne($pdo, $pdo, 41, 'onik')) {
+if (!$sync->syncOne($centralPdo, $pdo, 41, 'onik')) {
     throw new RuntimeException('Central actor sync failed for an existing central identity.');
 }
 $updated = $pdo->query("SELECT display_name,status FROM tenant_admin_actors WHERE id=41")->fetch(PDO::FETCH_ASSOC);
 if ($updated['display_name'] !== 'Central Reviewer' || $updated['status'] !== 'active') {
     throw new RuntimeException('Actor sync did not copy current non-secret attribution fields.');
 }
-$pdo->exec("UPDATE admin_users SET status='disabled' WHERE id=41");
+$centralPdo->exec("UPDATE admin_users SET status='disabled' WHERE id=41");
 $sync->syncOne($pdo, $pdo, 41);
 $updated = $pdo->query("SELECT status FROM tenant_admin_actors WHERE id=41")->fetchColumn();
 if ($updated !== 'inactive') {
