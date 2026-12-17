@@ -41,7 +41,7 @@ $checks = [
     [$localityOptions, 'SELECT DISTINCT l.id,l.parent_id,l.sort_order,l.name_bn', 'place API keeps DISTINCT ordering columns in the projection for MySQL 8 compatibility'],
     [$route, 'if(isset($seen[$currentId]))', 'Admin locality parent validation rejects ancestor cycles'],
     [$route, '$allowedAncestors=$parents[$current[\'locality_type\']]??null;', 'Admin locality parent validation checks every typed ancestor edge'],
-    [$route, "in_array($current['locality_type'],['division','union','municipality'],true)", 'Admin locality ancestry permits only documented root types including legacy roots'],
+    [$route, 'in_array($current[\\'locality_type\\'],[\\'division\\',\\'union\\',\\'municipality\\'],true)', 'Admin locality ancestry permits only documented root types including legacy roots'],
     [$route, 'অনুমোদিত গভীরতার চেয়ে বেশি', 'Admin locality parent validation fails closed on excessive ancestry depth'],
     [$adminLocality, "'mouza'=>['union','ward']", 'Admin locality hierarchy keeps mouza as a distinct geographic type'],
     [$adminLocality, "option value=\"mouza\">মৌজা", 'Admin locality form can register mouza records'],
