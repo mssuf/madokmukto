@@ -8,7 +8,7 @@ try {
   $communityFormReady=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='community_localities'")->fetchColumn()===1;
  } catch (Throwable $ignored) {$communityLocalities=[];}
 
- try {$publicCampaigns=$pdo->query("SELECT id,campaign_type,slug,title_bn,title_en,description_bn,description_en,target_amount,starts_on,ends_on,status,is_featured,sort_order FROM campaigns WHERE status='active' AND (starts_on IS NULL OR starts_on<=CURDATE()) AND (ends_on IS NULL OR ends_on>=CURDATE()) ORDER BY is_featured DESC,sort_order ASC,id DESC LIMIT 12")->fetchAll();} catch (Throwable $ignored) {}
+ try {$publicCampaigns=$pdo->query("SELECT id,campaign_type,slug,title_bn,title_en,description_bn,description_en,target_amount,starts_on,ends_on,status,is_featured,sort_order FROM campaigns WHERE campaign_type='fund' AND status='active' AND (starts_on IS NULL OR starts_on<=CURDATE()) AND (ends_on IS NULL OR ends_on>=CURDATE()) ORDER BY is_featured DESC,sort_order ASC,id DESC LIMIT 6")->fetchAll();} catch (Throwable $ignored) {}
  $publicNews=$pdo->query("SELECT slug,title_bn,title_en,summary_bn,summary_en,published_at FROM news_posts WHERE status='published' AND published_at IS NOT NULL AND published_at<=NOW() ORDER BY published_at DESC LIMIT 3")->fetchAll();
  $publicActivities=$pdo->query("SELECT title_bn,title_en,description_bn,description_en,event_date,location FROM activities WHERE status IN ('planned','completed') ORDER BY event_date DESC,id DESC LIMIT 4")->fetchAll();
  try {
@@ -36,6 +36,19 @@ try {
 } catch (Throwable $ignored) {}
 $pickPublic=static function(array $row,string $bn,string $en,string $lang):string { return (string)($lang==='bn'?($row[$bn]??''):(($row[$en]??'')?:($row[$bn]??''))); };
 ?>
+<?php if ($publicCampaigns && madokmukto_homepage_section_visible('campaigns')): ?>
+<section class="section public-campaigns" id="campaigns"><div class="container">
+<div class="section-heading"><span class="kicker"><?= $lang==='bn'?'চলমান সহায়তা উদ্যোগ':'Current support campaigns' ?></span><h2><?= $lang==='bn'?'চলমান তহবিল ও জনকল্যাণ উদ্যোগ':'Active funds & community initiatives' ?></h2><p><?= $lang==='bn'?'প্রতিটি উদ্যোগের উদ্দেশ্য ও নির্ধারিত লক্ষ্যমাত্রা দেখে স্বেচ্ছায় সহযোগিতা করতে পারেন।':'Explore each fund’s purpose and target before choosing whether to contribute.' ?></p></div>
+<div class="public-campaign-grid">
+<?php foreach($publicCampaigns as $campaign): ?><article class="public-campaign-card">
+<?php if((int)$campaign['is_featured']===1): ?><span class="public-campaign-featured"><?= $lang==='bn'?'বিশেষ উদ্যোগ':'Featured' ?></span><?php endif; ?>
+<h3><?= e($pickPublic($campaign,'title_bn','title_en',$lang)) ?></h3>
+<?php $campaignDescription=$pickPublic($campaign,'description_bn','description_en',$lang); if($campaignDescription!==''): ?><p><?= e($campaignDescription) ?></p><?php endif; ?>
+<?php if($campaign['target_amount']!==null && (float)$campaign['target_amount']>0): ?><div class="public-campaign-target"><small><?= $lang==='bn'?'লক্ষ্যমাত্রা':'Target' ?></small><strong>৳<?= e(number_format((float)$campaign['target_amount'],0)) ?></strong></div><?php endif; ?>
+<?php if(!empty($campaign['ends_on'])): ?><small class="public-campaign-date"><?= $lang==='bn'?'শেষ তারিখ':'Ends' ?>: <?= e((string)$campaign['ends_on']) ?></small><?php endif; ?>
+<a href="donate.php?purpose=<?= rawurlencode('campaign-'.(string)$campaign['slug']) ?>"><?= $lang==='bn'?'এই উদ্যোগে সহযোগিতা করুন':'Support this campaign' ?> <span aria-hidden="true">↗</span></a>
+</article><?php endforeach; ?></div></div></section>
+<?php endif; ?>
 <?php if (madokmukto_homepage_section_visible('news')): ?>
 <section class="section public-activities" id="news"><div class="container"><div class="section-heading"><span class="kicker"><?= $lang==='bn'?'সর্বশেষ সংবাদ':'Latest updates' ?></span><h2><?= $lang==='bn'?'সংবাদ ও ঘোষণা':'News & announcements' ?></h2></div>
 <?php if($publicNews): ?><div class="public-grid"><?php foreach($publicNews as $post): ?><article class="public-card"><small><?= e((string)$post['published_at']) ?></small><h3><?= e($pickPublic($post,'title_bn','title_en',$lang)) ?></h3><p><?= e($pickPublic($post,'summary_bn','summary_en',$lang)) ?></p><a href="news.php?slug=<?= rawurlencode((string)$post['slug']) ?>"><?= $lang==='bn'?'বিস্তারিত পড়ুন':'Read more' ?> ↗</a></article><?php endforeach; ?></div><?php else: ?><div class="public-empty"><p><?= $lang==='bn'?'নতুন সংবাদ প্রকাশিত হলে এখানে দেখা যাবে।':'New announcements will appear here when published.' ?></p></div><?php endif; ?></div></section>
@@ -73,6 +86,21 @@ $pickPublic=static function(array $row,string $bn,string $en,string $lang):strin
  </div>
 </section>
 <?php endif; ?>
+<style>
+.public-campaigns{background:linear-gradient(180deg,#f7f9f5,#eef4eb)}
+.public-campaign-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:28px}
+.public-campaign-card{display:flex;flex-direction:column;align-items:flex-start;min-height:250px;padding:25px;border:1px solid #e0e9dc;border-radius:17px;background:#fff;box-shadow:0 9px 25px rgba(18,61,50,.045)}
+.public-campaign-featured{display:inline-flex;padding:5px 10px;border-radius:999px;background:#edf5df;color:#42652f;font-size:12px;font-weight:700}
+.public-campaign-card h3{margin:13px 0 8px;color:#173d30;font-size:21px;line-height:1.45}
+.public-campaign-card p{margin:0 0 16px;color:#687a72;line-height:1.8}
+.public-campaign-target{display:flex;flex-direction:column;gap:3px;margin-top:auto;padding:12px 0}
+.public-campaign-target small,.public-campaign-date{color:#75847b;font-size:12px}
+.public-campaign-target strong{color:#1d6346;font:800 24px/1.3 Manrope,system-ui}
+.public-campaign-card>a{display:inline-flex;gap:8px;align-items:center;margin-top:12px;padding:11px 15px;border-radius:9px;background:#15583f;color:#fff;font-weight:700;text-decoration:none}
+.public-campaign-card>a:hover{background:#0d412f}
+@media(max-width:800px){.public-campaign-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.public-campaign-grid{grid-template-columns:1fr}.public-campaign-card{min-height:0;padding:21px}}
+</style>
 <style>
 .community-dashboard{background:#f4f7f2}.community-locality-list{background:#fff;border:1px solid #e1e9df;border-radius:14px;padding:20px;margin-top:22px}.community-locality-list h3{margin:0 0 16px;font-size:19px}.community-locality-row{margin:13px 0}.community-locality-heading{display:flex;justify-content:space-between;gap:10px;font-size:14px}.community-locality-heading span{color:#68776e;text-align:right}.community-locality-track{height:8px;background:#edf2ed;border-radius:20px;overflow:hidden;margin-top:7px}.community-locality-track span{display:block;height:100%;background:#287457;border-radius:20px}@media(max-width:520px){.community-locality-list{padding:14px}.community-locality-heading{display:block}.community-locality-heading span{display:block;text-align:left;margin-top:3px}}.community-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px}.community-stat-grid article{background:#fff;border:1px solid #e1e9df;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:7px}.community-stat-grid article span{color:#287457;font-size:23px}.community-stat-grid strong{font:800 30px/1.2 Manrope,system-ui;color:#173f32}.community-stat-grid small{color:#63746a;font-size:14px}.community-dashboard-note{text-align:center;color:#68776e;font-size:13px;line-height:1.7;margin:18px auto 0;max-width:850px}@media(max-width:700px){.community-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.community-stat-grid article{padding:15px}.community-stat-grid strong{font-size:25px}}@media(max-width:390px){.community-stat-grid{grid-template-columns:1fr}}
 </style>
