@@ -15,7 +15,7 @@ python3 scripts/build-tenant-schema-package.py --output /tmp/madokmukto-tenant-p
 
 The generator reads `database/schema.sql` and migrations 002–033. It writes:
 
-- `tenant-schema.sql`: ordered source SQL transformed for a separate tenant database.
+- `tenant-schema.sql`: ordered source SQL transformed for a separate tenant database, including an initially empty `tenant_database_identity` marker table.
 - `manifest.json`: source paths, SHA-256 hashes, statement counts and actor-FK rewrite count.
 
 The package excludes central authentication tables `admin_users` and `admin_login_limits`, and excludes central Website Registry migration 034. It creates `tenant_admin_actors` and rewrites each source FK targeting `admin_users(id)` to the tenant-local actor table. All other source SQL and tenant-internal FK relationships are retained. The generator refuses an unrecognized Admin FK shape or fewer than 35 rewritten references.
@@ -33,7 +33,7 @@ For each single-column FK to `admin_users(id)`, the plan:
 3. Replaces the FK target with `tenant_admin_actors(id)`.
 4. Preserves the original `ON DELETE` and `ON UPDATE` rules exactly.
 
-It aborts on composite actor FKs, unexpected referenced columns, mismatched actor column types or unsupported referential actions. Tenant-internal FKs are not selected or modified. A second planner run discovers only remaining central actor FKs, making interrupted execution recoverable and a completed run idempotent.
+It requires an exact `tenant_database_identity` marker for the expected non-Primary website code and refuses any database containing central Website Registry tables. This prevents accidental use against the Primary/control-plane database. It aborts on composite actor FKs, unexpected referenced columns, mismatched actor column types or unsupported referential actions. Tenant-internal FKs are not selected or modified. A second planner run discovers only remaining central actor FKs, making interrupted execution recoverable and a completed run idempotent.
 
 Preview only (never execute the output):
 
@@ -44,7 +44,7 @@ TENANT_PREVIEW_PASSWORD='...' \
 php scripts/tenant-actor-migration-preview.php
 ```
 
-Use a database account with read-only metadata access for preview. The script is CLI-only and intentionally does not print the database name or credentials.
+Set `TENANT_PREVIEW_WEBSITE_CODE` to the exact tenant code as well. Use a database account with read-only metadata access for preview. The script is CLI-only and intentionally does not print the database name or credentials.
 
 ## 3. Central identity synchronization
 
@@ -66,7 +66,7 @@ The sync method is a service contract only. No scheduler, cross-database backgro
 2. Active and verified `WebsiteRegistry` lookup in the central PDO.
 3. `TenantDatabaseConnectionManager` lookup by non-secret profile key in private server configuration.
 
-The connection manager fails closed if the website is inactive, the profile key is unknown, the profile's private `website_code` does not match the resolved website, two profile keys share one database endpoint, or a non-Primary website points to the central database endpoint. The Primary website must resolve to the existing central PDO. Other websites get distinct tenant PDO connections. It does not read forwarded-host headers and does not accept DSNs or credentials from registry rows.
+The connection manager fails closed if the website is inactive, the profile key is unknown, the profile's private `website_code` does not match the resolved website, two profile keys share one database endpoint, or a non-Primary website points to the central database endpoint. The tenant actor planner and sync service additionally require the explicit non-Primary database identity marker and reject the central registry database. The Primary website must resolve to the existing central PDO. Other websites get distinct tenant PDO connections. It does not read forwarded-host headers and does not accept DSNs or credentials from registry rows.
 
 These classes are not wired into the current public request bootstrap. No website is activated by this Phase.
 
