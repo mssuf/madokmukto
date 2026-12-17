@@ -74,3 +74,24 @@ Baseline: `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
 - [ ] Verify DNS, SSL, FTP root and Document Root mappings for Primary and onik.
 - [ ] Restore-test backup in isolation before requesting any Production DB operation.
 - [ ] Only then prepare a separately approved Development tenant bootstrap; do not activate it automatically.
+
+
+## Multi-tenant platform — Phase 1C CI verified (2026-12-18)
+
+- [x] Verify Phase 1A PR #68 and Phase 1B PR #69 status and latest CI.
+- [x] Build offline tenant schema package from base schema and migrations 002–033.
+- [x] Exclude central authentication and Website Registry tables from tenant schema.
+- [x] Add explicit non-Primary tenant database identity marker.
+- [x] Add read-only, recoverable actor-FK conversion planner preserving delete/update rules.
+- [x] Preserve tenant-internal foreign keys.
+- [x] Add central actor attribution synchronization without credential/role replication.
+- [x] Add guarded preview for empty central auth-table retirement.
+- [x] Resolve exact hostname to website registry, check central RBAC + website assignment before tenant PDO selection.
+- [x] Verify cross-tenant DB separation, profile ownership and host-spoof rejection.
+- [x] Pass PHP 7.0 contracts and full tenant schema import/actor migration on disposable MySQL 5.7 and 8.0 (run 50126645491).
+- [x] Open Draft PR #70, based on PR #69; no merge.
+- [ ] Complete PR #70 pull_request workflow and independent review.
+- [ ] Review PR #68, #69 and #70 as a dependency chain; do not merge without explicit approval.
+- [ ] Verify HostNin second DB capacity, actual DNS/SSL/Document Root/FTP mappings and live read-only FK inventory.
+- [ ] Restore-test backups in isolation.
+- [ ] Only then prepare a separately approved Development tenant bootstrap and activation.
