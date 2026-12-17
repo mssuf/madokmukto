@@ -113,6 +113,10 @@ def convert(input_path, output_path, mapping_path, publisher, dataset, version,
     if license_status not in {"unknown", "review_required", "internal_preview_only", "redistribution_approved", "restricted"}:
         raise ValueError("Unsupported source terms status")
 
+    if not all(value.strip() for value in (publisher, dataset, version)):
+        raise ValueError("Publisher, dataset and version must be non-empty")
+    if len(publisher) > 200 or len(dataset) > 200 or len(version) > 100:
+        raise ValueError("Publisher, dataset or version exceeds its length limit")
     mapping = load_mapping(mapping_path)
     iterator = rows_from_csv(input_path) if input_path.suffix.lower() == ".csv" else rows_from_xlsx(input_path, sheet)
     temporary = output_path.with_name(output_path.name + ".partial")
