@@ -18,6 +18,7 @@ header('X-Content-Type-Options: nosniff');
  * equivalent to production acceptance. Update this register with each release.
  */
 $features = [
+    ['group' => 'Development Tracker', 'title' => 'Development Progress Dashboard deployment', 'detail' => 'Dashboard main branch-এ merge এবং HostNin deployment workflow সফল; authenticated browser route ও interactive filter acceptance এখনো আলাদাভাবে যাচাই বাকি।', 'status' => 'deployed', 'evidence' => 'Merge f3394c5a6ff8e8d14eb36456b45332311cac87e9 · HostNin deployment run 50082987444'],
     ['group' => 'Public Website', 'title' => 'মূল Public Website routes', 'detail' => 'হোমপেজ, যোগাযোগ, যোগদান, অনুদান তথ্য, নীতিমালা ও সাইটম্যাপের HTTP smoke check।', 'status' => 'verified', 'evidence' => 'Production smoke run 50071807727'],
     ['group' => 'Security & Access', 'title' => 'নির্বাচিত নিরাপত্তা ও Admin access checks', 'detail' => 'নির্বাচিত security headers, private GeoIP artifact block এবং unauthenticated Admin redirect পরীক্ষা।', 'status' => 'verified', 'evidence' => 'Production smoke run 50071807727'],
     ['group' => 'Admin System', 'title' => 'Admin authentication boundary', 'detail' => 'Admin login route ও protected route-এর unauthenticated access guard যাচাই।', 'status' => 'verified', 'evidence' => 'Production smoke run 50071807727'],
@@ -44,6 +45,7 @@ $features = [
 $statusMeta = [
     'verified' => ['label' => 'Production-এ যাচাইকৃত', 'class' => 'verified'],
     'ci' => ['label' => 'CI পরীক্ষিত · Production বাকি', 'class' => 'ci'],
+    'deployed' => ['label' => 'Deploy সফল · Browser acceptance বাকি', 'class' => 'deployed'],
     'code' => ['label' => 'কোড রয়েছে · QA বাকি', 'class' => 'code'],
     'progress' => ['label' => 'চলমান', 'class' => 'progress'],
     'review' => ['label' => 'Review / Merge বাকি', 'class' => 'review'],
@@ -68,7 +70,8 @@ foreach ($features as $feature) {
     $groupedFeatures[$feature['group']][] = $feature;
 }
 $lastReviewed = '১৭ ডিসেম্বর ২০২৬';
-$baselineCommit = '9424c8373e8dfaa5f7ebb1ea357cbd785266c5c3';
+$baselineCommit = 'f3394c5a6ff8e8d14eb36456b45332311cac87e9';
+$deploymentRun = '50082987444';
 
 ?><!doctype html>
 <html lang="bn">
@@ -98,6 +101,7 @@ $baselineCommit = '9424c8373e8dfaa5f7ebb1ea357cbd785266c5c3';
 .dev-progress-badge{display:inline-flex;align-items:center;border-radius:30px;padding:4px 9px;font-size:11px;font-weight:800;line-height:1.5;white-space:normal}
 .dev-progress-badge.verified{background:#e7f5eb;color:#17643a}
 .dev-progress-badge.ci{background:#e9f1ff;color:#24558e}
+.dev-progress-badge.deployed{background:#e7f3f5;color:#17616a}
 .dev-progress-badge.code{background:#edf2f0;color:#455d54}
 .dev-progress-badge.progress{background:#fff4dc;color:#81550a}
 .dev-progress-badge.review{background:#f0eaff;color:#60439a}
@@ -112,6 +116,16 @@ $baselineCommit = '9424c8373e8dfaa5f7ebb1ea357cbd785266c5c3';
 .dev-progress-evidence{font-size:12px;color:#718076;margin-top:5px;overflow-wrap:anywhere}
 .dev-progress-note{border-left:4px solid #c2d99a;background:#f6f9f2;padding:13px 15px;border-radius:8px;color:#53675b;font-size:13px;line-height:1.75}
 .dev-progress-source{font-size:12px;color:#748078;overflow-wrap:anywhere}
+.dev-tracker-tools{display:grid;grid-template-columns:minmax(180px,1fr) minmax(170px,240px) minmax(160px,220px) auto;gap:10px;margin:12px 0 18px}
+.dev-tracker-tools input,.dev-tracker-tools select,.dev-tracker-tools button{min-height:42px;border:1px solid #d7e1d7;border-radius:9px;padding:8px 11px;background:#fff;color:#294a39;font:inherit}
+.dev-tracker-tools button{cursor:pointer;font-weight:700;background:#edf4ec}
+.dev-progress-group-summary{font-size:12px;color:#718076;margin:-5px 0 12px}
+.dev-tracker-next{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dev-tracker-next article{padding:13px;border:1px solid #e3ebe1;border-radius:11px}
+.dev-tracker-next strong{display:block;color:#234a38;margin-bottom:4px}
+.dev-tracker-next p{margin:0;font-size:13px;line-height:1.6;color:#68796f}
+@media(max-width:760px){.dev-tracker-tools{grid-template-columns:1fr 1fr}.dev-tracker-next{grid-template-columns:1fr}}
+@media(max-width:420px){.dev-tracker-tools{grid-template-columns:1fr}}
 @media(max-width:760px){.dev-progress-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.dev-progress-item{grid-template-columns:1fr}.dev-progress-item .dev-progress-badge{justify-self:start}}
 @media(max-width:420px){.dev-progress-stats{gap:8px}.dev-progress-stat{padding:12px}}
 </style>
@@ -142,12 +156,32 @@ $baselineCommit = '9424c8373e8dfaa5f7ebb1ea357cbd785266c5c3';
 <p class="dev-progress-source">সর্বশেষ পর্যালোচনা: <?= admin_escape($lastReviewed) ?> · যাচাইকৃত main baseline: <code><?= admin_escape($baselineCommit) ?></code></p>
 </section>
 
+<section class="dev-progress-panel" aria-label="কাজ খোঁজা ও ফিল্টার">
+<h2>কাজ খুঁজুন ও যাচাইয়ের অবস্থা ফিল্টার করুন</h2>
+<div class="dev-tracker-tools">
+<input id="tracker-search" type="search" placeholder="ফিচার, বিবরণ বা প্রমাণ খুঁজুন" aria-label="ফিচার খুঁজুন">
+<select id="tracker-status" aria-label="স্ট্যাটাস অনুযায়ী ফিল্টার"><option value="">সব স্ট্যাটাস</option><?php foreach ($statusMeta as $key => $meta): ?><option value="<?= admin_escape($key) ?>"><?= admin_escape($meta['label']) ?></option><?php endforeach; ?></select>
+<select id="tracker-group" aria-label="মডিউল অনুযায়ী ফিল্টার"><option value="">সব মডিউল</option><?php foreach ($groupedFeatures as $name => $items): ?><option value="<?= admin_escape($name) ?>"><?= admin_escape($name) ?></option><?php endforeach; ?></select>
+<button type="button" id="tracker-reset">ফিল্টার মুছুন</button>
+</div>
+<p class="dev-progress-source" id="tracker-result-count" aria-live="polite"><?= number_format($totalFeatures) ?>টি deliverable দেখানো হচ্ছে।</p>
+</section>
+<section class="dev-progress-panel">
+<h2>পরবর্তী অগ্রাধিকার</h2>
+<div class="dev-tracker-next">
+<article><strong>১. Tracker browser acceptance</strong><p>Admin login করে নতুন পেজ, permission gate, mobile layout, search ও filter পরীক্ষা করে Production acceptance evidence যোগ করতে হবে।</p></article>
+<article><strong>২. National Locality</strong><p>PR #60-এর বর্তমান অবস্থা যাচাই, সরকারি BBS/BGISP উৎসে hierarchy reconciliation এবং Import Preview-এর নিরাপদ workflow সম্পন্ন করতে হবে।</p></article>
+<article><strong>৩. Admin workflow completion</strong><p>Members, Community Data, Household Verification ও Support evidence-এর role-by-role Production acceptance সম্পন্ন করতে হবে।</p></article>
+<article><strong>৪. Release safety</strong><p>Encrypted backup-এর বাস্তব restore proof, migration 029–033 preflight এবং payment gateway sandbox/webhook verification আলাদাভাবে সম্পন্ন করতে হবে।</p></article>
+</div>
+</section>
+
 <?php foreach ($groupedFeatures as $groupName => $items): ?>
-<section class="dev-progress-panel dev-progress-group" aria-labelledby="group-<?= admin_escape(substr(sha1($groupName), 0, 10)) ?>">
+<section class="dev-progress-panel dev-progress-group" data-tracker-group="<?= admin_escape($groupName) ?>" aria-labelledby="group-<?= admin_escape(substr(sha1($groupName), 0, 10)) ?>">
 <h3 id="group-<?= admin_escape(substr(sha1($groupName), 0, 10)) ?>"><?= admin_escape($groupName) ?></h3>
 <div class="dev-progress-list">
 <?php foreach ($items as $feature): $meta = $statusMeta[$feature['status']]; ?>
-<article class="dev-progress-item">
+<article class="dev-progress-item" data-tracker-status="<?= admin_escape($feature['status']) ?>" data-tracker-search="<?= admin_escape(strtolower($feature['title'] . ' ' . $feature['detail'] . ' ' . $feature['evidence'])) ?>">
 <div>
 <h4><?= admin_escape($feature['title']) ?></h4>
 <p><?= admin_escape($feature['detail']) ?></p>
@@ -166,5 +200,43 @@ $baselineCommit = '9424c8373e8dfaa5f7ebb1ea357cbd785266c5c3';
 <p class="dev-progress-source">Production smoke evidence: <a href="https://github.com/mssuf/madokmukto/actions/runs/50071807727" target="_blank" rel="noopener noreferrer">GitHub Actions run 50071807727</a> · সর্বশেষ CI evidence: <a href="https://github.com/mssuf/madokmukto/actions/runs/50080233481" target="_blank" rel="noopener noreferrer">run 50080233481</a> · Database preflight contracts: <a href="https://github.com/mssuf/madokmukto/actions/runs/50080233460" target="_blank" rel="noopener noreferrer">run 50080233460</a> · Locality review: <a href="https://github.com/mssuf/madokmukto/pull/60" target="_blank" rel="noopener noreferrer">PR #60</a>.</p>
 </section>
 </main>
+<script>
+(function () {
+    var search = document.getElementById('tracker-search');
+    var status = document.getElementById('tracker-status');
+    var group = document.getElementById('tracker-group');
+    var reset = document.getElementById('tracker-reset');
+    var count = document.getElementById('tracker-result-count');
+    var items = Array.prototype.slice.call(document.querySelectorAll('.dev-progress-item'));
+    var groups = Array.prototype.slice.call(document.querySelectorAll('[data-tracker-group]'));
+    function applyFilters() {
+        var q = (search.value || '').toLowerCase().trim();
+        var shown = 0;
+        items.forEach(function (item) {
+            var groupNode = item.closest('[data-tracker-group]');
+            var match = (!q || (item.getAttribute('data-tracker-search') || '').indexOf(q) !== -1)
+                && (!status.value || item.getAttribute('data-tracker-status') === status.value)
+                && (!group.value || (groupNode && groupNode.getAttribute('data-tracker-group') === group.value));
+            item.hidden = !match;
+            if (match) shown++;
+        });
+        groups.forEach(function (node) {
+            node.hidden = !!group.value && node.getAttribute('data-tracker-group') !== group.value;
+            if (!node.hidden && !node.querySelector('.dev-progress-item:not([hidden])')) node.hidden = true;
+        });
+        count.textContent = shown + 'টি deliverable দেখানো হচ্ছে।';
+    }
+    search.addEventListener('input', applyFilters);
+    status.addEventListener('change', applyFilters);
+    group.addEventListener('change', applyFilters);
+    reset.addEventListener('click', function () {
+        search.value = '';
+        status.value = '';
+        group.value = '';
+        applyFilters();
+        search.focus();
+    });
+}());
+</script>
 </body>
 </html>
