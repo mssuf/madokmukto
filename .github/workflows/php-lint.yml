@@ -186,6 +186,10 @@ jobs:
         shell: bash
         run: bash tests/seo-contract.sh
 
+      - name: Verify Founder profile and bilingual structured data contracts
+        shell: bash
+        run: php tests/founder-profile-contract.php
+
       - name: Verify public form database contracts
         shell: bash
         run: |
