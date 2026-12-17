@@ -11,7 +11,7 @@ $profile = require $root . '/founder/includes/profile-data.php';
 $policy = require $root . '/founder/includes/source-policy.php';
 require_once $root . '/founder/includes/seo.php';
 
-function founder_test_assert(bool $condition, string $message): void
+function founder_test_assert(bool $condition, string $message)
 {
     if (!$condition) {
         fwrite(STDERR, "FAIL: " . $message . PHP_EOL);
