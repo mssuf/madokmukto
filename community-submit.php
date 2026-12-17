@@ -36,6 +36,9 @@ try {
                 ? (($rootRow['parent_type'] === 'upazila' && $rootRow['grand_type'] === 'district' && $rootRow['great_type'] === 'division')
                     || ($rootRow['parent_type'] === 'district' && $rootRow['grand_type'] === 'division'))
                 : ($rootRow['parent_type'] === 'district' && $rootRow['grand_type'] === 'division'));
+        if ($rootType === 'metropolitan_thana') {
+            $validParentChain = $rootRow['parent_type'] === 'city_corporation' && $rootRow['grand_type'] === 'district' && $rootRow['great_type'] === 'division';
+        }
         if (!$validParentChain) pc_fail('নির্বাচিত এলাকার প্রশাসনিক অভিভাবক-সম্পর্ক যাচাই করা যায়নি।');
     } elseif (in_array($rootType, ['city_corporation','thana','metropolitan_thana'], true)) {
         pc_fail('নির্বাচিত এলাকার জেলা-সম্পর্ক অনুপস্থিত; প্রশাসকের যাচাই প্রয়োজন।');
@@ -46,7 +49,10 @@ try {
     $wardRow = $wardCheck->fetch(PDO::FETCH_ASSOC);
     $wardAncestorId = (int)($wardRow['parent_id'] ?? 0);
     $wardBelongsToRoot = false;
+    $wardSeen = [];
     for ($depth = 0; $depth < 12 && $wardAncestorId > 0; $depth++) {
+        if (isset($wardSeen[$wardAncestorId])) break;
+        $wardSeen[$wardAncestorId] = true;
         if ($wardAncestorId === $rootId) { $wardBelongsToRoot = true; break; }
         $ancestorCheck->execute([$wardAncestorId]);
         $ancestorParent = $ancestorCheck->fetchColumn();
@@ -60,7 +66,10 @@ try {
     if (!$placeRow || !in_array((string)$placeRow['locality_type'], ['village','mouza','neighbourhood'], true)) pc_fail('গ্রাম/মৌজা/মহল্লার নির্বাচন সঠিক নয়।');
     $ancestorId = (int)($placeRow['parent_id'] ?? 0);
     $belongsToRoot = false;
+    $placeSeen = [];
     for ($depth = 0; $depth < 12 && $ancestorId > 0; $depth++) {
+        if (isset($placeSeen[$ancestorId])) break;
+        $placeSeen[$ancestorId] = true;
         if ($ancestorId === $rootId) { $belongsToRoot = true; break; }
         $ancestorCheck->execute([$ancestorId]);
         $ancestorParent = $ancestorCheck->fetchColumn();
