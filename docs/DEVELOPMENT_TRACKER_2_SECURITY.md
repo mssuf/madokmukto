@@ -65,3 +65,23 @@ Use the provenance/freshness contract in the Database Architecture document. Add
 - Stale evidence must not authorize a lifecycle transition.
 - Production acceptance requires independent authorized verifier evidence; prohibit self-approval for the same change.
 - All evidence reads/downloads require parent-record authorization and audit logging.
+
+
+## 9. Threat/mitigation closure matrix — Continuation 07
+
+| Additional threat | Required mitigation and acceptance evidence |
+|---|---|
+| Stored/reflected XSS in feature text, comments, commit messages and provider data | Context-specific escaping on every render; untrusted provider payload; tests with HTML/script/event-handler payloads |
+| CSRF on approve/reject, status changes, integration settings and evidence actions | Session-bound CSRF on every state-changing POST; reject GET mutation; test missing, invalid and cross-session tokens |
+| IDOR across module, feature, task, approval and evidence IDs | Re-authorize parent and child scope on every read/write/download; cross-tenant/object-ID tampering tests |
+| Malicious upload or unsafe evidence file | Allowlisted MIME/extension, size limit, generated storage name, private storage, content disposition/nosniff, malware scanning where available; never execute uploads |
+| Session fixation/replay or stale privilege after role change | Strict cookie-only sessions, rotate ID on login, revalidate active account/role each request, expire/revoke on account disable |
+| Approval collusion or self-approval | Immutable actor identity; compare requester/author/implementer/committer against approver; require independent reviewer |
+| Dependency graph cycle/DoS | Reject self/cyclic edges, bounded traversal depth, indexed lookups and transaction-safe validation |
+| Evidence poisoning or false provider success | Verify provider identity/signature where supported; bind evidence to immutable source ID, SHA, environment and timestamp; never trust user-supplied result labels |
+| Data leakage through logs/errors | Generic user-facing error and opaque reference; redact secrets, tokens, cookies, SQL parameters and private payloads; restricted log access |
+| Admin clickjacking/content-type confusion | Frame restrictions/CSP where compatible, nosniff, restrictive content types and safe download headers |
+| Quota exhaustion / provider outage | Bounded polling, backoff for retryable errors, rate limits, circuit-breaker/stale state; no retry loop on 401/403 |
+| Destructive or unauthorized release action | Tracker integrations remain read-only; no migration, merge, deployment, backup or restore trigger without separate explicit approval and protected operator path |
+
+All rows are design requirements, not evidence of implemented controls. Acceptance requires route/action tests and security review against the actual PHP implementation. New permission identifiers remain unregistered until approved.
