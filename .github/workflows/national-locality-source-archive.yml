@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/national-locality-source-archive.yml'
       - 'scripts/enrich-locality-bangla-crosswalk.py'
+      - 'scripts/quarantine-locality-special-area-records.py'
   push:
     branches: [main]
     paths:
@@ -111,6 +112,18 @@ jobs:
             --source-commit="$REFERENCE_COMMIT" \
             > "$RUNNER_TEMP/bangla-crosswalk-report.json"
 
+      - name: Preserve all observations and separate unsupported special-area parents
+        run: |
+          set -euo pipefail
+          mv "$RUNNER_TEMP/national-locality-entities.jsonl" "$RUNNER_TEMP/national-locality-entities-all-observations.jsonl"
+          python scripts/quarantine-locality-special-area-records.py \
+            --input="$RUNNER_TEMP/national-locality-entities-all-observations.jsonl" \
+            --canonical-output="$RUNNER_TEMP/national-locality-entities.jsonl" \
+            --special-review-output="$RUNNER_TEMP/special-area-review.jsonl" \
+            --code-conflicts-output="$RUNNER_TEMP/duplicate-code-review.jsonl" \
+            --report-output="$RUNNER_TEMP/integrity-triage-report.json" \
+            > "$RUNNER_TEMP/integrity-triage-stdout.json"
+
       - name: Validate hierarchy, source codes, bilingual names and provenance
         run: |
           set -euo pipefail
@@ -132,7 +145,11 @@ jobs:
           root=os.environ["RUNNER_TEMP"]
           d=json.load(open(os.path.join(root, "validation-report.json"), encoding="utf-8"))
           x=json.load(open(os.path.join(root, "bangla-crosswalk-report.json"), encoding="utf-8"))
-          print("Candidate records:", d.get("record_count"))
+          q=json.load(open(os.path.join(root, "integrity-triage-report.json"), encoding="utf-8"))
+          print("Canonical candidate records:", d.get("record_count"))
+          print("All source observations preserved:", q.get("input_record_count"))
+          print("Special-area records routed to review:", q.get("special_area_review_count"))
+          print("Duplicate source-code conflicts:", q.get("duplicate_code_conflict_count"))
           print("Bangla names added:", json.dumps(x.get("matched_bengali_names_by_kind", {}), ensure_ascii=False, sort_keys=True))
           print("Type counts:", json.dumps(d.get("type_counts", {}), ensure_ascii=False, sort_keys=True))
           print("Integrity errors:", d.get("integrity_errors"))
@@ -157,6 +174,10 @@ jobs:
           name: national-locality-offline-preview-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/national-locality-entities.jsonl
+            ${{ runner.temp }}/national-locality-entities-all-observations.jsonl
+            ${{ runner.temp }}/special-area-review.jsonl
+            ${{ runner.temp }}/duplicate-code-review.jsonl
+            ${{ runner.temp }}/integrity-triage-report.json
             ${{ runner.temp }}/intake-report.json
             ${{ runner.temp }}/normalizer-report.json
             ${{ runner.temp }}/bangla-crosswalk-report.json
