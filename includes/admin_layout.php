@@ -28,6 +28,7 @@ if (!function_exists('admin_render_header')) {
                 ['সাংগঠনিক কাঠামো', 'organization.php', 'content.manage', 'organization'],
                 ['জনকল্যাণ', 'community-data.php', 'community.view', 'community'],
                 ['জাতীয় এলাকার ডেটা যাচাই', 'locality-import.php', 'community.import', 'locality-import'],
+                ['প্রতিষ্ঠাতা তথ্যের উৎস', 'founder-sources.php', 'founder.sources.manage|founder.sources.review', 'founder-sources'],
             ]],
             ['label' => 'কনটেন্ট', 'items' => [
                 ['সংবাদ', 'news.php', 'content.manage', 'news'],
