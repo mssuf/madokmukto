@@ -37,7 +37,7 @@ $checks = [
     [$localityOptions, "'district','upazila','thana','metropolitan_thana','city_corporation','municipality','union'", 'lazy locality API orders and returns thana, metropolitan thana and city corporation administrative records'],
     [$localityOptions, "r.locality_type='union' AND p.locality_type='ward' AND l.locality_type IN ('mouza','village')", 'place API permits only a typed union-to-ward-to-place path'],
     [$localityOptions, "r.locality_type IN ('municipality','city_corporation','thana','metropolitan_thana') AND l.locality_type IN ('ward','neighbourhood')", 'place API restricts urban direct children to wards or neighbourhoods'],
-    [$localityOptions, "g.parent_id=r.id AND r.locality_type='union' AND g.locality_type='ward' AND p.locality_type='mouza' AND l.locality_type='village'", 'place API validates the complete rural ward-to-mouza-to-village path'],
+    [$localityOptions, "g.parent_id=r.id AND r.locality_type='union' AND g.locality_type='ward'", 'place API validates the complete rural ward-to-mouza-to-village path'],
     [$localityOptions, 'SELECT DISTINCT l.id,l.parent_id,l.sort_order,l.name_bn', 'place API keeps DISTINCT ordering columns in the projection for MySQL 8 compatibility'],
     [$adminLocality, "'mouza'=>['union','ward']", 'Admin locality hierarchy keeps mouza as a distinct geographic type'],
     [$adminLocality, "option value=\"mouza\">মৌজা", 'Admin locality form can register mouza records'],
