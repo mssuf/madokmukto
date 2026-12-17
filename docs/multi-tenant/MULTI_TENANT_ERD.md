@@ -146,21 +146,75 @@ Each website database reuses the current application schema for its own content 
 
 ```mermaid
 erDiagram
-    SITE_SETTINGS
-    PAGES
-    NEWS_POSTS
-    ACTIVITIES
-    NOTICES
-    SITE_MENU_ITEMS
-    HOMEPAGE_REVISIONS
-    HOMEPAGE_PUBLICATION
-    MEDIA_GALLERY
-    COMMUNITY_LOCALITIES
-    MEMBERS
-    VOLUNTEERS
-    DONATIONS
-    FINANCE_TRANSACTIONS
-    VISITOR_EVENTS
+    SITE_SETTINGS {
+        varchar setting_key PK
+        text setting_value
+    }
+    PAGES {
+        bigint id PK
+        varchar slug
+        varchar status
+    }
+    NEWS_POSTS {
+        bigint id PK
+        varchar slug
+        varchar status
+    }
+    ACTIVITIES {
+        bigint id PK
+        date event_date
+    }
+    NOTICES {
+        bigint id PK
+        varchar status
+    }
+    SITE_MENU_ITEMS {
+        bigint id PK
+        varchar menu_location
+    }
+    HOMEPAGE_REVISIONS {
+        bigint id PK
+        int revision_no
+        varchar status
+    }
+    HOMEPAGE_PUBLICATION {
+        tinyint id PK
+        bigint revision_id FK
+    }
+    MEDIA_GALLERY {
+        bigint id PK
+        varchar file_path
+        varchar status
+    }
+    COMMUNITY_LOCALITIES {
+        bigint id PK
+        varchar locality_type
+        varchar code
+    }
+    MEMBERS {
+        bigint id PK
+        varchar member_code
+        varchar status
+    }
+    VOLUNTEERS {
+        bigint id PK
+        varchar status
+    }
+    DONATIONS {
+        bigint id PK
+        varchar receipt_no
+        decimal amount
+    }
+    FINANCE_TRANSACTIONS {
+        bigint id PK
+        decimal amount
+        date transaction_date
+    }
+    VISITOR_EVENTS {
+        bigint id PK
+        datetime created_at
+    }
+    HOMEPAGE_REVISIONS ||--o| HOMEPAGE_PUBLICATION : published_by_pointer
 ```
 
 These entities are intentionally shown without cross-tenant foreign keys: each tenant database is isolated. Existing foreign keys to `admin_users` require a staged compatibility design because Admin identities remain central. Options are (a) retain stable central actor IDs without cross-database FKs, with actor identity resolved centrally, or (b) create a tenant-local actor-reference table. Do not silently remove or weaken existing constraints; map each FK before implementation.
