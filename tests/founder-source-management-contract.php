@@ -21,6 +21,7 @@ founder_source_assert(strpos($route, 'admin_require_login()') !== false, 'route 
 founder_source_assert(strpos($route, 'admin_verify_csrf()') !== false, 'POST actions verify CSRF');
 founder_source_assert(strpos($route, 'admin_audit_required(') !== false, 'all lifecycle actions have required audit writes');
 founder_source_assert(strpos($route, 'founder_source_valid_https_url(') !== false, 'source URLs are validated as HTTPS');
+founder_source_assert(strpos($route, 'founder_source_normalize_url(') !== false, 'source and canonical URLs are normalized before deduplication');
 founder_source_assert(strpos($route, 'source_add') !== false && strpos($route, 'source_update') !== false, 'source add and edit lifecycle exists');
 founder_source_assert(strpos($route, 'source_verify') !== false && strpos($route, 'source_disable') !== false && strpos($route, 'source_remove') !== false, 'source verify/disable/soft-remove lifecycle exists');
 founder_source_assert(strpos($route, 'item_approve') !== false && strpos($route, 'item_reject') !== false && strpos($route, 'item_correct') !== false && strpos($route, 'item_remove') !== false, 'editorial approve/reject/correct/takedown workflow exists');
