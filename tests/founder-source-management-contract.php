@@ -25,12 +25,15 @@ founder_source_assert(strpos($route, 'founder_source_normalize_url(') !== false,
 founder_source_assert(strpos($route, 'source_add') !== false && strpos($route, 'source_update') !== false, 'source add and edit lifecycle exists');
 founder_source_assert(strpos($route, 'source_verify') !== false && strpos($route, 'source_disable') !== false && strpos($route, 'source_remove') !== false, 'source verify/disable/soft-remove lifecycle exists');
 founder_source_assert(strpos($route, "verification_status='verified',status='active'") !== false, 'verification reactivates a disabled source while removed sources remain excluded');
+founder_source_assert(strpos($route, 'name="authorization_note" maxlength="500"') !== false, 'source verification UI provides an editable required authorization note');
+founder_source_assert(strpos($route, "strlen($note) > 500") !== false, 'source verification enforces the authorization note length limit');
 founder_source_assert(strpos($route, "status <> 'removed' FOR UPDATE") !== false, 'source lifecycle locks and validates the target source before mutation');
 founder_source_assert(substr_count($route, "SELECT id FROM founder_sources WHERE id=:id AND status <> 'removed' FOR UPDATE") >= 2, 'source update and lifecycle actions both lock and validate existing sources');
 founder_source_assert(strpos($route, "SELECT id FROM founder_sources WHERE id=:id AND status='active' AND verification_status='verified' FOR UPDATE") !== false, 'item submission locks the verified active source during queue insertion');
 founder_source_assert(strpos($route, "SELECT review_status FROM founder_source_items WHERE id=:id FOR UPDATE") !== false, 'item correction locks and validates the existing review item');
 founder_source_assert(strpos($route, "SELECT review_status FROM founder_source_items WHERE id=:id FOR UPDATE") !== false, 'editorial lifecycle locks and reads the current review state');
 founder_source_assert(strpos($route, "['pending','corrected']") !== false, 'approval and rejection are restricted to pending or corrected items');
+founder_source_assert(strpos($route, "if ($act === 'item_remove' || in_array($item['review_status'], ['pending','corrected'], true))") !== false, 'review UI only exposes approve/reject for actionable states while retaining takedown');
 founder_source_assert(strpos($route, "ইতিমধ্যে সরানো হয়েছে") !== false, 'removed or missing records cannot receive false lifecycle success');
 founder_source_assert(strpos($route, 'item_approve') !== false && strpos($route, 'item_reject') !== false && strpos($route, 'item_correct') !== false && strpos($route, 'item_remove') !== false, 'editorial approve/reject/correct/takedown workflow exists');
 founder_source_assert(strpos($route, "INSERT INTO founder_source_items") !== false && strpos($route, "NOW(),'pending',:admin") !== false, 'new submitted items enter pending review');
