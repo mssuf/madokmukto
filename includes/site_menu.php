@@ -27,7 +27,7 @@ function madokmukto_site_menu_items(string $location): array
             ['label_bn'=>'নোটিশ','label_en'=>'Notices','href'=>'notices.php','sort_order'=>35,'is_cta'=>0],
             ['label_bn'=>'কার্যক্রম','label_en'=>'Activities','href'=>'#activities','sort_order'=>40,'is_cta'=>0],
             ['label_bn'=>'সংগঠন','label_en'=>'Organization','href'=>'organization.php','sort_order'=>45,'is_cta'=>0],
-            ['label_bn'=>'প্রতিষ্ঠাতা পরিচিতি','label_en'=>'Founder','href'=>'founder.php','sort_order'=>46,'is_cta'=>0],
+            ['label_bn'=>'প্রতিষ্ঠাতা পরিচিতি','label_en'=>'Founder','href'=>'/founder/founder.php','sort_order'=>46,'is_cta'=>0],
             ['label_bn'=>'সাধারণ জিজ্ঞাসা','label_en'=>'FAQs','href'=>'#faq','sort_order'=>50,'is_cta'=>0],
             ['label_bn'=>'গোপনীয়তা নীতি','label_en'=>'Privacy policy','href'=>'privacy.php','sort_order'=>60,'is_cta'=>0],
             ['label_bn'=>'ব্যবহারের শর্তাবলি','label_en'=>'Terms of use','href'=>'terms.php','sort_order'=>70,'is_cta'=>0],
@@ -78,6 +78,13 @@ function madokmukto_site_menu_items(string $location): array
             usort($items, static function (array $a, array $b): int {
                 return ((int)($a['sort_order'] ?? 0)) <=> ((int)($b['sort_order'] ?? 0));
             });
+            foreach ($items as &$menuItem) {
+                $menuHref = (string)($menuItem['href'] ?? '');
+                if ($menuHref === 'founder.php' || $menuHref === '/founder.php') {
+                    $menuItem['href'] = '/founder/founder.php';
+                }
+            }
+            unset($menuItem);
             return $filterItems($items);
         }
     } catch (Throwable $error) {
