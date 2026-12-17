@@ -36,12 +36,13 @@ final class TenantDatabaseConnectionManager
                 || !is_array($profile)) {
                 throw new InvalidArgumentException('Tenant database profile map is invalid.');
             }
-            foreach (array('host', 'name', 'user', 'password', 'charset') as $required) {
+            foreach (array('host', 'name', 'user', 'password', 'charset', 'website_code') as $required) {
                 if (!array_key_exists($required, $profile)) {
                     throw new InvalidArgumentException('Tenant database profile is incomplete.');
                 }
             }
-            if (!preg_match('/^[A-Za-z0-9_.-]+$/D', (string) $profile['host'])
+            if (!preg_match('/^[A-Za-z0-9_.-]+$/D', (string) $profile['website_code'])
+                || !preg_match('/^[A-Za-z0-9_.-]+$/D', (string) $profile['host'])
                 || !preg_match('/^[A-Za-z0-9_.-]+$/D', (string) $profile['name'])
                 || !in_array($profile['charset'], array('utf8mb4', 'utf8'), true)) {
                 throw new InvalidArgumentException('Tenant database profile contains an invalid endpoint.');
@@ -69,6 +70,9 @@ final class TenantDatabaseConnectionManager
         }
 
         $profile = $this->profiles[$profileKey];
+        if (strtolower((string) $profile['website_code']) !== strtolower((string) $website['website_code'])) {
+            throw new RuntimeException('Database profile is not assigned to this website.');
+        }
         $sameAsCentral = strtolower((string) $profile['host']) === $this->centralHost
             && (string) $profile['name'] === $this->centralDatabaseName;
 
