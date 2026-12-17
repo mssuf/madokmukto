@@ -8,7 +8,7 @@ header('Cache-Control: public, max-age=180, stale-while-revalidate=300');
 
 function locality_page_args(): array {
     $page = max(1, (int) ($_GET['page'] ?? 1));
-    $perPage = max(1, min(500, (int) ($_GET['per_page'] ?? 200)));
+    $perPage = max(1, min(1000, (int) ($_GET['per_page'] ?? 1000)));
     $offset = ($page - 1) * $perPage;
     if ($offset > 500000) locality_json(['ok'=>false,'items'=>[],'message'=>'পৃষ্ঠা নম্বর অনুমোদিত সীমার বাইরে।'],400);
     return [$page, $perPage, $offset];
