@@ -9,7 +9,7 @@ const parsedBase = new URL(configuredBase);
 if (!['localhost', '127.0.0.1', '::1'].includes(parsedBase.hostname)) {
   throw new Error(`Responsive QA must target the isolated local CI server, not a live host: ${parsedBase.hostname}`);
 }
-const base = configuredBase.replace(/\\/$/, '');
+const base = configuredBase.replace(/\/$/, '');
 const output = process.env.RESPONSIVE_ARTIFACT_DIR || 'responsive-artifacts';
 await fs.mkdir(output, { recursive: true });
 
