@@ -55,3 +55,41 @@ Production completion, approved features, deployed-not-verified, QA passed, bloc
 ## 5. Acceptance requirements
 
 Every page must have a route contract, permission contract, CSRF contract for mutations, query/pagination contract, empty/error state, responsive QA and audit expectation. Sensitive pages additionally require object-level access tests and safe download tests.
+
+ 
+## 6. Route/action/role permission matrix — review draft
+
+Role abbreviations: SA=super_admin, A=admin, E=editor, AC=accounts, R=reviewer. Existing grants below are taken from the current `includes/admin_auth.php` registry. Proposed `development.*` permissions are **UNREGISTERED** and deny-by-default until separately approved. Existing domain permissions are listed as candidates; do not infer access to a Tracker route from a similar label.
+
+| # | Page / route target | View | Mutate/action | Role boundary / status |
+|---:|---|---|---|---|
+| 1 | `development-progress.php` | `development.progress.view` | none on current evidence register | Existing: SA,A |
+| 2 | `development-modules.php` | `development.modules.view` (proposed) | `development.modules.manage` (proposed) | Both unregistered; SA/A candidate only |
+| 3 | `development-features.php` | `development.features.view` (proposed) | `development.features.manage` (proposed) | Unregistered; SA/A candidate |
+| 4 | `development-tasks.php` | `development.tasks.view` (proposed) | `development.tasks.manage` (proposed) | Unregistered; SA/A candidate |
+| 5 | `development-roadmap.php` | `development.roadmap.view` (proposed) | `development.roadmap.manage` (proposed) | Unregistered; SA/A candidate |
+| 6 | `development-integrations.php` | `development.integrations.view` (proposed) | `development.integrations.manage` (proposed) | Unregistered; SA-only for config candidate |
+| 7 | `development-ci.php` | `development.ci.view` (proposed) | No write; read-only sync | Unregistered; SA/A/R view candidate |
+| 8 | `development-deployments.php` | `development.deployments.view` (proposed) | No deployment trigger authorized | Unregistered; SA/A view candidate |
+| 9 | `development-qa.php` | `development.qa.view` (proposed) | `development.qa.manage` (proposed) | Unregistered; R review candidate, SA/A manage |
+| 10 | `development-security.php` | `development.security.view` (proposed) | `development.security.manage` (proposed) | Unregistered; SA/A candidate |
+| 11 | `development-database.php` | `development.database.view` (proposed) | no migration/write action | Unregistered; live DB diagnostic remains existing `database.manage` (SA only) |
+| 12 | `development-backups.php` | `development.backups.view` (proposed) | no backup/restore action authorized | Unregistered; existing `backup.manage` SA only |
+| 13 | `development-national-data.php` | existing community/locality view policy to be confirmed | existing `community.import` is SA only; no import authorized | Reconcile route contracts before assignment |
+| 14 | `development-issues.php` | issue-specific existing policy to be confirmed | issue-specific existing policy to be confirmed | Reuse `development_issues`; do not invent permission |
+| 15 | `development-ux.php` | `development.ux.view` (proposed) | `development.ux.manage` (proposed) | Unregistered; SA/A candidate |
+| 16 | `development-performance.php` | `development.performance.view` (proposed) | No external config write | Unregistered; SA/A candidate |
+| 17 | `development-automation.php` | `development.automation.view` (proposed) | `development.automation.manage` (proposed) | Unregistered; SA-only for schedule/config candidate |
+| 18 | `development-notifications.php` | Existing `notification.manage` (SA,A) | Existing `notification.manage` (SA,A) | Registered; confirm action scope before reuse |
+| 19 | `development-reports.php` | `development.reports.view` (proposed) | none | Unregistered; SA/A candidate |
+| 20 | `development-docs.php` | `development.docs.view` (proposed) | `development.docs.manage` (proposed) | Unregistered; SA/A candidate |
+| 21 | `development-approvals.php` | `development.approvals.view` (proposed) | `development.approvals.decide` (proposed) | Unregistered; separate approver role and self-approval prohibition required |
+| 22 | Existing Admin user/permission route | Existing `admin_users.manage` | Existing `admin_users.manage` | Registered SA only; no parallel user system |
+| 23 | Existing audit-log route | Existing `audit.view` | read-only | Registered SA,A; reuse central audit chain |
+| 24 | `development-settings.php` | `development.settings.view` (proposed) | `development.settings.manage` (proposed) | Unregistered; SA-only candidate |
+
+### Existing central permission registry snapshot
+
+Registered permissions relevant to this review: `development.progress.view` (SA,A), `database.manage` (SA), `backup.manage` (SA), `community.view` (SA,A,E,R), `community.manage` (SA,A,E), `community.verify` (SA,A,R), `community.import` (SA), `notification.manage` (SA,A), `admin_users.manage` (SA), `audit.view` (SA,A), `evidence.view` (SA,A,R). The remaining `development.*` names in this matrix are not registered.
+
+This is a proposed role map, not permission approval. Before implementation, inspect every existing route contract and action, document least-privilege grants, test all five current roles, then obtain explicit authorization for registry changes. Sidebar visibility is never an access control.
