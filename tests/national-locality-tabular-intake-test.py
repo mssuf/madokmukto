@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory() as directory:
     assert records[0]["sourceRefs"][0]["license"] == "review_required"
     assert report["database_access"] is False and report["production_import"] is False
     try:
-        MODULE.convert(csv_file, root / "duplicate.jsonl", mapping, "BGISP", "test", "v1",
+        MODULE.convert(csv_file, out, mapping, "BGISP", "test", "v1",
                        "https://gis.gov.bd/download", "2026-12-17", "review_required")
     except ValueError as error:
         assert "already exist" in str(error) or "Output" in str(error)
