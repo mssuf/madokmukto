@@ -1,6 +1,9 @@
 name: Multi-tenant Phase 1B registry contracts
 
 on:
+  push:
+    branches:
+      - feat/multi-tenant-phase1b-registry
   pull_request:
     branches:
       - main
