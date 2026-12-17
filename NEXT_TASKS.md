@@ -88,7 +88,7 @@ Baseline: `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
 - [x] Add guarded preview for empty central auth-table retirement.
 - [x] Resolve exact hostname to website registry, check central RBAC + website assignment before tenant PDO selection.
 - [x] Verify cross-tenant DB separation, profile ownership and host-spoof rejection.
-- [x] Pass PHP 7.0 contracts and full tenant schema import/actor migration on disposable MySQL 5.7 and 8.0 (run 50126645491).
+- [x] Pass PHP 7.0 contracts and full tenant schema import/actor migration on disposable MySQL 5.7 and 8.0 (run 50127569690).
 - [x] Open Draft PR #70, based on PR #69; no merge.
 - [ ] Complete PR #70 pull_request workflow and independent review.
 - [ ] Review PR #68, #69 and #70 as a dependency chain; do not merge without explicit approval.
@@ -105,3 +105,18 @@ Baseline: `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
 - [x] Pass PHP 7.0 lint and dashboard contract in workflow run 50127262439.
 - [ ] Review and merge PR #70 only after the PR dependency chain and hosting/backup gates are approved.
 - [ ] Deploy the dashboard update only through the approved Production release process.
+
+ 
+## Multi-tenant platform — Phase 1D preflight (2026-12-18)
+
+- [x] Reverify main baseline and PR #68/#69/#70 open/Draft/unmerged state.
+- [x] Fetch latest known Phase 1C PR workflow run 50127569690; all three jobs passed.
+- [x] Add read-only schema/FK inventory SQL.
+- [x] Add onik deployment target isolation guard and tests.
+- [x] Add non-mutating Development tenant bootstrap preview and tests.
+- [x] Add hosting, database, backup/restore and bootstrap evidence reports.
+- [x] Update Admin Development Progress Dashboard source on the Phase 1D branch.
+- [ ] Run Phase 1D CI and review its actual result.
+- [ ] Obtain HostNin read-only evidence for DNS, SSL, FTP root, both actual Document Roots, MySQL version/quota and separate Development DB availability.
+- [ ] Obtain actual backup archive, checksum and isolated restore evidence.
+- [ ] Review Phase 1D report before any separately approved Phase 1E provisioning.
