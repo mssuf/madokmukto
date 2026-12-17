@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/TenantDatabaseIdentityGuard.php';
+
 /**
  * Read-only metadata planner for tenant-only actor FK conversion.
  * build() returns SQL strings; it never executes the returned statements.
@@ -25,8 +27,9 @@ final class TenantActorMigrationPlanner
         return $value;
     }
 
-    public function build(PDO $tenantPdo): array
+    public function build(PDO $tenantPdo, string $expectedWebsiteCode): array
     {
+        TenantDatabaseIdentityGuard::assertTenant($tenantPdo, $expectedWebsiteCode);
         $sql = array(
             "CREATE TABLE IF NOT EXISTS tenant_admin_actors (
                 id BIGINT UNSIGNED NOT NULL,
