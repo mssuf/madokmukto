@@ -62,4 +62,23 @@ with tempfile.TemporaryDirectory() as tmp:
     write(broken,rows)
     flagged=module.validate(broken)
     assert flagged["quality_warning_count"]>0 and flagged["promotion_ready"] is False
+
+    # Different source-code namespaces must not be conflated.
+    namespace_rows = [dict(row) for row in rows]
+    namespace_rows[0] = dict(namespace_rows[0], bbsCode="SAME-CODE")
+    namespace_rows[1] = dict(namespace_rows[1], nationalPortalBbsCode="SAME-CODE")
+    write(broken, namespace_rows)
+    namespace_report = module.validate(broken, source_terms_approved=True)
+    assert namespace_report["duplicate_bbs_code_groups"] == 0
+    assert namespace_report["integrity_errors"] == 0
+
+    # A publisher's unreviewed terms block promotion even with the CLI approval flag.
+    review_rows = [dict(row) for row in rows]
+    review_rows[0] = dict(review_rows[0], sourceRefs=[{"publisher":"Registry","dataset":"test","license":"review_required"}])
+    write(broken, review_rows)
+    review_report = module.validate(broken, source_terms_approved=True)
+    assert review_report["source_terms_unapproved_references"] == 1
+    assert review_report["promotion_ready"] is False
+    assert "source_terms_not_approved" in review_report["promotion_blockers"]
+
 print("PASS: nationwide locality JSONL hierarchy, provenance, quality and promotion-gate contracts")
