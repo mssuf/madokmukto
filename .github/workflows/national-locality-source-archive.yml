@@ -1,0 +1,50 @@
+name: National locality source archive verification
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/national-locality-source-archive.yml'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/national-locality-source-archive.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: national-locality-source-archive
+  cancel-in-progress: false
+
+jobs:
+  download-verify-preserve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Download the published JSONL archive
+        env:
+          ARCHIVE_URL: https://github.com/montasim/bangladesh-location-registry/releases/download/data-2026.08.04/address-bd-data-2026.08.04-jsonl.tar.zst
+          EXPECTED_SHA256: a2121917f5303560add8a4d11b404f4b0b8fcb457f926637163441906695308f
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/address-bd-data-2026.08.04-jsonl.tar.zst"
+          curl --fail --location --silent --show-error --retry 3 --retry-delay 2 \
+            --connect-timeout 20 --max-time 180 "$ARCHIVE_URL" --output "$archive"
+          actual="$(sha256sum "$archive" | awk '{print $1}')"
+          if [ "$actual" != "$EXPECTED_SHA256" ]; then
+            echo "::error::Published archive SHA-256 does not match the release manifest."
+            exit 1
+          fi
+          test "$(wc -c < "$archive")" -eq 8825445
+          echo "ARCHIVE_PATH=$archive" >> "$GITHUB_ENV"
+          echo "Verified archive bytes: $(wc -c < "$archive")"
+          echo "Verified archive SHA-256: $actual"
+      - name: Preserve verified source as a short-lived workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: national-locality-source-2026-08-04
+          path: ${{ env.ARCHIVE_PATH }}
+          if-no-files-found: error
+          retention-days: 1
