@@ -1043,9 +1043,10 @@ jobs:
           node-version: '22'
 
       - name: Install Playwright and Chromium
+        if: ${{ vars.RESPONSIVE_QA_BASE_URL != '' }}
         run: |
           npm install --no-save playwright
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
 
       - name: Require approved staging URL for responsive browser QA
         if: ${{ vars.RESPONSIVE_QA_BASE_URL == '' }}
