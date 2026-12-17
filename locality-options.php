@@ -81,16 +81,33 @@ try {
         $root = $pdo->prepare("SELECT id FROM community_localities WHERE id=? AND is_active=1 AND locality_type IN ('union','municipality','city_corporation','thana','metropolitan_thana') LIMIT 1");
         $root->execute([$parentId]);
         if (!$root->fetchColumn()) locality_json(['ok'=>false,'items'=>[],'message'=>'নির্বাচিত প্রশাসনিক এলাকা পাওয়া যায়নি।'],404);
-        $query = $pdo->prepare("SELECT l.id,l.parent_id,l.locality_type AS type,COALESCE(NULLIF(l.name_bn,''),l.name_en) AS name
-          FROM community_localities l
+        // Traverse only explicitly supported parent→child paths. Do not return
+        // arbitrary descendants: a malformed ward/mouza must never be exposed
+        // beneath an unrelated administrative root.
+        $query = $pdo->prepare("SELECT DISTINCT l.id,l.parent_id,l.locality_type AS type,COALESCE(NULLIF(l.name_bn,''),l.name_en) AS name
+          FROM community_localities r
+          JOIN community_localities l ON l.is_active=1
           LEFT JOIN community_localities p ON p.id=l.parent_id AND p.is_active=1
           LEFT JOIN community_localities g ON g.id=p.parent_id AND g.is_active=1
-          LEFT JOIN community_localities h ON h.id=g.parent_id AND h.is_active=1
-          WHERE l.is_active=1 AND l.locality_type IN ('ward','mouza','village','neighbourhood')
-            AND (l.parent_id=? OR p.parent_id=? OR g.parent_id=? OR h.parent_id=?)
+          WHERE r.id=? AND r.is_active=1
+            AND (
+              (l.parent_id=r.id AND (
+                (r.locality_type='union' AND l.locality_type IN ('ward','mouza','village')) OR
+                (r.locality_type IN ('municipality','city_corporation','thana','metropolitan_thana') AND l.locality_type IN ('ward','neighbourhood'))
+              ))
+              OR
+              (p.parent_id=r.id AND (
+                (r.locality_type='union' AND p.locality_type='ward' AND l.locality_type IN ('mouza','village')) OR
+                (r.locality_type='union' AND p.locality_type='mouza' AND l.locality_type='village') OR
+                (r.locality_type IN ('municipality','city_corporation','thana','metropolitan_thana') AND p.locality_type='ward' AND l.locality_type='neighbourhood')
+              ))
+              OR
+              (g.parent_id=r.id AND r.locality_type='union' AND g.locality_type='ward'
+                AND p.locality_type='mouza' AND l.locality_type='village')
+            )
           ORDER BY FIELD(l.locality_type,'ward','mouza','village','neighbourhood'),l.sort_order,l.name_bn,l.id
           LIMIT 1001");
-        $query->execute([$parentId,$parentId,$parentId,$parentId]);
+        $query->execute([$parentId]);
         $items = $query->fetchAll(PDO::FETCH_ASSOC);
         $truncated = count($items) > 1000;
         if ($truncated) $items = array_slice($items,0,1000);
