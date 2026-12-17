@@ -66,7 +66,7 @@ The sync method is a service contract only. No scheduler, cross-database backgro
 2. Active and verified `WebsiteRegistry` lookup in the central PDO.
 3. `TenantDatabaseConnectionManager` lookup by non-secret profile key in private server configuration.
 
-The connection manager fails closed if the website is inactive, the profile key is unknown, or a non-Primary website points to the central database endpoint. The Primary website must resolve to the existing central PDO. Other websites get distinct tenant PDO connections. It does not read forwarded-host headers and does not accept DSNs or credentials from registry rows.
+The connection manager fails closed if the website is inactive, the profile key is unknown, the profile's private `website_code` does not match the resolved website, two profile keys share one database endpoint, or a non-Primary website points to the central database endpoint. The Primary website must resolve to the existing central PDO. Other websites get distinct tenant PDO connections. It does not read forwarded-host headers and does not accept DSNs or credentials from registry rows.
 
 These classes are not wired into the current public request bootstrap. No website is activated by this Phase.
 
