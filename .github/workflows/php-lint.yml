@@ -152,6 +152,8 @@ jobs:
         run: |
           php -l tests/community-data-http-runtime.php
           php tests/community-data-contract.php
+          php tests/locality-hierarchy-contract.php
+          bash tests/migration-034-idempotency-contract.sh
 
       - name: Verify nationwide locality import preview contracts
         run: php tests/locality-import-preview-contract.php
