@@ -44,9 +44,9 @@ $pdo = new PDO($dsn, $user, $password, [
 
 // Minimal parent table for the migration's foreign keys; all test data is disposable.
 $pdo->exec("CREATE TABLE IF NOT EXISTS admin_users (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-$pdo->exec("DELETE FROM admin_users");
 $pdo->exec("DROP TABLE IF EXISTS founder_source_items");
 $pdo->exec("DROP TABLE IF EXISTS founder_sources");
+$pdo->exec("DELETE FROM admin_users");
 
 $migrationPath = dirname(__DIR__) . '/database/migrations/034_founder_knowledge_hub.sql';
 $migrationSql = file_get_contents($migrationPath);
