@@ -54,3 +54,12 @@ Use the approved HostNin deployment workflow and repository history for code rol
 - Main commit `1a691d1c96a6ab72b1ea9e8adb351e1d5fa71a15` was deployed by HostNin run `49527234128`; PHP syntax/integration run `49527234005` passed.
 - Subsequent Production availability/security smoke run `49527446029` passed. The earlier HTTP 401 in run `49527187617` was transient from the available evidence; its infrastructure cause is not known.
 - Latest operator Preflight is 3/4 ready and fails at `canonical locality schema`, reference `3d884d4a2e92`. PR #29 adds read-only stage isolation; CI/review/deployment and a new Production retest are pending.
+
+
+## 2026-12-17 — Tracker 2.0 deployment evidence boundary
+
+- Main remains `bf7ab215058b40908d2b0bef0688f8ec47e81f41`.
+- Previously verified HostNin deployment run `50088974462` and Production smoke run `50089173094` relate to that main baseline.
+- PR #63 and #64 are not merged, so their documentation commits are not Production deployed.
+- Phase 1 CI run `50096614897` passed 26 jobs; actual responsive browser steps were skipped.
+- No deployment was triggered by this continuation. SEO HTTP 403 remains unresolved; Production DB state remains unverified.
