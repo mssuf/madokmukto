@@ -12,6 +12,7 @@ on:
       - 'scripts/build-tenant-schema-package.py'
       - 'includes/multi_tenant/Tenant*.php'
       - 'scripts/tenant-actor-migration-preview.php'
+      - 'scripts/tenant-auth-retirement-preview.php'
       - 'tests/tenant-*'
       - 'docs/multi-tenant/PHASE1C_*.md'
       - '.github/workflows/multi-tenant-phase1c.yml'
@@ -54,7 +55,7 @@ jobs:
         run: php tests/tenant-runtime-resolver-contract.php
 
   mysql-actor-migration:
-    name: Tenant actor migration on MySQL ${{ matrix.mysql-version }}
+    name: Tenant schema and actor migration on MySQL ${{ matrix.mysql-version }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -88,7 +89,18 @@ jobs:
         env:
           MYSQL_PWD: phase1c-ci-password
         run: mysql -h 127.0.0.1 -uroot -e "CREATE DATABASE central_actor_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE DATABASE tenant_package_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
-      - name: Generate and import tenant schema package into disposable MySQL\n        env:\n          MYSQL_PWD: phase1c-ci-password\n        run: |\n          python scripts/build-tenant-schema-package.py --output \"$RUNNER_TEMP/tenant-package\"\n          mysql -h 127.0.0.1 -uroot tenant_package_test < \"$RUNNER_TEMP/tenant-package/tenant-schema.sql\"\n          auth_tables=\"$(mysql -N -h 127.0.0.1 -uroot tenant_package_test -e \"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('admin_users','admin_login_limits','websites','website_domains','website_admin_access','website_database_profiles','website_deployments')\")\"\n          actor_fks=\"$(mysql -N -h 127.0.0.1 -uroot tenant_package_test -e \"SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME='tenant_admin_actors'\")\"\n          test \"$auth_tables\" = \"0\"\n          test \"$actor_fks\" -ge 35\n          echo \"PASS: tenant schema imported; central auth/registry excluded; $actor_fks actor FKs present.\"\n      - name: Run actor FK conversion, sync, partial recovery and replay
+      - name: Generate and import tenant schema package into disposable MySQL
+        env:
+          MYSQL_PWD: phase1c-ci-password
+        run: |
+          python scripts/build-tenant-schema-package.py --output "$RUNNER_TEMP/tenant-package"
+          mysql -h 127.0.0.1 -uroot tenant_package_test < "$RUNNER_TEMP/tenant-package/tenant-schema.sql"
+          auth_tables="$(mysql -N -h 127.0.0.1 -uroot tenant_package_test -e "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('admin_users','admin_login_limits','websites','website_domains','website_admin_access','website_database_profiles','website_deployments')")"
+          actor_fks="$(mysql -N -h 127.0.0.1 -uroot tenant_package_test -e "SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME='tenant_admin_actors'")"
+          test "$auth_tables" = "0"
+          test "$actor_fks" -ge 35
+          echo "PASS: tenant schema imported; central auth/registry excluded; $actor_fks actor FKs present."
+      - name: Run actor FK conversion, sync, partial recovery and replay
         env:
           TENANT_CENTRAL_DSN: mysql:host=127.0.0.1;dbname=central_actor_test;charset=utf8mb4
           TENANT_TEST_DSN: mysql:host=127.0.0.1;dbname=tenant_actor_test;charset=utf8mb4
