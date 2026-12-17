@@ -93,7 +93,7 @@ def table_name(statement):
     clean = statement.lstrip()
     while True:
         if clean.startswith("--") or clean.startswith("#"):
-            newline = clean.find("\\n")
+            newline = clean.find("\n")
             clean = "" if newline < 0 else clean[newline + 1:].lstrip()
             continue
         if clean.startswith("/*"):
@@ -105,7 +105,7 @@ def table_name(statement):
         break
     match = re.match(
         r"\s*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:`([^ `]+)`|([A-Za-z0-9_]+))",
-        statement, re.I
+        clean, re.I
     )
     if not match:
         return None
