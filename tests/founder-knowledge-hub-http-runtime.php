@@ -204,10 +204,16 @@ try {
     $routeSource = file_get_contents($root.'/admin/founder-sources.php');
     founder_http_assert($routeSource !== false && strpos($routeSource,'পাবলিক সাইটে স্বয়ংক্রিয় প্রকাশ হয়নি')!==false,'approval explicitly does not auto-publish');
     founder_http_assert($pdo->query('SELECT review_status FROM founder_source_items WHERE id='.$itemId)->fetchColumn()==='approved','editorial approval persists without publication');
+    $repeatApprove=$post($editorCookies,['action'=>'item_approve','item_id'=>$itemId,'review_notes'=>'Duplicate approval must be blocked']);
+    founder_http_assert(strpos($repeatApprove['body'],'শুধু pending অথবা সংশোধিত তথ্য')!==false,'already-approved item cannot be approved a second time');
+    founder_http_assert($pdo->query('SELECT review_status FROM founder_source_items WHERE id='.$itemId)->fetchColumn()==='approved','rejected repeated approval leaves approved state unchanged');
     $post($editorCookies,['action'=>'item_correct','item_id'=>$itemId,'source_id'=>$sourceId,'title'=>'CI Founder Item Corrected','summary'=>'Corrected synthetic summary.','canonical_url'=>'https://example.org/founder-item-corrected','language_code'=>'en','author_label'=>'CI','review_notes'=>'Correction']);
     founder_http_assert($pdo->query('SELECT review_status FROM founder_source_items WHERE id='.$itemId)->fetchColumn()==='corrected','editorial correction persists');
     $post($editorCookies,['action'=>'item_reject','item_id'=>$itemId,'review_notes'=>'Rejected in synthetic CI review']);
     founder_http_assert($pdo->query('SELECT review_status FROM founder_source_items WHERE id='.$itemId)->fetchColumn()==='rejected','editorial rejection persists');
+    $approveRejected=$post($editorCookies,['action'=>'item_approve','item_id'=>$itemId,'review_notes'=>'Rejected item must not be approved']);
+    founder_http_assert(strpos($approveRejected['body'],'শুধু pending অথবা সংশোধিত তথ্য')!==false,'rejected item cannot be approved without correction');
+    founder_http_assert($pdo->query('SELECT review_status FROM founder_source_items WHERE id='.$itemId)->fetchColumn()==='rejected','rejected item remains rejected after blocked approval');
     $post($editorCookies,['action'=>'item_remove','item_id'=>$itemId,'review_notes'=>'Takedown in synthetic CI review']);
     founder_http_assert($pdo->query('SELECT review_status FROM founder_source_items WHERE id='.$itemId)->fetchColumn()==='removed','editorial takedown persists');
 
