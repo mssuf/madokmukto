@@ -175,3 +175,10 @@ Migration 029/031 extend the existing `community_localities` locality type/sourc
 - Dependency, status-history, evidence and approval targets may be polymorphic. The diagram shows conceptual associations only; the physical model must define typed references or separate link tables and enforce referential integrity.
 - All existing foreign keys listed above are source-verified repository DDL relationships. They do not prove that these migrations have been applied in Production.
 - Physical Tracker PK/FK types, cardinalities and deletion behavior remain **NOT APPROVED**. No DDL or migration was created.
+
+
+## 10. Evidence revocation and retention semantics — Continuation 08
+
+Proposed evidence storage must preserve original evidence and add an append-only revocation event (either a dedicated event table or the approved evidence history model). Required fields: evidence reference, reason code, safe explanation, actor, UTC timestamp, approval/decision reference and successor evidence reference where applicable. Do not overwrite the original result, source identifier, commit SHA or captured timestamp.
+
+Revoked evidence is excluded from completion and release gates immediately. Any approval or Production Verified state that depended on it becomes invalidated/reopened pending fresh independent verification. Retain revoked evidence and decision history under the approved retention policy; access remains restricted and auditable. Exact schema shape and retention duration remain subject to privacy/legal review and approval.
