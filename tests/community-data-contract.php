@@ -28,6 +28,7 @@ $localityOptions = $read('locality-options.php');
 $publicSubmit = $read('community-submit.php');
 $evidence = $read('includes/private_evidence.php');
 $base = $read('database/migrations/007_community_welfare.sql');
+$hierarchy = $read('includes/locality_hierarchy.php');
 $locality = $read('database/migrations/010_locality_provenance.sql');
 
 $checks = [
@@ -43,16 +44,17 @@ $checks = [
     [$route, '$allowedAncestors=$parents[$current[\'locality_type\']]??null;', 'Admin locality parent validation checks every typed ancestor edge'],
     [$route, 'in_array($current[\'locality_type\'],[\'division\',\'union\',\'municipality\'],true)', 'Admin locality ancestry permits only documented root types including legacy roots'],
     [$route, 'অনুমোদিত গভীরতার চেয়ে বেশি', 'Admin locality parent validation fails closed on excessive ancestry depth'],
-    [$adminLocality, "'mouza'=>['union','ward']", 'Admin locality hierarchy keeps mouza as a distinct geographic type'],
+    [$hierarchy, "'mouza' => ['union', 'ward']", 'shared locality hierarchy keeps mouza as a distinct geographic type'],
     [$adminLocality, "option value=\"mouza\">মৌজা", 'Admin locality form can register mouza records'],
     [$publicSections, "item.type==='mouza'", 'public locality picker includes mouza as a distinct place type'],
     [$publicSubmit, "['village','mouza','neighbourhood']", 'public submissions accept village, mouza and mahalla as distinct types'],
     [$base, "'union','ward','mouza','village'", 'base locality schema includes a distinct mouza type'],
     [$publicSections, "['union','municipality']", 'public locality picker loads union and municipality children under upazilas'],
-    [$publicSubmit, "['union','municipality','city_corporation','thana','metropolitan_thana']", 'public submission accepts all supported nationwide administrative roots'],
-    [$publicSubmit, 'if ($ancestorId === $rootId) { $belongsToRoot = true; break; }', 'nested locality validation walks ancestors to the selected administrative root'],
-    [$publicSubmit, "parent_type'] === 'upazila' && \$rootRow['grand_type'] === 'district' && \$rootRow['great_type'] === 'division'", 'parented union/municipality roots require valid administrative ancestry'],
-    [$publicSubmit, "\$rootRow['parent_type'] === 'district' && \$rootRow['grand_type'] === 'division'", 'city corporation requires district and division ancestry'],
+    [$publicSubmit, 'madokmukto_locality_root_types()', 'public submission uses the shared administrative root contract'],
+    [$hierarchy, "'metropolitan_thana' => ['city_corporation']", 'shared hierarchy validates metropolitan thana ancestry'],
+    [$publicSubmit, 'madokmukto_locality_fetch_chain($pdo, $rootId)', 'public submission validates selected administrative root ancestry through shared validator'],
+    [$publicSubmit, 'madokmukto_locality_fetch_chain($pdo, $wardId)', 'public submission validates ward ancestry through shared validator'],
+    [$publicSubmit, 'madokmukto_locality_fetch_chain($pdo, $localityId)', 'public submission validates village/mouza/neighbourhood ancestry through shared validator'],
     [$route, "admin_require_permission(\$user, 'community.view')", 'authenticated Community view gate'],
     [$route, "admin_role_can((string) \$user['role'], 'community.manage')", 'separate Community management permission'],
     [$route, "admin_role_can((string) \$user['role'], 'community.verify')", 'separate Community verification permission'],
@@ -81,6 +83,8 @@ $checks = [
     [$evidence, 'new finfo(FILEINFO_MIME_TYPE)', 'evidence upload MIME is detected from file contents'],
     [$evidence, "hash_file('sha256'", 'evidence file SHA-256 is recorded'],
     [$base, 'CREATE TABLE IF NOT EXISTS community_localities', 'locality schema exists'],
+    [$hierarchy, "'thana' => ['district']", 'shared hierarchy supports district-to-thana relationship'],
+    [$hierarchy, "'metropolitan_thana' => ['city_corporation']", 'shared hierarchy supports city-corporation-to-metropolitan-thana relationship'],
     [$base, 'CREATE TABLE IF NOT EXISTS household_support_cases', 'household case schema exists'],
     [$base, 'CREATE TABLE IF NOT EXISTS community_support_records', 'support record schema exists'],
     [$base, 'CREATE TABLE IF NOT EXISTS development_issues', 'development issue schema exists'],
@@ -90,10 +94,11 @@ $checks = [
 foreach ($checks as $check) {
     $assert($check[0], $check[1], $check[2]);
 }
-$wardAncestorQuery = strpos($publicSubmit, '$ancestorCheck = $pdo->prepare("SELECT parent_id FROM community_localities WHERE id=? AND is_active=1");');
-$wardAncestorLoop = strpos($publicSubmit, 'for ($depth = 0; $depth < 12 && $wardAncestorId > 0; $depth++)');
-if ($wardAncestorQuery === false || $wardAncestorLoop === false || $wardAncestorQuery > $wardAncestorLoop) {
-    fwrite(STDERR, "FAIL: ward ancestor query must be prepared before nested ward validation.\\n");
+if (strpos($hierarchy, 'isset($seen[$currentId])') === false
+    || strpos($hierarchy, 'isset($seen[$parentId])') === false
+    || strpos($hierarchy, 'for ($depth = 0; $depth < $maxDepth; $depth++)') === false
+    || strpos($publicSubmit, 'madokmukto_locality_fetch_chain') === false) {
+    fwrite(STDERR, "FAIL: shared locality ancestry validation must reject cycles and excessive depth.\\n");
     exit(1);
 }
 

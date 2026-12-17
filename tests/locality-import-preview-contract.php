@@ -17,6 +17,7 @@ $navigation = $read('includes/admin_layout.php');
 $publicSections = $read('includes/public_sections.php');
 $publicApi = $read('locality-options.php');
 $submit = $read('community-submit.php');
+$hierarchy = $read('includes/locality_hierarchy.php');
 $checks = [
     [$script, "if (PHP_SAPI !== 'cli')", 'CLI-only import runner'],
     [$script, "require_once dirname(__DIR__) . '/includes/bbs-geocode.php'", 'BBS geocode validation is loaded'],
@@ -62,7 +63,8 @@ $checks = [
     [$publicSections, "mode=roots&scope=legacy", 'household form falls back to existing legacy root records when nationwide divisions are not seeded'],
     [$publicSections, "rootSearch.addEventListener('input'", 'issue form search input loads matching administrative roots'],
     [$publicSections, 'নিবন্ধিত ইউনিয়ন / পৌরসভা নির্বাচন করুন', 'legacy fallback clearly labels the limited registered locality list'],
-    [$submit, "['union','municipality','city_corporation','thana','metropolitan_thana']", 'public submission validates all supported administrative root types'],
+    [$submit, "madokmukto_locality_root_types()", 'public submission delegates root type validation to shared locality hierarchy'],
+    [$hierarchy, "return ['union', 'municipality', 'city_corporation', 'thana', 'metropolitan_thana'];", 'shared locality hierarchy includes every supported administrative root type'],
 
     [$page, 'https://gis.gov.bd/', 'Admin links to official BGISP source'],
     [$page, 'BBS Geocode স্তর', 'Admin explains BBS geocode hierarchy'],

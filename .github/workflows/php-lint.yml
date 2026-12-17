@@ -152,6 +152,8 @@ jobs:
         run: |
           php -l tests/community-data-http-runtime.php
           php tests/community-data-contract.php
+          php tests/locality-hierarchy-contract.php
+          bash tests/migration-034-idempotency-contract.sh
 
       - name: Verify nationwide locality import preview contracts
         run: php tests/locality-import-preview-contract.php
@@ -1069,3 +1071,36 @@ jobs:
           name: production-responsive-qa-screenshots
           path: responsive-artifacts/
           if-no-files-found: ignore
+
+  locality-migration-034-mysql-integration:
+    name: Migration 034 isolated MySQL apply and replay integration
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-locality-password
+          MYSQL_DATABASE: locality_migration_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-locality-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Apply migration twice and verify data/provenance preservation
+        env:
+          LOCALITY_TEST_DB_HOST: 127.0.0.1
+          LOCALITY_TEST_DB_NAME: locality_migration_test
+          LOCALITY_TEST_DB_USER: root
+          LOCALITY_TEST_DB_PASSWORD: ci-locality-password
+        run: php tests/locality-migration-034-mysql.php

@@ -62,7 +62,7 @@ try {
         $parent = $pdo->prepare("SELECT locality_type FROM community_localities WHERE id=? AND is_active=1 LIMIT 1");
         $parent->execute([$parentId]);
         $parentType = $parent->fetchColumn();
-        if (!in_array($parentType, ['division','district','upazila'], true)) {
+        if (!in_array($parentType, ['division','district','upazila','city_corporation'], true)) {
             locality_json(['ok'=>false,'items'=>[],'message'=>'এই স্তরের অধীন এলাকা নির্বাচন করা যাবে না।'],404);
         }
         $query = $pdo->prepare("SELECT id,parent_id,locality_type AS type,COALESCE(NULLIF(name_bn,''),name_en) AS name

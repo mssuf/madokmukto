@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+require_once __DIR__ . '/includes/locality_hierarchy.php';
 function pc_e(string $v): string { return htmlspecialchars($v, ENT_QUOTES, 'UTF-8'); }
 function pc_fail(string $message) {
     $_SESSION['community_form_error'] = $message;
@@ -24,50 +25,21 @@ try {
     $rootId = (int)($_POST['root_id'] ?? 0);
     $wardId = (int)($_POST['ward_id'] ?? 0);
     if ($localityId < 1 || $rootId < 1 || $wardId < 1) pc_fail('ইউনিয়ন/পৌরসভা, গ্রাম/মৌজা/মহল্লা ও ওয়ার্ড নম্বর—তিনটিই নির্বাচন করুন।');
-    $rootCheck = $pdo->prepare("SELECT l.id,l.parent_id,l.locality_type,p.locality_type AS parent_type,g.locality_type AS grand_type,h.locality_type AS great_type FROM community_localities l LEFT JOIN community_localities p ON p.id=l.parent_id LEFT JOIN community_localities g ON g.id=p.parent_id LEFT JOIN community_localities h ON h.id=g.parent_id WHERE l.id=? AND l.is_active=1");
-    $rootCheck->execute([$rootId]);
-    $rootRow = $rootCheck->fetch(PDO::FETCH_ASSOC);
-    if (!$rootRow || !in_array((string)$rootRow['locality_type'], ['union','municipality','city_corporation','thana','metropolitan_thana'], true)) pc_fail('নির্বাচিত প্রশাসনিক এলাকার তথ্য সঠিক নয়।');
-    $rootType = (string)$rootRow['locality_type'];
-    if ($rootRow['parent_id'] !== null) {
-        $validParentChain = $rootType === 'union'
-            ? ($rootRow['parent_type'] === 'upazila' && $rootRow['grand_type'] === 'district' && $rootRow['great_type'] === 'division')
-            : ($rootType === 'municipality'
-                ? (($rootRow['parent_type'] === 'upazila' && $rootRow['grand_type'] === 'district' && $rootRow['great_type'] === 'division')
-                    || ($rootRow['parent_type'] === 'district' && $rootRow['grand_type'] === 'division'))
-                : ($rootRow['parent_type'] === 'district' && $rootRow['grand_type'] === 'division'));
-        if (!$validParentChain) pc_fail('নির্বাচিত এলাকার প্রশাসনিক অভিভাবক-সম্পর্ক যাচাই করা যায়নি।');
-    } elseif (in_array($rootType, ['city_corporation','thana','metropolitan_thana'], true)) {
-        pc_fail('নির্বাচিত এলাকার জেলা-সম্পর্ক অনুপস্থিত; প্রশাসকের যাচাই প্রয়োজন।');
+    $rootChain = madokmukto_locality_fetch_chain($pdo, $rootId);
+    $rootRow = $rootChain[0];
+    if (!in_array((string) $rootRow['locality_type'], madokmukto_locality_root_types(), true)) {
+        pc_fail('নির্বাচিত প্রশাসনিক এলাকার তথ্য সঠিক নয়।');
     }
-    $ancestorCheck = $pdo->prepare("SELECT parent_id FROM community_localities WHERE id=? AND is_active=1");
-    $wardCheck = $pdo->prepare("SELECT id,parent_id FROM community_localities WHERE id=? AND locality_type='ward' AND is_active=1");
-    $wardCheck->execute([$wardId]);
-    $wardRow = $wardCheck->fetch(PDO::FETCH_ASSOC);
-    $wardAncestorId = (int)($wardRow['parent_id'] ?? 0);
-    $wardBelongsToRoot = false;
-    for ($depth = 0; $depth < 12 && $wardAncestorId > 0; $depth++) {
-        if ($wardAncestorId === $rootId) { $wardBelongsToRoot = true; break; }
-        $ancestorCheck->execute([$wardAncestorId]);
-        $ancestorParent = $ancestorCheck->fetchColumn();
-        if ($ancestorParent === false || $ancestorParent === null) break;
-        $wardAncestorId = (int)$ancestorParent;
+    $wardChain = madokmukto_locality_fetch_chain($pdo, $wardId);
+    if ((string) $wardChain[0]['locality_type'] !== 'ward'
+        || !in_array($rootId, array_map('intval', array_column(array_slice($wardChain, 1), 'id')), true)) {
+        pc_fail('নির্বাচিত ওয়ার্ডটি এই প্রশাসনিক এলাকার অন্তর্ভুক্ত নয়।');
     }
-    if (!$wardRow || !$wardBelongsToRoot) pc_fail('নির্বাচিত ওয়ার্ডটি এই প্রশাসনিক এলাকার অন্তর্ভুক্ত নয়।');
-    $placeCheck = $pdo->prepare("SELECT id,parent_id,locality_type FROM community_localities WHERE id=? AND is_active=1");
-    $placeCheck->execute([$localityId]);
-    $placeRow = $placeCheck->fetch(PDO::FETCH_ASSOC);
-    if (!$placeRow || !in_array((string)$placeRow['locality_type'], ['village','mouza','neighbourhood'], true)) pc_fail('গ্রাম/মৌজা/মহল্লার নির্বাচন সঠিক নয়।');
-    $ancestorId = (int)($placeRow['parent_id'] ?? 0);
-    $belongsToRoot = false;
-    for ($depth = 0; $depth < 12 && $ancestorId > 0; $depth++) {
-        if ($ancestorId === $rootId) { $belongsToRoot = true; break; }
-        $ancestorCheck->execute([$ancestorId]);
-        $ancestorParent = $ancestorCheck->fetchColumn();
-        if ($ancestorParent === false || $ancestorParent === null) break;
-        $ancestorId = (int)$ancestorParent;
+    $placeChain = madokmukto_locality_fetch_chain($pdo, $localityId);
+    if (!in_array((string) $placeChain[0]['locality_type'], ['village','mouza','neighbourhood'], true)
+        || !in_array($rootId, array_map('intval', array_column(array_slice($placeChain, 1), 'id')), true)) {
+        pc_fail('নির্বাচিত গ্রাম/মৌজা/মহল্লা এই প্রশাসনিক এলাকার অন্তর্ভুক্ত নয়।');
     }
-    if (!$belongsToRoot) pc_fail('নির্বাচিত গ্রাম/মৌজা/মহল্লা এই প্রশাসনিক এলাকার অন্তর্ভুক্ত নয়।');
     $ref = static function(string $prefix): string { return $prefix . '-' . strtoupper(bin2hex(random_bytes(5))); };
     if ($action === 'household') {
         $name = trim((string)($_POST['contact_name'] ?? ''));
