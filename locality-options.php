@@ -11,7 +11,7 @@ function locality_allowed_child_types(string $parentType): array {
     // Keep each transition explicit; never expose arbitrary active children.
     $allowed = [
         'division' => ['district'],
-        'district' => ['upazila','city_corporation','municipality'],
+        'district' => ['upazila','thana','metropolitan_thana','city_corporation','municipality'],
         'upazila' => ['union','municipality']
     ];
     return $allowed[$parentType] ?? [];
@@ -102,7 +102,7 @@ try {
         $typePlaceholders = implode(',', array_fill(0, count($allowedTypes), '?'));
         $query = $pdo->prepare("SELECT id,parent_id,locality_type AS type,COALESCE(NULLIF(name_bn,''),name_en) AS name
           FROM community_localities WHERE parent_id=? AND is_active=1 AND locality_type IN (" . $typePlaceholders . ")
-          ORDER BY FIELD(locality_type,'district','upazila','city_corporation','municipality','union'),sort_order,name_bn,id
+          ORDER BY FIELD(locality_type,'district','upazila','thana','metropolitan_thana','city_corporation','municipality','union'),sort_order,name_bn,id
           LIMIT " . ($perPage + 1) . " OFFSET " . $offset);
         $query->execute(array_merge([$parentId], $allowedTypes));
         locality_json(array_merge(['ok'=>true], locality_page_payload($query->fetchAll(PDO::FETCH_ASSOC), $page, $perPage)));
