@@ -88,3 +88,17 @@ For PR #64 workflow run 50096614897, the job named “Production responsive brow
 - Test XSS payloads from all user/provider text fields, CSRF on every POST action, log redaction and generic error references.
 - Test provider 401/403, 429, 5xx, timeout and quota exhaustion; 401/403 must not enter automatic retry loops.
 - Browser QA is NOT RUN until an approved staging URL is configured and Playwright/Chromium plus mobile/tablet/desktop execution steps complete. A green wrapper job with skipped execution is not a pass.
+
+
+## 10. Continuation 08 — approved manual CI validation route
+
+The existing `.github/workflows/php-lint.yml` on `main` contains `workflow_dispatch` and has `permissions: contents: read`. It also restricts automatic `push` and `pull_request` triggers to `main`. The approved non-mutating validation route for stacked PR #65 is therefore:
+
+1. Open GitHub repository → Actions → “PHP syntax check”.
+2. Select “Run workflow”.
+3. Select branch `docs/development-tracker-2-phase1-review-continuation06` (the exact current PR #65 head branch).
+4. Run the workflow and verify the run's `head_sha` equals the latest PR #65 HEAD at dispatch time.
+5. Record each job result. A run against an older head does not validate a newer commit.
+6. Do not treat a skipped browser execution as passed; the workflow must explicitly execute browser tests against an approved staging URL before browser acceptance can pass.
+
+The workflow dispatch route is documented but has **not been executed by this session**. The GitHub connector available here has no workflow-dispatch action. Until an operator runs it and the run is inspected, PR #65 CI remains NOT RUN / NOT VERIFIED.
