@@ -63,7 +63,7 @@ Historical code presence does not prove the corresponding Production database mi
 - Added a separate guarded preview for retiring only empty central authentication tables in a verified tenant database.
 - Added central-to-tenant attribution sync limited to ID, display name and active state.
 - Added exact-host Registry-to-PDO resolution, private profile-to-website binding, and Admin assignment/RBAC checks before tenant PDO selection.
-- CI run 50126645491 passed PHP 7.0, tenant package import and actor conversion on disposable MySQL 5.7 and 8.0, cross-tenant isolation and authorization contracts.
+- CI run 50127569690 passed PHP 7.0, tenant package import and actor conversion on disposable MySQL 5.7 and 8.0, cross-tenant isolation and authorization contracts.
 - Draft PR #70 opened on top of PR #69; PR #68/#69/#70 remain unmerged. Main remains at bf7ab215058b40908d2b0bef0688f8ec47e81f41.
 - No Production database access/migration/data change, Admin permission change, hosting configuration change, tenant activation, merge or deployment occurred.
 
@@ -74,3 +74,15 @@ Historical code presence does not prove the corresponding Production database mi
 - Kept CI-tested separate from Production-verified and marked unverified hosting/activation gates as blocked.
 - PHP 7.0 lint and dashboard contract passed in PR workflow run 50127262439.
 - Dashboard update remains in Draft PR #70; no Production deployment occurred.
+
+ 
+## 2026-12-18 — Phase 1D hosting readiness preflight
+
+- Created branch feat/multi-tenant-phase1d-hosting-preflight from the Phase 1C implementation head; no PR merge.
+- Added a non-mutating deployment target guard for exact onik domain/path and Primary-root overlap rejection, with path canonicalization and symlink tests.
+- Added a SELECT-only information_schema inventory for tables, columns, primary/unique keys, foreign keys, actor references and version metadata.
+- Added a JSON bootstrap preview for website_code=onik, environment=development, is_primary=0; it does not create databases or insert markers.
+- Added dedicated Phase 1D CI workflow and contract tests.
+- Added HOSTING_READINESS_REPORT.md, DATABASE_READINESS_REPORT.md, BACKUP_RESTORE_READINESS_REPORT.md and DEVELOPMENT_BOOTSTRAP_PREVIEW.md.
+- Updated the Admin Development Progress Dashboard with Phase 1D evidence classifications and blockers.
+- Hosting/DB/backup gates remain unverified or blocked. No Production DB access, data change, deployment, DNS/SSL/FTP/Document Root change, database creation, marker insertion, tenant activation or merge occurred.

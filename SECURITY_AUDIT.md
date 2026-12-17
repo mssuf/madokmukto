@@ -52,3 +52,14 @@ No production credentials or private database identifiers should be committed to
 - Main commit `1a691d1c96a6ab72b1ea9e8adb351e1d5fa71a15` was deployed by HostNin run `49527234128`; PHP syntax/integration run `49527234005` passed.
 - Subsequent Production availability/security smoke run `49527446029` passed. The earlier HTTP 401 in run `49527187617` was transient from the available evidence; its infrastructure cause is not known.
 - Latest operator Preflight is 3/4 ready and fails at `canonical locality schema`, reference `3d884d4a2e92`. PR #29 adds read-only stage isolation; CI/review/deployment and a new Production retest are pending.
+
+ 
+## 2026-12-18 — Phase 1D multi-tenant security preflight
+
+- Added source-level deployment guard requiring the exact onik hostname and expected Development root; canonical path resolution rejects equality, parent/child overlap and symlink redirection into Primary.
+- Added tests for Primary target rejection, wrong hostname, unknown path, overlapping paths and symlink-to-Primary.
+- Added a read-only SQL inventory file containing SELECT statements only; no DDL/DML or permission changes.
+- Added a bootstrap preview that prints identity/profile metadata without secrets and without creating resources.
+- The guard is source-level evidence only. It does not prove HostNin FTP credentials or server-side write permissions are isolated.
+- No live Production security test, database connection, deployment, or hosting mutation was performed.
+- Remaining security gate: HostNin must confirm the actual directory mapping and account-level file permissions before any Development deployment.
