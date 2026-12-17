@@ -54,6 +54,47 @@ Example:
     python3 scripts/validate-locality-jsonl.py \
       --file=/secure/preview/locality-entities.jsonl
 
+
+## Controlled government CSV/XLSX source intake
+
+The separate tabular adapter `scripts/intake-locality-tabular.py` accepts CSV and XLSX source files only when an operator supplies an explicit JSON mapping from canonical fields to exact source column headers. It does not guess headers, translate names, infer parent links, create codes, or merge records.
+
+- XLSX requires an exact worksheet name; formula cells are rejected. Macro-enabled workbooks are not accepted.
+- The operator must record the publisher, dataset name, version, exact HTTPS source URL, retrieval date, and source-terms status.
+- The output is review-only JSONL with source URL, checksum, retrieval date and licence status in provenance.
+- The source's immediate parent key must be present in the mapped column; no relationship is inferred from geographic names or codes.
+- Input is capped at 64 MiB and 250,000 rows. Duplicate keys, unsupported entity kinds, absent required headers, or malformed metadata stop the intake.
+- XLSX CI uses the pinned `openpyxl==3.1.5` dependency. CSV parsing uses the Python standard library.
+- This adapter does not fetch a government file. The exact BGISP download URL, current file, checksum and reuse terms still need independent verification before a real source file is accepted.
+- Every run explicitly reports database access, migration and Production import as false, and promotion_ready as false.
+
+Example mapping file (field names are canonical targets; values are exact source headers):
+
+    {
+      "kind": "Entity Type",
+      "key": "Stable Key",
+      "name.en": "English Name",
+      "name.bn": "বাংলা নাম",
+      "parentKey": "Parent Stable Key",
+      "bgispGeocode": "BGISP Geocode"
+    }
+
+Example invocation:
+
+    python3 scripts/intake-locality-tabular.py \\
+      --file=/secure/intake/bgis-geocode.xlsx \\
+      --sheet="Geocode Export" \\
+      --mapping=/secure/intake/bgis-column-map.json \\
+      --output=/secure/preview/bgis-candidates.jsonl \\
+      --publisher="Bangladesh Government / BGISP" \\
+      --dataset="BGISP Division-to-Village Geocode Export" \\
+      --version="download-YYYY-MM-DD" \\
+      --source-url="https://exact-official-download-url" \\
+      --retrieved-on="YYYY-MM-DD" \\
+      --license-status=review_required
+
+Do not use placeholder URL/version/date values. A source-specific mapping must be reviewed against the actual workbook before running it. A successful intake is not proof of source authority, currentness, licence permission, hierarchy integrity, or Production readiness.
+
 ## Preview database and Production gate
 
 - No new Admin Preview Batch has been created yet.
@@ -65,7 +106,7 @@ Example:
 
 ## Tests
 
-    python3 tests/national-locality-tarzst-intake-test.py
+    python3 tests/national-locality-tabular-intake-test.py\n    python3 tests/national-locality-tarzst-intake-test.py
     python3 tests/national-locality-source-normalizer-test.py
     python3 tests/national-locality-jsonl-validator-test.py
 
