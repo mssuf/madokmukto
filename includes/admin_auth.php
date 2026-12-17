@@ -189,6 +189,7 @@ function admin_role_can(string $role, string $permission): bool
 {
     static $grants = [
         'dashboard.view' => ['super_admin', 'admin', 'editor', 'accounts', 'reviewer'],
+        'development.progress.view' => ['super_admin', 'admin'],
         'system.health.view' => ['super_admin'],
         'backup.manage' => ['super_admin'],
         'backup.manage' => ['super_admin'],
