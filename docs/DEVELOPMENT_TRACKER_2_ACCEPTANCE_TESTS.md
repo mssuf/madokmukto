@@ -102,3 +102,13 @@ The existing `.github/workflows/php-lint.yml` on `main` contains `workflow_dispa
 6. Do not treat a skipped browser execution as passed; the workflow must explicitly execute browser tests against an approved staging URL before browser acceptance can pass.
 
 The workflow dispatch route is documented but has **not been executed by this session**. The GitHub connector available here has no workflow-dispatch action. Until an operator runs it and the run is inspected, PR #65 CI remains NOT RUN / NOT VERIFIED.
+
+
+## 11. Continuation 08 — evidence revocation and threat traceability
+
+- Revoke evidence for wrong SHA, wrong environment, compromised source, invalid signature, inaccurate result and authorized withdrawal. Verify actor/reason/time are immutable and the original record remains visible as Revoked.
+- Verify every approval and Production acceptance relying on revoked evidence is invalidated immediately; stale cached dashboard state must not retain a green/verified result.
+- Verify a replacement evidence item is independently captured and linked; it must not rewrite the revoked item or inherit its approval.
+- Verify unauthorized roles cannot revoke evidence, alter provenance, or bypass independent review.
+- Verify revocation events use central audit logging and cannot be removed by normal Admin CRUD.
+- Trace each security threat to at least one test group: RBAC/IDOR → Authorization matrix; XSS/CSRF/SQLi → Input/output and mutation tests; evidence poisoning/revocation → Evidence provenance tests; approval collusion → Lifecycle tests; provider abuse → Integration failure tests; secret leakage → log/output inspection; upload risk → evidence file tests; dependency DoS → graph-cycle/bounded traversal tests.
