@@ -4,13 +4,13 @@ SET @has_thana = (
   SELECT COUNT(*) FROM information_schema.columns
   WHERE table_schema = DATABASE() AND table_name = 'community_localities'
     AND column_name = 'locality_type'
-    AND FIND_IN_SET('thana', REPLACE(REPLACE(COLUMN_TYPE, 'enum(', ''), ')', '')) > 0
+    AND LOCATE("'thana'", COLUMN_TYPE) > 0
 );
 SET @has_metropolitan_thana = (
   SELECT COUNT(*) FROM information_schema.columns
   WHERE table_schema = DATABASE() AND table_name = 'community_localities'
     AND column_name = 'locality_type'
-    AND FIND_IN_SET('metropolitan_thana', REPLACE(REPLACE(COLUMN_TYPE, 'enum(', ''), ')', '')) > 0
+    AND LOCATE("'metropolitan_thana'", COLUMN_TYPE) > 0
 );
 SET @sql_locality_type = IF(
   @has_thana = 1 AND @has_metropolitan_thana = 1,
