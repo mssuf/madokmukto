@@ -30,6 +30,7 @@ on:
       - 'tests/national-locality-source-normalizer-test.py'
       - 'tests/national-locality-jsonl-validator-test.py'
       - 'tests/national-locality-tarzst-intake-test.py'
+      - 'tests/national-locality-tabular-intake-test.py'
       - 'tests/national-locality-bangla-crosswalk-test.py'
       - 'docs/national-dataset-intake-preview.md'
       - '.github/workflows/national-locality-intake-ci.yml'
