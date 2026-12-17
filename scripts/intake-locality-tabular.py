@@ -48,16 +48,23 @@ def load_mapping(path):
     return mapping
 
 
-def rows_from_csv(path):
+def validate_mapped_headers(headers, mapping):
+    missing = sorted(set(mapping.values()) - set(headers))
+    if missing:
+        raise ValueError("One or more explicitly mapped headers are absent from the source")
+
+
+def rows_from_csv(path, mapping):
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
         if not reader.fieldnames or len(reader.fieldnames) != len(set(reader.fieldnames)):
             raise ValueError("CSV must have a unique header row")
+        validate_mapped_headers(reader.fieldnames, mapping)
         for row in reader:
             yield row, reader.fieldnames
 
 
-def rows_from_xlsx(path, sheet):
+def rows_from_xlsx(path, sheet, mapping):
     try:
         from openpyxl import load_workbook
     except ImportError as error:
@@ -74,6 +81,7 @@ def rows_from_xlsx(path, sheet):
         headers = [str(cell.value).strip() if cell.value is not None else "" for cell in header_cells]
         if not any(headers) or len(headers) != len(set(headers)):
             raise ValueError("Worksheet must have a unique, non-empty header row")
+        validate_mapped_headers(headers, mapping)
         for cells in iterator:
             row = {}
             for index, cell in enumerate(cells):
@@ -118,7 +126,7 @@ def convert(input_path, output_path, mapping_path, publisher, dataset, version,
     if len(publisher) > 200 or len(dataset) > 200 or len(version) > 100:
         raise ValueError("Publisher, dataset or version exceeds its length limit")
     mapping = load_mapping(mapping_path)
-    iterator = rows_from_csv(input_path) if input_path.suffix.lower() == ".csv" else rows_from_xlsx(input_path, sheet)
+    iterator = rows_from_csv(input_path, mapping) if input_path.suffix.lower() == ".csv" else rows_from_xlsx(input_path, sheet, mapping)
     temporary = output_path.with_name(output_path.name + ".partial")
     seen = set()
     counts = {}
@@ -128,8 +136,6 @@ def convert(input_path, output_path, mapping_path, publisher, dataset, version,
     try:
         with temporary.open("x", encoding="utf-8", newline="\n") as target:
             for row, headers in iterator:
-                if not set(mapping.values()).issubset(set(headers)):
-                    raise ValueError("One or more explicitly mapped headers are absent from the source")
                 if not any(str(value or "").strip() for value in row.values()):
                     continue
                 record_count += 1
