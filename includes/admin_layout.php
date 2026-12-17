@@ -20,6 +20,7 @@ if (!function_exists('admin_render_header')) {
                 ['ড্যাশবোর্ড', 'dashboard.php', 'dashboard.view', 'dashboard'],
                 ['নোটিফিকেশন', 'notifications.php', 'dashboard.view', 'notifications'],
                 ['Website Analytics', 'analytics.php', 'analytics.view', 'analytics'],
+                ['ওয়েবসাইট উন্নয়ন অগ্রগতি', 'development-progress.php', 'development.progress.view', 'development-progress'],
             ]],
             ['label' => 'প্রতিষ্ঠান', 'items' => [
                 ['সদস্য', 'members.php', 'content.manage', 'members'],
