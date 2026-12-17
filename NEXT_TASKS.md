@@ -84,3 +84,28 @@ Baseline: `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
 - Google indexing and Google AI visibility cannot be guaranteed.
 - HostNin deployment and live founder route are not yet verified for the latest commits.
 - Production database has not been modified.
+
+
+## Founder Knowledge Hub — Phase 2B implementation (2026-12-18)
+
+### Repository implementation
+- [x] Re-verified main baseline before changes: `a19ee38c24ef0ff868452ae8bc2927837cf65a99`.
+- [x] Added additive Migration 034 for `founder_sources` and `founder_source_items`, with unique URL and normalized-hash constraints.
+- [x] Added Admin route `admin/founder-sources.php` with authenticated source add/edit/verify/disable/soft-remove controls.
+- [x] Added editorial intake and review actions: approve, reject, correct and takedown.
+- [x] Added HTTPS URL validation, CSRF checks, central RBAC and required audit writes in a transaction.
+- [x] Added permission-aware Admin navigation entry.
+- [x] Added source management and Migration 034 safety contract tests; added to PHP CI and HostNin deployment gates.
+- [x] Extended central permission and route authorization contract coverage.
+- [ ] Verify latest PHP 7.0 Actions run and all contract tests; do not treat queued status as success.
+- [ ] Apply Migration 034 only after independently verified backup/restore evidence and explicit production approval.
+- [ ] Perform authenticated disposable-MySQL integration tests for source lifecycle, deduplication and editorial workflow.
+- [ ] Add platform-compliant RSS/API collector adapters only after exact source URLs, ownership authorization and feed/API access are provided.
+- [ ] Verify latest HostNin deployment and live `/admin/founder-sources.php` route after migration and deployment.
+- [ ] Add public display/publishing integration only after an explicit editorial publishing policy is approved; approval in the queue is not automatic publication.
+
+### Phase 2B limitations
+- No production database migration was run.
+- No source URL or API credentials were invented; no automated network collector is active.
+- Current Admin module stores and reviews manually submitted source metadata/summaries only after Migration 034 exists.
+- Live production route and HostNin deployment remain unverified.
