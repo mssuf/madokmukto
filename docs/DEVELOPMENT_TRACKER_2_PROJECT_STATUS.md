@@ -7,8 +7,8 @@
 **Phase 0 PR:** #63 (open, draft, not merged)  
 **Phase 1 architecture branch:** `docs/development-tracker-2-phase1-architecture-main`  
 **Phase 1 architecture content commit:** `44774c4a9eac4571291ad51de58ac75a8a3b8cf4`  
-**Latest Phase 1 branch head:** `f7e3e11f764d7193f0c1b83dff037b8071aaa74c`  
-**Phase 1 PR:** Not created; GitHub PR creation endpoint returned an internal tool failure on repeated attempts. Issue #64 was opened as a conversion fallback, but conversion also failed. Do not treat issue #64 as a pull request.
+**Phase 1 architecture PR:** #64 (Open/Draft/Not merged), base `main` at `bf7ab215058b40908d2b0bef0688f8ec47e81f41`, head `19b36cb9eb4f4e3e0c4f06928bf71e32abde5711`.  
+**Phase 1 review PR:** #65 (Open/Draft/Not merged), base `docs/development-tracker-2-phase1-architecture-main` at `19b36cb9eb4f4e3e0c4f06928bf71e32abde5711`, head `docs/development-tracker-2-phase1-review-continuation06` at `2c633eb40c1ecd1b821d612775f1ec033fad4147`.
 
 ## Current phase
 
@@ -23,7 +23,7 @@ Preserve the working `admin/development-progress.php` route, menu entry and `dev
 - Phase 0 audit commit workflow run `50095225799`: completed successfully; 26/26 jobs succeeded at the latest verification on 2026-12-17.
 - PR #63 remains open/draft/unmerged. Its head is `bf2c06a41fac19a49a6fc70a7c927359dc8180cf`; base is `bf7ab215058b40908d2b0bef0688f8ec47e81f41`.
 - The 26 successful jobs include PHP syntax/contracts and isolated MySQL/runtime jobs. The Production responsive browser QA job skipped actual browser execution because an approved staging URL was not configured; this is not a successful live browser acceptance.
-- Phase 1 branch contains eight documentation files, is nine commits ahead of main and zero commits behind at the verified comparison. No Phase 1 PR workflow run exists because no PR has been created.
+- Phase 1 architecture is represented by Open/Draft PR #64 (8 files, 500 additions) with run `50096614897` successful 26/26; its actual responsive browser execution steps were skipped. Stacked review PR #65 is Open/Draft, changes 12 files (+423/−0), and has no workflow run because the workflow event filters target `main` while PR #65 targets the Phase 1 branch.
 - HostNin deployment run `50088974462`: success for main SHA `bf7ab215...`.
 - Production availability/security smoke `50089173094`: success for the same main SHA.
 - Scheduled SEO audit `50089172869`: failed at homepage HTTP 403; a separate smoke job shortly before received HTTP 200. Root cause is not established.
@@ -40,8 +40,8 @@ No authenticated Production database inventory is available in this evidence set
 
 1. Safe HostNin/nginx/WAF log correlation is required to diagnose the SEO HTTP 403 without weakening access controls.
 2. Approved authenticated read-only Production preflight/schema inventory is unavailable.
-3. Phase 1 PR creation is blocked by repeated internal failures from the GitHub connector; branch and files are verified, but no PR or Phase 1 CI exists.
-4. The existing top-level `PROJECT_STATUS.md`, `DEVELOPMENT_ROADMAP.md`, `MASTER_CHANGELOG.md`, `SECURITY_AUDIT.md`, `DEPLOYMENT_STATUS.md` and `NEXT_TASKS.md` still need a coordinated evidence-backed freshness update.
+3. PR #65 has no CI run because `.github/workflows/php-lint.yml` restricts `pull_request` and `push` events to `main`, but PR #65 targets the Phase 1 architecture branch.  
+4. Production DB inventory, authenticated browser acceptance, and SEO 403 diagnosis remain blocked on approved external evidence.
 
 ## Next actions
 
