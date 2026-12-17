@@ -66,3 +66,49 @@ Evidence record must distinguish: source observed, time observed, commit SHA, en
 7. After approved deployment, run read-only preflight and verify actual schema state.
 
 No migration SQL is included in this design document. No database changes were made.
+
+ 
+## 7. Conceptual ERD and definitive reuse matrix (review snapshot 2026-12-17)
+
+The following ERD is conceptual and intentionally separates Tracker planning records from the existing issue, audit, backup and migration domains. It is not executable DDL and does not assert Production presence.
+
+```mermaid
+erDiagram
+  ADMIN_USERS ||--o{ TRACKER_MODULES : owns
+  TRACKER_MODULES ||--o{ TRACKER_FEATURES : groups
+  TRACKER_FEATURES ||--o{ TRACKER_TASKS : contains
+  TRACKER_FEATURES ||--o{ TRACKER_DEPENDENCIES : depends_on
+  TRACKER_TASKS ||--o{ TRACKER_DEPENDENCIES : depends_on
+  TRACKER_FEATURES ||--o{ TRACKER_STATUS_HISTORY : records
+  TRACKER_TASKS ||--o{ TRACKER_STATUS_HISTORY : records
+  TRACKER_FEATURES ||--o{ TRACKER_EVIDENCE : supports
+  TRACKER_TASKS ||--o{ TRACKER_EVIDENCE : supports
+  TRACKER_FEATURES ||--o{ TRACKER_APPROVALS : reviewed_by
+  TRACKER_EVIDENCE ||--o{ TRACKER_APPROVALS : evaluated
+  TRACKER_INTEGRATIONS ||--o{ TRACKER_EVIDENCE : observes
+  TRACKER_RELEASES ||--o{ TRACKER_DEPLOYMENTS : deployed_as
+  TRACKER_RELEASES ||--o{ TRACKER_TEST_RUNS : tested_as
+  ADMIN_USERS ||--o{ TRACKER_STATUS_HISTORY : actor
+  ADMIN_USERS ||--o{ TRACKER_APPROVALS : actor
+  DEVELOPMENT_ISSUES }o--o{ TRACKER_FEATURES : linked_reference
+  AUDIT_LOGS ||--o{ TRACKER_FEATURES : audited_by_existing_writer
+  BACKUP_OPERATIONS ||--o{ TRACKER_EVIDENCE : referenced_metadata_only
+  SCHEMA_MIGRATIONS ||--o{ TRACKER_EVIDENCE : referenced_read_only
+```
+
+Legend: TRACKER_* entities are proposed candidates only. DEVELOPMENT_ISSUES, AUDIT_LOGS, BACKUP_OPERATIONS and SCHEMA_MIGRATIONS are existing domains to reference/reuse; the diagram does not create parallel versions. The exact foreign-key columns and cardinalities must be reconciled against full DDL before any migration.
+
+### Reuse decision matrix
+
+| Domain | Existing source | Decision | Restriction |
+|---|---|---|---|
+| Issues/bugs | migration 007 `development_issues` | Reuse and link | Do not create tracker issue table |
+| Issue lifecycle | migrations 013–016 | Reuse for issue-specific history/progress/inspection/evidence | Not universal Feature/Task history without semantic fit |
+| Audit | base schema `audit_logs`, audit chain tables and central writer | Reuse | No tracker audit table |
+| Backup | migration 028 `backup_operations`, `backup_restore_tests` | Reuse as backup metadata/test evidence | Archive existence and restore must be independently evidenced |
+| Migration ledger | existing `schema_migrations` and allowlisted runner | Reuse read-only | No tracker migration ledger; never bypass runner |
+| Admin identity | `admin_users` and central auth | Reuse | Confirm PK type before FK |
+| Feature/Task lifecycle | no confirmed universal equivalent | Proposed Tracker-specific history only after full consumer/schema comparison | Append-only, actor, reason, UTC timestamp |
+| External observations | no confirmed canonical Tracker evidence entity | Proposed evidence/integration records | Read-only provider data, provenance and freshness required |
+
+The source-level review confirms migration 007 creates `development_issues`, with migrations 013–016 extending that issue domain. Production migration application remains unverified. This is a repository-source matrix, not a live schema inventory.
