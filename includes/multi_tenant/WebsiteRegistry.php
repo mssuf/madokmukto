@@ -15,7 +15,7 @@ final class WebsiteRegistry
         $this->pdo = $centralPdo;
     }
 
-    public function findActiveWebsiteById(int $websiteId): ?array
+    public function findActiveWebsiteById(int $websiteId)
     {
         if ($websiteId < 1) {
             return null;
@@ -33,7 +33,7 @@ final class WebsiteRegistry
         return is_array($row) ? $row : null;
     }
 
-    public function findActiveWebsiteByHost(string $hostname): ?array
+    public function findActiveWebsiteByHost(string $hostname)
     {
         $normalized = WebsiteDomainResolver::normalizeHost($hostname);
         if ($normalized === null) {
@@ -56,7 +56,7 @@ final class WebsiteRegistry
         return count($rows) === 1 ? $rows[0] : null;
     }
 
-    public function findActiveAdminAccess(int $adminUserId, int $websiteId): ?array
+    public function findActiveAdminAccess(int $adminUserId, int $websiteId)
     {
         if ($adminUserId < 1 || $websiteId < 1) {
             return null;
