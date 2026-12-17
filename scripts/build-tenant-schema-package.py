@@ -89,6 +89,20 @@ def split_sql(source):
     return statements
 
 def table_name(statement):
+    # Strip leading SQL comments so table statements remain identifiable.
+    clean = statement.lstrip()
+    while True:
+        if clean.startswith("--") or clean.startswith("#"):
+            newline = clean.find("\\n")
+            clean = "" if newline < 0 else clean[newline + 1:].lstrip()
+            continue
+        if clean.startswith("/*"):
+            end = clean.find("*/", 2)
+            if end < 0:
+                raise ValueError("Unterminated leading SQL comment.")
+            clean = clean[end + 2:].lstrip()
+            continue
+        break
     match = re.match(
         r"\s*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:`([^ `]+)`|([A-Za-z0-9_]+))",
         statement, re.I
