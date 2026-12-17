@@ -72,3 +72,16 @@ Follow the repository's Master Development Command: inspect before changing, pre
 - Local runner provides PHP 8.4 only; MySQL client/server and Docker are unavailable. Therefore isolated Migration 034 execution, replay, uniqueness and authenticated lifecycle/rollback tests were not run in this checkpoint.
 - No backup/restore evidence was available for review. Migration 034 has not been applied to Production; no Production data was changed.
 - No automatic publication or RSS/API collection is active. Exact authorized source URLs and platform permissions remain outstanding.
+
+
+## 2026-12-18 — Founder Knowledge Hub Phase 2C retry implementation
+
+- Starting baseline verified as `2f1f50fce20b7437cc358a75f863ad5de1d9bdf3`.
+- Added isolated MySQL integration test `tests/founder-knowledge-hub-mysql-integration.php`. It applies Migration 034 twice in a disposable test database, checks source URL/canonical URL/hash uniqueness, tests reactivation of a disabled verified source, confirms soft-removed sources are not reactivated through that path, and checks transaction rollback.
+- Added dedicated MySQL 8.0 service job to `.github/workflows/php-lint.yml`; extended the Founder source contract to assert verification sets the source active.
+- New code commits: `aa19ab000e036a370112dd2683b3f786648d3110`, `2404f5208f17528f8938cbdb2c60854fa9b5770c`, `c4535a4570bb3fc3b720557c110c70f3f42ac625`, `072fe2e3ce999b3af65067865f08dbd9081f9ce9`.
+- Latest observed PHP Actions run `50152159575` was queued. The dedicated Founder MySQL job `154652410001` was queued; no test result is claimed.
+- Latest observed HostNin deployment run `50152159626` was pending. No deployment success is claimed.
+- Public web verification could not access `/admin/founder-sources.php` or `/founder/founder.php`; this channel cannot establish live origin status.
+- Local runner has PHP 8.4 but no MySQL/MariaDB client/server or Docker, so the isolated DB test was not run locally. The CI MySQL job must complete before claiming it passed.
+- No backup/restore evidence was available; Migration 034 remains unapplied to Production. Authenticated Admin HTTP execution and actual HostNin route verification remain outstanding.
