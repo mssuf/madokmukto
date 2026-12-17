@@ -49,6 +49,7 @@ jobs:
           php -l scripts/tenant-auth-retirement-preview.php
           php -l tests/tenant-actor-migration-mysql-integration.php
           php -l tests/tenant-database-isolation-contract.php
+          php -l admin/development-progress.php
       - name: Offline tenant schema package generator
         run: python tests/tenant-schema-package-generator-test.py
       - name: Primary and Development database isolation
