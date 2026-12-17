@@ -145,7 +145,10 @@ jobs:
       - name: Verify Admin route authorization regression contracts
         run: php tests/admin-route-authorization-contract.php
 
-      - name: Verify nationwide public impact locality scope\n        run: php tests/public-impact-locality-contract.php\n\n      - name: Verify Community Data privacy, integrity and history contracts
+      - name: Verify nationwide public impact locality scope
+        run: php tests/public-impact-locality-contract.php
+
+      - name: Verify Community Data privacy, integrity and history contracts
         run: |
           php -l tests/community-data-http-runtime.php
           php tests/community-data-contract.php
