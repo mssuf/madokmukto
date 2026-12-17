@@ -7,7 +7,7 @@ declare(strict_types=1);
  */
 final class WebsiteDomainResolver
 {
-    public static function normalizeHost(string $host): ?string
+    public static function normalizeHost(string $host)
     {
         $host = strtolower(trim($host));
         if ($host === '' || strlen($host) > 260 || strpos($host, ',') !== false) {
@@ -43,7 +43,7 @@ final class WebsiteDomainResolver
         return $host;
     }
 
-    public function resolve(PDO $centralPdo, string $serverHost): ?array
+    public function resolve(PDO $centralPdo, string $serverHost)
     {
         $host = self::normalizeHost($serverHost);
         if ($host === null) {
