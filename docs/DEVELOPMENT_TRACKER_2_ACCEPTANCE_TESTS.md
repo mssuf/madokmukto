@@ -69,3 +69,8 @@ Expected behavior: deny by default; no data leakage; no mutation on denied reque
 ## 8. Release gates
 
 Required CI checks all green; code review approved; isolated migration tests pass; security findings triaged; deployment SHA matches approved commit; public smoke passes; authenticated Admin role/action matrix passes; read-only Production schema evidence captured; explicit Production acceptance recorded. A missing gate means “not verified”, not success.
+
+ 
+## 8. Explicit browser-QA limitation
+
+For PR #64 workflow run 50096614897, the job named “Production responsive browser QA (read-only)” completed successfully as a GitHub Job, but its steps show Playwright/Chromium installation **skipped** because the approved staging URL was not configured, and the actual mobile/tablet/desktop browser verification step was also **skipped**. The screenshot upload step completed, but this does not convert skipped browser execution into a pass. Report as: CI job success; responsive browser acceptance not run.
