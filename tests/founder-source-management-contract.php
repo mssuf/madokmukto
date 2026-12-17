@@ -25,6 +25,10 @@ founder_source_assert(strpos($route, 'founder_source_normalize_url(') !== false,
 founder_source_assert(strpos($route, 'source_add') !== false && strpos($route, 'source_update') !== false, 'source add and edit lifecycle exists');
 founder_source_assert(strpos($route, 'source_verify') !== false && strpos($route, 'source_disable') !== false && strpos($route, 'source_remove') !== false, 'source verify/disable/soft-remove lifecycle exists');
 founder_source_assert(strpos($route, "verification_status='verified',status='active'") !== false, 'verification reactivates a disabled source while removed sources remain excluded');
+founder_source_assert(strpos($route, "status <> 'removed' FOR UPDATE") !== false, 'source lifecycle locks and validates the target source before mutation');
+founder_source_assert(strpos($route, "SELECT review_status FROM founder_source_items WHERE id=:id FOR UPDATE") !== false, 'editorial lifecycle locks and reads the current review state');
+founder_source_assert(strpos($route, "['pending','corrected']") !== false, 'approval and rejection are restricted to pending or corrected items');
+founder_source_assert(strpos($route, "ইতিমধ্যে সরানো হয়েছে") !== false, 'removed or missing records cannot receive false lifecycle success');
 founder_source_assert(strpos($route, 'item_approve') !== false && strpos($route, 'item_reject') !== false && strpos($route, 'item_correct') !== false && strpos($route, 'item_remove') !== false, 'editorial approve/reject/correct/takedown workflow exists');
 founder_source_assert(strpos($route, "review_status='pending'") !== false, 'new submitted items enter pending review');
 founder_source_assert(strpos($route, 'স্বয়ংক্রিয়ভাবে প্রকাশ হয়নি') !== false, 'approval does not automatically publish');
