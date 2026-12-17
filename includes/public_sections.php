@@ -188,7 +188,7 @@ $communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়�
           if(token!==sequence[key])return [];
           var items=(data.items||[]).filter(function(item){return expected.indexOf(item.type)!==-1;});
           fill(target,items,label);
-          if(data.truncated)message('এই স্তরের তালিকা ১,০০০ রেকর্ডে সীমিত হয়েছে; প্রশাসনিক উৎস যাচাই প্রয়োজন।');
+          if(data.truncated)message('অনুমোদিত সর্বোচ্চ পৃষ্ঠা-সীমার পরও রেকর্ড বাকি আছে; এলাকার নাম আরও নির্দিষ্ট করুন।');
           else if(!items.length)message('এই এলাকার অধীনে কোনো সক্রিয় রেকর্ড পাওয়া যায়নি। প্রশাসনিক তালিকা হালনাগাদ প্রয়োজন।');
           return items;
         }).catch(function(error){if(token===sequence[key])message(error.message);return [];});
@@ -209,7 +209,7 @@ $communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়�
           });
           wardItems.forEach(function(item){option(ward,String(item.id),item.name);});
           village.disabled=villageItems.length===0;ward.disabled=wardItems.length===0;
-          message(data.truncated?'এই এলাকার তালিকা ১,০০০ রেকর্ডে সীমিত হয়েছে; আরও পৃষ্ঠা প্রয়োজন.':'গ্রাম/মৌজা/মহল্লা এবং সংশ্লিষ্ট ওয়ার্ড নির্বাচন করুন।');
+          message(data.truncated?'অনুমোদিত সর্বোচ্চ পৃষ্ঠা-সীমার পরও রেকর্ড বাকি আছে; প্রশাসনিক ডেটা যাচাই প্রয়োজন।':'গ্রাম/মৌজা/মহল্লা এবং সংশ্লিষ্ট ওয়ার্ড নির্বাচন করুন।');
           if(!villageItems.length||!wardItems.length)message('এই এলাকার গ্রাম/মৌজা/মহল্লা অথবা ওয়ার্ডের তালিকা অসম্পূর্ণ। প্রশাসনিক ডেটা যাচাই প্রয়োজন।');
           updateSummary();
         }).catch(function(error){if(token===sequence.places)message(error.message);});
