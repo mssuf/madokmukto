@@ -76,7 +76,7 @@ final class TenantActorMigrationPlanner
             }
             $row = $group[0];
             if (strtolower($row['REFERENCED_COLUMN_NAME']) !== 'id'
-                || strtoupper($row['COLUMN_TYPE']) !== 'BIGINT UNSIGNED') {
+                || preg_replace('/\\(\\d+\\)/', '', strtoupper($row['COLUMN_TYPE'])) !== 'BIGINT UNSIGNED') {
                 throw new RuntimeException('Actor FK column type/reference does not match tenant actor key.');
             }
 
