@@ -51,6 +51,15 @@ founder_test_assert(strpos($page, '<link rel="canonical"') !== false, 'founder p
 founder_test_assert(strpos($page, 'name="description"') !== false, 'founder page description metadata');
 founder_test_assert(strpos($page, '/founder/assets/css/founder.css') !== false, 'founder page local stylesheet');
 founder_test_assert(strpos($page, '/founder/assets/js/founder.js') !== false, 'founder page local JavaScript');
+founder_test_assert(strpos($page, "madokmukto_site_menu_items") === false, 'founder page must not inherit main website navigation data');
+founder_test_assert(strpos($page, "'href' => '#founder-home'") !== false, 'founder navigation starts at founder page hero');
+founder_test_assert(strpos($page, "'href' => '#founder-profile'") !== false, 'founder navigation includes profile section');
+founder_test_assert(strpos($page, "'href' => '#founder-mission'") !== false, 'founder navigation includes mission section');
+founder_test_assert(strpos($page, "'href' => '#founder-journey'") !== false, 'founder navigation includes journey section');
+founder_test_assert(strpos($page, "'href' => '#founder-contact'") !== false, 'founder navigation includes contact section');
+founder_test_assert(strpos($page, 'id="founder-home"') !== false && strpos($page, 'id="founder-profile"') !== false
+    && strpos($page, 'id="founder-mission"') !== false && strpos($page, 'id="founder-journey"') !== false
+    && strpos($page, 'id="founder-contact"') !== false, 'all founder navigation targets exist on the page');
 founder_test_assert(strpos($sitemap, 'founder/founder.php') !== false, 'founder URL included in dynamic sitemap');
 founder_test_assert(strpos($menu, 'Founder profile is intentionally not part of the public header navigation.') !== false, 'founder page excluded from header navigation');
 
