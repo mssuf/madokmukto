@@ -54,18 +54,37 @@ function cd_validate_locality_parent(PDO $pdo,string $type,int $parentId):void{
  ];
  if(!array_key_exists($type,$parents))throw new InvalidArgumentException('এলাকার ধরন সঠিক নয়।');
  if($parentId<1){
-  // Keep legacy root-level union/municipality records manageable; new national imports use the full hierarchy.
+  // Preserve existing root-level legacy union/municipality rows; new imported rows use full ancestry.
   if(in_array($type,['division','union','municipality'],true))return;
   throw new InvalidArgumentException('এই এলাকার জন্য অভিভাবক এলাকা আবশ্যক।');
  }
- $q=$pdo->prepare('SELECT id,parent_id,locality_type FROM community_localities WHERE id=? AND is_active=1');
- $q->execute([$parentId]);$p=$q->fetch(PDO::FETCH_ASSOC);
- if(!$p)throw new InvalidArgumentException('নির্বাচিত অভিভাবক এলাকা পাওয়া যায়নি।');
- if(!in_array($p['locality_type'],$parents[$type],true))throw new InvalidArgumentException('নির্বাচিত অভিভাবক এলাকার স্তর সঠিক নয়।');
- if($type==='neighbourhood'&&$p['locality_type']==='ward'){
-  $root=cd_location_root($pdo,(int)$p['id']);
-  if($root<1)throw new InvalidArgumentException('মহল্লার ওয়ার্ডটি সঠিক পৌরসভা/সিটি করপোরেশনের অন্তর্ভুক্ত নয়।');
+ $q=$pdo->prepare('SELECT id,parent_id,locality_type FROM community_localities WHERE id=? AND is_active=1 LIMIT 1');
+ $q->execute([$parentId]);$current=$q->fetch(PDO::FETCH_ASSOC);
+ if(!$current)throw new InvalidArgumentException('নির্বাচিত অভিভাবক এলাকা পাওয়া যায়নি।');
+ if(!in_array($current['locality_type'],$parents[$type],true))throw new InvalidArgumentException('নির্বাচিত অভিভাবক এলাকার স্তর সঠিক নয়।');
+
+ // Validate every ancestor edge, not just the submitted parent type. This also
+ // rejects cycles, inactive/missing ancestors and urban/rural cross-branch paths.
+ $seen=[];
+ for($depth=0;$depth<12;$depth++){
+  $currentId=(int)$current['id'];
+  if(isset($seen[$currentId]))throw new InvalidArgumentException('এলাকার অভিভাবক-সম্পর্কে চক্র পাওয়া গেছে।');
+  $seen[$currentId]=true;
+  if($current['parent_id']===null){
+   if(in_array($current['locality_type'],['division','union','municipality'],true))return;
+   throw new InvalidArgumentException('এলাকার পূর্ণ প্রশাসনিক অভিভাবক-শৃঙ্খল সঠিক নয়।');
+  }
+  $ancestorId=(int)$current['parent_id'];
+  if($ancestorId<1||isset($seen[$ancestorId]))throw new InvalidArgumentException('এলাকার অভিভাবক-সম্পর্কে চক্র পাওয়া গেছে।');
+  $q->execute([$ancestorId]);$ancestor=$q->fetch(PDO::FETCH_ASSOC);
+  if(!$ancestor)throw new InvalidArgumentException('এলাকার পূর্ববর্তী অভিভাবক পাওয়া যায়নি।');
+  $allowedAncestors=$parents[$current['locality_type']]??null;
+  if(!is_array($allowedAncestors)||!in_array($ancestor['locality_type'],$allowedAncestors,true)){
+   throw new InvalidArgumentException('এলাকার পূর্ণ প্রশাসনিক অভিভাবক-শৃঙ্খল সঠিক নয়।');
+  }
+  $current=$ancestor;
  }
+ throw new InvalidArgumentException('এলাকার অভিভাবক-শৃঙ্খল অনুমোদিত গভীরতার চেয়ে বেশি।');
 }
 if($_SERVER['REQUEST_METHOD']==='POST'){
  if(!admin_verify_csrf()){$error='সেশন যাচাই হয়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।';}
