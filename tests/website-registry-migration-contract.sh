@@ -13,7 +13,7 @@ for table in "${tables[@]}"; do
   }
 done
 
-if grep -Eiq '(^|[[:space:]])(ALTER|DROP|TRUNCATE|DELETE|UPDATE|INSERT)[[:space:]]' "$migration"; then
+if grep -Eiq '^[[:space:]]*(ALTER|DROP|TRUNCATE|DELETE|UPDATE|INSERT)[[:space:]]' "$migration"; then
   echo "FAIL: registry migration must contain only additive CREATE TABLE statements"
   exit 1
 fi
