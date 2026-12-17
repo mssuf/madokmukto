@@ -70,3 +70,11 @@ Follow the repository's Master Development Command: inspect before changing, pre
 - PR #68, #69 and #70 remain Draft/Open/Unmerged. Main remains bf7ab215058b40908d2b0bef0688f8ec47e81f41.
 - No Production database connection/migration/data change, RBAC change, hosting configuration change, tenant activation, merge or deployment was performed.
 - Production onboarding remains blocked pending live read-only schema evidence, HostNin second-database capacity, DNS/SSL/Document Root/FTP verification and isolated backup restore proof.
+
+
+## Development Progress Dashboard update — 2026-12-18
+
+- Admin Development Progress Dashboard source now includes Phase 1A Architecture, Phase 1B Website Registry, Phase 1C Tenant Isolation, Hosting Readiness and Development Tenant Activation with evidence-based status labels.
+- The dashboard marks CI-tested work as CI-tested, not Production verified; Hosting readiness and tenant activation remain blocked.
+- PHP 7.0 lint and the dashboard contract passed in PR workflow run 50127262439.
+- This dashboard change is in Draft PR #70 only; it has not been deployed to Production.
