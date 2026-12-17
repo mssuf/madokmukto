@@ -6,9 +6,9 @@ require dirname(__DIR__) . '/includes/multi_tenant/WebsiteAccessPolicy.php';
 
 $central = new PDO('sqlite::memory:');
 $profiles = array(
-    'primary' => array('host'=>'localhost','name'=>'central_db','user'=>'u','password'=>'p','charset'=>'utf8mb4'),
-    'onik' => array('host'=>'localhost','name'=>'onik_db','user'=>'u','password'=>'p','charset'=>'utf8mb4'),
-    'other' => array('host'=>'localhost','name'=>'other_db','user'=>'u','password'=>'p','charset'=>'utf8mb4')
+    'primary' => array('host'=>'localhost','name'=>'central_db','user'=>'u','password'=>'p','charset'=>'utf8mb4','website_code'=>'primary'),
+    'onik' => array('host'=>'localhost','name'=>'onik_db','user'=>'u','password'=>'p','charset'=>'utf8mb4','website_code'=>'onik'),
+    'other' => array('host'=>'localhost','name'=>'other_db','user'=>'u','password'=>'p','charset'=>'utf8mb4','website_code'=>'other')
 );
 $connector = function ($profile) {
     return new PDO('sqlite::memory:');
