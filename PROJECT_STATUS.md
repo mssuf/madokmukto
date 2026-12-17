@@ -50,3 +50,13 @@ Follow the repository's Master Development Command: inspect before changing, pre
 - Main commit `1a691d1c96a6ab72b1ea9e8adb351e1d5fa71a15` was deployed by HostNin run `49527234128`; PHP syntax/integration run `49527234005` passed.
 - Subsequent Production availability/security smoke run `49527446029` passed. The earlier HTTP 401 in run `49527187617` was transient from the available evidence; its infrastructure cause is not known.
 - Latest operator Preflight is 3/4 ready and fails at `canonical locality schema`, reference `3d884d4a2e92`. PR #29 adds read-only stage isolation; CI/review/deployment and a new Production retest are pending.
+
+
+## 2026-12-18 — Founder Knowledge Hub Phase 2B code status
+
+- Main repository now includes additive Migration 034 for Founder Knowledge Hub source registry and editorial review records.
+- Admin route `/admin/founder-sources.php` is implemented in code with source add/edit/verify/disable/soft-remove, manual editorial intake, approve/reject/correct/takedown, central RBAC, CSRF and required audit writes.
+- PHP CI and HostNin deployment workflow include source-management and migration safety contract tests.
+- Migration 034 has **not** been applied to Production. The Admin route will show a safe schema-not-ready message until the migration is approved and applied.
+- No public-source RSS/API collector is active. Exact organization-authorized source URLs and platform API/feed permissions have not been provided; no network fetching or automatic publication is enabled.
+- Latest code is in GitHub main; PHP 7.0 CI, deployment and live route must be checked from the current workflow runs before claiming operational readiness.
