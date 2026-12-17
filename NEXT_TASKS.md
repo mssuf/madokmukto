@@ -57,3 +57,30 @@ Baseline: `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
 - Main commit `1a691d1c96a6ab72b1ea9e8adb351e1d5fa71a15` was deployed by HostNin run `49527234128`; PHP syntax/integration run `49527234005` passed.
 - Subsequent Production availability/security smoke run `49527446029` passed. The earlier HTTP 401 in run `49527187617` was transient from the available evidence; its infrastructure cause is not known.
 - Latest operator Preflight is 3/4 ready and fails at `canonical locality schema`, reference `3d884d4a2e92`. PR #29 adds read-only stage isolation; CI/review/deployment and a new Production retest are pending.
+
+## Founder Knowledge Hub — Phase 2 continuation (2026-12-18)
+
+### Verified repository baseline
+- [x] Re-verified current `main` tree and the existing `founder/` implementation; no duplicate founder page/assets created.
+- [x] Confirmed the profile page uses the approved bilingual profile data and emits Person, NGO and ProfilePage JSON-LD.
+- [x] Confirmed canonical URL and description metadata are present.
+- [x] Confirmed `sitemap.php` already includes `/founder/founder.php`; `robots.txt` points to the dynamic sitemap.
+- [x] Confirmed founder profile is intentionally excluded from the header menu and linked in footer navigation.
+- [x] Added `tests/founder-profile-contract.php` to validate bilingual JSON-LD, approved profile facts, sitemap/menu integration and safe collection policy.
+- [x] Added the founder contract to PHP CI and the HostNin deployment gate.
+- [x] Added `founder/**` and the founder contract to SEO workflow path filters.
+
+### Remaining P0/P1 work
+- [ ] Wait for and inspect PHP CI, SEO workflow and HostNin deployment workflow for the latest main commit; do not infer success from queued/pending status.
+- [ ] Execute PHP 7.0 syntax and founder contract tests in GitHub Actions; local runtime was not used as a substitute for the configured PHP 7.0 runner.
+- [ ] Perform live HTTP verification of `/founder/founder.php`, JSON-LD, canonical metadata and sitemap entry after deployment.
+- [ ] Obtain exact organization-authorized official public URLs for Foundation social accounts and any founder profile explicitly approved for association. Until then, keep `same_as` and source registry empty.
+- [ ] After approved URLs and platform API/feed access are supplied, implement platform-compliant source adapters, private provenance storage, deduplication, review queue, editor decisions, correction/takedown history and scheduled collection.
+- [ ] Design and test the database migration and Admin RBAC integration for source review in isolated CI before requesting production migration approval.
+- [ ] Keep automatic publication disabled. No collection adapter may scrape private or restricted content or bypass platform controls.
+
+### Explicit limitations
+- Social-source collection is not active; no official account URLs or API authorization were supplied.
+- Google indexing and Google AI visibility cannot be guaranteed.
+- HostNin deployment and live founder route are not yet verified for the latest commits.
+- Production database has not been modified.
