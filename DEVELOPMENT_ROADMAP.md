@@ -76,3 +76,15 @@ Phase 1C implementation PR #70 is open as Draft, based on Phase 1B PR #69. Full 
 - Primary/Development PDO isolation and Admin authorization before tenant connection selection.
 
 Next: review the PR chain, verify real HostNin capacity and mappings, collect a read-only Production FK inventory and prove backup restore in isolation. These gates precede any tenant provisioning or Production operation.
+
+
+## Development Progress Dashboard — Multi-tenant milestones
+
+The Admin Development Progress Dashboard source in PR #70 now tracks:
+- Phase 1A Architecture (review required).
+- Phase 1B Website Registry (CI tested, Draft PR).
+- Phase 1C Tenant Actor Conversion and Isolation (CI tested, Draft PR).
+- HostNin database/domain isolation verification (blocked).
+- Development tenant activation (blocked).
+
+Its completion percentage remains based on documented Production acceptance, not the number of code/CI milestones.
