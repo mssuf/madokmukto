@@ -26,7 +26,7 @@ founder_source_assert(strpos($route, 'source_add') !== false && strpos($route, '
 founder_source_assert(strpos($route, 'source_verify') !== false && strpos($route, 'source_disable') !== false && strpos($route, 'source_remove') !== false, 'source verify/disable/soft-remove lifecycle exists');
 founder_source_assert(strpos($route, "verification_status='verified',status='active'") !== false, 'verification reactivates a disabled source while removed sources remain excluded');
 founder_source_assert(strpos($route, 'item_approve') !== false && strpos($route, 'item_reject') !== false && strpos($route, 'item_correct') !== false && strpos($route, 'item_remove') !== false, 'editorial approve/reject/correct/takedown workflow exists');
-founder_source_assert(strpos($route, "review_status='pending'") !== false, 'new submitted items enter pending review');
+founder_source_assert(strpos($route, 'review_status,created_by') !== false && strpos($route, "NOW(),'pending',:admin") !== false, 'new submitted items enter pending review');
 founder_source_assert(strpos($route, 'স্বয়ংক্রিয়ভাবে প্রকাশ হয়নি') !== false, 'approval does not automatically publish');
 founder_source_assert(strpos($route, 'curl_exec') === false && strpos($route, 'file_get_contents($url') === false, 'no unapproved network fetcher is enabled');
 founder_source_assert(strpos($layout, 'founder-sources.php') !== false, 'Founder Sources appears in Admin navigation');
