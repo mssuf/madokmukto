@@ -4,6 +4,11 @@ require_once dirname(__DIR__) . '/includes/admin_auth.php';
 
 $cases = [
     ['super_admin', 'dashboard.view', true],
+    ['super_admin', 'development.progress.view', true],
+    ['admin', 'development.progress.view', true],
+    ['editor', 'development.progress.view', false],
+    ['accounts', 'development.progress.view', false],
+    ['reviewer', 'development.progress.view', false],
     ['super_admin', 'system.health.view', true],
     ['super_admin', 'backup.manage', true],
     ['admin', 'system.health.view', false],
@@ -131,3 +136,11 @@ if (!is_string($importSource) || strpos($importSource, "community.import") === f
     exit(1);
 }
 echo "PASS: locality import preview has a dedicated permission gate\\n";
+
+
+$progressSource = file_get_contents(dirname(__DIR__) . '/admin/development-progress.php');
+if (!is_string($progressSource) || strpos($progressSource, "admin_require_permission(\$user, 'development.progress.view')") === false) {
+    fwrite(STDERR, "FAIL: development progress route is missing its server-side permission gate\\n");
+    exit(1);
+}
+echo "PASS: development progress dashboard has a dedicated server-side permission gate\\n";
