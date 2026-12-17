@@ -186,3 +186,68 @@ For the audited main commit:
 **Current phase status:** IN PROGRESS.  
 **Production database changes:** None.  
 **Production readiness certification:** Not issued.
+
+
+## 13. Continuation audit evidence (2026-12-17)
+
+### PR #63 and CI verification
+
+- PR #63 remains **open / draft / not merged** and targets `main`.
+- PR head: `625fa2beced6c15289142db5adf4d0fcb68cef0e`; base: `bf7ab215058b40908d2b0bef0688f8ec47e81f41`.
+- Workflow run `50094270602` (PHP syntax check) completed with conclusion **success**.
+- All 26 reported check runs completed successfully. This includes PHP 7.0 syntax, isolated MySQL migration replay, multiple authenticated HTTP/MySQL module runtime jobs, audit integrity runtime, and read-only Production responsive browser QA.
+- These jobs prove the checks executed in their configured CI/test environments. They do not establish the live Production database migration ledger or prove every real Production Admin role/object-level workflow.
+
+### Admin routes, authorization, CSRF and audit coverage
+
+- Repository tree at the audited main SHA contains the Admin routes and shared security modules; the shared sidebar route contract verifies that its registered destinations exist and that dashboard shortcuts resolve.
+- `tests/admin-route-authorization-contract.php` enumerates source-level authorization expectations for the existing Admin routes, including role-gated community, finance, donation, notification, backup, settings, audit, and user-management actions. It also checks login/session rotation and POST-only CSRF-protected logout.
+- `tests/admin-security-contract.sh` checks CSRF, POST/redirect patterns, transactions and required audit writes across selected content, member, volunteer, campaign, finance and settings surfaces.
+- Central `includes/admin_auth.php` sets Admin noindex/no-store headers, cookie-only strict sessions, session ID rotation at login, account/role revalidation on protected requests, default-deny permission checks, CSRF token verification and a required audit writer. When migration 019 is present, the audit writer links persisted audit rows through the hash-chain tables.
+- Important limitation: source contracts are not exhaustive runtime proof. Object-level access, role-by-role CRUD, concurrent/session edge cases and every sensitive download/action still require an explicit isolated acceptance matrix. The current CI does provide several module-specific authenticated HTTP/MySQL tests, but not a complete role × route × action matrix.
+
+### GitHub Actions and HostNin workflow map
+
+- `.github/workflows/php-lint.yml`: pull-request, push-to-main and manual triggers; PHP 7.0 syntax plus contract/integration tests. This is a CI gate, not a deployment.
+- `.github/workflows/hostnin-auto-pull.yml`: push-to-main and manual triggers; serial production deployment; PHP 7.0 syntax and security/layout/dashboard/module contracts; checks required FTPS secrets without printing them; uploads with FTPS; excludes private config, environment files, storage, logs, uploads, Git metadata and workflow files; avoids destructive clean-slate behavior; then checks public routes and Admin login. Its own final message explicitly says authenticated Admin module verification is separate.
+- `.github/workflows/production-health.yml`: production availability/security smoke workflow exists; the previously verified run `50089173094` succeeded for the audited main SHA. Public smoke is not equivalent to authenticated module acceptance.
+- `.github/workflows/seo-health.yml`: weekly schedule, manual dispatch, successful HostNin deployment workflow completion, and selected public SEO file/test pushes. It runs static SEO contracts and a serial live endpoint/sitemap audit; a separate PageSpeed Insights mobile job uploads an artifact. PageSpeed job success alone is not a numeric score and must not be presented as one.
+- The HostNin deployment is an FTPS file upload from GitHub Actions; it does not execute database migrations. The workflow excludes private config and runtime/user data, and does not run destructive clean-slate synchronization. Database state must be checked separately through approved read-only diagnostics.
+
+### Failed live SEO audit — exact observed failure
+
+- Scheduled SEO workflow run `50089172869` completed **failure** for main SHA `bf7ab215058b40908d2b0bef0688f8ec47e81f41`.
+- Static SEO contracts and Bash syntax checks passed.
+- PageSpeed Insights mobile job completed successfully, but its job success is not evidence of a score unless the uploaded report explicitly contains one.
+- The live audit failed on its first request: homepage returned **HTTP 403**, curl exit 22; the only emitted response headers were `HTTP/2 403` and `server: nginx`.
+- Because the script exits on the homepage failure, the later live robots, Admin redirect/noindex, sitemap and canonical checks did not run in this attempt.
+- Current evidence does not identify whether the 403 was caused by shared-hosting access rules, edge filtering, request policy or another server-side condition. Do not infer the cause from the status alone. The next diagnostic should compare a controlled manual browser/curl request and HostNin/server-side access logs, without exposing private data or weakening access controls.
+
+### Existing status documentation freshness
+
+The following repository documents were fetched from the audit branch and their headers are older than the currently verified main baseline:
+- `PROJECT_STATUS.md`: last verified 2026-12-15; main SHA `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`.
+- `DEVELOPMENT_ROADMAP.md`: baseline `f61867e77d1c8664391717c665f6fd63deb98794` dated 2026-12-15.
+- `DEPLOYMENT_STATUS.md`: last verified 2026-12-15; commit `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`.
+- `NEXT_TASKS.md`: updated 2026-12-15; baseline `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`.
+- `SECURITY_AUDIT.md` and `MASTER_CHANGELOG.md` also describe 2026-12-15 snapshots.
+These files are stale relative to main commit `bf7ab215...`; their statements should be reconciled against current evidence during Phase 1 documentation work, rather than copied as current status.
+
+### Updated Phase 0 gap register
+
+| ID | Current disposition | Remaining evidence / action |
+|---|---|---|
+| P0-01 | **Resolved at repository-source level.** Parent `development_issues` is in migration 007; migrations 013–016 reference it with InnoDB/utf8mb4 foreign keys. | Production application of migrations remains unverified; retain P0-03. |
+| P0-02 | **Confirmed open.** Project status, roadmap, deployment and next-task docs have older baselines. | Reconcile all status documents to one evidence-backed baseline in Phase 1. |
+| P0-03 | **Blocked / not verified.** No approved authenticated read-only Production DB inventory was available in this audit. | Obtain a fresh read-only preflight/schema inventory; no writes or migrations. |
+| P0-04 | **Partially evidenced.** Central RBAC, route source contracts and multiple isolated authenticated HTTP/MySQL tests exist. | Complete role × route × action and object-level acceptance matrix; do not claim full Production acceptance. |
+| P0-05 | **Ready for Phase 1 design.** Existing issue, status history, progress, inspection, evidence, audit and backup entities are identified. | Produce reuse/ownership matrix and ERD before proposing any new table. |
+| P0-06 | **Partially evidenced.** PHP CI, HostNin FTPS deploy, production smoke, SEO and PageSpeed workflows/triggers are mapped. | Design polling, freshness, API quotas, retries, failure states and source provenance. |
+| P0-07 | **Design constraint established.** Deploy workflow explicitly separates deployment from authenticated Admin verification. | Define mandatory production acceptance evidence and status transition rules in Phase 1. |
+| P0-08 | **Open.** Scheduled live SEO audit failed at homepage HTTP 403. | Diagnose using safe server/edge logs and controlled request comparison; no access-control weakening. |
+
+### Phase 0 exit assessment
+
+Repository-source inspection is now sufficiently developed to begin **Phase 1 architecture/specification in parallel with the explicitly blocked Production DB read-only verification**. Phase 0 must remain marked **IN PROGRESS / PARTIALLY BLOCKED** until P0-03 is either verified through an approved read-only evidence source or explicitly accepted as an external operational blocker. The SEO 403 remains a failed automation finding and must not be silently waived.
+
+No application code, database schema, Production data, secrets or deployment configuration were changed by this continuation audit.
