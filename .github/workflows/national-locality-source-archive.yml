@@ -112,19 +112,19 @@ jobs:
       - name: Preserve the verified source archive briefly
         uses: actions/upload-artifact@v4
         with:
-          name: national-locality-source-\${{ github.run_id }}
-          path: \${{ env.ARCHIVE_PATH }}
+          name: national-locality-source-${{ github.run_id }}
+          path: ${{ env.ARCHIVE_PATH }}
           if-no-files-found: error
           retention-days: 1
 
       - name: Publish normalized offline preview and audit reports
         uses: actions/upload-artifact@v4
         with:
-          name: national-locality-offline-preview-\${{ github.run_id }}
+          name: national-locality-offline-preview-${{ github.run_id }}
           path: |
-            \${{ runner.temp }}/national-locality-entities.jsonl
-            \${{ runner.temp }}/intake-report.json
-            \${{ runner.temp }}/normalizer-report.json
-            \${{ runner.temp }}/validation-report.json
+            ${{ runner.temp }}/national-locality-entities.jsonl
+            ${{ runner.temp }}/intake-report.json
+            ${{ runner.temp }}/normalizer-report.json
+            ${{ runner.temp }}/validation-report.json
           if-no-files-found: error
           retention-days: 7
