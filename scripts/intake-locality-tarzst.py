@@ -104,7 +104,7 @@ def intake(archive: Path, expected_sha256: str, output: Path) -> dict:
                     source = tar.extractfile(member)
                     if source is None:
                         raise ValueError("Could not read JSONL archive member")
-                                line_buffer = b""
+                    line_buffer = b""
                     member_records = 0
                     while True:
                         chunk = source.read(64 * 1024)
