@@ -163,10 +163,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 } else {
                     if ($itemId < 1) throw new RuntimeException('তথ্য নির্বাচন সঠিক নয়।');
+                    $existingItem = $pdo->prepare("SELECT review_status FROM founder_source_items WHERE id=:id FOR UPDATE");
+                    $existingItem->execute(['id'=>$itemId]);
+                    $existingStatus = $existingItem->fetchColumn();
+                    if ($existingStatus === false || $existingStatus === 'removed') {
+                        throw new RuntimeException('তথ্যটি পাওয়া যায়নি অথবা ইতিমধ্যে সরানো হয়েছে।');
+                    }
                     $notes = trim((string) ($_POST['review_notes'] ?? ''));
-                    if ($action === 'item_approve') $status = 'approved';
-                    elseif ($action === 'item_reject') $status = 'rejected';
-                    else $status = 'removed';
+                    if ($action === 'item_approve' || $action === 'item_reject') {
+                        if (!in_array($existingStatus, ['pending','corrected'], true)) {
+                            throw new RuntimeException('শুধু pending অথবা সংশোধিত তথ্য অনুমোদন/প্রত্যাখ্যান করা যাবে।');
+                        }
+                        $status = $action === 'item_approve' ? 'approved' : 'rejected';
+                    } else {
+                        $status = 'removed';
+                    }
                     $stmt = $pdo->prepare("UPDATE founder_source_items SET review_status=:status,review_notes=:notes,reviewed_by=:admin,reviewed_at=NOW() WHERE id=:id");
                     $stmt->execute(['status'=>$status,'notes'=>$notes !== '' ? $notes : null,'admin'=>(int)$user['id'],'id'=>$itemId]);
                     admin_audit_required($pdo, (int)$user['id'], 'founder_item_' . $status, 'founder_source_item', $itemId);
