@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-$publicNews=[];$publicActivities=[];$publicGallery=[];$publicPages=[];$publicCampaigns=[];$communityDashboard=null;
+$publicNews=[];$publicActivities=[];$publicGallery=[];$publicPages=[];$publicCampaigns=[];$publicFunds=[];$communityDashboard=null;
 $communityLocalities=[];$communityFormReady=false;
 try {
  $pdo=require __DIR__.'/db.php';
@@ -8,7 +8,8 @@ try {
   $communityFormReady=(int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='community_localities'")->fetchColumn()===1;
  } catch (Throwable $ignored) {$communityLocalities=[];}
 
- try {$publicCampaigns=$pdo->query("SELECT id,campaign_type,slug,title_bn,title_en,description_bn,description_en,target_amount,starts_on,ends_on,status,is_featured,sort_order FROM campaigns WHERE campaign_type='fund' AND status='active' AND (starts_on IS NULL OR starts_on<=CURDATE()) AND (ends_on IS NULL OR ends_on>=CURDATE()) ORDER BY is_featured DESC,sort_order ASC,id DESC LIMIT 6")->fetchAll();} catch (Throwable $ignored) {}
+ try {$publicCampaigns=$pdo->query("SELECT id,campaign_type,slug,title_bn,title_en,description_bn,description_en,target_amount,starts_on,ends_on,status,is_featured,sort_order FROM campaigns WHERE campaign_type='project' AND status='active' AND (starts_on IS NULL OR starts_on<=CURDATE()) AND (ends_on IS NULL OR ends_on>=CURDATE()) ORDER BY is_featured DESC,sort_order ASC,id DESC LIMIT 6")->fetchAll();} catch (Throwable $ignored) {}
+ try {$publicFunds=$pdo->query("SELECT id,campaign_type,slug,title_bn,title_en,description_bn,description_en,target_amount,starts_on,ends_on,status,is_featured,sort_order FROM campaigns WHERE campaign_type='fund' AND status='active' AND (starts_on IS NULL OR starts_on<=CURDATE()) AND (ends_on IS NULL OR ends_on>=CURDATE()) ORDER BY is_featured DESC,sort_order ASC,id DESC LIMIT 6")->fetchAll();} catch (Throwable $ignored) {}
  $publicNews=$pdo->query("SELECT slug,title_bn,title_en,summary_bn,summary_en,published_at FROM news_posts WHERE status='published' AND published_at IS NOT NULL AND published_at<=NOW() ORDER BY published_at DESC LIMIT 3")->fetchAll();
  $publicActivities=$pdo->query("SELECT title_bn,title_en,description_bn,description_en,event_date,location FROM activities WHERE status IN ('planned','completed') ORDER BY event_date DESC,id DESC LIMIT 4")->fetchAll();
  try {
@@ -36,7 +37,7 @@ try {
 } catch (Throwable $ignored) {}
 $pickPublic=static function(array $row,string $bn,string $en,string $lang):string { return (string)($lang==='bn'?($row[$bn]??''):(($row[$en]??'')?:($row[$bn]??''))); };
 ?>
-<?php if ($publicCampaigns && madokmukto_homepage_section_visible('campaigns')): ?>
+<?php if ($publicCampaigns && madokmukto_homepage_section_visible('funds')): ?>
 <section class="section public-campaigns" id="campaigns"><div class="container">
 <div class="section-heading"><span class="kicker"><?= $lang==='bn'?'চলমান সহায়তা উদ্যোগ':'Current support campaigns' ?></span><h2><?= $lang==='bn'?'চলমান তহবিল ও জনকল্যাণ উদ্যোগ':'Active funds & community initiatives' ?></h2><p><?= $lang==='bn'?'প্রতিটি উদ্যোগের উদ্দেশ্য ও নির্ধারিত লক্ষ্যমাত্রা দেখে স্বেচ্ছায় সহযোগিতা করতে পারেন।':'Explore each fund’s purpose and target before choosing whether to contribute.' ?></p></div>
 <div class="public-campaign-grid">
@@ -330,8 +331,8 @@ $communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়�
    <h2><?= $lang==='bn'?'আপনার ছোট্ট সহযোগিতায় বদলে যেতে পারে একটি জীবন':'Your contribution can change a life' ?></h2>
    <p><?= $lang==='bn'?'নির্দিষ্ট তহবিলে অনুদান দিয়ে মানুষের প্রয়োজনের সময়ে পাশে দাঁড়ান। প্রতিটি অনুদান যাচাই করে সংশ্লিষ্ট খাতে হিসাবভুক্ত করা হবে।':'Support a specific cause when people need it most. Every contribution is verified and recorded under its designated fund.' ?></p>
   </div>
-  <?php if($publicCampaigns): ?>
-  <?php $featuredCampaign=null; foreach($publicCampaigns as $campaign){if((int)$campaign['is_featured']===1){$featuredCampaign=$campaign;break;}} ?>
+  <?php if($publicFunds): ?>
+  <?php $featuredCampaign=null; foreach($publicFunds as $campaign){if((int)$campaign['is_featured']===1){$featuredCampaign=$campaign;break;}} ?>
   <?php if($featuredCampaign): ?>
   <article class="fund-feature"><div class="fund-feature-copy"><span class="fund-status"><?= $lang==='bn'?'বিশেষভাবে নির্বাচিত':'Featured initiative' ?></span><h3><?= e($pickPublic($featuredCampaign,'title_bn','title_en',$lang)) ?></h3><p><?= e($pickPublic($featuredCampaign,'description_bn','description_en',$lang)) ?></p><a class="fund-feature-btn" href="donate.php?purpose=campaign-<?= rawurlencode((string)$featuredCampaign['slug']) ?>"><?= $lang==='bn'?'এই উদ্যোগে সহযোগিতা করুন':'Support this initiative' ?> ↗</a></div><div class="fund-feature-art" aria-hidden="true"><span>♡</span><span>✦</span></div></article>
   <?php endif; ?>
