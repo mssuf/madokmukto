@@ -55,8 +55,6 @@ $checks = [
     [$publicSubmit, 'madokmukto_locality_fetch_chain($pdo, $rootId)', 'public submission validates selected administrative root ancestry through shared validator'],
     [$publicSubmit, 'madokmukto_locality_fetch_chain($pdo, $wardId)', 'public submission validates ward ancestry through shared validator'],
     [$publicSubmit, 'madokmukto_locality_fetch_chain($pdo, $localityId)', 'public submission validates village/mouza/neighbourhood ancestry through shared validator'],
-    [$publicSubmit, "parent_type'] === 'upazila' && \$rootRow['grand_type'] === 'district' && \$rootRow['great_type'] === 'division'", 'parented union/municipality roots require valid administrative ancestry'],
-    [$publicSubmit, "\$rootRow['parent_type'] === 'district' && \$rootRow['grand_type'] === 'division'", 'city corporation requires district and division ancestry'],
     [$route, "admin_require_permission(\$user, 'community.view')", 'authenticated Community view gate'],
     [$route, "admin_role_can((string) \$user['role'], 'community.manage')", 'separate Community management permission'],
     [$route, "admin_role_can((string) \$user['role'], 'community.verify')", 'separate Community verification permission'],
