@@ -101,7 +101,7 @@ if (count($statements) < 5) {
 foreach (array_slice($statements, 0, 3) as $statement) {
     $pdo->exec($statement);
 }
-$recoveryStatements = $planner->build($pdo);
+$recoveryStatements = $planner->build($pdo, 'onik');
 if (count($recoveryStatements) >= count($statements)) {
     throw new RuntimeException('Partial migration recovery did not isolate remaining actor FKs.');
 }
@@ -154,13 +154,13 @@ if ($updated['display_name'] !== 'Central Reviewer' || $updated['status'] !== 'a
     throw new RuntimeException('Actor sync did not copy current non-secret attribution fields.');
 }
 $centralPdo->exec("UPDATE admin_users SET status='disabled' WHERE id=41");
-$sync->syncOne($pdo, $pdo, 41);
+$sync->syncOne($centralPdo, $pdo, 41, 'onik');
 $updated = $pdo->query("SELECT status FROM tenant_admin_actors WHERE id=41")->fetchColumn();
 if ($updated !== 'inactive') {
     throw new RuntimeException('Disabled central actor was not deactivated in tenant reference table.');
 }
 
-$secondPlan = $planner->build($pdo);
+$secondPlan = $planner->build($pdo, 'onik');
 foreach ($secondPlan as $statement) {
     $pdo->exec($statement);
 }
