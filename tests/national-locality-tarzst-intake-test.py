@@ -86,5 +86,32 @@ class LocalityTarZstIntakeTests(unittest.TestCase):
             self.assertFalse(output.with_name(output.name + ".partial").exists())
 
 
+
+    def test_empty_jsonl_member_is_skipped_when_other_members_have_records(self):
+        tar_buffer = io.BytesIO()
+        members = {
+            "review/empty.jsonl": b"\\n",
+            "entities/first.jsonl": b'{\"id\":1}\\n',
+            "entities/second.ndjson": b'{\"id\":2}',
+        }
+        with tarfile.open(fileobj=tar_buffer, mode="w") as archive_tar:
+            for name, payload in members.items():
+                info = tarfile.TarInfo(name)
+                info.size = len(payload)
+                archive_tar.addfile(info, io.BytesIO(payload))
+        with tempfile.TemporaryDirectory() as directory:
+            archive = Path(directory) / "candidate.tar.zst"
+            output = Path(directory) / "preview.jsonl"
+            archive.write_bytes(b"verified-test-fixture")
+            digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+            fake_process = FakeProcess(tar_buffer.getvalue())
+            with patch.object(MODULE.shutil, "which", return_value="/fake/zstd"), patch.object(
+                MODULE.subprocess, "Popen", return_value=fake_process
+            ):
+                result = MODULE.intake(archive, digest, output)
+            self.assertEqual(result["record_count"], 2)
+            self.assertEqual(result["jsonl_members"], 2)
+            self.assertEqual(output.read_bytes(), b'{\"id\":1}\\n{\"id\":2}\\n')
+
 if __name__ == "__main__":
     unittest.main()
