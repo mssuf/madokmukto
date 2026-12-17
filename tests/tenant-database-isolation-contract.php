@@ -68,4 +68,16 @@ try {
 if (!$denied) {
     throw new RuntimeException('Non-primary website was allowed to reuse the central DB.');
 }
+
+$denied = false;
+try {
+    $bad = $onik;
+    $bad['database_profile_key'] = 'other';
+    $manager->forWebsite($bad);
+} catch (RuntimeException $error) {
+    $denied = true;
+}
+if (!$denied) {
+    throw new RuntimeException('Website was allowed to select another website database profile.');
+}
 echo "PASS: Primary reuse, independent tenant PDOs, no cross-tenant table leakage and deny-by-default access.\n";
