@@ -124,3 +124,28 @@ The source-level review confirms migration 007 creates `development_issues`, wit
 - Security review: 30 days or until relevant code/dependency/config changes.
 - Backup restore proof: 90 days or until backup format, key, storage or restore process changes.
 - Expired evidence becomes Stale/Unknown and cannot authorize a lifecycle transition. Newer evidence supersedes, never edits, the prior record.
+
+
+## 8. ERD relationship validation and semantic caveats — Continuation 07
+
+The Mermaid ERD is a **conceptual association diagram**, not a physical foreign-key specification. The following links are logical references only and must not be implemented as direct foreign keys without a reviewed schema design:
+- `DEVELOPMENT_ISSUES` ↔ Tracker Features: link-table or typed reference is still to be designed; issue records remain owned by the existing community issue domain.
+- `AUDIT_LOGS` → Tracker entities: the existing audit writer stores generic entity type/ID references; it is not a parent-child FK from audit_logs to features.
+- `BACKUP_OPERATIONS` → Tracker Evidence: evidence references backup metadata IDs and external archive/restore proof; the metadata row is not an archive object.
+- `SCHEMA_MIGRATIONS` → Tracker Evidence: evidence records an observed migration version/read-only preflight result; do not add a foreign key into the migration ledger.
+- `TRACKER_DEPENDENCIES`: model both source and target entity type/ID explicitly (or use typed feature/task FK columns); enforce no self-dependency and cycle rejection. The earlier diagram's simple one-to-many lines do not fully express this directed graph.
+
+Confirmed migration semantics:
+- Migration 007 creates `development_issues`; migrations 013–016 add issue-specific status history, progress updates, inspections and evidence.
+- Migration 028 creates backup operation/restore-test metadata. It does not itself store or prove an encrypted archive.
+- Existing audit tables and the central audit writer remain the canonical audit system.
+- Existing `schema_migrations` and `admin/database-update.php` remain the canonical migration ledger/runner.
+
+No canonical existing universal Module/Feature/Task/Approval/evidence-provider registry was confirmed in the inspected source. Tracker-specific entities remain candidates only. Production schema presence remains unverified; do not infer it from repository migration files or CI MySQL tests.
+
+### ERD acceptance status
+
+- Conceptual entity separation: reviewed at source level.
+- Existing issue/audit/backup/migration semantic reuse: source-level confirmed with boundaries above.
+- Physical FK cardinalities, exact key types, deletion behavior and polymorphic reference implementation: **NOT APPROVED / NOT IMPLEMENTABLE YET**.
+- Production inventory: **NOT VERIFIED**.
