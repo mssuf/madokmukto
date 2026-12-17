@@ -24,6 +24,7 @@ founder_source_assert(strpos($route, 'founder_source_valid_https_url(') !== fals
 founder_source_assert(strpos($route, 'founder_source_normalize_url(') !== false, 'source and canonical URLs are normalized before deduplication');
 founder_source_assert(strpos($route, 'source_add') !== false && strpos($route, 'source_update') !== false, 'source add and edit lifecycle exists');
 founder_source_assert(strpos($route, 'source_verify') !== false && strpos($route, 'source_disable') !== false && strpos($route, 'source_remove') !== false, 'source verify/disable/soft-remove lifecycle exists');
+founder_source_assert(strpos($route, "verification_status='verified',status='active'") !== false, 'verification reactivates a disabled source while removed sources remain excluded');
 founder_source_assert(strpos($route, 'item_approve') !== false && strpos($route, 'item_reject') !== false && strpos($route, 'item_correct') !== false && strpos($route, 'item_remove') !== false, 'editorial approve/reject/correct/takedown workflow exists');
 founder_source_assert(strpos($route, "review_status='pending'") !== false, 'new submitted items enter pending review');
 founder_source_assert(strpos($route, 'স্বয়ংক্রিয়ভাবে প্রকাশ হয়নি') !== false, 'approval does not automatically publish');
