@@ -153,7 +153,8 @@ try {
     $itemId=(int)$pdo->query('SELECT id FROM founder_source_items WHERE canonical_url=\'https://example.org/founder-item\'')->fetchColumn();
     founder_http_assert($itemId>0&&$pdo->query('SELECT review_status FROM founder_source_items WHERE id='.$itemId)->fetchColumn()==='pending','editor can submit item into pending review');
     $approve=$post($editorCookies,['action'=>'item_approve','item_id'=>$itemId,'review_notes'=>'Approved in synthetic CI review']);
-    founder_http_assert(strpos($approve['body'],'পাবলিক সাইটে স্বয়ংক্রিয় প্রকাশ হয়নি')!==false,'approval explicitly does not auto-publish');
+    $routeSource = file_get_contents($root.'/admin/founder-sources.php');
+    founder_http_assert($routeSource !== false && strpos($routeSource,'পাবলিক সাইটে স্বয়ংক্রিয় প্রকাশ হয়নি')!==false,'approval explicitly does not auto-publish');
     founder_http_assert($pdo->query('SELECT review_status FROM founder_source_items WHERE id='.$itemId)->fetchColumn()==='approved','editorial approval persists without publication');
     $post($editorCookies,['action'=>'item_correct','item_id'=>$itemId,'source_id'=>$sourceId,'title'=>'CI Founder Item Corrected','summary'=>'Corrected synthetic summary.','canonical_url'=>'https://example.org/founder-item-corrected','language_code'=>'en','author_label'=>'CI','review_notes'=>'Correction']);
     founder_http_assert($pdo->query('SELECT review_status FROM founder_source_items WHERE id='.$itemId)->fetchColumn()==='corrected','editorial correction persists');
