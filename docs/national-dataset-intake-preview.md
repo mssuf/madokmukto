@@ -1,57 +1,72 @@
-# National dataset intake and isolated preview — 2026-12-15
+# National dataset intake and isolated preview — verified 2026-12-17
 
-## Current verified state
+## Verified source archive
 
-- The 5,119-row bangladesh-geocode-preview.jsonl is an earlier administrative-only snapshot: 8 divisions, 64 districts, 495 upazilas, 4,540 unions and 12 city corporations. It has no national ward or village records.
-- The broader independent Bangladesh Location Registry release data-2026.08.04 advertises a JSONL .tar.zst asset of 8,825,445 bytes and publisher-declared SHA-256:
-  a2121917f5303560add8a4d11b404f4b0b8fcb457f926637163441906695308f.
-- Publisher manifests advertise 346,880 records across 23 collections, including 90,049 villages, 41,553 rural wards and 3,142 urban wards. These are publisher claims, not independently verified counts.
-- The archive itself has not yet been downloaded or digest-verified in this project environment. This document does not claim that a new preview batch exists.
+- Release: data-2026.08.04
+- Asset: address-bd-data-2026.08.04-jsonl.tar.zst
+- Archive size: 8,825,445 bytes.
+- SHA-256: a2121917f5303560add8a4d11b404f4b0b8fcb457f926637163441906695308f
+- GitHub Actions download, size and digest checks passed. The verified archive is preserved as a short-lived workflow artifact.
+- Offline stream inspection succeeded: 22 non-empty JSONL/NDJSON members, 346,880 records and 161,232,566 expanded JSONL bytes. One 1-byte whitespace-only review JSONL member is skipped safely.
+- The source is an independent derived registry using government-published source observations. It is not a Government of Bangladesh publication or endorsement.
 
-## Safe archive intake
+## Entity and fact separation
 
-The new scripts/intake-locality-tarzst.py utility:
+The archive contains 95,495 records in its entity collections:
+- 8 divisions, 64 zillas, 495 upazilas, 4,762 unions, 105 metropolitan thanas, 90,049 villages and 12 local special areas.
+- The current canonical normalizer supports 95,483 records from divisions through villages and metropolitan thanas. It excludes the 12 cantonment/forest-range special-area entities because their parent/type model is not yet supported.
+- There is no separate canonical city-corporation or ward entity collection in this release.
 
-1. Requires an operator-supplied archive and the expected 64-character SHA-256.
-2. Verifies the archive digest before starting decompression.
-3. Uses the local zstd executable without a shell.
-4. Streams the tar archive and accepts only regular JSONL/NDJSON members.
-5. Rejects traversal/absolute paths, links, devices, unsupported entries, excessive members, oversized files, expanded data, long lines and record counts.
-6. Writes combined JSONL to a caller-selected existing private directory, never extracting archive paths.
-7. Emits a summary only and makes no network or database calls.
+Separate fact collections include 41,553 rural wards, 3,142 urban wards and 329 paurashavas, alongside census, demographic, health, education, postal and road facts. These facts are not silently converted into canonical locality entities.
 
-Example after obtaining the release asset through an approved source:
+## First-pass data-quality findings
+
+- No duplicate source keys were found in the 95,495 entity records.
+- One duplicate National Portal union code exists: 45393677 is attached to two different union keys and must be reconciled.
+- 576 union entities have no BBS/portal/community code field.
+- 299 unions have no Bengali name.
+- All 8 divisions, 64 zillas, 495 upazilas, 105 metropolitan thanas and 90,049 villages lack a Bengali name in the canonical entity collection.
+- 21 village records point to cantonment/forest-range special-area parents, outside the currently supported locality hierarchy.
+- 14 unresolved union observations and 14,493 National Portal village observations are separate review observations, not verified canonical locality entities. The portal observations are not automatically imported as villages.
+- The source registry's sources.json maps source IDs to publishers and URLs but does not establish source-specific reuse permission. Every normalized source reference therefore remains review_required.
+
+These findings mean the source is not promotion-ready. Missing Bangla names, missing codes, code collisions, special-area relationships, absent ward/city-corporation entities and source terms must be resolved before a complete nationwide hierarchy can be claimed.
+
+## Offline intake and normalization
+
+1. Verify the archive SHA-256 before decompression with scripts/intake-locality-tarzst.py.
+2. Normalize only recognized locality entity records with scripts/normalize-locality-source-jsonl.py. Fact collections and unsupported special-area types are reported as excluded.
+3. Run scripts/validate-locality-jsonl.py on the normalized file. The validator checks immediate-parent links, source-code namespaces, duplicate codes, bilingual names and provenance. A review_required source reference blocks promotion even if the command-line source approval flag is supplied.
+4. Keep all candidate files outside the public document root and preserve source attribution.
+
+Example:
 
     python3 scripts/intake-locality-tarzst.py \
       --archive=/secure/intake/address-bd-data-2026.08.04-jsonl.tar.zst \
       --expected-sha256=a2121917f5303560add8a4d11b404f4b0b8fcb457f926637163441906695308f \
-      --output=/secure/preview/national-localities.jsonl
+      --output=/secure/preview/mixed-source.jsonl
 
-The archive limit is 32 MiB and the expanded JSONL limit is 256 MiB. The output directory must already exist and the output file must not exist. Install the system zstd executable in the isolated runner; do not install or execute archive content.
-
-Then run the existing offline validator:
+    python3 scripts/normalize-locality-source-jsonl.py \
+      --file=/secure/preview/mixed-source.jsonl \
+      --output=/secure/preview/locality-entities.jsonl \
+      --license-status=review_required
 
     python3 scripts/validate-locality-jsonl.py \
-      --file=/secure/preview/national-localities.jsonl
+      --file=/secure/preview/locality-entities.jsonl
 
-The validator's report is a data-quality gate, not a database import authorization. Review source provenance and reuse terms independently. Keep unknown or unlicensed source records at review_required.
+## Preview database and Production gate
 
-## Preview database gate
-
-The current production database preflight is incomplete at the canonical locality schema stage. Migrations 029–033 remain gated/unapplied, and there is no independently verified production backup plus isolated restore evidence. Therefore this phase must not run SQL migrations, insert/update/delete, or write to canonical community_localities.
-
-A later isolated Preview Batch integration must:
-- use a disposable/non-production database or explicitly isolated preview tables;
-- preserve legacy Gauripur records and IDs;
-- retain source publisher, source record key, dataset version, source URL, source-specific license and validation status;
-- reconcile BBS, BGISP, National Portal and source-native identifiers without conflating code systems;
-- report duplicate keys/codes, missing Bengali names, unresolved parents and ambiguous Gauripur matches;
-- never mark uncertain or source-terms-unapproved records as verified;
-- show the resulting batch and counts in Admin only after the preview transaction is complete.
+- No new Admin Preview Batch has been created yet.
+- No national locality records have been imported into Production.
+- Production preflight remains incomplete at the canonical locality schema stage; migrations 029–033 are not confirmed applied.
+- There is no independently verified Production backup plus isolated restore evidence.
+- Therefore no Production migration, DDL, DML, import, or canonical community_localities write is authorized or performed.
+- A later Admin Preview Batch must use a disposable/non-production database or explicitly isolated preview tables; preserve legacy Gauripur IDs; keep source code systems separate; report unresolved relationships and ambiguous matches; and never mark uncertain or unlicensed records as verified.
 
 ## Tests
 
     python3 tests/national-locality-tarzst-intake-test.py
+    python3 tests/national-locality-source-normalizer-test.py
     python3 tests/national-locality-jsonl-validator-test.py
 
-The archive-intake tests cover path traversal rejection and ensure digest mismatch is rejected before decompression. Full archive verification remains pending until the release bytes are available.
+All tests are offline contract tests; they do not connect to a database.
