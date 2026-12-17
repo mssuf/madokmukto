@@ -62,3 +62,12 @@ Historical code presence does not prove the corresponding Production database mi
 - Available local runtime was PHP 8.4 without MySQL or Docker; isolated MySQL migration/runtime tests were not executed. Live routes could not be independently fetched through the available verification channel.
 - Backup/restore evidence was not available for review. Migration 034 remains unapplied to Production; no Production database change was made.
 - Automatic publication and automated RSS/API collection remain disabled pending approved publishing policy, exact authorized source URLs and feed/API permissions.
+
+
+## 2026-12-18 — Founder Knowledge Hub Phase 2C retry
+
+- Added disposable MySQL integration test for Migration 034 fresh apply/replay, unique URL/hash constraints, verified disabled-source reactivation, soft-remove protection and transaction rollback.
+- Added a dedicated MySQL 8.0 integration job to PHP Actions and extended the Founder source-management contract for verification/reactivation behavior.
+- Commits: `aa19ab000e036a370112dd2683b3f786648d3110`, `2404f5208f17528f8938cbdb2c60854fa9b5770c`, `c4535a4570bb3fc3b720557c110c70f3f42ac625`, `072fe2e3ce999b3af65067865f08dbd9081f9ce9`.
+- At checkpoint, PHP Actions run `50152159575` and its Founder MySQL job were queued; HostNin run `50152159626` was pending. No CI or deployment success is claimed.
+- Public web verification could not access the live Founder/Admin routes. No backup/restore evidence was available. Production Migration 034 remains unapplied.
