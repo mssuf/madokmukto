@@ -11,7 +11,7 @@ function locality_allowed_child_types(string $parentType): array {
     // Keep each transition explicit; never expose arbitrary active children.
     $allowed = [
         'division' => ['district'],
-        'district' => ['upazila','thana','metropolitan_thana','city_corporation','municipality'],
+        'district' => ['upazila','city_corporation','municipality'],
         'upazila' => ['union','municipality']
     ];
     return $allowed[$parentType] ?? [];
