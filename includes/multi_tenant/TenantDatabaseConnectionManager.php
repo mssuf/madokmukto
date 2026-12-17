@@ -31,6 +31,7 @@ final class TenantDatabaseConnectionManager
         if ($this->centralHost === '' || !preg_match('/^[A-Za-z0-9_.-]+$/D', $centralDatabaseName)) {
             throw new InvalidArgumentException('Central database identity is invalid.');
         }
+        $profileEndpoints = array();
         foreach ($profiles as $key => $profile) {
             if (!is_string($key) || !preg_match('/^[A-Za-z0-9_.-]{1,100}$/D', $key)
                 || !is_array($profile)) {
@@ -47,6 +48,11 @@ final class TenantDatabaseConnectionManager
                 || !in_array($profile['charset'], array('utf8mb4', 'utf8'), true)) {
                 throw new InvalidArgumentException('Tenant database profile contains an invalid endpoint.');
             }
+            $endpointKey = strtolower((string) $profile['host']) . '|' . (string) $profile['name'];
+            if (isset($profileEndpoints[$endpointKey])) {
+                throw new InvalidArgumentException('Two tenant profile keys must not share one database endpoint.');
+            }
+            $profileEndpoints[$endpointKey] = $key;
         }
     }
 
