@@ -220,6 +220,8 @@ function admin_role_can(string $role, string $permission): bool
         'homepage.content.manage' => ['super_admin', 'admin', 'editor'],
         'homepage.content.approve' => ['super_admin', 'admin'],
         'homepage.content.publish' => ['super_admin', 'admin'],
+        'founder.sources.manage' => ['super_admin', 'admin'],
+        'founder.sources.review' => ['super_admin', 'admin', 'editor', 'reviewer'],
     ];
 
     return isset($grants[$permission]) && in_array($role, $grants[$permission], true);
