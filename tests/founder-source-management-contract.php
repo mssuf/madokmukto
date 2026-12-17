@@ -27,7 +27,7 @@ founder_source_assert(strpos($route, 'source_verify') !== false && strpos($route
 founder_source_assert(strpos($route, "verification_status='verified',status='active'") !== false, 'verification reactivates a disabled source while removed sources remain excluded');
 founder_source_assert(strpos($route, 'item_approve') !== false && strpos($route, 'item_reject') !== false && strpos($route, 'item_correct') !== false && strpos($route, 'item_remove') !== false, 'editorial approve/reject/correct/takedown workflow exists');
 founder_source_assert(strpos($route, 'review_status,created_by') !== false && strpos($route, "NOW(),'pending',:admin") !== false, 'new submitted items enter pending review');
-founder_source_assert(strpos($route, 'স্বয়ংক্রিয়ভাবে প্রকাশ হয়নি') !== false, 'approval does not automatically publish');
+founder_source_assert(strpos($route, 'স্বয়ংক্রিয় প্রকাশ হয়নি') !== false || strpos($route, 'স্বয়ংক্রিয়ভাবে প্রকাশ করা হয়নি') !== false, 'approval does not automatically publish');
 founder_source_assert(strpos($route, 'curl_exec') === false && strpos($route, 'file_get_contents($url') === false, 'no unapproved network fetcher is enabled');
 founder_source_assert(strpos($layout, 'founder-sources.php') !== false, 'Founder Sources appears in Admin navigation');
 founder_source_assert(strpos($migration, 'UNIQUE KEY uq_founder_sources_url') !== false, 'source URL duplicate constraint exists');
