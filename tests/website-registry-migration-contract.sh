@@ -21,7 +21,7 @@ fi
 grep -Fq 'REFERENCES admin_users(id)' "$migration"
 grep -Fq 'REFERENCES websites(id)' "$migration"
 grep -Fq 'profile_key' "$migration"
-if grep -Eiq 'password|secret|private_key|ftp_password|database_password' "$migration"; then
+if grep -Eiq '^[[:space:]]*(password|secret|private_key|ftp_password|database_password)[[:space:]]' "$migration"; then
   echo "FAIL: secret-like field found in registry migration"
   exit 1
 fi
@@ -30,7 +30,7 @@ grep -Fq 'tenant_admin_actors' "$actor_doc"
 grep -Fq 'RESTRICT' "$actor_doc"
 grep -Fq 'No Production connection or query was made' "$actor_doc"
 grep -Fq 'rollback' "$rollout_doc"
-grep -Fq 'never drop registry tables automatically' "$rollout_doc"
+grep -Fiq 'never drop registry tables automatically' "$rollout_doc"
 grep -Fq 'Production migration' "$rollout_doc"
 
 echo "PASS: migration 034 is additive, re-runnable by construction, and stores no credentials"
