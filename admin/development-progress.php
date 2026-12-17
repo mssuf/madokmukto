@@ -40,6 +40,11 @@ $features = [
     ['group' => 'Database & Recovery', 'title' => 'Production migration 029–033 verification', 'detail' => 'Migration state ও schema readiness Production-এ নিশ্চিত নয়; কোনো migration চালানো হয়নি।', 'status' => 'blocked', 'evidence' => 'Read-only preflight/approval required'],
     ['group' => 'QA & Performance', 'title' => 'Responsive browser QA', 'detail' => 'Responsive browser QA workflow ধাপটি approved staging URL না থাকায় skipped; mobile/tablet/desktop browser acceptance এখনো হয়নি।', 'status' => 'pending', 'evidence' => 'CI run 50080233481 — responsive QA job; browser test skipped'],
     ['group' => 'QA & Performance', 'title' => 'Performance / PageSpeed score', 'detail' => 'PageSpeed API credential না থাকায় নির্ভরযোগ্য Lighthouse score পাওয়া যায়নি।', 'status' => 'pending', 'evidence' => 'PageSpeed score unavailable'],
+    ['group' => 'Multi-Tenant Platform', 'title' => 'Phase 1A architecture and schema reuse review', 'detail' => 'Central Admin identity, Website Registry ERD, schema reuse, threat model ও rollout architecture নথিভুক্ত; স্বাধীন review ও merge বাকি।', 'status' => 'review', 'evidence' => 'Draft PR #68 · https://github.com/mssuf/madokmukto/pull/68'],
+    ['group' => 'Multi-Tenant Platform', 'title' => 'Phase 1B Website Registry foundation', 'detail' => 'পাঁচটি Registry table-এর additive migration, read-only resolver ও deny-only website access policy CI-তে পরীক্ষিত; PR এখনো Draft/Unmerged।', 'status' => 'ci', 'evidence' => 'Draft PR #69 · CI run 50120530177 · https://github.com/mssuf/madokmukto/pull/69'],
+    ['group' => 'Multi-Tenant Platform', 'title' => 'Phase 1C tenant actor conversion and isolation', 'detail' => 'Offline tenant schema package, 35 logical actor FK conversion plan, central actor sync, exact-host tenant resolver, cross-tenant isolation এবং recovery tests PHP 7.0/MySQL 5.7/8.0-এ সফল; PR এখনো Draft/Unmerged।', 'status' => 'ci', 'evidence' => 'Draft PR #70 · CI run 50126645491 · https://github.com/mssuf/madokmukto/pull/70'],
+    ['group' => 'Multi-Tenant Platform', 'title' => 'HostNin database and domain isolation verification', 'detail' => 'দ্বিতীয় MySQL database capacity, বাস্তব DNS/SSL, FTP root ও Document Root mapping স্বাধীনভাবে যাচাই হয়নি; যাচাই ছাড়া provisioning নয়।', 'status' => 'blocked', 'evidence' => 'Hosting-side verification pending; no hosting change performed'],
+    ['group' => 'Multi-Tenant Platform', 'title' => 'Development tenant activation', 'detail' => 'onik website-এর আলাদা database, identity marker, content import ও authenticated runtime acceptance বাকি; backup restore ও আলাদা অনুমোদন প্রয়োজন।', 'status' => 'blocked', 'evidence' => 'No tenant activation or Production migration performed'],
 ];
 
 $statusMeta = [
@@ -69,7 +74,7 @@ $groupedFeatures = [];
 foreach ($features as $feature) {
     $groupedFeatures[$feature['group']][] = $feature;
 }
-$lastReviewed = '১৭ ডিসেম্বর ২০২৬';
+$lastReviewed = '১৮ ডিসেম্বর ২০২৬';
 $baselineCommit = 'f3394c5a6ff8e8d14eb36456b45332311cac87e9';
 $deploymentRun = '50082987444';
 
