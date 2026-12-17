@@ -57,3 +57,20 @@ Baseline: `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
 - Main commit `1a691d1c96a6ab72b1ea9e8adb351e1d5fa71a15` was deployed by HostNin run `49527234128`; PHP syntax/integration run `49527234005` passed.
 - Subsequent Production availability/security smoke run `49527446029` passed. The earlier HTTP 401 in run `49527187617` was transient from the available evidence; its infrastructure cause is not known.
 - Latest operator Preflight is 3/4 ready and fails at `canonical locality schema`, reference `3d884d4a2e92`. PR #29 adds read-only stage isolation; CI/review/deployment and a new Production retest are pending.
+
+
+## Multi-tenant platform — verified continuation 2026-12-18
+
+- [x] Re-verify main SHA and PR #68/#69 status before Phase 1C work.
+- [x] Confirm latest PR #68 and PR #69 CI runs completed successfully; note the skipped responsive browser test due to missing approved staging URL.
+- [x] Add offline tenant schema package generator (source schema + migrations 002–033; excludes central auth and registry tables).
+- [x] Add read-only metadata planner for tenant-only Admin actor FK conversion, preserving delete/update rules.
+- [x] Add central-to-tenant actor attribution sync contract without credentials or permissions.
+- [x] Add host registry -> private tenant DB profile connection service and fail-closed isolation checks.
+- [x] Add disposable-database tests and PHP 7.0 / MySQL 5.7 / MySQL 8.0 CI workflow.
+- [ ] Confirm Phase 1C CI jobs all pass and review any failing annotations.
+- [ ] Review PR #68, #69 and Phase 1C PR independently; do not merge without explicit approval.
+- [ ] Obtain read-only Production FK inventory and verify HostNin separate DB capacity and runtime version.
+- [ ] Verify DNS, SSL, FTP root and Document Root mappings for Primary and onik.
+- [ ] Restore-test backup in isolation before requesting any Production DB operation.
+- [ ] Only then prepare a separately approved Development tenant bootstrap; do not activate it automatically.
