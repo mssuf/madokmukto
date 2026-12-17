@@ -28,6 +28,7 @@ $localityOptions = $read('locality-options.php');
 $publicSubmit = $read('community-submit.php');
 $evidence = $read('includes/private_evidence.php');
 $base = $read('database/migrations/007_community_welfare.sql');
+$hierarchy = $read('includes/locality_hierarchy.php');
 $locality = $read('database/migrations/010_locality_provenance.sql');
 
 $checks = [
@@ -43,7 +44,7 @@ $checks = [
     [$route, '$allowedAncestors=$parents[$current[\'locality_type\']]??null;', 'Admin locality parent validation checks every typed ancestor edge'],
     [$route, 'in_array($current[\'locality_type\'],[\'division\',\'union\',\'municipality\'],true)', 'Admin locality ancestry permits only documented root types including legacy roots'],
     [$route, 'অনুমোদিত গভীরতার চেয়ে বেশি', 'Admin locality parent validation fails closed on excessive ancestry depth'],
-    [$adminLocality, "'mouza'=>['union','ward']", 'Admin locality hierarchy keeps mouza as a distinct geographic type'],
+    [$hierarchy, "'mouza' => ['union', 'ward']", 'shared locality hierarchy keeps mouza as a distinct geographic type'],
     [$adminLocality, "option value=\"mouza\">মৌজা", 'Admin locality form can register mouza records'],
     [$publicSections, "item.type==='mouza'", 'public locality picker includes mouza as a distinct place type'],
     [$publicSubmit, "['village','mouza','neighbourhood']", 'public submissions accept village, mouza and mahalla as distinct types'],
@@ -81,6 +82,8 @@ $checks = [
     [$evidence, 'new finfo(FILEINFO_MIME_TYPE)', 'evidence upload MIME is detected from file contents'],
     [$evidence, "hash_file('sha256'", 'evidence file SHA-256 is recorded'],
     [$base, 'CREATE TABLE IF NOT EXISTS community_localities', 'locality schema exists'],
+    [$hierarchy, "'thana' => ['district']", 'shared hierarchy supports district-to-thana relationship'],
+    [$hierarchy, "'metropolitan_thana' => ['city_corporation']", 'shared hierarchy supports city-corporation-to-metropolitan-thana relationship'],
     [$base, 'CREATE TABLE IF NOT EXISTS household_support_cases', 'household case schema exists'],
     [$base, 'CREATE TABLE IF NOT EXISTS community_support_records', 'support record schema exists'],
     [$base, 'CREATE TABLE IF NOT EXISTS development_issues', 'development issue schema exists'],
