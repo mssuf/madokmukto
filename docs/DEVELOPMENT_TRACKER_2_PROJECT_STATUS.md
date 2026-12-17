@@ -8,7 +8,7 @@
 **Phase 1 architecture branch:** `docs/development-tracker-2-phase1-architecture-main`  
 **Phase 1 architecture content commit:** `44774c4a9eac4571291ad51de58ac75a8a3b8cf4`  
 **Phase 1 architecture PR:** #64 (Open/Draft/Not merged), base `main` at `bf7ab215058b40908d2b0bef0688f8ec47e81f41`, head `19b36cb9eb4f4e3e0c4f06928bf71e32abde5711`.  
-**Phase 1 review PR:** #65 (Open/Draft/Not merged), base `docs/development-tracker-2-phase1-architecture-main` at `19b36cb9eb4f4e3e0c4f06928bf71e32abde5711`, head `docs/development-tracker-2-phase1-review-continuation06` at `2c633eb40c1ecd1b821d612775f1ec033fad4147`.
+**Phase 1 review PR:** #65 (Open/Draft/Not merged), base `docs/development-tracker-2-phase1-architecture-main` at `19b36cb9eb4f4e3e0c4f06928bf71e32abde5711`, head `docs/development-tracker-2-phase1-review-continuation06` at `b2603fdfba7ea5d438ad9a81331af4dc6b842e9f`.
 
 ## Current phase
 
@@ -23,7 +23,7 @@ Preserve the working `admin/development-progress.php` route, menu entry and `dev
 - Phase 0 audit commit workflow run `50095225799`: completed successfully; 26/26 jobs succeeded at the latest verification on 2026-12-17.
 - PR #63 remains open/draft/unmerged. Its head is `bf2c06a41fac19a49a6fc70a7c927359dc8180cf`; base is `bf7ab215058b40908d2b0bef0688f8ec47e81f41`.
 - The 26 successful jobs include PHP syntax/contracts and isolated MySQL/runtime jobs. The Production responsive browser QA job skipped actual browser execution because an approved staging URL was not configured; this is not a successful live browser acceptance.
-- Phase 1 architecture is represented by Open/Draft PR #64 (8 files, 500 additions) with run `50096614897` successful 26/26; its actual responsive browser execution steps were skipped. Stacked review PR #65 is Open/Draft, changes 12 files (+423/−0), and has no workflow run because the workflow event filters target `main` while PR #65 targets the Phase 1 branch.
+- Phase 1 architecture is represented by Open/Draft PR #64 (8 files, 500 additions) with run `50096614897` successful 26/26; its actual responsive browser execution steps were skipped. Stacked review PR #65 is Open/Draft, changes 12 files (+428/−5), and has no workflow run because the workflow event filters target `main` while PR #65 targets the Phase 1 branch.
 - HostNin deployment run `50088974462`: success for main SHA `bf7ab215...`.
 - Production availability/security smoke `50089173094`: success for the same main SHA.
 - Scheduled SEO audit `50089172869`: failed at homepage HTTP 403; a separate smoke job shortly before received HTTP 200. Root cause is not established.
@@ -45,7 +45,7 @@ No authenticated Production database inventory is available in this evidence set
 
 ## Next actions
 
-1. Retry Phase 1 PR creation through a functioning GitHub PR endpoint; verify the PR head/base SHA and all checks.
+1. Resolve the PR #65 CI trigger gap through an approved validation path; verify the exact head/base SHA and do not treat missing workflow runs as a pass.
 2. Review the ERD/schema reuse matrix against migrations and an approved read-only Production inventory.
 3. Approve the Admin route/permission matrix, lifecycle transitions, evidence freshness policy, security plan and acceptance matrix.
 4. Reconcile the six top-level continuity documents against the same verified baseline.
@@ -68,7 +68,7 @@ No authenticated Production database inventory is available in this evidence set
 
 ## Superseding status correction — 2026-12-17
 
-This section supersedes the earlier paragraph in this file stating that Phase 1 PR creation failed and no PR existed. Phase 1 PR #64 was subsequently created successfully: https://github.com/mssuf/madokmukto/pull/64. It is Open/Draft/Not merged, base main SHA `bf7ab215058b40908d2b0bef0688f8ec47e81f41`, head `19b36cb9eb4f4e3e0c4f06928bf71e32abde5711`. Workflow run `50096614897` completed 26/26 jobs successfully. Its responsive browser QA step skipped actual Playwright/browser execution due to missing approved staging URL; browser acceptance is not run. The continuation review branch is `docs/development-tracker-2-phase1-review-continuation06`; it contains 12 commits ahead of the Phase 1 architecture branch and has not been merged.
+This section supersedes the earlier paragraph in this file stating that Phase 1 PR creation failed and no PR existed. Phase 1 PR #64 was subsequently created successfully: https://github.com/mssuf/madokmukto/pull/64. It is Open/Draft/Not merged, base main SHA `bf7ab215058b40908d2b0bef0688f8ec47e81f41`, head `19b36cb9eb4f4e3e0c4f06928bf71e32abde5711`. Workflow run `50096614897` completed 26/26 jobs successfully. Its responsive browser QA step skipped actual Playwright/browser execution due to missing approved staging URL; browser acceptance is not run. The continuation review branch is `docs/development-tracker-2-phase1-review-continuation06`; it contains 14 commits ahead of the Phase 1 architecture branch and has not been merged.
 
 
 ## Continuation 07 — verified correction
