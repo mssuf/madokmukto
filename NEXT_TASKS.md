@@ -95,3 +95,13 @@ Baseline: `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
 - [ ] Verify HostNin second DB capacity, actual DNS/SSL/Document Root/FTP mappings and live read-only FK inventory.
 - [ ] Restore-test backups in isolation.
 - [ ] Only then prepare a separately approved Development tenant bootstrap and activation.
+
+
+## Admin Development Progress Dashboard — Phase 1C update
+
+- [x] Add Phase 1A/1B/1C milestones and PR evidence.
+- [x] Distinguish CI-tested from Production-verified work.
+- [x] Mark HostNin isolation verification and tenant activation as blocked until independently verified.
+- [x] Pass PHP 7.0 lint and dashboard contract in workflow run 50127262439.
+- [ ] Review and merge PR #70 only after the PR dependency chain and hosting/backup gates are approved.
+- [ ] Deploy the dashboard update only through the approved Production release process.
