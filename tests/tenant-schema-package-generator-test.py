@@ -20,15 +20,15 @@ with tempfile.TemporaryDirectory(prefix="tenant-schema-test-") as temp:
     sql = (out / "tenant-schema.sql").read_text(encoding="utf-8")
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
 
-    if re.search(r"CREATE\\s+TABLE(?:\\s+IF\\s+NOT\\s+EXISTS)?\\s+`?admin_users`?", sql, re.I):
+    if re.search(r"CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+`?admin_users`?", sql, re.I):
         raise SystemExit("Central admin_users table leaked into tenant package.")
-    if re.search(r"CREATE\\s+TABLE(?:\\s+IF\\s+NOT\\s+EXISTS)?\\s+`?admin_login_limits`?", sql, re.I):
+    if re.search(r"CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+`?admin_login_limits`?", sql, re.I):
         raise SystemExit("Central login-limit table leaked into tenant package.")
-    if re.search(r"REFERENCES\\s+`?admin_users`?\\s*\\(", sql, re.I):
+    if re.search(r"REFERENCES\s+`?admin_users`?\s*\(", sql, re.I):
         raise SystemExit("Unconverted central actor FK remains.")
     if "CREATE TABLE IF NOT EXISTS tenant_admin_actors" not in sql:
         raise SystemExit("Tenant actor reference table missing.")
-    if re.search(r"CREATE\\s+TABLE(?:\\s+IF\\s+NOT\\s+EXISTS)?\\s+`?websites`?", sql, re.I):
+    if re.search(r"CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+`?websites`?", sql, re.I):
         raise SystemExit("Central website registry leaked into tenant schema.")
     if manifest["actor_foreign_keys_rewritten"] < 35:
         raise SystemExit("Expected at least 35 actor FK rewrites.")
