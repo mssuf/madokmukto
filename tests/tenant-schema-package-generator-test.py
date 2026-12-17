@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory(prefix="tenant-schema-test-") as temp:
         raise SystemExit("Central login-limit table leaked into tenant package.")
     if re.search(r"REFERENCES\s+`?admin_users`?\s*\(", sql, re.I):
         raise SystemExit("Unconverted central actor FK remains.")
-    if "CREATE TABLE IF NOT EXISTS tenant_admin_actors" not in sql:
+    if "CREATE TABLE IF NOT EXISTS tenant_database_identity" not in sql:\n        raise SystemExit("Tenant identity marker table missing.")\n    if "CREATE TABLE IF NOT EXISTS tenant_admin_actors" not in sql:
         raise SystemExit("Tenant actor reference table missing.")
     if re.search(r"CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+`?websites`?", sql, re.I):
         raise SystemExit("Central website registry leaked into tenant schema.")
