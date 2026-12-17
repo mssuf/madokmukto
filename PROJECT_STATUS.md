@@ -65,7 +65,7 @@ Follow the repository's Master Development Command: inspect before changing, pre
 ## 2026-12-18 — Phase 1C implementation and CI verified
 
 - Phase 1C implementation is preserved on branch feat/multi-tenant-phase1c-actor-isolation; Draft PR #70 targets the Phase 1B branch (PR #69), which in turn depends on Phase 1A PR #68.
-- Workflow run 50126645491 completed successfully: PHP 7.0 checks, package generation, SQLite tenant isolation and Admin authorization tests, full tenant schema import on disposable MySQL 5.7 and 8.0, actor FK conversion, partial recovery, replay, actor sync and guarded auth-table retirement.
+- Workflow run 50127569690 completed successfully: PHP 7.0 checks, package generation, SQLite tenant isolation and Admin authorization tests, full tenant schema import on disposable MySQL 5.7 and 8.0, actor FK conversion, partial recovery, replay, actor sync and guarded auth-table retirement.
 - Source generator rewrites 36 FK references (the source inventory has 35 logical actor constraints because one gallery definition is represented in both base schema and migration sources) and preserves 28 tenant-internal FK references in the package.
 - PR #68, #69 and #70 remain Draft/Open/Unmerged. Main remains bf7ab215058b40908d2b0bef0688f8ec47e81f41.
 - No Production database connection/migration/data change, RBAC change, hosting configuration change, tenant activation, merge or deployment was performed.
@@ -78,3 +78,14 @@ Follow the repository's Master Development Command: inspect before changing, pre
 - The dashboard marks CI-tested work as CI-tested, not Production verified; Hosting readiness and tenant activation remain blocked.
 - PHP 7.0 lint and the dashboard contract passed in PR workflow run 50127262439.
 - This dashboard change is in Draft PR #70 only; it has not been deployed to Production.
+
+ 
+## 2026-12-18 — Phase 1D hosting readiness preflight
+
+- Current main commit search still reports bf7ab215058b40908d2b0bef0688f8ec47e81f41.
+- PR #68, #69 and #70 were found Open and Draft; none was merged.
+- Latest fetched Phase 1C pull_request workflow run 50127569690 completed successfully with all three jobs (PHP 7.0/package/isolation, disposable MySQL 8.0, disposable MySQL 5.7).
+- Phase 1D branch feat/multi-tenant-phase1d-hosting-preflight adds the deployment target guard, read-only schema/FK inventory SQL, non-mutating bootstrap preview, readiness reports and Admin Dashboard status rows.
+- HostNin evidence is not available in this session. Primary and onik Document Root values remain USER-SUPPLIED; DNS/SSL/FTP mapping and MySQL/database capacity remain NOT VERIFIED/BLOCKED.
+- No actual Production backup archive/checksum/isolated restore proof was supplied; backup/restore remains BLOCKED.
+- No Production database connection/migration/data change, RBAC change, hosting configuration change, database creation, marker insertion, tenant activation, deployment or PR merge occurred.
