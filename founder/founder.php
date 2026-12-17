@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/includes/site_settings.php';
 require_once dirname(__DIR__) . '/includes/site_menu.php';
+require_once __DIR__ . '/includes/seo.php';
+$founderProfile = require __DIR__ . '/includes/profile-data.php';
 
 $settings = madokmukto_public_site_settings();
 if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -23,7 +25,7 @@ function founder_e(string $value): string
 $bn = $lang === 'bn';
 $headerMenu = madokmukto_site_menu_items('header');
 $footerMenu = madokmukto_site_menu_items('footer');
-$canonical = 'https://madokmuktofoundation.com/founder/founder.php';
+$canonical = $founderProfile['profile_url'];
 $title = $bn ? 'প্রতিষ্ঠাতা | অনিক আহমেদ মানিক | মাদকমুক্ত ফাউন্ডেশন' : 'Founder | Anik Ahmed Manik | Madokmukto Foundation';
 $description = $bn
     ? 'মাদকমুক্ত ফাউন্ডেশনের প্রতিষ্ঠাতা অনিক আহমেদ মানিক এবং ২০১৫ সাল থেকে এগিয়ে চলা সংগঠনের সামাজিক লক্ষ্য ও অঙ্গীকার সম্পর্কে জানুন।'
@@ -50,70 +52,12 @@ $office = (string) $settings['address_bn'];
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/css/style.css?v=20261214-brand2">
-<link rel="stylesheet" href="assets/css/ui-modernization.css?v=20261214-homepage-v1">
-<link rel="stylesheet" href="assets/css/layout-fix.css?v=20261213-sticky1">
+<link rel="stylesheet" href="/assets/css/ui-modernization.css?v=20261214-homepage-v1">
+<link rel="stylesheet" href="/assets/css/layout-fix.css?v=20261213-sticky1">
+<link rel="stylesheet" href="/founder/assets/css/founder.css?v=20261218-1">
 <title><?= founder_e($title) ?></title>
-<script type="application/ld+json"><?= json_encode([
-    '@context' => 'https://schema.org',
-    '@type' => 'Person',
-    'name' => 'অনিক আহমেদ মানিক',
-    'jobTitle' => 'প্রতিষ্ঠাতা',
-    'worksFor' => ['@type' => 'NGO', 'name' => $siteName, 'url' => 'https://madokmuktofoundation.com/'],
-    'url' => $canonical,
-    'description' => $description
-], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?></script>
-<style>
-:root{--fp-ink:#102f2a;--fp-muted:#61736d;--fp-green:#08764d;--fp-lime:#c9ef78;--fp-line:#e2ece6;--fp-paper:#f5f8f4}
-.founder-page{color:var(--fp-ink);font-family:'Hind Siliguri',sans-serif}
-.founder-page .container{width:min(1160px,calc(100% - 40px));margin-inline:auto}
-.fp-hero{position:relative;overflow:hidden;padding:76px 0 82px;background:radial-gradient(ellipse at 85% 15%,rgba(201,239,120,.18),transparent 34%),radial-gradient(ellipse at 8% 90%,rgba(25,156,105,.2),transparent 35%),linear-gradient(125deg,#082d31 0%,#0b4c3c 58%,#08734b 100%);color:#fff}
-.fp-hero:after{content:"";position:absolute;width:390px;height:390px;border:1px solid rgba(255,255,255,.12);border-radius:50%;right:-130px;bottom:-245px;box-shadow:0 0 0 42px rgba(255,255,255,.025),0 0 0 84px rgba(255,255,255,.02)}
-.fp-hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(250px,.65fr);gap:54px;align-items:center}
-.fp-eyebrow{display:inline-flex;align-items:center;gap:10px;padding:8px 14px;border:1px solid rgba(255,255,255,.25);border-radius:30px;color:#e4f7d0;font-size:.94rem;font-weight:600;letter-spacing:.02em}
-.fp-eyebrow:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--fp-lime);box-shadow:0 0 0 5px rgba(201,239,120,.13)}
-.fp-hero h1{margin:20px 0 7px;color:#fff;font-size:clamp(2.45rem,6vw,4.65rem);line-height:1.13;font-weight:700;letter-spacing:-.035em}
-.fp-role{font-size:1.15rem;color:#d7f1df;font-weight:600;margin:0 0 20px}
-.fp-lead{max-width:690px;color:rgba(255,255,255,.86);font-size:1.12rem;line-height:1.95;margin:0}
-.fp-tags{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
-.fp-tag{padding:8px 13px;border-radius:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);font-size:.9rem;color:#f1f8f2}
-.fp-emblem{width:min(100%,290px);aspect-ratio:1;margin:auto;display:grid;place-items:center;position:relative;border-radius:42% 58% 52% 48%/48% 42% 58% 52%;background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.045));border:1px solid rgba(255,255,255,.3);box-shadow:0 28px 80px rgba(0,0,0,.2),inset 0 0 40px rgba(255,255,255,.06)}
-.fp-emblem:before,.fp-emblem:after{content:"";position:absolute;inset:17px;border:1px solid rgba(201,239,120,.42);border-radius:inherit;transform:rotate(24deg)}
-.fp-emblem:after{inset:34px;transform:rotate(-22deg);border-color:rgba(255,255,255,.2)}
-.fp-monogram{position:relative;z-index:1;text-align:center;color:#fff;font-size:3.7rem;font-weight:700;line-height:1.15}
-.fp-monogram small{display:block;margin-top:12px;font:700 .7rem Manrope,sans-serif;letter-spacing:.25em;color:#d6efb5}
-.fp-intro{padding:76px 0 30px}
-.fp-section-kicker{color:var(--fp-green);font-size:.88rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
-.fp-section-title{font-size:clamp(1.8rem,3.5vw,2.65rem);line-height:1.3;margin:8px 0 16px;color:var(--fp-ink);font-weight:700}
-.fp-intro-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:48px;align-items:start}
-.fp-copy{font-size:1.08rem;line-height:2;color:#536760}
-.fp-copy p{margin:0 0 15px}
-.fp-quote{margin:10px 0 0;padding:27px 28px;border-left:4px solid #8fc94b;border-radius:0 18px 18px 0;background:#eef6e9;color:#244b39;font-size:1.18rem;line-height:1.85;font-weight:600}
-.fp-quote small{display:block;margin-top:12px;color:#64806d;font-size:.86rem;font-weight:500}
-.fp-values{padding:50px 0 78px;background:var(--fp-paper)}
-.fp-section-head{text-align:center;max-width:720px;margin:0 auto 34px}
-.fp-section-head p{color:var(--fp-muted);font-size:1.03rem;line-height:1.8;margin:0}
-.fp-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-.fp-card{padding:27px 25px;border:1px solid var(--fp-line);border-radius:18px;background:#fff;box-shadow:0 12px 34px rgba(20,57,41,.045)}
-.fp-card-icon{width:45px;height:45px;display:grid;place-items:center;border-radius:13px;background:#eaf5e9;color:#08764d;font-size:1.35rem;font-weight:700}
-.fp-card h3{font-size:1.18rem;margin:17px 0 8px;color:var(--fp-ink)}
-.fp-card p{margin:0;color:var(--fp-muted);line-height:1.8}
-.fp-journey{padding:76px 0}
-.fp-journey-panel{display:grid;grid-template-columns:.72fr 1.28fr;gap:42px;align-items:center;padding:38px;border-radius:24px;background:linear-gradient(125deg,#0a3934,#0d6146);color:#fff}
-.fp-year{font:800 clamp(3.5rem,8vw,6rem) Manrope,sans-serif;letter-spacing:-.07em;color:var(--fp-lime);line-height:1}
-.fp-year-label{margin-top:12px;color:#d5e9dc;font-weight:600}
-.fp-journey-panel h2{color:#fff;font-size:1.7rem;margin:0 0 12px}
-.fp-journey-panel p{color:rgba(255,255,255,.82);line-height:1.95;margin:0}
-.fp-facts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
-.fp-fact{padding:8px 12px;border:1px solid rgba(255,255,255,.2);border-radius:8px;color:#eff8f0;font-size:.9rem}
-.fp-cta{padding:0 0 76px}
-.fp-cta-inner{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:30px 34px;border:1px solid var(--fp-line);border-radius:20px;background:#fff}
-.fp-cta h2{font-size:1.45rem;margin:0 0 5px;color:var(--fp-ink)}
-.fp-cta p{margin:0;color:var(--fp-muted)}
-.fp-button{display:inline-flex;align-items:center;gap:10px;padding:13px 21px;border-radius:999px;background:#08764d;color:#fff!important;text-decoration:none;font-weight:700;white-space:nowrap;transition:transform .2s,background .2s}
-.fp-button:hover{background:#075e3e;transform:translateY(-2px)}
-@media(max-width:800px){.fp-hero{padding:56px 0 62px}.fp-hero-grid,.fp-intro-grid,.fp-journey-panel{grid-template-columns:1fr}.fp-emblem{width:190px;grid-row:1}.fp-cards{grid-template-columns:1fr 1fr}.fp-journey-panel{padding:28px;gap:24px}}
-@media(max-width:560px){.founder-page .container{width:min(100% - 30px,1160px)}.fp-hero h1{font-size:2.55rem}.fp-intro{padding:52px 0 24px}.fp-values,.fp-journey{padding:52px 0}.fp-cards{grid-template-columns:1fr}.fp-cta-inner{align-items:flex-start;flex-direction:column;padding:24px}.fp-cta{padding-bottom:52px}.fp-quote{padding:21px}.fp-emblem{width:155px}.fp-monogram{font-size:3rem}}
-</style>
+<script type="application/ld+json"><?= founder_schema_json($founderProfile, $description, $lang) ?></script>
+
 </head>
 <body class="founder-page">
 <a class="skip-link" href="#main-content"><?= $bn ? 'মূল কনটেন্টে যান' : 'Skip to content' ?></a>
@@ -166,4 +110,5 @@ $office = (string) $settings['address_bn'];
 </main>
 <footer class="site-footer"><div class="container footer-main"><div class="footer-about"><a class="footer-brand" href="/"><?= founder_e($siteName) ?></a><p><?= $bn ? 'অরাজনৈতিক, স্বেচ্ছাসেবী ও সামাজিক উন্নয়নমূলক সংগঠন।' : 'A non-political, voluntary and social development organization.' ?></p></div><div class="footer-nav"><strong><?= $bn ? 'দ্রুত লিংক' : 'Quick links' ?></strong><?php foreach ($footerMenu as $item): ?><a href="<?= founder_e((string)$item['href']) ?>"><?= founder_e((string)($bn ? $item['label_bn'] : $item['label_en'])) ?></a><?php endforeach; ?><a href="/founder/founder.php"><?= $bn ? 'প্রতিষ্ঠাতা পরিচিতি' : 'Founder profile' ?></a></div><div class="footer-contact"><strong><?= $bn ? 'যোগাযোগ' : 'Contact' ?></strong><span><?= founder_e($office) ?></span><a href="contact.php"><?= $bn ? 'যোগাযোগ ফর্ম' : 'Contact form' ?></a></div></div><div class="container footer-bottom"><p>© <?= date('Y') ?> <?= founder_e($siteName) ?>।</p><a href="#main-content"><?= $bn ? 'উপরে ফিরে যান ↑' : 'Back to top ↑' ?></a></div></footer>
 <script src="/assets/js/main.js"></script>
+<script src="/founder/assets/js/founder.js?v=20261218-1" defer></script>
 </body></html>
