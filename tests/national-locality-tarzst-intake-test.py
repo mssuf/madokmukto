@@ -90,9 +90,9 @@ class LocalityTarZstIntakeTests(unittest.TestCase):
     def test_empty_jsonl_member_is_skipped_when_other_members_have_records(self):
         tar_buffer = io.BytesIO()
         members = {
-            "review/empty.jsonl": b"\\n",
-            "entities/first.jsonl": b'{\"id\":1}\\n',
-            "entities/second.ndjson": b'{\"id\":2}',
+            "review/empty.jsonl": b"\n",
+            "entities/first.jsonl": b'{"id":1}\n',
+            "entities/second.ndjson": b'{"id":2}',
         }
         with tarfile.open(fileobj=tar_buffer, mode="w") as archive_tar:
             for name, payload in members.items():
@@ -111,7 +111,8 @@ class LocalityTarZstIntakeTests(unittest.TestCase):
                 result = MODULE.intake(archive, digest, output)
             self.assertEqual(result["record_count"], 2)
             self.assertEqual(result["jsonl_members"], 2)
-            self.assertEqual(output.read_bytes(), b'{\"id\":1}\\n{\"id\":2}\\n')
+            self.assertEqual(output.read_bytes(), b'{"id":1}\n{"id":2}\n')
+
 
 if __name__ == "__main__":
     unittest.main()
