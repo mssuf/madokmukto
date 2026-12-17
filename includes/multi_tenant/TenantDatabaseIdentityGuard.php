@@ -7,7 +7,7 @@ declare(strict_types=1);
  */
 final class TenantDatabaseIdentityGuard
 {
-    public static function assertTenant(PDO $pdo, string $expectedWebsiteCode): void
+    public static function assertTenant(PDO $pdo, string $expectedWebsiteCode)
     {
         $expectedWebsiteCode = strtolower(trim($expectedWebsiteCode));
         if ($expectedWebsiteCode === '' || $expectedWebsiteCode === 'primary'
