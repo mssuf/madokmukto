@@ -21,9 +21,11 @@ on:
       - 'privacy.php'
       - 'terms.php'
       - 'sitemap.php'
+      - 'founder/**'
       - 'robots.txt'
       - 'assets/**'
       - 'tests/seo-*.sh'
+      - 'tests/founder-profile-contract.php'
       - '.github/workflows/seo-health.yml'
 
 permissions:
