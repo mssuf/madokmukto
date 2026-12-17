@@ -74,26 +74,24 @@ The following ERD is conceptual and intentionally separates Tracker planning rec
 
 ```mermaid
 erDiagram
-  ADMIN_USERS ||--o{ TRACKER_MODULES : owns
+  ADMIN_USERS ||--o{ TRACKER_MODULES : owner_reference
   TRACKER_MODULES ||--o{ TRACKER_FEATURES : groups
   TRACKER_FEATURES ||--o{ TRACKER_TASKS : contains
-  TRACKER_FEATURES ||--o{ TRACKER_DEPENDENCIES : depends_on
-  TRACKER_TASKS ||--o{ TRACKER_DEPENDENCIES : depends_on
-  TRACKER_FEATURES ||--o{ TRACKER_STATUS_HISTORY : records
-  TRACKER_TASKS ||--o{ TRACKER_STATUS_HISTORY : records
-  TRACKER_FEATURES ||--o{ TRACKER_EVIDENCE : supports
-  TRACKER_TASKS ||--o{ TRACKER_EVIDENCE : supports
-  TRACKER_FEATURES ||--o{ TRACKER_APPROVALS : reviewed_by
-  TRACKER_EVIDENCE ||--o{ TRACKER_APPROVALS : evaluated
-  TRACKER_INTEGRATIONS ||--o{ TRACKER_EVIDENCE : observes
-  TRACKER_RELEASES ||--o{ TRACKER_DEPLOYMENTS : deployed_as
-  TRACKER_RELEASES ||--o{ TRACKER_TEST_RUNS : tested_as
-  ADMIN_USERS ||--o{ TRACKER_STATUS_HISTORY : actor
-  ADMIN_USERS ||--o{ TRACKER_APPROVALS : actor
-  DEVELOPMENT_ISSUES }o--o{ TRACKER_FEATURES : linked_reference
-  AUDIT_LOGS ||--o{ TRACKER_FEATURES : audited_by_existing_writer
-  BACKUP_OPERATIONS ||--o{ TRACKER_EVIDENCE : referenced_metadata_only
-  SCHEMA_MIGRATIONS ||--o{ TRACKER_EVIDENCE : referenced_read_only
+  TRACKER_FEATURES ||--o{ TRACKER_ISSUE_LINKS : linked_feature
+  DEVELOPMENT_ISSUES ||--o{ TRACKER_ISSUE_LINKS : linked_issue
+  TRACKER_FEATURES ||--o{ TRACKER_DEPENDENCIES : polymorphic_endpoint
+  TRACKER_TASKS ||--o{ TRACKER_DEPENDENCIES : polymorphic_endpoint
+  TRACKER_FEATURES ||--o{ TRACKER_STATUS_HISTORY : polymorphic_target
+  TRACKER_TASKS ||--o{ TRACKER_STATUS_HISTORY : polymorphic_target
+  TRACKER_FEATURES ||--o{ TRACKER_EVIDENCE : polymorphic_target
+  TRACKER_TASKS ||--o{ TRACKER_EVIDENCE : polymorphic_target
+  TRACKER_FEATURES ||--o{ TRACKER_APPROVALS : polymorphic_target
+  TRACKER_TASKS ||--o{ TRACKER_APPROVALS : polymorphic_target
+  TRACKER_INTEGRATIONS ||--o{ TRACKER_EVIDENCE : source_reference
+  TRACKER_RELEASES ||--o{ TRACKER_DEPLOYMENTS : release_reference
+  TRACKER_RELEASES ||--o{ TRACKER_TEST_RUNS : tested_release
+  ADMIN_USERS ||--o{ TRACKER_STATUS_HISTORY : actor_reference
+  ADMIN_USERS ||--o{ TRACKER_APPROVALS : actor_reference
 ```
 
 Legend: TRACKER_* entities are proposed candidates only. DEVELOPMENT_ISSUES, AUDIT_LOGS, BACKUP_OPERATIONS and SCHEMA_MIGRATIONS are existing domains to reference/reuse; the diagram does not create parallel versions. The exact foreign-key columns and cardinalities must be reconciled against full DDL before any migration.
@@ -149,3 +147,31 @@ No canonical existing universal Module/Feature/Task/Approval/evidence-provider r
 - Existing issue/audit/backup/migration semantic reuse: source-level confirmed with boundaries above.
 - Physical FK cardinalities, exact key types, deletion behavior and polymorphic reference implementation: **NOT APPROVED / NOT IMPLEMENTABLE YET**.
 - Production inventory: **NOT VERIFIED**.
+
+
+## 9. Continuation 08 — migration relationship and ERD source validation
+
+The repository migration directory contains migrations 002–033 (32 migration files; no migration 001 in this directory). The following source-level relationships were checked directly:
+
+| Source | Confirmed table / column relationship | Meaning |
+|---|---|---|
+| 007 | `community_localities.parent_id → community_localities.id` | Self-referencing locality hierarchy; ON DELETE SET NULL |
+| 007 | `household_support_cases.locality_id → community_localities.id` | Household locality; SET NULL |
+| 007 | `community_support_records.household_case_id → household_support_cases.id` | Support record belongs to case; CASCADE |
+| 007 | `development_issues.locality_id → community_localities.id` | Issue locality; SET NULL |
+| 013–016 | `development_issue_id → development_issues.id` | Issue history/progress/inspection/evidence; CASCADE |
+| 013–016 | actor columns → `admin_users.id` | Actor references; SET NULL |
+| 019 | `audit_log_chain.audit_log_id → audit_logs.id` | Hash-chain metadata; CASCADE; canonical audit log remains `audit_logs` |
+| 028 | `backup_restore_tests.backup_id → backup_operations.id` | Restore test metadata; RESTRICT |
+| 030 | `locality_import_candidates.batch_id → locality_import_batches.id` | Preview candidates belong to batch; CASCADE |
+| 032–033 | `visitor_event_sources.event_id` and `visitor_event_locations.event_id → visitor_events.id` | One-to-one event attribution/location extension; CASCADE |
+
+Migration 029/031 extend the existing `community_localities` locality type/source-code model; they do not establish a separate national locality master table. Migration 030's preview candidates remain separate from canonical `community_localities` until an approved import workflow. Migrations 032/033 extend analytics through separate event-keyed tables and do not store visitor IP addresses in the location table.
+
+### ERD corrections and limits
+
+- Removed misleading direct parent-child lines from `AUDIT_LOGS`, `BACKUP_OPERATIONS` and `SCHEMA_MIGRATIONS` to Tracker records. Those are provenance references / generic entity references, not verified direct foreign keys.
+- Added an explicit conceptual issue-link association to show a many-to-many association without duplicating the issue register. The proposed link-table name is a design candidate, not an existing table.
+- Dependency, status-history, evidence and approval targets may be polymorphic. The diagram shows conceptual associations only; the physical model must define typed references or separate link tables and enforce referential integrity.
+- All existing foreign keys listed above are source-verified repository DDL relationships. They do not prove that these migrations have been applied in Production.
+- Physical Tracker PK/FK types, cardinalities and deletion behavior remain **NOT APPROVED**. No DDL or migration was created.
