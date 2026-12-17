@@ -136,3 +136,10 @@ Stale evidence is visible as Stale/Unknown. A failure remains a failure until a 
 - Approval must bind to exact scope/version/commit and evidence digest. Any change to those values invalidates the approval and requires resubmission.
 - The approver must not be the requester, author, implementer or sole committer of the same change for Production acceptance/security-sensitive decisions. If the project has insufficient independent approvers, the state remains Pending Approval; do not weaken separation of duties.
 - A verifier must be authorized for the environment and evidence type. Expired or superseded evidence immediately blocks transition to Production Verified.
+
+
+## 12. Evidence revocation contract — Continuation 08
+
+Evidence is never silently deleted or edited to hide a previous result. Revocation is an append-only governance event containing evidence ID, revocation reason, actor, UTC timestamp, affected scope/version, decision reference and safe audit reference. Allowed reasons include incorrect source/provenance, compromised source identity, invalid signature, wrong commit/environment binding, materially inaccurate result, or authorized withdrawal.
+
+A revoked item remains visible in history with status `Revoked`, cannot satisfy any current lifecycle gate, and immediately invalidates approvals/Production verification that relied on it. A replacement evidence item must be captured independently and linked as a successor; revocation does not automatically convert a failure to success. Revocation requires an authorized evidence-governance permission and independent review for Production/security evidence. No new permission is registered by this specification.
