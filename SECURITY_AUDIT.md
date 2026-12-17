@@ -52,3 +52,13 @@ No production credentials or private database identifiers should be committed to
 - Main commit `1a691d1c96a6ab72b1ea9e8adb351e1d5fa71a15` was deployed by HostNin run `49527234128`; PHP syntax/integration run `49527234005` passed.
 - Subsequent Production availability/security smoke run `49527446029` passed. The earlier HTTP 401 in run `49527187617` was transient from the available evidence; its infrastructure cause is not known.
 - Latest operator Preflight is 3/4 ready and fails at `canonical locality schema`, reference `3d884d4a2e92`. PR #29 adds read-only stage isolation; CI/review/deployment and a new Production retest are pending.
+
+
+## Red Team — Central National Locality System (2026-12-17)
+
+- Static review of main commit 763fbfb13daf26ac23fd338beff814a36725598c found the central location system is not yet ready for security approval.
+- High-severity integrity findings: the public places endpoint traverses descendants without validating every typed parent edge; Admin locality creation validates immediate parent types but not the complete ancestry/cycle constraints.
+- The public picker still uses a legacy root-search/fallback path and is not the same six-level reusable component requested for Public and Admin.
+- Medium findings: 1,000-row truncation has no pagination contract; Public API and Admin use separate hierarchy contracts; current source-string tests do not prove hostile hierarchy/runtime behavior.
+- Full details and remediation gates: docs/RED_TEAM_CENTRAL_LOCALITY_AUDIT_2026-12-17.md.
+- No Production DB mutation, import, migration or deployment was performed. Production schema/backup state remains unverified. Red Team status: NOT PASSED pending remediation and CI/runtime acceptance.
