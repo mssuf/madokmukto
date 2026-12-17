@@ -48,7 +48,7 @@
 | migration 028 | fk_backup_operations_admin | backup_operations.created_by | SET NULL |
 | migration 028 | fk_backup_restore_tests_admin | backup_restore_tests.tested_by | SET NULL |
 
-**Count:** 36 actor foreign-key constraints found in the inspected base schema and migrations (including the gallery definition represented in both the base schema and migration 002 as one logical constraint). This is a source inventory, not a claim that all migrations have been applied on Production.
+**Count:** 35 actor foreign-key constraints found in the inspected base schema and migrations (including the gallery definition represented in both the base schema and migration 002 as one logical constraint). This is a source inventory, not a claim that all migrations have been applied on Production.
 
 ## Other foreign keys
 
