@@ -86,6 +86,15 @@ jobs:
         shell: bash
         run: php tests/founder-profile-contract.php
 
+      - name: Block deployment on founder source management and migration regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          php tests/founder-source-management-contract.php
+          bash tests/migration-034-idempotency-contract.sh
+          php tests/admin-permission-contract.php
+          php tests/admin-route-authorization-contract.php
+
       - name: Block deployment on public form schema regressions
         shell: bash
         run: |
