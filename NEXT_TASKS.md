@@ -163,3 +163,18 @@ Baseline: `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
 - Direct checks of `/admin/founder-sources.php` and `/founder/founder.php` were inaccessible through the available web verification channel; this does not establish origin outage or deployment success.
 - No verifiable backup-and-restore evidence is available. Production Migration 034 remains unapplied; no Production database changes were made.
 - PHP 7.0 CI, MySQL replay/duplicate/rollback, authenticated HTTP, HostNin deployment and live route checks remain pending. Automatic public publication and external source collection remain disabled.
+
+
+## Founder Knowledge Hub — Phase 2C runner recovery checkpoint (2026-12-18)
+
+- [x] Re-verified latest main SHA: `5c51e04857776b5e7e25828a90868855de3aa90e`.
+- [x] Re-checked PHP workflow run `50153171386`: 28 jobs listed; 27 remain queued, including PHP lint `154655960468`, Founder authenticated HTTP `154655960823`, and Migration 034 MySQL `154655961057`. These jobs have no assigned runner (`runner_id=0`, empty runner name); no test logs or pass conclusions exist.
+- [x] Responsive QA job `154655961016` reports success, but Playwright/browser execution steps were skipped; do not count it as browser QA.
+- [x] HostNin run `50153171355` is completed with conclusion `cancelled`; no job records exist. Deployment is not verified.
+- [x] Confirmed workflow configuration requests PHP 7.0 lint and Founder/Migration 034 contract gates; HostNin workflow includes PHP 7.0 preflight, contract gates, required FTP secrets, FTPS upload and post-deploy smoke checks. Configuration is not execution evidence.
+- [ ] Resolve GitHub Actions runner assignment/scheduling; exact infrastructure cause is not exposed by available run/job metadata.
+- [ ] Run PHP 7.0 lint, Founder source contract, Migration 034 isolated MySQL fresh apply/replay/uniqueness/rollback, and authenticated Founder HTTP lifecycle; capture logs and conclusions.
+- [ ] Obtain a successful HostNin run and verify deployed commit plus independent live routes.
+- [ ] Obtain an actual backup archive, checksum/manifest and successful isolated restore evidence.
+- [ ] Keep Production Migration 034 unapplied until explicit approval and backup/restore proof. Keep automatic publication disabled.
+- Live homepage, Admin Founder Sources route and public Founder route were inaccessible through the available web verification channel; this is not proof of origin outage or deployment state.
