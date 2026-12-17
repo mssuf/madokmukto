@@ -98,6 +98,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $success = 'উৎসটি যোগ হয়েছে। যাচাই না হওয়া পর্যন্ত এটি সংগ্রহের জন্য সক্রিয় হবে না।';
                     } else {
                         if ($sourceId < 1) throw new RuntimeException('উৎস নির্বাচন সঠিক নয়।');
+                        $sourceLock = $pdo->prepare("SELECT id FROM founder_sources WHERE id=:id AND status <> 'removed' FOR UPDATE");
+                        $sourceLock->execute(['id'=>$sourceId]);
+                        if (!$sourceLock->fetchColumn()) {
+                            throw new RuntimeException('উৎসটি পাওয়া যায়নি অথবা ইতিমধ্যে সরানো হয়েছে।');
+                        }
                         $stmt = $pdo->prepare("UPDATE founder_sources SET entity_scope=:scope,source_type=:type,access_method=:method,label=:label,source_url=:url,feed_url=:feed,authorization_note=:note,verification_status='pending',verified_by=NULL,verified_at=NULL,updated_by=:admin WHERE id=:id AND status <> 'removed'");
                         $stmt->execute(['scope'=>$scope,'type'=>$type,'method'=>$method,'label'=>$label,'url'=>$url,'feed'=>$feed !== '' ? $feed : null,'note'=>$note !== '' ? $note : null,'admin'=>(int)$user['id'],'id'=>$sourceId]);
                         admin_audit_required($pdo, (int)$user['id'], 'founder_source_updated', 'founder_source', $sourceId);
@@ -144,7 +149,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         || !founder_source_valid_https_url($url) || !in_array($language, ['bn','en','other'], true)
                         || strlen($author) > 180) throw new RuntimeException('তথ্য, সারাংশ বা HTTPS source URL সঠিক নয়।');
                     $url = founder_source_normalize_url($url);
-                    $sourceCheck = $pdo->prepare("SELECT id FROM founder_sources WHERE id=:id AND status='active' AND verification_status='verified'");
+                    $sourceCheck = $pdo->prepare("SELECT id FROM founder_sources WHERE id=:id AND status='active' AND verification_status='verified' FOR UPDATE");
                     $sourceCheck->execute(['id'=>$sourceId]);
                     if (!$sourceCheck->fetchColumn()) throw new RuntimeException('শুধু সক্রিয় ও যাচাইকৃত উৎসের তথ্য review queue-তে যোগ করা যাবে।');
                     $hash = founder_source_hash($title, $summary);
@@ -156,6 +161,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $success = 'তথ্যটি পর্যালোচনা তালিকায় যোগ হয়েছে; প্রকাশ করা হয়নি।';
                     } else {
                         if ($itemId < 1) throw new RuntimeException('তথ্য নির্বাচন সঠিক নয়।');
+                        $itemLock = $pdo->prepare("SELECT review_status FROM founder_source_items WHERE id=:id FOR UPDATE");
+                        $itemLock->execute(['id'=>$itemId]);
+                        $currentItemStatus = $itemLock->fetchColumn();
+                        if ($currentItemStatus === false || $currentItemStatus === 'removed') {
+                            throw new RuntimeException('তথ্যটি পাওয়া যায়নি অথবা ইতিমধ্যে সরানো হয়েছে।');
+                        }
                         $stmt = $pdo->prepare("UPDATE founder_source_items SET source_id=:source,title=:title,summary=:summary,canonical_url=:url,normalized_hash=:hash,language_code=:language,author_label=:author,review_status='corrected',review_notes=:notes,reviewed_by=:admin,reviewed_at=NOW() WHERE id=:id AND review_status <> 'removed'");
                         $stmt->execute(['source'=>$sourceId,'title'=>$title,'summary'=>$summary,'url'=>$url,'hash'=>$hash,'language'=>$language,'author'=>$author !== '' ? $author : null,'notes'=>$notes !== '' ? $notes : null,'admin'=>(int)$user['id'],'id'=>$itemId]);
                         admin_audit_required($pdo, (int)$user['id'], 'founder_item_corrected', 'founder_source_item', $itemId);
