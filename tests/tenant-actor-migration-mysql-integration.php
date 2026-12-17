@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/includes/multi_tenant/TenantActorMigrationPlanner.php';
 require dirname(__DIR__) . '/includes/multi_tenant/TenantAdminActorSynchronizer.php';
+require dirname(__DIR__) . '/includes/multi_tenant/TenantAuthenticationRetirementPlanner.php';
 
 $dsn = getenv('TENANT_TEST_DSN');
 $user = getenv('TENANT_TEST_USER');
@@ -37,7 +38,7 @@ $centralPdo->exec("INSERT INTO admin_users (id,name,status,password_hash)
                           (42,'Central Disabled','disabled','central-secret')");
 
 $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
-foreach (array('tenant_child','tenant_parent','tenant_news','tenant_journal','tenant_admin_actors','tenant_database_identity','admin_users') as $table) {
+foreach (array('tenant_child','tenant_parent','tenant_news','tenant_journal','tenant_admin_actors','tenant_database_identity','admin_login_limits','admin_users') as $table) {
     $pdo->exec('DROP TABLE IF EXISTS `' . $table . '`');
 }
 $pdo->exec('SET FOREIGN_KEY_CHECKS=1');
@@ -46,6 +47,7 @@ $pdo->exec("CREATE TABLE tenant_database_identity (singleton_id TINYINT UNSIGNED
 $pdo->exec("INSERT INTO tenant_database_identity (singleton_id, website_code, is_primary) VALUES (1, 'onik', 0)");
 $pdo->exec("CREATE TABLE admin_users (id BIGINT UNSIGNED NOT NULL PRIMARY KEY) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 $pdo->exec("INSERT INTO admin_users (id) VALUES (41),(42)");
+$pdo->exec("CREATE TABLE admin_login_limits (bucket_hash CHAR(64) NOT NULL PRIMARY KEY) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 $pdo->exec("CREATE TABLE tenant_news (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     author_admin_id BIGINT UNSIGNED NULL,
@@ -158,6 +160,31 @@ $sync->syncOne($centralPdo, $pdo, 41, 'onik');
 $updated = $pdo->query("SELECT status FROM tenant_admin_actors WHERE id=41")->fetchColumn();
 if ($updated !== 'inactive') {
     throw new RuntimeException('Disabled central actor was not deactivated in tenant reference table.');
+}
+
+$retirement = new TenantAuthenticationRetirementPlanner();
+$nonEmptyRejected = false;
+try {
+    $retirement->build($pdo, 'onik');
+} catch (RuntimeException $error) {
+    $nonEmptyRejected = true;
+}
+if (!$nonEmptyRejected) {
+    throw new RuntimeException('Non-empty tenant auth table was incorrectly approved for retirement.');
+}
+// The following deletion is confined to this disposable CI fixture after actor backfill.
+$pdo->exec('DELETE FROM admin_users');
+$retirementStatements = $retirement->build($pdo, 'onik');
+if (count($retirementStatements) !== 2) {
+    throw new RuntimeException('Expected empty central auth tables to be eligible for tenant retirement preview.');
+}
+foreach ($retirementStatements as $statement) {
+    $pdo->exec($statement);
+}
+$tenantAdminUsers = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='admin_users'")->fetchColumn();
+$centralAdminUsers = (int) $centralPdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='admin_users'")->fetchColumn();
+if ($tenantAdminUsers !== 0 || $centralAdminUsers !== 1) {
+    throw new RuntimeException('Tenant auth table retirement affected the central identity database.');
 }
 
 $secondPlan = $planner->build($pdo, 'onik');
