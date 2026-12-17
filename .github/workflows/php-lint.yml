@@ -57,6 +57,9 @@ jobs:
       - name: Verify Admin dashboard data and UI contracts
         run: bash tests/admin-dashboard-data-contract.sh
 
+      - name: Verify Admin development progress dashboard contracts
+        run: bash tests/admin-development-progress-contract.sh
+
       - name: Verify organization management contracts
         run: bash tests/admin-organization-contract.sh
 
