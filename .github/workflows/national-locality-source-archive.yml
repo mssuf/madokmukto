@@ -1,4 +1,4 @@
-name: National locality source archive verification
+name: National locality source verification and offline preview
 
 on:
   pull_request:
@@ -19,11 +19,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  download-verify-preserve:
+  verified-offline-preview:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 20
     steps:
-      - name: Download the published JSONL archive
+      - name: Checkout the validated intake and normalization tools
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Ensure zstd decompressor is available
+        run: |
+          set -euo pipefail
+          if ! command -v zstd >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y zstd
+          fi
+          zstd --version
+
+      - name: Download and verify the published source archive
         env:
           ARCHIVE_URL: https://github.com/montasim/bangladesh-location-registry/releases/download/data-2026.08.04/address-bd-data-2026.08.04-jsonl.tar.zst
           EXPECTED_SHA256: a2121917f5303560add8a4d11b404f4b0b8fcb457f926637163441906695308f
@@ -41,10 +58,73 @@ jobs:
           echo "ARCHIVE_PATH=$archive" >> "$GITHUB_ENV"
           echo "Verified archive bytes: $(wc -c < "$archive")"
           echo "Verified archive SHA-256: $actual"
-      - name: Preserve verified source as a short-lived workflow artifact
+
+      - name: Build mixed JSONL with checksum-gated offline intake
+        run: |
+          set -euo pipefail
+          python scripts/intake-locality-tarzst.py \
+            --archive="$ARCHIVE_PATH" \
+            --expected-sha256=a2121917f5303560add8a4d11b404f4b0b8fcb457f926637163441906695308f \
+            --output="$RUNNER_TEMP/national-locality-mixed.jsonl" \
+            > "$RUNNER_TEMP/intake-report.json"
+
+      - name: Normalize locality entities and separate fact collections
+        run: |
+          set -euo pipefail
+          python scripts/normalize-locality-source-jsonl.py \
+            --file="$RUNNER_TEMP/national-locality-mixed.jsonl" \
+            --output="$RUNNER_TEMP/national-locality-entities.jsonl" \
+            --publisher="Bangladesh Location Registry" \
+            --version="data-2026.08.04" \
+            --license-status=review_required \
+            > "$RUNNER_TEMP/normalizer-report.json"
+
+      - name: Validate hierarchy, source codes, bilingual names and provenance
+        run: |
+          set -euo pipefail
+          set +e
+          python scripts/validate-locality-jsonl.py \
+            --file="$RUNNER_TEMP/national-locality-entities.jsonl" \
+            > "$RUNNER_TEMP/validation-report.json"
+          status=$?
+          set -e
+          if [ "$status" -gt 1 ]; then
+            echo "::error::Offline locality validator could not complete."
+            exit "$status"
+          fi
+          if [ "$status" -eq 1 ]; then
+            echo "::warning::Source data has integrity blockers; preview artifact is for review only."
+          fi
+          python - <<'PY'
+          import json, os
+          p=os.path.join(os.environ["RUNNER_TEMP"], "validation-report.json")
+          d=json.load(open(p, encoding="utf-8"))
+          print("Candidate records:", d.get("record_count"))
+          print("Type counts:", json.dumps(d.get("type_counts", {}), ensure_ascii=False, sort_keys=True))
+          print("Integrity errors:", d.get("integrity_errors"))
+          print("Quality warnings:", d.get("quality_warning_count"))
+          print("Promotion ready:", d.get("promotion_ready"))
+          print("Promotion blockers:", ", ".join(d.get("promotion_blockers", [])))
+          if d.get("promotion_ready") is not False:
+              raise SystemExit("Review-only source workflow must never mark this release promotion-ready.")
+          PY
+
+      - name: Preserve the verified source archive briefly
         uses: actions/upload-artifact@v4
         with:
-          name: national-locality-source-2026-08-04
+          name: national-locality-source-${{ github.run_id }}
           path: ${{ env.ARCHIVE_PATH }}
           if-no-files-found: error
           retention-days: 1
+
+      - name: Publish normalized offline preview and audit reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: national-locality-offline-preview-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/national-locality-entities.jsonl
+            ${{ runner.temp }}/intake-report.json
+            ${{ runner.temp }}/normalizer-report.json
+            ${{ runner.temp }}/validation-report.json
+          if-no-files-found: error
+          retention-days: 7
