@@ -113,7 +113,6 @@ def intake(archive: Path, expected_sha256: str, output: Path) -> dict:
                         total_expanded += len(chunk)
                         if total_expanded > MAX_EXPANDED_BYTES:
                             raise ValueError("Expanded JSONL data exceeds the 256 MiB limit")
-                        destination.write(chunk)
                         line_buffer += chunk
                         while bytes([10]) in line_buffer:
                             line, line_buffer = line_buffer.split(bytes([10]), 1)
@@ -126,6 +125,7 @@ def intake(archive: Path, expected_sha256: str, output: Path) -> dict:
                                 raise ValueError("JSONL entries must be JSON objects")
                             member_records += 1
                             total_records += 1
+                            destination.write(line + bytes([10]))
                             if total_records > MAX_RECORDS:
                                 raise ValueError("JSONL record count exceeds one million")
                         if len(line_buffer) > MAX_LINE_BYTES:
@@ -138,10 +138,9 @@ def intake(archive: Path, expected_sha256: str, output: Path) -> dict:
                             raise ValueError("JSONL entries must be JSON objects")
                         member_records += 1
                         total_records += 1
+                        destination.write(line_buffer + bytes([10]))
                         if total_records > MAX_RECORDS:
                             raise ValueError("JSONL record count exceeds one million")
-                    if line_buffer.strip():
-                        destination.write(bytes([10]))
                     if member_records > 0:
                         jsonl_members += 1
             process.stdout.close()
