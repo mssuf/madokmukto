@@ -1,11 +1,19 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
 
-const base = (process.env.RESPONSIVE_QA_BASE_URL || process.env.PRODUCTION_BASE_URL || 'https://madokmuktofoundation.com').replace(/\/$/, '');
+const configuredBase = process.env.RESPONSIVE_QA_BASE_URL;
+if (!configuredBase) {
+  throw new Error('RESPONSIVE_QA_BASE_URL is required; refusing to fall back to any live website.');
+}
+const parsedBase = new URL(configuredBase);
+if (!['localhost', '127.0.0.1', '::1'].includes(parsedBase.hostname)) {
+  throw new Error(`Responsive QA must target the isolated local CI server, not a live host: ${parsedBase.hostname}`);
+}
+const base = configuredBase.replace(/\\/$/, '');
 const output = process.env.RESPONSIVE_ARTIFACT_DIR || 'responsive-artifacts';
 await fs.mkdir(output, { recursive: true });
 
-console.log(`Responsive browser QA target: ${base}`);
+console.log(`Isolated responsive browser QA target: ${base}`);
 
 async function rejectSecurityVerification(page, label) {
   const diagnostic = await page.evaluate(() => ({
@@ -160,5 +168,5 @@ if (failures.length) {
   for (const failure of failures) console.error('FAIL: ' + failure);
   process.exitCode = 1;
 } else {
-  console.log('PASS: production responsive browser QA across mobile, tablet and desktop; no login or production data was submitted.');
+  console.log('PASS: isolated responsive browser QA across mobile, tablet and desktop; no login or production data was submitted.');
 }
