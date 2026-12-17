@@ -118,23 +118,23 @@ $fk = $pdo->query(
        ON r.CONSTRAINT_SCHEMA=k.CONSTRAINT_SCHEMA AND r.TABLE_NAME=k.TABLE_NAME
       AND r.CONSTRAINT_NAME=k.CONSTRAINT_NAME
      WHERE k.CONSTRAINT_SCHEMA=DATABASE()
-       AND k.CONSTRAINT_NAME IN ('fk_test_news_author','fk_test_journal_creator','fk_test_internal_parent')
+       AND k.TABLE_NAME IN ('tenant_news','tenant_journal','tenant_child')
      ORDER BY k.CONSTRAINT_NAME"
 )->fetchAll(PDO::FETCH_ASSOC);
 $byName = array();
 foreach ($fk as $row) {
-    $byName[$row['CONSTRAINT_NAME']] = $row;
+    $byName[$row['TABLE_NAME']] = $row;
 }
-if (!isset($byName['fk_test_news_author']) || $byName['fk_test_news_author']['REFERENCED_TABLE_NAME'] !== 'tenant_admin_actors'
+if (!isset($byName['tenant_news']) || $byName['tenant_news']['REFERENCED_TABLE_NAME'] !== 'tenant_admin_actors'
     || $byName['fk_test_news_author']['DELETE_RULE'] !== 'SET NULL'
     || $byName['fk_test_news_author']['UPDATE_RULE'] !== 'CASCADE') {
     throw new RuntimeException('SET NULL/CASCADE actor FK rules were not preserved.');
 }
-if (!isset($byName['fk_test_journal_creator']) || $byName['fk_test_journal_creator']['REFERENCED_TABLE_NAME'] !== 'tenant_admin_actors'
+if (!isset($byName['tenant_journal']) || $byName['tenant_journal']['REFERENCED_TABLE_NAME'] !== 'tenant_admin_actors'
     || $byName['fk_test_journal_creator']['DELETE_RULE'] !== 'RESTRICT') {
     throw new RuntimeException('RESTRICT actor FK rule was not preserved.');
 }
-if (!isset($byName['fk_test_internal_parent']) || $byName['fk_test_internal_parent']['REFERENCED_TABLE_NAME'] !== 'tenant_parent'
+if (!isset($byName['tenant_child']) || $byName['tenant_child']['REFERENCED_TABLE_NAME'] !== 'tenant_parent'
     || $byName['fk_test_internal_parent']['DELETE_RULE'] !== 'CASCADE') {
     throw new RuntimeException('Tenant-internal FK was modified.');
 }
