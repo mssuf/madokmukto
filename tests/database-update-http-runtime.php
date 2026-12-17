@@ -365,13 +365,13 @@ try {
     $replayToken = $csrf($statusPage['body']);
     $replayed = $request('/admin/database-update.php', $super, ['csrf' => $replayToken]);
     if ($replayed['status'] !== 302 || strpos(implode("\n", $replayed['headers']), 'Location: database-update.php?saved=1') === false
-        || (int) $pdo->query('SELECT COUNT(*) FROM schema_migrations')->fetchColumn() !== 32
+        || (int) $pdo->query('SELECT COUNT(*) FROM schema_migrations')->fetchColumn() !== 33
         || (int) $pdo->query("SELECT COUNT(*) FROM pages WHERE slug='ci-preserve-page'")->fetchColumn() !== 1) {
         throw new RuntimeException('Database Update migration replay was not idempotent.');
     }
 
     echo "PASS: Database Update authenticated HTTP/MySQL runtime acceptance\n";
-    echo "PASS: Super Admin boundary, initial-schema guard, CSRF, 32 allowlisted migrations, locality import preview tables, locality seed counts, content preservation, audit chain and idempotent replay\n";
+    echo "PASS: Super Admin boundary, initial-schema guard, CSRF, 33 allowlisted migrations, locality import preview tables, locality seed counts, content preservation, audit chain and idempotent replay\n";
 } finally {
     if (is_resource($server)) { proc_terminate($server); proc_close($server); }
     if (is_file($configPath)) unlink($configPath);
