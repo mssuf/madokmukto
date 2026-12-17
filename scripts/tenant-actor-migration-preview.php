@@ -9,8 +9,9 @@ if (PHP_SAPI !== 'cli') {
 $dsn = getenv('TENANT_PREVIEW_DSN');
 $user = getenv('TENANT_PREVIEW_USER');
 $password = getenv('TENANT_PREVIEW_PASSWORD');
-if (!$dsn || $user === false || $password === false) {
-    fwrite(STDERR, "Set TENANT_PREVIEW_DSN, TENANT_PREVIEW_USER and TENANT_PREVIEW_PASSWORD for a tenant database.\n");
+$websiteCode = getenv('TENANT_PREVIEW_WEBSITE_CODE');
+if (!$dsn || $user === false || $password === false || !$websiteCode) {
+    fwrite(STDERR, "Set TENANT_PREVIEW_DSN, TENANT_PREVIEW_USER, TENANT_PREVIEW_PASSWORD and TENANT_PREVIEW_WEBSITE_CODE for a tenant database.\n");
     exit(2);
 }
 
@@ -22,7 +23,7 @@ try {
     ));
     require dirname(__DIR__) . '/includes/multi_tenant/TenantActorMigrationPlanner.php';
     $planner = new TenantActorMigrationPlanner();
-    $statements = $planner->build($pdo);
+    $statements = $planner->build($pdo, $websiteCode);
 
     echo "-- READ-ONLY PREVIEW. Nothing in this output was executed.\n";
     echo "-- Target database name is intentionally not printed.\n";
