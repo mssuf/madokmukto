@@ -41,7 +41,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
 try {
     $pdo = require __DIR__ . '/includes/db.php';
     $mode = (string) ($_GET['mode'] ?? '');
-    if ($mode === 'roots') {\n        list($page, $perPage, $offset) = locality_page_args();
+    if ($mode === 'roots') {
+        list($page, $perPage, $offset) = locality_page_args();
         $search = trim((string) ($_GET['q'] ?? ''));
         $legacyOnly = (string) ($_GET['scope'] ?? '') === 'legacy';
         if (!$legacyOnly && mb_strlen($search) < 2) {
@@ -77,7 +78,8 @@ try {
           ORDER BY sort_order,name_bn,id LIMIT 20");
         locality_json(['ok'=>true,'items'=>$query->fetchAll(PDO::FETCH_ASSOC)]);
     }
-    if ($mode === 'children') {\n        list($page, $perPage, $offset) = locality_page_args();
+    if ($mode === 'children') {
+        list($page, $perPage, $offset) = locality_page_args();
         $parentId = (int) ($_GET['parent_id'] ?? 0);
         if ($parentId < 1) locality_json(['ok'=>false,'items'=>[],'message'=>'অভিভাবক এলাকার পরিচয় সঠিক নয়।'],400);
         $parent = $pdo->prepare("SELECT locality_type FROM community_localities WHERE id=? AND is_active=1 LIMIT 1");
@@ -93,7 +95,8 @@ try {
         $query->execute([$parentId]);
         locality_json(array_merge(['ok'=>true], locality_page_payload($query->fetchAll(PDO::FETCH_ASSOC), $page, $perPage)));
     }
-    if ($mode === 'places') {\n        list($page, $perPage, $offset) = locality_page_args();
+    if ($mode === 'places') {
+        list($page, $perPage, $offset) = locality_page_args();
         $parentId = (int) ($_GET['parent_id'] ?? 0);
         if ($parentId < 1) locality_json(['ok'=>false,'items'=>[],'message'=>'ইউনিয়ন/পৌরসভা/সিটি কর্পোরেশনের পরিচয় সঠিক নয়।'],400);
         $root = $pdo->prepare("SELECT id FROM community_localities WHERE id=? AND is_active=1 AND locality_type IN ('union','municipality','city_corporation','thana','metropolitan_thana') LIMIT 1");
