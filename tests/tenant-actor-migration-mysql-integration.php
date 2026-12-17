@@ -2,7 +2,6 @@
 declare(strict_types=1);
 
 require dirname(__DIR__) . '/includes/multi_tenant/TenantActorMigrationPlanner.php';
-require dirname(__DIR__) . '/includes/multi_tenant/TenantDatabaseIdentityGuard.php';
 require dirname(__DIR__) . '/includes/multi_tenant/TenantAdminActorSynchronizer.php';
 
 $dsn = getenv('TENANT_TEST_DSN');
