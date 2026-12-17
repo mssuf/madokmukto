@@ -77,3 +77,69 @@ No application code, migration, Production DB mutation, HostNin deployment chang
 ## 9. Acceptance definition
 
 The specification is accepted when the schema reuse matrix, page/permission matrix, lifecycle transition table, integration freshness policy, threat model and acceptance test plan are reviewed and approved. Production readiness is a separate later gate.
+
+ 
+## 10. Lifecycle transition and evidence policy — review draft
+
+### Feature and Task lifecycle
+
+| State | Allowed next state | Required guard/evidence |
+|---|---|---|
+| Planned | Ready, Deprecated | Scope, owner and acceptance criteria complete before Ready |
+| Ready | In Development, Blocked, Deprecated | Authorized owner starts work |
+| In Development | Code Complete, Blocked, Failed | Implementation reference and test plan |
+| Code Complete | Code Review, Reopened, Failed | Commit SHA and applicable local/CI checks |
+| Code Review | Testing, Reopened, Blocked | Approved review; unresolved requested changes prevent advance |
+| Testing | QA Passed, Reopened, Failed, Blocked | Required tests complete; failures cannot be ignored |
+| QA Passed | Merged, Reopened | Required CI checks success and approved PR merge evidence |
+| Merged | Deployed, Reopened | Exact merge commit SHA and deployment workflow reference |
+| Deployed | Production Verified, Reopened, Failed | Exact deployed SHA, public smoke and required authenticated acceptance |
+| Production Verified | Reopened, Deprecated | New relevant change, regression, expiry or authorized revocation reopens status |
+| Blocked | Prior active state, Failed, Deprecated | Blocker reason, owner and next action; re-entry revalidates prior gates |
+| Failed | Reopened, In Development, Deprecated | Failure reason and remediation record |
+| Reopened | Ready, In Development, Blocked | Reassessment and reason; preserve full history |
+| Deprecated | no ordinary forward transition | Explicit replacement/supersession decision; no silent deletion |
+
+Transitions are server-side allowlisted, atomic with append-only history and central audit. State jumps are forbidden. Feature-level gates may be stricter than task-level gates. A Task cannot independently claim Production Verified unless it is explicitly designated a separately accepted deliverable.
+
+### Approval lifecycle
+
+Draft → Submitted → In Review → Approved or Rejected. A material scope/code/evidence change invalidates a prior approval and requires resubmission. Decisions are immutable; later decisions supersede rather than overwrite. Self-approval is prohibited for Production acceptance and security-sensitive changes. Rejection requires a reason.
+
+### Production verification evidence
+
+Minimum evidence bundle: exact feature scope and version; merged PR/commit SHA; successful deployment run bound to the same SHA and Production environment; current public smoke result; authenticated role/action acceptance where applicable; no unresolved blocking/critical finding; verifier identity, UTC time and approval reference. Deployment success alone never equals Production Verified. No evidence or stale evidence yields Unknown/Stale, not success.
+
+### Evidence provenance and freshness
+
+Every evidence item records source/provider, immutable source identifier/URL, observed_at UTC, captured_at UTC, commit SHA (when relevant), environment, test method, result, verifier/actor, safe summary and supersession link. Preserve original result; corrections create a new record.
+
+Default freshness policy (configurable only by approved governance):
+- Active PR/checks: 30 minutes while running; completed result remains current for 24 hours unless a new run/commit supersedes it.
+- Deployment evidence: 24 hours for current environment state; historical deployment record remains immutable but cannot prove current health.
+- Production public smoke: 6 hours for dashboard “current health”.
+- Authenticated manual acceptance: 30 days, and immediately stale on relevant code, permission, schema or configuration change.
+- DB preflight: 24 hours for observational display; never implies migrations were run.
+- Security review: 30 days or until relevant code/dependency/config change.
+- Backup restore evidence: 90 days or until backup format, key, storage or restore process changes.
+
+Stale evidence is visible as Stale/Unknown. A failure remains a failure until a newer successful run for the same relevant SHA/environment supersedes it. Evidence URLs must be allowlisted; never fetch arbitrary user URLs (SSRF). Secrets, cookies, private logs and raw provider payloads are excluded.
+
+
+## 11. Lifecycle edge-case guards — Continuation 07
+
+- A Blocked item must retain `blocked_from_state`, blocker reason, owner and next action. Unblocking returns only to the recorded prior state and rechecks that state's entry requirements; it cannot bypass review, QA, merge or deployment gates.
+- Failed → In Development requires a recorded remediation task/reason and preserves the failure evidence. Failed → Reopened requires a triage decision; neither path deletes or rewrites the failed run.
+- Reopening from Merged, Deployed or Production Verified invalidates the current acceptance for the affected version. Historical deployment and verification evidence remains immutable and visible; a new version must pass the gates again.
+- Deprecation requires a reason, authorized decision and (where applicable) replacement feature reference. Deprecated records are excluded from the current completion denominator but remain searchable/auditable. Re-activation is not a normal transition; create a replacement or explicitly approved superseding decision.
+- Dependencies must reject self-links and cycles, including cycles spanning Feature and Task references. A blocked dependency must be visible in the critical path and cannot be treated as complete.
+- Approval must bind to exact scope/version/commit and evidence digest. Any change to those values invalidates the approval and requires resubmission.
+- The approver must not be the requester, author, implementer or sole committer of the same change for Production acceptance/security-sensitive decisions. If the project has insufficient independent approvers, the state remains Pending Approval; do not weaken separation of duties.
+- A verifier must be authorized for the environment and evidence type. Expired or superseded evidence immediately blocks transition to Production Verified.
+
+
+## 12. Evidence revocation contract — Continuation 08
+
+Evidence is never silently deleted or edited to hide a previous result. Revocation is an append-only governance event containing evidence ID, revocation reason, actor, UTC timestamp, affected scope/version, decision reference and safe audit reference. Allowed reasons include incorrect source/provenance, compromised source identity, invalid signature, wrong commit/environment binding, materially inaccurate result, or authorized withdrawal.
+
+A revoked item remains visible in history with status `Revoked`, cannot satisfy any current lifecycle gate, and immediately invalidates approvals/Production verification that relied on it. A replacement evidence item must be captured independently and linked as a successor; revocation does not automatically convert a failure to success. Revocation requires an authorized evidence-governance permission and independent review for Production/security evidence. No new permission is registered by this specification.
