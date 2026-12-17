@@ -48,6 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $action = (string) ($_POST['action'] ?? '');
         try {
+            $pdo->beginTransaction();
             if (in_array($action, ['source_add','source_update','source_verify','source_disable','source_remove'], true)) {
                 if (!$canManage) throw new RuntimeException('আপনার Source Management অনুমতি নেই।');
                 $sourceId = (int) ($_POST['source_id'] ?? 0);
@@ -147,6 +148,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 throw new RuntimeException('অনুরোধটি সমর্থিত নয়।');
             }
+            $pdo->commit();
         } catch (Throwable $exception) {
             if ($pdo->inTransaction()) $pdo->rollBack();
             error_log('Founder source management failed: ' . $exception->getMessage());
@@ -222,7 +224,7 @@ if ($schemaReady) {
 <label>মূল URL<input name="source_url" type="url" maxlength="1000" value="<?= admin_escape((string)$source['source_url']) ?>" required></label>
 <label>Feed URL<input name="feed_url" type="url" maxlength="1000" value="<?= admin_escape((string)($source['feed_url'] ?? '')) ?>"></label>
 <label>অনুমোদন নোট<textarea name="authorization_note" maxlength="500"><?= admin_escape((string)($source['authorization_note'] ?? '')) ?></textarea></label>
-<input type="hidden" name="entity_scope" value="<?= admin_escape((string)$source['entity_scope']) ?>"><input type="hidden" name="source_type" value="<?= admin_escape((string)$source['source_type']) ?>"><input type="hidden" name="access_method" value="<?= admin_escape((string)$source['access_method']) ?>">
+<label>Scope<select name="entity_scope"><option value="foundation"<?= $source['entity_scope']==='foundation'?' selected':'' ?>>Foundation</option><option value="founder"<?= $source['entity_scope']==='founder'?' selected':'' ?>>Founder</option><option value="news_and_documents"<?= $source['entity_scope']==='news_and_documents'?' selected':'' ?>>News & documents</option></select></label><label>Type<select name="source_type"><?php foreach (['official_website','rss_feed','official_social_account','news','public_document'] as $typeOption): ?><option value="<?= admin_escape($typeOption) ?>"<?= $source['source_type']===$typeOption?' selected':'' ?>><?= admin_escape($typeOption) ?></option><?php endforeach; ?></select></label><label>Access<select name="access_method"><?php foreach (['manual','rss','official_api'] as $methodOption): ?><option value="<?= admin_escape($methodOption) ?>"<?= $source['access_method']===$methodOption?' selected':'' ?>><?= admin_escape($methodOption) ?></option><?php endforeach; ?></select></label>
 <button class="fh-btn alt" type="submit">Update source</button></form></details>
 <form method="post" class="fh-inline"><input type="hidden" name="csrf" value="<?= admin_escape(admin_csrf_token()) ?>"><input type="hidden" name="source_id" value="<?= (int)$source['id'] ?>"><input type="hidden" name="action" value="source_verify"><input type="hidden" name="authorization_note" value="<?= admin_escape((string)($source['authorization_note'] ?? '')) ?>"><button class="fh-btn" type="submit">Verify</button></form>
 <form method="post" class="fh-inline"><input type="hidden" name="csrf" value="<?= admin_escape(admin_csrf_token()) ?>"><input type="hidden" name="source_id" value="<?= (int)$source['id'] ?>"><input type="hidden" name="action" value="source_disable"><button class="fh-btn alt" type="submit">Disable</button></form>
