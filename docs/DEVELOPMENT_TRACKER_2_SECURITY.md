@@ -54,3 +54,14 @@ Audit actor, action, entity, entity ID, outcome, timestamp and safe reference. D
 ## 7. Security acceptance
 
 All route/action authorization tests, CSRF tests, IDOR/download tests, XSS/SQLi tests, secret scanning, audit-chain integrity, API failure handling and PHP 7.0 compatibility checks must pass before release.
+
+ 
+## 8. Evidence policy and freshness governance
+
+Use the provenance/freshness contract in the Database Architecture document. Additional security requirements:
+- Source URLs must be HTTPS and host-allowlisted; no arbitrary server-side URL fetches.
+- Provider text, branch names, commit messages and issue content are untrusted input and must be contextually escaped.
+- Store only safe excerpts/identifiers; do not persist credentials, authorization headers, cookies, private logs or full provider response bodies.
+- Stale evidence must not authorize a lifecycle transition.
+- Production acceptance requires independent authorized verifier evidence; prohibit self-approval for the same change.
+- All evidence reads/downloads require parent-record authorization and audit logging.
