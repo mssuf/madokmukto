@@ -1082,3 +1082,39 @@ jobs:
           name: production-responsive-qa-screenshots
           path: responsive-artifacts/
           if-no-files-found: ignore
+
+  founder-knowledge-hub-mysql-integration:
+    name: Founder Knowledge Hub Migration 034 isolated MySQL integration
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-founder-password
+          MYSQL_DATABASE: founder_knowledge_hub_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-founder-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+
+      - name: Test Migration 034 replay, deduplication, reactivation and rollback
+        env:
+          MIGRATION_034_TEST_DB_HOST: 127.0.0.1
+          MIGRATION_034_TEST_DB_PORT: '3306'
+          MIGRATION_034_TEST_DB_NAME: founder_knowledge_hub_test
+          MIGRATION_034_TEST_DB_USER: root
+          MIGRATION_034_TEST_DB_PASSWORD: ci-founder-password
+        run: php tests/founder-knowledge-hub-mysql-integration.php
