@@ -92,6 +92,44 @@ try {
     await page.close();
   }
 
+
+  for (const viewport of checks) {
+    const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height }, deviceScaleFactor: 1 });
+    const assetFailures = [];
+    page.on('response', response => {
+      const request = response.request();
+      if (new URL(response.url()).origin === base && ['stylesheet', 'script'].includes(request.resourceType()) && response.status() >= 400) {
+        assetFailures.push({ url: response.url(), status: response.status() });
+      }
+    });
+    page.on('pageerror', error => failures.push(`founder ${viewport.name}: browser error: ${error.message}`));
+    const response = await page.goto(base + '/founder/founder.php', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await rejectSecurityVerification(page, `founder-${viewport.name}`);
+    if (!response || response.status() !== 200) {
+      failures.push(`founder ${viewport.name}: HTTP ${response?.status() ?? 'no response'}`);
+    } else {
+      const checks = await page.evaluate(() => ({
+        canonical: document.querySelector('link[rel="canonical"]')?.href || '',
+        language: document.documentElement.lang,
+        sections: ['founder-home', 'founder-profile', 'founder-mission', 'founder-journey', 'founder-contact']
+          .map(id => ({ id, present: !!document.getElementById(id) })),
+        viewport: innerWidth,
+        document: document.documentElement.scrollWidth,
+        body: document.body.scrollWidth
+      }));
+      if (!checks.canonical.endsWith('/founder/founder.php')) failures.push(`founder ${viewport.name}: canonical URL missing or incorrect`);
+      if (!['bn', 'en'].includes(checks.language)) failures.push(`founder ${viewport.name}: unexpected document language ${checks.language}`);
+      for (const section of checks.sections) if (!section.present) failures.push(`founder ${viewport.name}: missing #${section.id}`);
+      if (checks.document > checks.viewport + 1 || checks.body > checks.viewport + 1) {
+        failures.push(`founder ${viewport.name}: horizontal overflow ${JSON.stringify(checks)}`);
+      }
+    }
+    if (assetFailures.length) failures.push(`founder ${viewport.name}: failed same-origin assets ${JSON.stringify(assetFailures)}`);
+    await page.screenshot({ path: `${output}/founder-profile-${viewport.name}.png`, fullPage: true });
+    console.log(`PASS: Founder profile ${viewport.name} (${viewport.width}px), canonical, section anchors and responsive overflow checks`);
+    await page.close();
+  }
+
   for (const viewport of checks) {
     const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
     const assetFailures = [];
