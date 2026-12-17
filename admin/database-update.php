@@ -50,6 +50,7 @@ $migrations = [
     '031' => '031_bbs_bgisp_geocode_systems.sql',
     '032' => '032_visitor_source_attribution.sql',
     '033' => '033_visitor_approximate_locations.sql',
+    '034' => '034_founder_knowledge_hub.sql',
 ];
 $requiredTables = [
     '002' => ['media_gallery'],
@@ -84,6 +85,7 @@ $requiredTables = [
     '031' => ['community_localities', 'locality_import_candidates'],
     '032' => ['visitor_events', 'visitor_event_sources'],
     '033' => ['visitor_events', 'visitor_event_locations'],
+    '034' => ['founder_sources', 'founder_source_items'],
 ];
 
 function db_update_table_exists(PDO $pdo, string $table): bool
@@ -145,6 +147,49 @@ function db_update_locality_migrations_pending(PDO $pdo, array $applied): array
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!admin_verify_csrf()) {
         $error = 'সেশন যাচাই হয়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।';
+    } elseif (isset($_POST['migration_action']) && $_POST['migration_action'] === 'founder_034') {
+        // Migration 034 is isolated from the separately protected nationwide locality migrations.
+        // It is additive, idempotent and does not depend on locality schema/data.
+        try {
+            $missingBaseTables = array_values(array_filter($baseTables, static function (string $table) use ($pdo): bool {
+                return !db_update_table_exists($pdo, $table);
+            }));
+            if ($missingBaseTables) {
+                throw new InvalidArgumentException('প্রাথমিক ডেটাবেজ স্কিমার প্রয়োজনীয় টেবিল অনুপস্থিত: ' . implode(', ', $missingBaseTables) . '। আগে মূল স্কিমা সঠিক ডেটাবেজে Import করুন।');
+            }
+            $migrationDir = realpath(dirname(__DIR__) . '/database/migrations');
+            if ($migrationDir === false) throw new RuntimeException('Migration directory is unavailable.');
+            $migrationPath = realpath($migrationDir . DIRECTORY_SEPARATOR . '034_founder_knowledge_hub.sql');
+            if ($migrationPath === false || strpos($migrationPath, $migrationDir . DIRECTORY_SEPARATOR) !== 0) {
+                throw new RuntimeException('Founder Knowledge Hub migration file is unavailable.');
+            }
+            $sql = file_get_contents($migrationPath);
+            if (!is_string($sql) || trim($sql) === '') throw new RuntimeException('Founder Knowledge Hub migration file is empty.');
+            $pdo->exec("CREATE TABLE IF NOT EXISTS schema_migrations (
+                version VARCHAR(20) NOT NULL PRIMARY KEY,
+                migration_name VARCHAR(190) NOT NULL,
+                applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            $pdo->exec($sql);
+            $founderTablesReady = db_update_table_exists($pdo, 'founder_sources')
+                && db_update_table_exists($pdo, 'founder_source_items');
+            $founderIndexes = (int) $pdo->query("SELECT COUNT(DISTINCT index_name) FROM information_schema.statistics
+                WHERE table_schema = DATABASE()
+                AND ((table_name = 'founder_sources' AND index_name = 'uq_founder_sources_url')
+                  OR (table_name = 'founder_source_items' AND index_name IN ('uq_founder_item_canonical_url','uq_founder_item_normalized_hash')))")->fetchColumn();
+            if (!$founderTablesReady || $founderIndexes !== 3) {
+                throw new RuntimeException('Founder Knowledge Hub tables or required deduplication indexes are incomplete.');
+            }
+            $stmt = $pdo->prepare('INSERT INTO schema_migrations (version, migration_name) VALUES (:version, :name) ON DUPLICATE KEY UPDATE migration_name = VALUES(migration_name)');
+            $stmt->execute(['version' => '034', 'name' => '034_founder_knowledge_hub.sql']);
+            admin_audit_required($pdo, (int) $user['id'], 'database_migration_034_applied', 'schema_migrations', null);
+            $success = 'Founder Knowledge Hub-এর Migration 034 প্রয়োগ ও যাচাই সম্পন্ন হয়েছে।';
+        } catch (InvalidArgumentException $exception) {
+            $error = $exception->getMessage();
+        } catch (Throwable $exception) {
+            error_log('Founder Knowledge Hub migration 034 failed: ' . $exception->getMessage());
+            $error = 'Founder Knowledge Hub Migration 034 সম্পন্ন হয়নি। সার্ভার লগ পরীক্ষা করুন; বিদ্যমান তথ্য মুছে ফেলা হয়নি।';
+        }
     } else {
         try {
             // Refuse to report a complete update when the initial schema is missing.
@@ -251,6 +296,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             error_log('Madokmukto database update failed: ' . $exception->getMessage());
             $error = 'ডেটাবেজ আপডেট সম্পন্ন হয়নি। সার্ভার লগ পরীক্ষা করুন; বিদ্যমান তথ্য পরিবর্তন বা মুছে ফেলা হয়নি।';
         }
+    }
     }
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $success !== '') {
@@ -363,4 +409,6 @@ foreach ($migrations as $version => $filename) {
 <?php foreach($baseStatuses as $status): ?><tr><td><?=admin_escape($status['table'])?></td><td class="<?=$status['table_exists']?'ok':'pending'?>"><?=$status['table_exists']?'প্রস্তুত':'অনুপস্থিত'?></td></tr><?php endforeach; ?>
 </tbody></table>
 <form method="post"><input type="hidden" name="csrf" value="<?=admin_escape(admin_csrf_token())?>"><button type="submit">নিরাপদ ডেটাবেজ আপডেট চালান</button></form>
+<form method="post" style="margin-top:12px"><input type="hidden" name="csrf" value="<?=admin_escape(admin_csrf_token())?>"><input type="hidden" name="migration_action" value="founder_034"><button type="submit">Founder Knowledge Hub Migration 034 চালান</button></form>
+<p class="muted">Migration 034 আলাদাভাবে চালানো যায়; এটি জাতীয় Locality Migration 029–031-এর অনুমোদন-গেট পরিবর্তন করে না।</p>
 <p class="warning">শুধুমাত্র Super Admin এই কাজ করতে পারবেন। HostNin MySQL ব্যবহারকারীর CREATE TABLE অনুমতি থাকতে হবে। আপডেট ব্যর্থ হলে কোনো গোপন তথ্য এখানে দেখানো হবে না।</p></section></main></body></html>
