@@ -190,6 +190,15 @@ jobs:
         shell: bash
         run: php tests/founder-profile-contract.php
 
+      - name: Verify Founder source management and editorial review contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          php tests/founder-source-management-contract.php
+          bash tests/migration-034-idempotency-contract.sh
+          php tests/admin-permission-contract.php
+          php tests/admin-route-authorization-contract.php
+
       - name: Verify public form database contracts
         shell: bash
         run: |
