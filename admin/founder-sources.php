@@ -105,6 +105,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 } else {
                     if ($sourceId < 1) throw new RuntimeException('উৎস নির্বাচন সঠিক নয়।');
+                    $existingSource = $pdo->prepare("SELECT id FROM founder_sources WHERE id=:id AND status <> 'removed' FOR UPDATE");
+                    $existingSource->execute(['id'=>$sourceId]);
+                    if (!$existingSource->fetchColumn()) {
+                        throw new RuntimeException('উৎসটি পাওয়া যায়নি অথবা ইতিমধ্যে সরানো হয়েছে।');
+                    }
                     if ($action === 'source_verify') {
                         $note = trim((string) ($_POST['authorization_note'] ?? ''));
                         if ($note === '') throw new RuntimeException('উৎসের মালিকানা/অনুমোদন যাচাইয়ের নোট আবশ্যক।');
