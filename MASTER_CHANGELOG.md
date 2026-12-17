@@ -53,3 +53,16 @@ Historical code presence does not prove the corresponding Production database mi
 - Added central actor attribution synchronization (ID, display name, active state only), tenant database connection isolation and exact-host runtime composition.
 - Added Phase 1C tests and CI workflow targeting PHP 7.0 and disposable MySQL 5.7/8.0 environments.
 - No Production DB access/migration/data change, RBAC change, hosting/DNS/SSL/Document Root/FTP change, merge or deployment occurred. CI status for Phase 1C is pending its run.
+
+
+## 2026-12-18 — Phase 1C tenant isolation foundation verified
+
+- Added offline tenant schema package generator using schema.sql and migrations 002–033; central Admin authentication and Website Registry tables are excluded.
+- Added a non-Primary tenant identity marker, tenant-local actor references, and a read-only metadata planner that preserves historical actor IDs and referential actions.
+- Added recoverable FK replacement using add-new-constraint then drop-old-constraint, including interrupted-run recovery.
+- Added a separate guarded preview for retiring only empty central authentication tables in a verified tenant database.
+- Added central-to-tenant attribution sync limited to ID, display name and active state.
+- Added exact-host Registry-to-PDO resolution, private profile-to-website binding, and Admin assignment/RBAC checks before tenant PDO selection.
+- CI run 50126645491 passed PHP 7.0, tenant package import and actor conversion on disposable MySQL 5.7 and 8.0, cross-tenant isolation and authorization contracts.
+- Draft PR #70 opened on top of PR #69; PR #68/#69/#70 remain unmerged. Main remains at bf7ab215058b40908d2b0bef0688f8ec47e81f41.
+- No Production database access/migration/data change, Admin permission change, hosting configuration change, tenant activation, merge or deployment occurred.
