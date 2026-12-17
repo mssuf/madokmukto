@@ -186,6 +186,19 @@ jobs:
         shell: bash
         run: bash tests/seo-contract.sh
 
+      - name: Verify Founder profile and bilingual structured data contracts
+        shell: bash
+        run: php tests/founder-profile-contract.php
+
+      - name: Verify Founder source management and editorial review contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          php tests/founder-source-management-contract.php
+          bash tests/migration-034-idempotency-contract.sh
+          php tests/admin-permission-contract.php
+          php tests/admin-route-authorization-contract.php
+
       - name: Verify public form database contracts
         shell: bash
         run: |
@@ -1069,3 +1082,72 @@ jobs:
           name: production-responsive-qa-screenshots
           path: responsive-artifacts/
           if-no-files-found: ignore
+
+  founder-knowledge-hub-mysql-integration:
+    name: Founder Knowledge Hub Migration 034 isolated MySQL integration
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-founder-password
+          MYSQL_DATABASE: founder_knowledge_hub_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-founder-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+
+      - name: Test Migration 034 replay, deduplication, reactivation and rollback
+        env:
+          MIGRATION_034_TEST_DB_HOST: 127.0.0.1
+          MIGRATION_034_TEST_DB_PORT: '3306'
+          MIGRATION_034_TEST_DB_NAME: founder_knowledge_hub_test
+          MIGRATION_034_TEST_DB_USER: root
+          MIGRATION_034_TEST_DB_PASSWORD: ci-founder-password
+        run: php tests/founder-knowledge-hub-mysql-integration.php
+
+  founder-knowledge-hub-http-runtime:
+    name: Founder Knowledge Hub authenticated HTTP/MySQL runtime
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-founder-http-password
+          MYSQL_DATABASE: founder_knowledge_hub_http_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-founder-http-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Exercise Founder login, role permissions, CSRF, audit and editorial lifecycle
+        env:
+          FOUNDER_HTTP_DB_HOST: 127.0.0.1
+          FOUNDER_HTTP_DB_NAME: founder_knowledge_hub_http_test
+          FOUNDER_HTTP_DB_USER: root
+          FOUNDER_HTTP_DB_PASSWORD: ci-founder-http-password
+        run: php tests/founder-knowledge-hub-http-runtime.php

@@ -22,6 +22,7 @@ $routes = [
     'contact-messages.php' => ["admin_require_permission(\$user, 'contact.manage')"],
     'database-update.php' => ["admin_require_permission(\$user, 'database.manage')"],
     'evidence-download.php' => ["admin_require_permission(\$user, 'evidence.view')"],
+    'founder-sources.php' => ["admin_require_permission(\$user, 'founder.sources.review')", "admin_verify_csrf()", "admin_audit_required("],
     'finance-reconciliation.php' => ["admin_require_permission(\$user, 'finance.view')"],
     'finance-report.php' => ["admin_require_permission(\$user, 'finance.view')"],
     'finance.php' => [
