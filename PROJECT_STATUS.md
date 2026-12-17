@@ -112,3 +112,16 @@ Follow the repository's Master Development Command: inspect before changing, pre
 - Direct checks of `/admin/founder-sources.php` and `/founder/founder.php` were inaccessible through the available web verification channel; this does not establish origin outage or deployment success.
 - No verifiable backup-and-restore evidence is available. Production Migration 034 remains unapplied; no Production database changes were made.
 - PHP 7.0 CI, MySQL replay/duplicate/rollback, authenticated HTTP, HostNin deployment and live route checks remain pending. Automatic public publication and external source collection remain disabled.
+
+
+## 2026-12-18 — Phase 2C runner recovery and deployment verification
+
+- Latest main SHA re-verified: `5c51e04857776b5e7e25828a90868855de3aa90e`.
+- PHP workflow run `50153171386` is still `queued`; 27 of 28 jobs remain queued. PHP lint `154655960468`, Founder authenticated HTTP `154655960823`, and Founder Migration 034 MySQL `154655961057` are queued with no assigned runner (`runner_id=0`, no runner name). No test log or pass result is available.
+- Responsive QA job `154655961016` is marked success, but actual Playwright/browser execution was skipped. It is not accepted as responsive runtime evidence.
+- HostNin run `50153171355` is `completed/cancelled`; no deployment job record exists. No FTP upload or deployed commit is verified.
+- Workflow configuration was inspected: PHP CI requests PHP 7.0 and includes Founder source contract and Migration 034 isolated MySQL integration; HostNin workflow includes PHP 7.0 and contract preflight, FTPS upload and post-deploy HTTP checks. These configured steps did not execute in the cancelled run.
+- Live homepage, `/admin/founder-sources.php` and `/founder/founder.php` could not be fetched by the available web verification channel. Origin availability is undetermined.
+- No verifiable backup archive or successful restore evidence is available. Migration 034 remains unapplied to Production; no Production database changes were made.
+- Automatic public publication and external source collection remain disabled.
+- Runner scheduling/assignment is the immediate blocker; the precise GitHub infrastructure cause cannot be established from the available metadata. PHP lint, Founder contract, MySQL lifecycle, authenticated HTTP, HostNin deployment and live-route checks remain unverified.
