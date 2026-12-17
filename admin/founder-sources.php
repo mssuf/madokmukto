@@ -34,6 +34,25 @@ function founder_source_valid_https_url(string $value): bool
     return true;
 }
 
+function founder_source_normalize_url(string $value): string
+{
+    $parts = parse_url($value);
+    if (!is_array($parts) || empty($parts['host'])) return $value;
+    $host = strtolower((string) $parts['host']);
+    $path = isset($parts['path']) && $parts['path'] !== '' ? (string) $parts['path'] : '/';
+    if ($path !== '/') $path = rtrim($path, '/');
+    $query = '';
+    if (isset($parts['query']) && $parts['query'] !== '') {
+        parse_str((string) $parts['query'], $queryParts);
+        if (is_array($queryParts)) {
+            ksort($queryParts, SORT_STRING);
+            $query = http_build_query($queryParts, '', '&', PHP_QUERY_RFC3986);
+        }
+    }
+    $port = isset($parts['port']) && (int) $parts['port'] !== 443 ? ':' . (int) $parts['port'] : '';
+    return 'https://' . $host . $port . $path . ($query !== '' ? '?' . $query : '');
+}
+
 function founder_source_hash(string $title, string $summary): string
 {
     $text = trim(preg_replace('/\s+/u', ' ', $title . ' ' . $summary));
@@ -69,6 +88,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         || strlen($note) > 500) {
                         throw new RuntimeException('তথ্য সঠিক নয়। HTTPS URL, উৎসের ধরন ও প্রয়োজনীয় তথ্য যাচাই করুন।');
                     }
+                    $url = founder_source_normalize_url($url);
+                    if ($feed !== '') $feed = founder_source_normalize_url($feed);
                     if ($action === 'source_add') {
                         $stmt = $pdo->prepare("INSERT INTO founder_sources (entity_scope,source_type,access_method,label,source_url,feed_url,authorization_note,created_by) VALUES (:scope,:type,:method,:label,:url,:feed,:note,:admin)");
                         $stmt->execute(['scope'=>$scope,'type'=>$type,'method'=>$method,'label'=>$label,'url'=>$url,'feed'=>$feed !== '' ? $feed : null,'note'=>$note !== '' ? $note : null,'admin'=>(int)$user['id']]);
@@ -117,6 +138,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if ($title === '' || strlen($title) > 250 || $summary === '' || strlen($summary) > 12000
                         || !founder_source_valid_https_url($url) || !in_array($language, ['bn','en','other'], true)
                         || strlen($author) > 180) throw new RuntimeException('তথ্য, সারাংশ বা HTTPS source URL সঠিক নয়।');
+                    $url = founder_source_normalize_url($url);
                     $sourceCheck = $pdo->prepare("SELECT id FROM founder_sources WHERE id=:id AND status='active' AND verification_status='verified'");
                     $sourceCheck->execute(['id'=>$sourceId]);
                     if (!$sourceCheck->fetchColumn()) throw new RuntimeException('শুধু সক্রিয় ও যাচাইকৃত উৎসের তথ্য review queue-তে যোগ করা যাবে।');
