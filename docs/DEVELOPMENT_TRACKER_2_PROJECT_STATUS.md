@@ -52,3 +52,15 @@ No authenticated Production database inventory is available in this evidence set
 5. Obtain safe HostNin/nginx/WAF log correlation for SEO 403.
 6. Obtain approved authenticated read-only Production preflight evidence.
 7. Do not merge, deploy, run migrations or import Production data without the required review and explicit approval.
+
+ 
+## 2026-12-17 — Continuation 06 verified snapshot
+
+- Main remains `bf7ab215058b40908d2b0bef0688f8ec47e81f41`.
+- PR #63 remains Open/Draft/Not merged; head `bf2c06a41fac19a49a6fc70a7c927359dc8180cf`; run `50095225799` has 26/26 successful jobs.
+- PR #64 exists and remains Open/Draft/Not merged; head `19b36cb9eb4f4e3e0c4f06928bf71e32abde5711`; workflow run `50096614897` has 26/26 successful jobs.
+- Important qualification: the responsive browser QA job is green as a job, but Playwright installation and actual viewport test steps were skipped because no approved staging URL was configured. Browser acceptance is therefore not run.
+- Phase 1 architecture review added a conceptual ERD, explicit schema reuse matrix, proposed 24-page permission matrix, lifecycle transitions and evidence freshness policy on a separate continuation branch. All new permissions remain unregistered proposals.
+- Production database inventory remains unverified; no Production DB writes, migrations or imports were made.
+- SEO homepage 403 root cause remains unknown; no approved HostNin/nginx/WAF logs were made available.
+- No merge or deployment was performed.
