@@ -12,6 +12,7 @@ function madokmukto_site_menu_items(string $location): array
             ['label_bn'=>'সংবাদ','label_en'=>'News','href'=>'#news','sort_order'=>40,'is_cta'=>0],
             ['label_bn'=>'নোটিশ','label_en'=>'Notices','href'=>'notices.php','sort_order'=>45,'is_cta'=>0],
             ['label_bn'=>'সংগঠন','label_en'=>'Organization','href'=>'organization.php','sort_order'=>55,'is_cta'=>0],
+            ['label_bn'=>'প্রতিষ্ঠাতা পরিচিতি','label_en'=>'Founder','href'=>'founder.php','sort_order'=>56,'is_cta'=>0],
             ['label_bn'=>'কার্যক্রম','label_en'=>'Activities','href'=>'#activities','sort_order'=>50,'is_cta'=>0],
             ['label_bn'=>'গ্যালারি','label_en'=>'Gallery','href'=>'#gallery','sort_order'=>60,'is_cta'=>0],
             ['label_bn'=>'তথ্য','label_en'=>'Info','href'=>'#pages','sort_order'=>70,'is_cta'=>0],
@@ -26,6 +27,7 @@ function madokmukto_site_menu_items(string $location): array
             ['label_bn'=>'সংবাদ','label_en'=>'News','href'=>'#news','sort_order'=>30,'is_cta'=>0],
             ['label_bn'=>'নোটিশ','label_en'=>'Notices','href'=>'notices.php','sort_order'=>35,'is_cta'=>0],
             ['label_bn'=>'সংগঠন','label_en'=>'Organization','href'=>'organization.php','sort_order'=>45,'is_cta'=>0],
+            ['label_bn'=>'প্রতিষ্ঠাতা পরিচিতি','label_en'=>'Founder','href'=>'founder.php','sort_order'=>46,'is_cta'=>0],
             ['label_bn'=>'কার্যক্রম','label_en'=>'Activities','href'=>'#activities','sort_order'=>40,'is_cta'=>0],
             ['label_bn'=>'সাধারণ জিজ্ঞাসা','label_en'=>'FAQs','href'=>'#faq','sort_order'=>50,'is_cta'=>0],
             ['label_bn'=>'গোপনীয়তা নীতি','label_en'=>'Privacy policy','href'=>'privacy.php','sort_order'=>60,'is_cta'=>0],
@@ -68,6 +70,16 @@ function madokmukto_site_menu_items(string $location): array
                 $items[] = [
                     'label_bn' => 'সংগঠন', 'label_en' => 'Organization',
                     'href' => 'organization.php', 'sort_order' => $location === 'header' ? 55 : 45, 'is_cta' => 0,
+                ];
+            }
+            $hasFounderLink = false;
+            foreach ($items as $item) {
+                if ((string)($item['href'] ?? '') === 'founder.php') { $hasFounderLink = true; break; }
+            }
+            if (!$hasFounderLink) {
+                $items[] = [
+                    'label_bn' => 'প্রতিষ্ঠাতা পরিচিতি', 'label_en' => 'Founder',
+                    'href' => 'founder.php', 'sort_order' => $location === 'header' ? 56 : 46, 'is_cta' => 0,
                 ];
             }
             usort($items, static function (array $a, array $b): int {
