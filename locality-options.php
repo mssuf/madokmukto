@@ -6,6 +6,16 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 header('Cache-Control: public, max-age=180, stale-while-revalidate=300');
 
+function locality_allowed_child_types(string $parentType): array {
+    // This is the public API's authoritative subset of the Admin hierarchy map.
+    // Keep each transition explicit; never expose arbitrary active children.
+    $allowed = [
+        'division' => ['district'],
+        'district' => ['upazila','city_corporation','municipality'],
+        'upazila' => ['union','municipality']
+    ];
+    return $allowed[$parentType] ?? [];
+}
 function locality_page_args(): array {
     $page = max(1, (int) ($_GET['page'] ?? 1));
     $perPage = max(1, min(1000, (int) ($_GET['per_page'] ?? 1000)));
@@ -85,14 +95,16 @@ try {
         $parent = $pdo->prepare("SELECT locality_type FROM community_localities WHERE id=? AND is_active=1 LIMIT 1");
         $parent->execute([$parentId]);
         $parentType = $parent->fetchColumn();
-        if (!in_array($parentType, ['division','district','upazila'], true)) {
+        $allowedTypes = locality_allowed_child_types((string) $parentType);
+        if (!$allowedTypes) {
             locality_json(['ok'=>false,'items'=>[],'message'=>'এই স্তরের অধীন এলাকা নির্বাচন করা যাবে না।'],404);
         }
+        $typePlaceholders = implode(',', array_fill(0, count($allowedTypes), '?'));
         $query = $pdo->prepare("SELECT id,parent_id,locality_type AS type,COALESCE(NULLIF(name_bn,''),name_en) AS name
-          FROM community_localities WHERE parent_id=? AND is_active=1
-          ORDER BY FIELD(locality_type,'district','upazila','thana','metropolitan_thana','city_corporation','municipality','union'),sort_order,name_bn,id
+          FROM community_localities WHERE parent_id=? AND is_active=1 AND locality_type IN (" . $typePlaceholders . ")
+          ORDER BY FIELD(locality_type,'district','upazila','city_corporation','municipality','union'),sort_order,name_bn,id
           LIMIT " . ($perPage + 1) . " OFFSET " . $offset);
-        $query->execute([$parentId]);
+        $query->execute(array_merge([$parentId], $allowedTypes));
         locality_json(array_merge(['ok'=>true], locality_page_payload($query->fetchAll(PDO::FETCH_ASSOC), $page, $perPage)));
     }
     if ($mode === 'places') {
