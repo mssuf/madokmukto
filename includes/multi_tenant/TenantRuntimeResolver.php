@@ -6,7 +6,7 @@ require_once __DIR__ . '/WebsiteAccessPolicy.php';
 
 /**
  * Host -> verified registry record -> private tenant PDO.
- * Caller must supply the server's HTTP_HOST value, never a forwarded-host header.
+ * Caller must supply the web server's HTTP_HOST value, never a forwarded-host header.
  */
 final class TenantRuntimeResolver
 {
@@ -26,6 +26,7 @@ final class TenantRuntimeResolver
         $this->accessPolicy = new WebsiteAccessPolicy();
     }
 
+    /** Resolve a public request against an active, verified exact hostname. */
     public function resolve(string $serverHost)
     {
         $website = $this->domainResolver->resolve($this->centralPdo, $serverHost);
@@ -38,6 +39,7 @@ final class TenantRuntimeResolver
             'website' => $website,
             'pdo' => $tenantPdo
         );
+    }
 
     /**
      * Admin path: verify central RBAC result and website assignment before
@@ -82,6 +84,5 @@ final class TenantRuntimeResolver
             'access' => $assignment,
             'pdo' => $tenantPdo
         );
-    }
     }
 }
