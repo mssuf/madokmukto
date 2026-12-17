@@ -74,3 +74,17 @@ Required CI checks all green; code review approved; isolated migration tests pas
 ## 8. Explicit browser-QA limitation
 
 For PR #64 workflow run 50096614897, the job named “Production responsive browser QA (read-only)” completed successfully as a GitHub Job, but its steps show Playwright/Chromium installation **skipped** because the approved staging URL was not configured, and the actual mobile/tablet/desktop browser verification step was also **skipped**. The screenshot upload step completed, but this does not convert skipped browser execution into a pass. Report as: CI job success; responsive browser acceptance not run.
+
+
+## 9. Continuation 07 — lifecycle, security and route acceptance additions
+
+- For every state, test allowed and forbidden transitions, including Blocked resume to exact prior state, Failed remediation, Reopened after Production Verified, and Deprecated replacement trace.
+- Reject self-dependency and multi-node Feature/Task dependency cycles; enforce bounded traversal under adversarial graph size.
+- Attempt self-approval as requester, author, implementer and committer; every attempt must be rejected for Production/security-sensitive decisions.
+- Change the approved commit, feature scope or evidence digest after approval; previous approval must become superseded and cannot authorize release.
+- Expire/supersede smoke, authenticated acceptance, DB preflight, security review and backup restore evidence; each must display Stale/Unknown and block affected transitions.
+- Test all five current roles against the verified existing routes and proposed Tracker actions; unregistered permissions must deny by default.
+- Test all evidence endpoints for cross-record IDOR, unauthorized downloads, content-type sniffing and private-storage bypass.
+- Test XSS payloads from all user/provider text fields, CSRF on every POST action, log redaction and generic error references.
+- Test provider 401/403, 429, 5xx, timeout and quota exhaustion; 401/403 must not enter automatic retry loops.
+- Browser QA is NOT RUN until an approved staging URL is configured and Playwright/Chromium plus mobile/tablet/desktop execution steps complete. A green wrapper job with skipped execution is not a pass.
