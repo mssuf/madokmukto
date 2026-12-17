@@ -53,7 +53,7 @@ $checks = [
     [$publicApi, 'LIMIT 20', 'public division response is bounded'],
     [$publicApi, "'metropolitan_thana'", 'public selector accepts metropolitan thana as an administrative root'],
     [$publicApi, 'if ($mode === \'roots\')', 'public locality API provides searchable administrative roots'],
-    [$publicApi, 'next_page'=>$hasMore ? $page + 1 : null', 'public locality API exposes a next page when records remain'],
+    [$publicApi, "'next_page'=>\$hasMore ? \$page + 1 : null", 'public locality API exposes a next page when records remain'],
     [$publicApi, "parent_id IS NULL AND locality_type IN ('union','municipality')", 'legacy root fallback is limited to registered top-level unions and municipalities'],
     [$publicApi, "name_bn LIKE ? OR name_en LIKE ?", 'public administrative root search uses bound parameters'],
     [$publicApi, 'mb_strlen($search) < 2', 'public root search requires at least two characters'],
