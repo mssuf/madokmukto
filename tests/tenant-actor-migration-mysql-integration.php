@@ -126,16 +126,16 @@ foreach ($fk as $row) {
     $byName[$row['TABLE_NAME']] = $row;
 }
 if (!isset($byName['tenant_news']) || $byName['tenant_news']['REFERENCED_TABLE_NAME'] !== 'tenant_admin_actors'
-    || $byName['fk_test_news_author']['DELETE_RULE'] !== 'SET NULL'
-    || $byName['fk_test_news_author']['UPDATE_RULE'] !== 'CASCADE') {
+    || $byName['tenant_news']['DELETE_RULE'] !== 'SET NULL'
+    || $byName['tenant_news']['UPDATE_RULE'] !== 'CASCADE') {
     throw new RuntimeException('SET NULL/CASCADE actor FK rules were not preserved.');
 }
 if (!isset($byName['tenant_journal']) || $byName['tenant_journal']['REFERENCED_TABLE_NAME'] !== 'tenant_admin_actors'
-    || $byName['fk_test_journal_creator']['DELETE_RULE'] !== 'RESTRICT') {
+    || $byName['tenant_journal']['DELETE_RULE'] !== 'RESTRICT') {
     throw new RuntimeException('RESTRICT actor FK rule was not preserved.');
 }
 if (!isset($byName['tenant_child']) || $byName['tenant_child']['REFERENCED_TABLE_NAME'] !== 'tenant_parent'
-    || $byName['fk_test_internal_parent']['DELETE_RULE'] !== 'CASCADE') {
+    || $byName['tenant_child']['DELETE_RULE'] !== 'CASCADE') {
     throw new RuntimeException('Tenant-internal FK was modified.');
 }
 
