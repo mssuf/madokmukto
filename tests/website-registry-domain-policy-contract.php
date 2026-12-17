@@ -7,7 +7,8 @@ require dirname(__DIR__) . '/includes/multi_tenant/WebsiteAccessPolicy.php';
 $valid = array(
     'MadokmuktoFoundation.com' => 'madokmuktofoundation.com',
     'onik.madokmuktofoundation.com:443' => 'onik.madokmuktofoundation.com',
-    'example.org.' => 'example.org'
+    'example.org.' => 'example.org',
+    'madokmuktofoundation.com.evil.test' => 'madokmuktofoundation.com.evil.test'
 );
 foreach ($valid as $input => $expected) {
     if (WebsiteDomainResolver::normalizeHost($input) !== $expected) {
@@ -20,7 +21,6 @@ $invalid = array(
     '',
     'localhost',
     '127.0.0.1',
-    'madokmuktofoundation.com.evil.test',
     'madokmuktofoundation.com,evil.test',
     'https://madokmuktofoundation.com',
     'onik..madokmuktofoundation.com',
@@ -55,5 +55,12 @@ foreach ($cases as $case) {
     }
 }
 
-echo "PASS: exact host normalization rejects spoofing, malformed hosts and IP literals" . PHP_EOL;
+$registrySource = file_get_contents(dirname(__DIR__) . '/includes/multi_tenant/WebsiteRegistry.php');
+if (strpos($registrySource, 'd.hostname = :hostname') === false || stripos($registrySource, 'LIKE') !== false) {
+    fwrite(STDERR, 'FAIL: tenant domain lookup must use exact hostname equality' . PHP_EOL);
+    exit(1);
+}
+
+echo "PASS: exact hostname lookup prevents suffix-based tenant spoofing" . PHP_EOL;
+echo "PASS: host normalization rejects malformed authorities and IP literals" . PHP_EOL;
 echo "PASS: website access policy is deny-by-default and never overrides existing RBAC" . PHP_EOL;
