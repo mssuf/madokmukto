@@ -15,6 +15,7 @@ $defaults = [
     'site_tagline_bn' => 'অরাজনৈতিক, স্বেচ্ছাসেবী ও সামাজিক উন্নয়নমূলক সংগঠন',
     'site_tagline_en' => 'A non-political, voluntary and social development organization',
     'contact_email' => 'info@madokmuktofoundation.com',
+    'facebook_url' => 'https://www.facebook.com/share/1CmDEsZtY7/',
     'contact_phone' => '',
     'address_bn' => 'ভূটিয়ারকোনা বাজার, মাওহা ইউনিয়ন, গৌরীপুর, ময়মনসিংহ, বাংলাদেশ',
     'address_en' => 'Bhutiyarkona Bazar, Mawha Union, Gauripur, Mymensingh, Bangladesh',
@@ -54,6 +55,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             || $submitted['site_tagline_en'] === '' || strlen($submitted['site_tagline_en']) > 250
             || !filter_var($submitted['contact_email'], FILTER_VALIDATE_EMAIL)
             || strlen($submitted['contact_email']) > 190
+            || ($submitted['facebook_url'] !== '' && (!filter_var($submitted['facebook_url'], FILTER_VALIDATE_URL)
+                || parse_url($submitted['facebook_url'], PHP_URL_SCHEME) !== 'https'
+                || !in_array(strtolower((string) parse_url($submitted['facebook_url'], PHP_URL_HOST)), ['facebook.com', 'www.facebook.com', 'm.facebook.com'], true)
+                || strlen($submitted['facebook_url']) > 500))
             || strlen($submitted['contact_phone']) > 40
             || $length($submitted['address_bn']) > 300
             || strlen($submitted['address_en']) > 300) {
@@ -117,8 +122,9 @@ function site_settings_field(string $key, string $label, array $settings, string
 <?php site_settings_field('site_tagline_bn', 'পরিচিতি (বাংলা)', $settings, 'text', 250); ?>
 <?php site_settings_field('site_tagline_en', 'Organization tagline (English)', $settings, 'text', 250); ?>
 </div></section>
-<section class="site-settings-card"><div class="site-settings-card-head"><span class="site-settings-icon" aria-hidden="true">◎</span><div><h2>যোগাযোগের তথ্য</h2><p>পাবলিক হোমপেজের যোগাযোগ অংশে প্রদর্শিত হবে</p></div></div><div class="site-settings-grid">
+<section class="site-settings-card"><div class="site-settings-card-head"><span class="site-settings-icon" aria-hidden="true">◎</span><div><h2>যোগাযোগের তথ্য</h2><p>পাবলিক হোমপেজে যোগাযোগের তথ্য ও Facebook লিংক প্রদর্শিত হবে</p></div></div><div class="site-settings-grid">
 <?php site_settings_field('contact_email', 'যোগাযোগের ইমেইল', $settings, 'email', 190); ?>
+<?php site_settings_field('facebook_url', 'Facebook পেজ/প্রোফাইল লিংক', $settings, 'url', 500); ?>
 <?php site_settings_field('contact_phone', 'যোগাযোগের ফোন', $settings, 'tel', 40); ?>
 <?php site_settings_field('address_bn', 'ঠিকানা (বাংলা)', $settings, 'text', 300); ?>
 <?php site_settings_field('address_en', 'Address (English)', $settings, 'text', 300); ?>
