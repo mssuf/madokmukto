@@ -52,7 +52,7 @@ founder_source_assert(strpos($migration, 'UNIQUE KEY uq_founder_item_normalized_
 founder_source_assert(strpos($migration, 'CREATE TABLE IF NOT EXISTS founder_sources') !== false && strpos($migration, 'CREATE TABLE IF NOT EXISTS founder_source_items') !== false, 'additive source and review schema exists');
 founder_source_assert(strpos($databaseUpdate, "'034' => '034_founder_knowledge_hub.sql'") !== false, 'Migration 034 is allowlisted in the Admin Database Update runner');
 founder_source_assert(strpos($databaseUpdate, "'034' => ['founder_sources', 'founder_source_items']") !== false, 'Migration 034 status requires both Founder tables');
-founder_source_assert(strpos($databaseUpdate, "migration_action') && $_POST['migration_action'] === 'founder_034'") !== false, 'Founder Migration 034 has a dedicated execution path');
+founder_source_assert(strpos($databaseUpdate, "migration_action') && \$_POST['migration_action'] === 'founder_034'") !== false, 'Founder Migration 034 has a dedicated execution path');
 founder_source_assert(strpos($databaseUpdate, 'uq_founder_item_normalized_hash') !== false, 'deduplication indexes are verified after Migration 034');
 
 echo "PASS: Founder source management RBAC, CSRF, audit, lifecycle, editorial review and deduplication contracts." . PHP_EOL;
