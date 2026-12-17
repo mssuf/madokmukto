@@ -74,8 +74,13 @@ jobs:
           php-version: '7.0'
           extensions: pdo_mysql
           coverage: none
+      - name: Create isolated central identity database
+        env:
+          MYSQL_PWD: phase1c-ci-password
+        run: mysql -h 127.0.0.1 -uroot -e "CREATE DATABASE central_actor_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
       - name: Run actor FK conversion, sync, partial recovery and replay
         env:
+          TENANT_CENTRAL_DSN: mysql:host=127.0.0.1;dbname=central_actor_test;charset=utf8mb4
           TENANT_TEST_DSN: mysql:host=127.0.0.1;dbname=tenant_actor_test;charset=utf8mb4
           TENANT_TEST_USER: root
           TENANT_TEST_PASSWORD: phase1c-ci-password
