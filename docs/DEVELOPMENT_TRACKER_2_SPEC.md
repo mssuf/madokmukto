@@ -1,0 +1,79 @@
+# Development Tracker 2.0 — Product and Technical Specification
+
+**Status:** Phase 1 architecture draft; documentation only  
+**Project:** Madokmukto Foundation  
+**Baseline:** main `bf7ab215058b40908d2b0bef0688f8ec47e81f41`  
+**Audit evidence:** Phase 0 audit branch commit `bf2c06a41fac19a49a6fc70a7c927359dc8180cf`
+
+## 1. Purpose
+
+Evolve the existing Admin Development Progress Dashboard into an evidence-backed delivery management system without replacing the working route, layout, authentication or permission framework. The tracker must present trustworthy project status for the public website and Admin system, and must never equate planned, coded, merged, deployed and Production-verified work.
+
+## 2. Product principles
+
+1. Preserve `admin/development-progress.php`, its existing menu entry and `development.progress.view` permission.
+2. Every displayed status must be backed by a repository, CI, deployment, test, review or operator evidence record.
+3. No manually typed percentage may override the defined calculation.
+4. Integrations are read-only by default. GitHub synchronization must not push code, merge PRs, trigger deployments or change repository settings.
+5. Production DB access is not required for the dashboard to render; unavailable sources show stale/unknown/blocked states, never fabricated success.
+6. Reuse existing issue, audit, backup and migration infrastructure where semantics match.
+7. PHP 7.0, existing MySQL/PDO conventions and utf8mb4 are mandatory.
+
+## 3. Actors and access
+
+- **Super Admin:** configuration, integration credentials via private server configuration, approvals, security-sensitive actions and all tracker administration.
+- **Admin:** maintain approved modules/features/tasks and evidence within granted permissions; view operational dashboards.
+- **Reviewer/QA:** record review and test outcomes where explicitly authorized.
+- **Read-only viewer:** view progress only if an explicit role/permission is granted; default remains deny.
+- Existing central `admin_require_login()`, `admin_require_permission()`, CSRF and audit functions are authoritative. Do not invent a parallel authentication system.
+
+## 4. Feature lifecycle
+
+Allowed forward states: Planned → Ready → In Development → Code Complete → Code Review → Testing → QA Passed → Merged → Deployed → Production Verified.
+
+Exceptional states: Failed, Blocked, Reopened, Deprecated.
+
+Transitions must be validated server-side. A feature cannot jump to Production Verified without a successful deployment reference, required production smoke evidence, required authenticated acceptance evidence and an authorized verifier. Reopening a feature preserves history and requires a reason. Failed/Blocked states require a reason and next action.
+
+## 5. Progress calculation
+
+`Production Completion % = Production Verified approved features / Total approved in-scope features × 100`.
+
+Rules:
+- Exclude explicitly Deprecated items from numerator and denominator; retain their history.
+- Planned, blocked, failed, pending, merged and deployed-but-unverified features are not complete.
+- Display numerator, denominator, scope and “as of” timestamp beside the percentage.
+- If the denominator is zero or source evidence is stale, show “Not yet measurable” rather than 0% or 100%.
+- Separate code progress, QA progress, deployment progress and Production verification counts; do not blend them into the Production completion figure.
+
+## 6. Functional scope
+
+- Portfolio overview, modules, features, tasks, dependencies and roadmap.
+- GitHub repository/branch/commit/PR/check synchronization (read-only).
+- CI/CD and deployment evidence, including HostNin FTPS job state.
+- QA runs, security findings, bugs/issues and acceptance evidence.
+- Database preflight freshness and migration inventory evidence (read-only only).
+- Backup inventory and restore-test evidence, without claiming metadata equals an actual archive.
+- National Data Pipeline progress as a linked project workstream, without importing data.
+- Notifications, reports, approvals, audit history and integration health.
+- Search, filters, pagination, responsive layouts and accessible status indicators.
+
+## 7. Non-functional requirements
+
+- PHP 7.0 syntax and runtime compatibility; avoid typed properties, arrow functions, union types and newer syntax.
+- MySQL/InnoDB and utf8mb4_unicode_ci for new text tables.
+- PDO prepared statements; no dynamic SQL identifiers without strict allowlists.
+- Server-side pagination and indexed filters.
+- CSRF on every state-changing POST; POST/redirect/GET after successful writes.
+- No secret values in HTML, logs, evidence, error messages or API responses.
+- Timeouts, bounded retries, rate limits and source freshness for external APIs.
+- Responsive Admin UX; keyboard operation and meaningful labels.
+- Fail closed for permissions and unsupported lifecycle transitions.
+
+## 8. Out of scope for Phase 1
+
+No application code, migration, Production DB mutation, HostNin deployment change, credential setup, repository write API, automatic merge, automatic release or automatic Production approval is authorized by this specification.
+
+## 9. Acceptance definition
+
+The specification is accepted when the schema reuse matrix, page/permission matrix, lifecycle transition table, integration freshness policy, threat model and acceptance test plan are reviewed and approved. Production readiness is a separate later gate.
