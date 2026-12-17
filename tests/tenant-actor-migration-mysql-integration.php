@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require dirname(__DIR__) . '/includes/multi_tenant/TenantActorMigrationPlanner.php';
+require dirname(__DIR__) . '/includes/multi_tenant/TenantDatabaseIdentityGuard.php';
 require dirname(__DIR__) . '/includes/multi_tenant/TenantAdminActorSynchronizer.php';
 
 $dsn = getenv('TENANT_TEST_DSN');
@@ -18,11 +19,13 @@ $pdo = new PDO($dsn, $user, $password, array(
 ));
 
 $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
-foreach (array('tenant_child','tenant_parent','tenant_news','tenant_journal','tenant_admin_actors','admin_users') as $table) {
+foreach (array('tenant_child','tenant_parent','tenant_news','tenant_journal','tenant_admin_actors','tenant_database_identity','admin_users') as $table) {
     $pdo->exec('DROP TABLE IF EXISTS `' . $table . '`');
 }
 $pdo->exec('SET FOREIGN_KEY_CHECKS=1');
 
+$pdo->exec("CREATE TABLE tenant_database_identity (singleton_id TINYINT UNSIGNED NOT NULL PRIMARY KEY, website_code VARCHAR(64) NOT NULL, is_primary TINYINT(1) NOT NULL DEFAULT 0) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+$pdo->exec("INSERT INTO tenant_database_identity (singleton_id, website_code, is_primary) VALUES (1, 'onik', 0)");
 $pdo->exec("CREATE TABLE admin_users (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
@@ -60,7 +63,7 @@ $pdo->exec("INSERT INTO tenant_parent (id) VALUES (77)");
 $pdo->exec("INSERT INTO tenant_child (parent_id) VALUES (77)");
 
 $planner = new TenantActorMigrationPlanner();
-$statements = $planner->build($pdo);
+$statements = $planner->build($pdo, 'onik');
 if (count($statements) < 5) {
     throw new RuntimeException('Planner did not produce the expected actor FK migration plan.');
 }
@@ -113,7 +116,7 @@ if (strpos(implode(',', array_keys($actorRows[0])), 'password') !== false) {
 }
 
 $sync = new TenantAdminActorSynchronizer();
-if (!$sync->syncOne($pdo, $pdo, 41)) {
+if (!$sync->syncOne($pdo, $pdo, 41, 'onik')) {
     throw new RuntimeException('Central actor sync failed for an existing central identity.');
 }
 $updated = $pdo->query("SELECT display_name,status FROM tenant_admin_actors WHERE id=41")->fetch(PDO::FETCH_ASSOC);
