@@ -34,6 +34,18 @@ with tempfile.TemporaryDirectory() as directory:
     assert records[1]["bgispGeocode"] == "3026"
     assert records[0]["sourceRefs"][0]["license"] == "review_required"
     assert report["database_access"] is False and report["production_import"] is False
+    # Header mapping must be checked even when the source has no data rows.
+    empty_source = root / "empty-source.csv"
+    empty_source.write_text("Entity Type,Stable Key,English\\n", encoding="utf-8")
+    empty_out = root / "empty-source.jsonl"
+    try:
+        MODULE.convert(empty_source, empty_out, mapping, "BGISP", "test", "v1",
+                       "https://gis.gov.bd/download", "2026-12-17", "review_required")
+    except ValueError as error:
+        assert "mapped headers" in str(error)
+    else:
+        raise AssertionError("Missing mapped headers must fail even for an empty CSV")
+
     try:
         MODULE.convert(csv_file, out, mapping, "BGISP", "test", "v1",
                        "https://gis.gov.bd/download", "2026-12-17", "review_required")
