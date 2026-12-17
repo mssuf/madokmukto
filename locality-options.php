@@ -84,7 +84,7 @@ try {
         // Traverse only explicitly supported parent→child paths. Do not return
         // arbitrary descendants: a malformed ward/mouza must never be exposed
         // beneath an unrelated administrative root.
-        $query = $pdo->prepare("SELECT DISTINCT l.id,l.parent_id,l.locality_type AS type,COALESCE(NULLIF(l.name_bn,''),l.name_en) AS name
+        $query = $pdo->prepare("SELECT DISTINCT l.id,l.parent_id,l.sort_order,l.name_bn,l.locality_type AS type,COALESCE(NULLIF(l.name_bn,''),l.name_en) AS name
           FROM community_localities r
           JOIN community_localities l ON l.is_active=1
           LEFT JOIN community_localities p ON p.id=l.parent_id AND p.is_active=1
