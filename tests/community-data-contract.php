@@ -26,6 +26,7 @@ $auth = $read('includes/admin_auth.php');
 $publicSections = $read('includes/public_sections.php');
 $localityOptions = $read('locality-options.php');
 $publicSubmit = $read('community-submit.php');
+$hierarchy = $read('includes/locality_hierarchy.php');
 $evidence = $read('includes/private_evidence.php');
 $base = $read('database/migrations/007_community_welfare.sql');
 $hierarchy = $read('includes/locality_hierarchy.php');
@@ -52,7 +53,9 @@ $checks = [
     [$publicSections, "['union','municipality']", 'public locality picker loads union and municipality children under upazilas'],
     [$publicSubmit, 'madokmukto_locality_root_types()', 'public submission uses the shared administrative root contract'],
     [$hierarchy, "'metropolitan_thana' => ['city_corporation']", 'shared hierarchy validates metropolitan thana ancestry'],
-    [$publicSubmit, 'if ($ancestorId === $rootId) { $belongsToRoot = true; break; }', 'nested locality validation walks ancestors to the selected administrative root'],
+    [$publicSubmit, 'madokmukto_locality_fetch_chain($pdo, $rootId)', 'public submission validates selected administrative root ancestry through shared validator'],
+    [$publicSubmit, 'madokmukto_locality_fetch_chain($pdo, $wardId)', 'public submission validates ward ancestry through shared validator'],
+    [$publicSubmit, 'madokmukto_locality_fetch_chain($pdo, $localityId)', 'public submission validates village/mouza/neighbourhood ancestry through shared validator'],
     [$publicSubmit, "parent_type'] === 'upazila' && \$rootRow['grand_type'] === 'district' && \$rootRow['great_type'] === 'division'", 'parented union/municipality roots require valid administrative ancestry'],
     [$publicSubmit, "\$rootRow['parent_type'] === 'district' && \$rootRow['grand_type'] === 'division'", 'city corporation requires district and division ancestry'],
     [$route, "admin_require_permission(\$user, 'community.view')", 'authenticated Community view gate'],
@@ -94,10 +97,11 @@ $checks = [
 foreach ($checks as $check) {
     $assert($check[0], $check[1], $check[2]);
 }
-$wardAncestorQuery = strpos($publicSubmit, '$ancestorCheck = $pdo->prepare("SELECT parent_id FROM community_localities WHERE id=? AND is_active=1");');
-$wardAncestorLoop = strpos($publicSubmit, 'for ($depth = 0; $depth < 12 && $wardAncestorId > 0; $depth++)');
-if ($wardAncestorQuery === false || $wardAncestorLoop === false || $wardAncestorQuery > $wardAncestorLoop) {
-    fwrite(STDERR, "FAIL: ward ancestor query must be prepared before nested ward validation.\\n");
+if (strpos($hierarchy, 'isset($seen[$currentId])') === false
+    || strpos($hierarchy, 'isset($seen[$parentId])') === false
+    || strpos($hierarchy, 'for ($depth = 0; $depth < $maxDepth; $depth++)') === false
+    || strpos($publicSubmit, 'madokmukto_locality_fetch_chain') === false) {
+    fwrite(STDERR, "FAIL: shared locality ancestry validation must reject cycles and excessive depth.\\n");
     exit(1);
 }
 
