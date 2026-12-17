@@ -108,8 +108,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if ($action === 'source_verify') {
                         $note = trim((string) ($_POST['authorization_note'] ?? ''));
                         if ($note === '') throw new RuntimeException('উৎসের মালিকানা/অনুমোদন যাচাইয়ের নোট আবশ্যক।');
-                        $stmt = $pdo->prepare("UPDATE founder_sources SET verification_status='verified',status='active',authorization_note=:note,verified_by=:admin,verified_at=NOW(),updated_by=:admin WHERE id=:id AND status <> 'removed'");
-                        $stmt->execute(['note'=>$note,'admin'=>(int)$user['id'],'id'=>$sourceId]);
+                        $stmt = $pdo->prepare("UPDATE founder_sources SET verification_status='verified',status='active',authorization_note=:note,verified_by=:verified_by,verified_at=NOW(),updated_by=:updated_by WHERE id=:id AND status <> 'removed'");
+                        $stmt->execute(['note'=>$note,'verified_by'=>(int)$user['id'],'updated_by'=>(int)$user['id'],'id'=>$sourceId]);
                         admin_audit_required($pdo, (int)$user['id'], 'founder_source_verified', 'founder_source', $sourceId);
                         $success = 'উৎসটি যাচাইকৃত হিসেবে চিহ্নিত হয়েছে।';
                     } elseif ($action === 'source_disable') {
