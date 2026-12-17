@@ -85,3 +85,17 @@ Follow the repository's Master Development Command: inspect before changing, pre
 - Public web verification could not access `/admin/founder-sources.php` or `/founder/founder.php`; this channel cannot establish live origin status.
 - Local runner has PHP 8.4 but no MySQL/MariaDB client/server or Docker, so the isolated DB test was not run locally. The CI MySQL job must complete before claiming it passed.
 - No backup/restore evidence was available; Migration 034 remains unapplied to Production. Authenticated Admin HTTP execution and actual HostNin route verification remain outstanding.
+
+
+## 2026-12-18 — Phase 2C runtime completion re-check
+
+- Re-queried recent commits: latest observed `main` head before this documentation update was `cad4bd37be002b16cd358a75f863ad5de1d9bdf3`.
+- Earlier PHP Actions run `50152159575` and Founder MySQL job `154652410001` remain queued; earlier HostNin run `50152159626` remains pending with no jobs returned.
+- A newer push-triggered PHP run `50152248162` was created for the same observed main head. Its PHP syntax job `154652726549` and Founder MySQL job `154652726950` are queued. The newer HostNin run `50152248023` is pending; its job list is not yet available.
+- The PHP workflow config explicitly requests PHP 7.0 and includes the Founder source contract, Migration 034 idempotency contract and permission/route contracts. These are configured checks only; no pass is confirmed while the run remains queued.
+- Responsive QA jobs report success, but Playwright installation and the actual Homepage/Admin browser checks were skipped because the approved QA base URL is absent. This is not a responsive runtime pass.
+- The dedicated Migration 034 MySQL test source covers fresh apply/replay, source URL/canonical URL/hash uniqueness, disabled verified-source reactivation, soft-remove protection and transaction rollback. It is currently queued, not passed.
+- The MySQL test is schema-level only: it does not perform authenticated Admin HTTP login, per-role CRUD, CSRF rejection or persisted audit verification. Existing Admin core/runtime jobs are separate and do not prove Founder route lifecycle coverage.
+- Founder route and public founder profile could not be fetched through the available web verification channel. This is an access limitation, not proof of an origin outage or successful deployment.
+- No verifiable backup-and-restore evidence was found in this verification. Migration 034 remains unapplied to Production; no Production database changes were made.
+- Automatic collection and automatic public publication remain disabled. Editorial approval is not equivalent to public publication.
