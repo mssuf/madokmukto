@@ -1,0 +1,152 @@
+# Development Tracker 2.0 — Phase 0 Existing-System Audit
+
+**Audit date:** 2026-12-17  
+**Repository:** https://github.com/mssuf/madokmukto  
+**Audited branch:** `main`  
+**Audited commit:** `bf7ab215058b40908d2b0bef0688f8ec47e81f41`  
+**Audit status:** IN PROGRESS — this report records verified repository evidence and open questions; it is not a production-readiness certification.
+
+## 1. Executive summary
+
+The repository already contains a production-oriented PHP 7.0/MySQL application, a role-gated Development Progress Dashboard, several development-issue support tables, central Admin permissions, PHP/contract CI, HostNin FTPS deployment, and production availability/security smoke checks.
+
+The current Development Progress Dashboard is an evidence register embedded in `admin/development-progress.php`; it is not yet a fully database-backed project management system and its registry is manually maintained. Therefore Tracker 2.0 should extend the existing route and permission model rather than replace them.
+
+No production database or application data was changed during this audit.
+
+## 2. Verified repository baseline
+
+- `main` points to `bf7ab215058b40908d2b0bef0688f8ec47e81f41`.
+- The commit is the squash merge for PR #62, "Enhance Admin Development Tracker verification and filters".
+- The latest checked production availability/security smoke workflow run is `50089173094`, completed with conclusion `success` for the same commit.
+- The repository tree contains migrations 002–033, including development-issue history/evidence, audit-log integrity, backup metadata, locality hierarchy/import preview, BBS/BGISP geocodes, visitor attribution and approximate locations.
+- `database/schema.sql` uses InnoDB and `utf8mb4_unicode_ci`; it defines core `admin_users` and `audit_logs` tables.
+- Deployment workflow `.github/workflows/hostnin-auto-pull.yml` sets up PHP 7.0, runs syntax and contract gates, checks FTPS secrets without printing them, deploys via FTPS, and runs public-site/Admin-login HTTP checks.
+- `.github/workflows/php-lint.yml` runs PHP 7.0 syntax checks and a broad set of contract/integration tests.
+
+## 3. Current Tracker implementation
+
+### Existing route and access control
+
+- Route: `admin/development-progress.php`
+- Required permission: `development.progress.view`
+- Central policy: `includes/admin_auth.php`
+- Current grant: `super_admin` and `admin` only.
+- Sidebar label: `ওয়েবসাইট উন্নয়ন অগ্রগতি` in `includes/admin_layout.php`.
+- Contract coverage: `tests/admin-development-progress-contract.sh`, `tests/admin-permission-contract.php`, and `tests/admin-route-authorization-contract.php`.
+
+### Existing functionality evidenced in source
+
+- Evidence-based release/deliverable register.
+- Separate states including verified, CI-tested and deployed.
+- Search across feature/description/evidence.
+- Status and module filters, reset and result count.
+- Next-priority panel and responsive styling.
+- Explicit distinction between deployment and production acceptance.
+
+### Current architectural limitation
+
+The deliverable registry is authored in PHP. It is not a transactional database-backed module/feature/task repository and is not a live GitHub/HostNin API feed. Tracker 2.0 must preserve this page as the entry point while migrating to persisted records through reviewed, staged increments.
+
+## 4. Existing database objects and reuse candidates
+
+Verified from source:
+
+- `admin_users`: Admin identity and role.
+- `audit_logs`: existing audit event storage.
+- `audit_log_chain` and `audit_chain_state`: audit integrity metadata in base schema.
+- `development_issue_status_history` (migration 013).
+- `development_issue_progress_updates` (migration 014).
+- `development_issue_inspections` (migration 015).
+- `development_issue_evidence` (migration 016).
+- `backup_operations` and `backup_restore_tests` (migration 028).
+
+Important caveat: migrations 013–016 declare foreign keys to `development_issues(id)`, but the inspected base schema and visible migration file list did not expose a creation statement for `development_issues`. The repository-wide code-search connector returned no matching excerpts. This is an unresolved schema provenance question, not proof that the table is absent in Production. Before designing foreign keys or applying any migration, inspect all schema sources and obtain a read-only authenticated schema inventory from an approved environment.
+
+Migration 028 explicitly stores operator-entered backup metadata; it does not itself create, copy, encrypt, download or restore archive files. A recorded backup row is not proof of a real recoverable backup.
+
+## 5. Admin authorization findings
+
+- Central RBAC is implemented by `admin_role_can()` and `admin_require_permission()`.
+- Unknown roles and permissions are denied by default.
+- Existing dashboard permission is narrowly granted to `super_admin` and `admin`.
+- Permission contract covers allow/deny cases for all five existing roles.
+- Route authorization tests explicitly state that source-level contracts do not replace authenticated runtime and object-level authorization tests.
+
+Architecture decision: Tracker 2.0 should introduce granular permissions by capability (view, manage, approve, integrate, deploy, security, backup, settings) and enforce them server-side on every route/action. Sidebar visibility is not a security boundary. Role mapping must be reviewed against existing duties before implementation.
+
+## 6. Automation and deployment findings
+
+### Existing
+
+- PHP 7.0 syntax CI.
+- Admin security/layout/route/permission and many module contract checks.
+- HostNin automatic FTPS deployment on push to `main`.
+- Post-deployment public homepage and Admin login availability checks.
+- Production availability/security smoke workflow.
+- SEO and other scheduled/specialist workflows are present in the repository.
+
+### Limitations
+
+- Public HTTP smoke tests do not prove authenticated Admin CRUD or all role boundaries.
+- A successful deploy workflow does not by itself prove each feature is accepted in Production.
+- Current Tracker source says it is not a live GitHub/HostNin API feed.
+- Production DB migration state is not established by the inspected GitHub workflow evidence.
+- No production credentials or secret values were inspected or exposed.
+
+## 7. Existing operational constraints that Tracker must surface
+
+The repository's `PROJECT_AUDIT_REPORT.md`, `PROJECT_STATUS.md`, `DEVELOPMENT_ROADMAP.md`, and `NEXT_TASKS.md` contain older audit snapshots and operational cautions. Some recorded baseline SHAs/dates are older than the currently verified main commit. They must be reconciled in a later documentation update, not silently treated as current.
+
+The repository records that:
+- Migrations 029–033 must not be assumed applied to Production.
+- High-risk locality migrations require independently verified encrypted backup, checksum, isolated restore proof and explicit approval.
+- Backup Operations metadata is not archive/restore proof.
+- Full authenticated Admin acceptance, complete locality dataset, live database state, and several other production capabilities remain unverified in the audit snapshots.
+- PageSpeed scores are unavailable when the required API credential is not configured.
+
+These statements require fresh operator/runtime evidence before they can be marked resolved.
+
+## 8. Phase 0 gap register
+
+| ID | Gap / question | Priority | Required evidence |
+|---|---|---|---|
+| P0-01 | Establish authoritative origin and lifecycle of `development_issues` referenced by migrations 013–016 | Critical | Full schema/migration search plus read-only schema inventory |
+| P0-02 | Reconcile stale project status/roadmap/next-task baselines with current main | High | Current commit and workflow evidence |
+| P0-03 | Determine current Production migration state without writing | Critical | Authenticated read-only preflight/schema inventory |
+| P0-04 | Verify authenticated Admin runtime coverage and object-level authorization gaps | High | Isolated DB/user runtime test matrix |
+| P0-05 | Define a normalized Tracker data model without duplicating issue/evidence/audit entities | High | ERD and table reuse matrix |
+| P0-06 | Define source freshness, polling, rate-limit and failure behavior for GitHub/Actions/deployment integrations | High | Integration design and failure-mode tests |
+| P0-07 | Separate deploy evidence from authenticated feature acceptance | High | Acceptance evidence contract |
+
+## 9. Initial architecture decisions
+
+1. Preserve `/admin/development-progress.php` as the existing dashboard route.
+2. Reuse central Admin layout and RBAC; do not hard-code role checks in each new page.
+3. Reuse `admin_users` and `audit_logs` where semantics fit.
+4. Do not assume the existing development-issue tables are the Tracker's canonical Feature/Task model until their parent schema and current consumers are verified.
+5. Keep external source observations (GitHub commits, PRs, workflow runs, deployment runs) separate from human-approved project status.
+6. Store immutable evidence references and source timestamps; never store credentials or raw secret payloads.
+7. Production completion is counted only for records with explicit production acceptance evidence.
+8. Design database changes for PHP 7.0/MySQL compatibility and safe migration rollback, but do not run them in Production without separate approval and backup/restore proof.
+
+## 10. Phase 0 exit criteria
+
+Phase 0 is complete only when:
+- all schema/migration origins relevant to existing development issues are traced;
+- current Admin permissions/routes and runtime-test gaps are documented;
+- integration workflow triggers, outputs and limitations are mapped;
+- stale project documentation is reconciled against current verified evidence;
+- the gap register is reviewed and Phase 1 inputs are stable.
+
+## 11. Next actions
+
+1. Continue read-only repository inspection for the `development_issues` parent table and migration runner.
+2. Inspect Admin route registry, database connection/migration execution conventions, audit helper and CSRF contracts.
+3. Map every existing relevant table to proposed Tracker entities.
+4. Produce the Phase 0 final report and Phase 1 Technical Specification/ERD.
+5. Keep all Production DB operations out of scope until separately approved.
+
+**Current phase status:** IN PROGRESS.  
+**Production database changes:** None.  
+**Production readiness certification:** Not issued.
