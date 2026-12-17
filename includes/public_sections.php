@@ -337,7 +337,7 @@ $communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়�
   <article class="fund-feature"><div class="fund-feature-copy"><span class="fund-status"><?= $lang==='bn'?'বিশেষভাবে নির্বাচিত':'Featured initiative' ?></span><h3><?= e($pickPublic($featuredCampaign,'title_bn','title_en',$lang)) ?></h3><p><?= e($pickPublic($featuredCampaign,'description_bn','description_en',$lang)) ?></p><a class="fund-feature-btn" href="donate.php?purpose=campaign-<?= rawurlencode((string)$featuredCampaign['slug']) ?>"><?= $lang==='bn'?'এই উদ্যোগে সহযোগিতা করুন':'Support this initiative' ?> ↗</a></div><div class="fund-feature-art" aria-hidden="true"><span>♡</span><span>✦</span></div></article>
   <?php endif; ?>
   <div class="fund-grid">
-  <?php foreach($publicCampaigns as $campaign): if($featuredCampaign && (int)$campaign['id']===(int)$featuredCampaign['id']) continue; ?>
+  <?php foreach($publicFunds as $campaign): if($featuredCampaign && (int)$campaign['id']===(int)$featuredCampaign['id']) continue; ?>
    <article class="fund-card"><span class="fund-icon"><?= $campaign['campaign_type']==='fund'?'♡':'✦' ?></span><h3><?= e($pickPublic($campaign,'title_bn','title_en',$lang)) ?></h3><p><?= e($pickPublic($campaign,'description_bn','description_en',$lang)) ?></p><?php if($campaign['target_amount']!==null): ?><p><strong><?= $lang==='bn'?'লক্ষ্যমাত্রা':'Target' ?>: ৳<?= number_format((float)$campaign['target_amount'],0) ?></strong></p><?php endif; ?><a href="donate.php?purpose=campaign-<?= rawurlencode((string)$campaign['slug']) ?>"><?= $lang==='bn'?'এই উদ্যোগে অনুদান দিন':'Donate to this initiative' ?> ↗</a></article>
   <?php endforeach; ?>
   </div>
