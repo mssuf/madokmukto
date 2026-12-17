@@ -251,3 +251,37 @@ These files are stale relative to main commit `bf7ab215...`; their statements sh
 Repository-source inspection is now sufficiently developed to begin **Phase 1 architecture/specification in parallel with the explicitly blocked Production DB read-only verification**. Phase 0 must remain marked **IN PROGRESS / PARTIALLY BLOCKED** until P0-03 is either verified through an approved read-only evidence source or explicitly accepted as an external operational blocker. The SEO 403 remains a failed automation finding and must not be silently waived.
 
 No application code, database schema, Production data, secrets or deployment configuration were changed by this continuation audit.
+
+
+## 14. Continuation 03 — CI and live endpoint comparison (2026-12-17)
+
+### Latest PR CI snapshot
+
+- PR #63 remains open, draft and unmerged; base is still main `bf7ab215058b40908d2b0bef0688f8ec47e81f41`.
+- Latest audit branch head at this update: `9d18e28b5a49126cbd58958ade4565d8ecfb376a`.
+- Workflow run `50094958434` remains active at the latest check snapshot.
+- 26 check runs: **20 success, 6 in progress, 0 failed** at the time of this snapshot. The in-progress checks were News and Activities, Public Contact and Join, Organization Management, Backup Operations isolated integration, PHP syntax and Finance runtime.
+- No merge is permitted while any required check is pending or running.
+
+### Controlled comparison for SEO HTTP 403
+
+- The production availability/security smoke job `50089173094`, for the same main SHA, completed successfully shortly before the scheduled SEO job.
+- Its logs show homepage `/` returned HTTP 200 with baseline security headers, and public routes `/contact.php`, `/join.php`, `/donate.php`, `/privacy.php`, `/terms.php`, and `/sitemap.php` also returned HTTP 200.
+- The SEO job `50089172869` then received HTTP 403 from nginx on its first homepage request, approximately seconds later.
+- This establishes an inconsistent live response across two automated jobs in the same deployment window. It narrows the finding to an intermittent or request-context-dependent access/edge response; it does **not** identify the root cause. The SEO script does not retry HTTP 403, by design it retries only HTTP 429 and transient 5xx/transport failures.
+- Both workflows run from GitHub-hosted runners and use curl; their request policies differ (the production smoke uses bounded retries, while the SEO homepage check stops on a 403). No server-side access log or HostNin edge diagnostic was available to determine the exact cause.
+- Safe next step: correlate the two UTC request windows with HostNin/nginx/WAF access logs and compare request headers/rate policy. Do not bypass restrictions, add allowlists without operator approval, or alter robots/security rules to force a pass.
+
+### Production database evidence boundary
+
+- The source-level preflight route requires an authenticated Admin with `database.manage`; the central permission policy restricts this capability to the authorized high-privilege role.
+- The route uses read-only PDO metadata queries for connection metadata, required-table inventory, locality schema and migration tracking. It does not provide an unauthenticated public endpoint for reading Production schema state.
+- CI isolated MySQL tests and source inspection cannot prove which migrations are currently applied to the live HostNin database.
+- No authenticated Production Admin session or approved private read-only database evidence was available to this audit. Accordingly, live Production migration inventory remains **BLOCKED / NOT VERIFIED**. Do not attempt to obtain it by exposing credentials, changing permissions, invoking a public diagnostic endpoint, or running migrations.
+
+### Phase 0 exit decision
+
+- **Repository inspection exit:** sufficient to proceed with Phase 1 architecture/specification, with the current code/schema/workflow inventory and known reuse candidates documented.
+- **Production operational verification:** remains open and externally blocked by the absence of an approved authenticated read-only evidence channel.
+- **SEO live automation:** remains an open failed finding pending safe HostNin/nginx/WAF log correlation.
+- Therefore overall Phase 0 status remains **IN PROGRESS / PARTIALLY BLOCKED**, while Phase 1 may begin on a separate branch/PR without claiming Phase 0 Production acceptance.
