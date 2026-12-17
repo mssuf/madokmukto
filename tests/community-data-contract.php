@@ -26,7 +26,6 @@ $auth = $read('includes/admin_auth.php');
 $publicSections = $read('includes/public_sections.php');
 $localityOptions = $read('locality-options.php');
 $publicSubmit = $read('community-submit.php');
-$hierarchy = $read('includes/locality_hierarchy.php');
 $evidence = $read('includes/private_evidence.php');
 $base = $read('database/migrations/007_community_welfare.sql');
 $hierarchy = $read('includes/locality_hierarchy.php');
