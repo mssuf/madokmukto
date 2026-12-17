@@ -90,18 +90,18 @@ The following additional relationships were found in the inspected SQL sources. 
 | migration 017 | fk_household_verification_case | household_verification_history.household_case_id | household_support_cases.id | CASCADE |
 | migration 018 | fk_support_status_history_record | community_support_status_history.support_record_id | community_support_records.id | CASCADE |
 | migration 020 | fk_chart_account_parent | chart_of_accounts.parent_id | chart_of_accounts.id | RESTRICT |
-| migration 020 | fk_journal_line_entry | journal_entry_lines.journal_entry_id | journal_entries.id | RESTRICT |
-| migration 020 | fk_journal_line_account | journal_entry_lines.account_id | chart_of_accounts.id | RESTRICT |
+| migration 020 | fk_journal_line_entry | journal_lines.journal_entry_id | journal_entries.id | RESTRICT |
+| migration 020 | fk_journal_line_account | journal_lines.account_id | chart_of_accounts.id | RESTRICT |
 | migration 026 | fk_homepage_revision_source | homepage_revisions.source_revision_id | homepage_revisions.id | SET NULL |
-| migration 026 | fk_homepage_publication_revision | homepage_publications.revision_id | homepage_revisions.id | SET NULL |
-| migration 026 | fk_homepage_history_revision | homepage_revision_history.revision_id | homepage_revisions.id | RESTRICT (default) |
-| migration 026 | fk_homepage_history_previous | homepage_revision_history.previous_revision_id | homepage_revisions.id | SET NULL |
+| migration 026 | fk_homepage_publication_revision | homepage_publication.revision_id | homepage_revisions.id | SET NULL |
+| migration 026 | fk_homepage_history_revision | homepage_publication_history.revision_id | homepage_revisions.id | RESTRICT (default) |
+| migration 026 | fk_homepage_history_previous | homepage_publication_history.previous_revision_id | homepage_revisions.id | SET NULL |
 | migration 027 | fk_media_gallery_usage_media | media_gallery_usage.media_id | media_gallery.id | CASCADE |
 | migration 027 | fk_media_gallery_trash_media | media_gallery_trash.media_id | media_gallery.id | CASCADE |
 | migration 028 | fk_backup_restore_tests_backup | backup_restore_tests.backup_id | backup_operations.id | RESTRICT |
 | migration 030 | fk_locality_import_candidate_batch | locality_import_candidates.batch_id | locality_import_batches.id | CASCADE |
-| migration 032 | unnamed FK | visitor_source_attribution.event_id | visitor_events.id | CASCADE |
-| migration 033 | unnamed FK | visitor_approximate_locations.event_id | visitor_events.id | CASCADE |
+| migration 032 | unnamed FK | visitor_event_sources.event_id | visitor_events.id | CASCADE |
+| migration 033 | unnamed FK | visitor_event_locations.event_id | visitor_events.id | CASCADE |
 
 No internal FK above is a candidate for replacement with the central actor-reference table. These constraints are tenant-owned relationships and must remain within the same tenant database.
 
