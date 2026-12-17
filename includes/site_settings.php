@@ -15,6 +15,7 @@ function madokmukto_public_site_settings(): array
         'site_tagline_bn' => 'অরাজনৈতিক, স্বেচ্ছাসেবী ও সামাজিক উন্নয়নমূলক সংগঠন',
         'site_tagline_en' => 'A non-political, voluntary and social development organization',
         'contact_email' => 'info@madokmuktofoundation.com',
+        'facebook_url' => 'https://www.facebook.com/share/1CmDEsZtY7/',
         'contact_phone' => '',
         'address_bn' => 'ভূটিয়ারকোনা বাজার, মাওহা ইউনিয়ন, গৌরীপুর, ময়মনসিংহ, বাংলাদেশ',
         'address_en' => 'Bhutiyarkona Bazar, Mawha Union, Gauripur, Mymensingh, Bangladesh',
@@ -53,6 +54,12 @@ function madokmukto_public_site_settings(): array
     }
     if (!filter_var($defaults['contact_email'], FILTER_VALIDATE_EMAIL)) {
         $defaults['contact_email'] = 'info@madokmuktofoundation.com';
+    }
+    $facebookHost = strtolower((string) parse_url($defaults['facebook_url'], PHP_URL_HOST));
+    if ($defaults['facebook_url'] !== '' && (!filter_var($defaults['facebook_url'], FILTER_VALIDATE_URL)
+        || parse_url($defaults['facebook_url'], PHP_URL_SCHEME) !== 'https'
+        || !in_array($facebookHost, ['facebook.com', 'www.facebook.com', 'm.facebook.com'], true))) {
+        $defaults['facebook_url'] = '';
     }
 
     $textLength = static function (string $value): int {
