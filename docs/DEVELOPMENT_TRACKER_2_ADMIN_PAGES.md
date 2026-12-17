@@ -93,3 +93,35 @@ Role abbreviations: SA=super_admin, A=admin, E=editor, AC=accounts, R=reviewer. 
 Registered permissions relevant to this review: `development.progress.view` (SA,A), `database.manage` (SA), `backup.manage` (SA), `community.view` (SA,A,E,R), `community.manage` (SA,A,E), `community.verify` (SA,A,R), `community.import` (SA), `notification.manage` (SA,A), `admin_users.manage` (SA), `audit.view` (SA,A), `evidence.view` (SA,A,R). The remaining `development.*` names in this matrix are not registered.
 
 This is a proposed role map, not permission approval. Before implementation, inspect every existing route contract and action, document least-privilege grants, test all five current roles, then obtain explicit authorization for registry changes. Sidebar visibility is never an access control.
+
+
+## 7. Repository route and authorization verification — Continuation 07
+
+This section distinguishes the 24 logical Tracker modules from actual PHP route files. The 24-row matrix above is a target architecture, **not a claim that 24 dedicated Tracker routes currently exist**.
+
+| Tracker area | Verified existing route(s) | Source authorization observed | Review outcome |
+|---|---|---|---|
+| Overview | `admin/development-progress.php` | login + `development.progress.view` | Existing route preserved |
+| Database monitoring | `admin/database-preflight.php` | login + `database.manage` | Existing live preflight is SA-only; keep read-only |
+| Backup & recovery | `admin/backup-operations.php` | login + `backup.manage`; CSRF on POST | Existing SA-only management route; Tracker must not trigger backup/restore |
+| National/community data | `admin/community-data.php`, `admin/locality-import.php` | `community.view`; action-level `community.manage` / `community.verify`; import route uses `community.import` | Reuse existing locality/community domain; import remains SA-only |
+| Bug/issue records | `admin/community-data.php` | `community.view`; issue create uses `community.manage`; status/progress/evidence actions use `community.verify` | No separate `development-issues.php` route verified; issue feature is embedded in community-data |
+| Notifications | `admin/notifications.php` | login; `notification.manage` gates management UI/actions; CSRF on POST | Existing permission SA,A; personal read actions remain subject to route logic |
+| User/permission administration | `admin/users.php` | login + `admin_users.manage`; CSRF on POST | Existing SA-only route |
+| Audit logs | `admin/audit-logs.php` | login + `audit.view` | Existing SA,A read route |
+| Evidence download | `admin/evidence-download.php` | login + `evidence.view` | Existing SA,A,R permission; record-level policy must still be tested |
+
+The following dedicated Tracker route targets in the draft matrix were **not present in the inspected `admin/` directory listing**: `development-modules.php`, `development-features.php`, `development-tasks.php`, `development-roadmap.php`, `development-integrations.php`, `development-ci.php`, `development-deployments.php`, `development-qa.php`, `development-security.php`, `development-database.php`, `development-backups.php`, `development-national-data.php`, `development-issues.php`, `development-ux.php`, `development-performance.php`, `development-automation.php`, `development-notifications.php`, `development-reports.php`, `development-docs.php`, `development-approvals.php`, and `development-settings.php`. They remain planned logical destinations, not existing endpoints.
+
+### Role decisions supported by source
+
+The central registry currently has five roles: `super_admin`, `admin`, `editor`, `accounts`, `reviewer`. Confirmed grants relevant to this route review:
+- `development.progress.view`: SA,A.
+- `database.manage`, `backup.manage`, `community.import`, `admin_users.manage`: SA only.
+- `community.view`: SA,A,E,R.
+- `community.manage`: SA,A,E.
+- `community.verify`: SA,A,R.
+- `notification.manage`, `audit.view`: SA,A.
+- `evidence.view`: SA,A,R.
+
+No new `development.*` permission was registered. No proposed role mapping in the matrix is approved by this source inspection. Before implementation, obtain explicit approval for each new permission and test all five roles against each route/action. Existing route guards remain authoritative until then.
