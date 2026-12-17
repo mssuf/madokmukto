@@ -14,6 +14,8 @@ on:
       - 'scripts/tenant-actor-migration-preview.php'
       - 'scripts/tenant-auth-retirement-preview.php'
       - 'tests/tenant-*'
+      - 'admin/development-progress.php'
+      - 'tests/admin-development-progress-contract.sh'
       - 'docs/multi-tenant/PHASE1C_*.md'
       - '.github/workflows/multi-tenant-phase1c.yml'
 
@@ -53,6 +55,8 @@ jobs:
         run: php tests/tenant-database-isolation-contract.php
       - name: Central Admin authorization before tenant PDO selection
         run: php tests/tenant-runtime-resolver-contract.php
+      - name: Multi-tenant Development Progress Tracker contract
+        run: bash tests/admin-development-progress-contract.sh
 
   mysql-actor-migration:
     name: Tenant schema and actor migration on MySQL ${{ matrix.mysql-version }}
