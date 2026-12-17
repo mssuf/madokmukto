@@ -5,15 +5,18 @@ on:
     branches: [main]
     paths:
       - 'scripts/intake-locality-tarzst.py'
+      - 'scripts/intake-locality-tabular.py'
       - 'scripts/normalize-locality-source-jsonl.py'
       - 'scripts/validate-locality-jsonl.py'
       - 'scripts/enrich-locality-bangla-crosswalk.py'
       - 'scripts/quarantine-locality-special-area-records.py'
       - 'tests/national-locality-source-normalizer-test.py'
+      - 'tests/national-locality-tabular-intake-test.py'
       - 'tests/national-locality-jsonl-validator-test.py'
       - 'tests/national-locality-tarzst-intake-test.py'
       - 'tests/national-locality-bangla-crosswalk-test.py'
       - 'tests/national-locality-special-area-quarantine-test.py'
+      - 'tests/national-locality-tabular-intake-test.py'
       - 'docs/national-dataset-intake-preview.md'
       - '.github/workflows/national-locality-intake-ci.yml'
   push:
@@ -42,6 +45,10 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install pinned XLSX reader
+        run: python -m pip install openpyxl==3.1.5
+      - name: Test controlled CSV and XLSX intake
+        run: python tests/national-locality-tabular-intake-test.py
       - name: Test checksum gate and archive path validation
         run: python tests/national-locality-tarzst-intake-test.py
       - name: Test source entity normalization
@@ -53,4 +60,4 @@ jobs:
       - name: Test special-area quarantine and duplicate-code review
         run: python tests/national-locality-special-area-quarantine-test.py
       - name: Compile intake and normalization utilities
-        run: python -m py_compile scripts/intake-locality-tarzst.py scripts/normalize-locality-source-jsonl.py scripts/validate-locality-jsonl.py scripts/enrich-locality-bangla-crosswalk.py scripts/quarantine-locality-special-area-records.py
+        run: python -m py_compile scripts/intake-locality-tarzst.py scripts/intake-locality-tabular.py scripts/normalize-locality-source-jsonl.py scripts/validate-locality-jsonl.py scripts/enrich-locality-bangla-crosswalk.py scripts/quarantine-locality-special-area-records.py
