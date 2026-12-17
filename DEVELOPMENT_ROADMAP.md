@@ -63,3 +63,16 @@ The latest operator-supplied authenticated Production report is 3/4 checks ready
 5. **Phase 1E — Controlled Development tenant activation:** isolated Development DB import, authenticated Admin tenant selection and end-to-end runtime tests; no Primary content or credentials copied.
 
 No phase authorizes a Production migration or deployment by implication.
+
+
+## 2026-12-18 — Phase 1C CI result
+
+Phase 1C implementation PR #70 is open as Draft, based on Phase 1B PR #69. Full workflow run 50126645491 passed:
+- PHP 7.0 syntax and contract checks.
+- Generated tenant package import on MySQL 5.7 and MySQL 8.0.
+- Tenant actor FK conversion with historical actor preservation and referential-action parity.
+- Interrupted conversion recovery and replay.
+- Central actor sync without credential or permission replication.
+- Primary/Development PDO isolation and Admin authorization before tenant connection selection.
+
+Next: review the PR chain, verify real HostNin capacity and mappings, collect a read-only Production FK inventory and prove backup restore in isolation. These gates precede any tenant provisioning or Production operation.
