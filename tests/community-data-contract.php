@@ -31,6 +31,17 @@ $base = $read('database/migrations/007_community_welfare.sql');
 $locality = $read('database/migrations/010_locality_provenance.sql');
 
 $checks = [
+    [$localityOptions, 'function locality_page_args(): array', 'locality API validates bounded page and page-size inputs'],
+    [$localityOptions, 'function locality_page_payload(array $items, int $page, int $perPage): array', 'locality API returns stable pagination metadata'],
+    [$localityOptions, "'next_page'", 'locality API exposes next page only when more records exist'],
+    [$localityOptions, 'OFFSET " . $offset', 'locality API applies validated offsets to bounded pages'],
+    [$route, 'id="cd-locality-search"', 'Admin household form provides a searchable locality field'],
+    [$route, 'id="cd-locality-root"', 'Admin household form selects an administrative root'],
+    [$route, 'id="cd-locality-place"', 'Admin household form loads village, mouza and neighbourhood options lazily'],
+    [$route, 'id="cd-locality-ward"', 'Admin household form loads ward choices for the selected root'],
+    [$route, "fetchAll('../locality-options.php?mode=roots&q='+encodeURIComponent(q))", 'Admin locality picker uses the shared paginated locality API'],
+    [$route, "fetchAll('../locality-options.php?mode=places&parent_id='+encodeURIComponent(id))", 'Admin locality picker fetches place and ward descendants lazily'],
+
     [$publicSections, "['upazila','thana','metropolitan_thana','city_corporation','municipality']", 'public locality picker loads all district-level administrative types'],
     [$publicSections, "['city_corporation','municipality','thana','metropolitan_thana'].indexOf(selected.type)!==-1", 'public locality picker recognizes city corporations and thana as selectable administrative roots'],
     [$publicSections, "select.required=false;select.disabled=true", 'legacy locality fallback disables hidden required cascade controls'],
