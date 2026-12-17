@@ -1,0 +1,51 @@
+name: Multi-tenant Phase 1D hosting readiness preflight
+
+on:
+  push:
+    branches:
+      - feat/multi-tenant-phase1d-hosting-preflight
+  pull_request:
+    branches:
+      - feat/multi-tenant-phase1c-actor-isolation
+      - main
+    paths:
+      - 'scripts/development-deployment-target-guard.py'
+      - 'scripts/development-tenant-bootstrap-preview.py'
+      - 'scripts/production-schema-inventory-readonly.sql'
+      - 'tests/development-deployment-target-guard-test.py'
+      - 'tests/development-tenant-bootstrap-preview-test.py'
+      - 'admin/development-progress.php'
+      - 'tests/admin-development-progress-contract.sh'
+      - 'docs/multi-tenant/PHASE1D_*.md'
+      - '*_READINESS_REPORT.md'
+      - 'DEVELOPMENT_BOOTSTRAP_PREVIEW.md'
+      - '.github/workflows/multi-tenant-phase1d-preflight.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  preflight-contracts:
+    name: Read-only preflight and tenant deployment isolation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Python syntax checks
+        run: |
+          python -m py_compile scripts/development-deployment-target-guard.py
+          python -m py_compile scripts/development-tenant-bootstrap-preview.py
+          python -m py_compile tests/development-deployment-target-guard-test.py
+          python -m py_compile tests/development-tenant-bootstrap-preview-test.py
+      - name: Development deployment target isolation
+        run: python tests/development-deployment-target-guard-test.py
+      - name: Non-mutating bootstrap preview contract
+        run: python tests/development-tenant-bootstrap-preview-test.py
+      - name: Read-only inventory SQL contract
+        run: |
+          ! grep -Eiq '^[[:space:]]*(INSERT|UPDATE|DELETE|REPLACE|ALTER|CREATE|DROP|TRUNCATE|GRANT|REVOKE|CALL|LOAD)[[:space:]]' scripts/production-schema-inventory-readonly.sql
+          grep -Eiq '^[[:space:]]*SELECT[[:space:]]' scripts/production-schema-inventory-readonly.sql
+      - name: Existing Admin dashboard contract
+        run: bash tests/admin-development-progress-contract.sh
