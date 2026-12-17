@@ -1,14 +1,17 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/TenantDatabaseIdentityGuard.php';
+
 /**
  * Copies only central Admin identity attribution fields into one tenant DB.
  * This service is not an authentication or authorization provider.
  */
 final class TenantAdminActorSynchronizer
 {
-    public function syncOne(PDO $centralPdo, PDO $tenantPdo, int $adminUserId): bool
+    public function syncOne(PDO $centralPdo, PDO $tenantPdo, int $adminUserId, string $expectedWebsiteCode): bool
     {
+        TenantDatabaseIdentityGuard::assertTenant($tenantPdo, $expectedWebsiteCode);
         if ($adminUserId < 1) {
             throw new InvalidArgumentException('A positive central Admin ID is required.');
         }
