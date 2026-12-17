@@ -9,6 +9,10 @@ on:
       - 'scripts/validate-locality-jsonl.py'
       - 'tests/national-locality-source-normalizer-test.py'
       - 'tests/national-locality-jsonl-validator-test.py'
+      - 'scripts/normalize-locality-source-jsonl.py'
+      - 'scripts/validate-locality-jsonl.py'
+      - 'tests/national-locality-source-normalizer-test.py'
+      - 'tests/national-locality-jsonl-validator-test.py'
       - 'tests/national-locality-tarzst-intake-test.py'
       - 'docs/national-dataset-intake-preview.md'
       - '.github/workflows/national-locality-intake-ci.yml'
@@ -16,6 +20,10 @@ on:
     branches: [main]
     paths:
       - 'scripts/intake-locality-tarzst.py'
+      - 'scripts/normalize-locality-source-jsonl.py'
+      - 'scripts/validate-locality-jsonl.py'
+      - 'tests/national-locality-source-normalizer-test.py'
+      - 'tests/national-locality-jsonl-validator-test.py'
       - 'tests/national-locality-tarzst-intake-test.py'
       - 'docs/national-dataset-intake-preview.md'
       - '.github/workflows/national-locality-intake-ci.yml'
