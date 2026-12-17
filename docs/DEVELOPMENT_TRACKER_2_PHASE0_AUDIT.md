@@ -139,7 +139,43 @@ Phase 0 is complete only when:
 - stale project documentation is reconciled against current verified evidence;
 - the gap register is reviewed and Phase 1 inputs are stable.
 
-## 11. Next actions
+
+
+## 12. Additional schema and workflow trace (2026-12-17)
+
+### Development issue parent table traced
+
+The parent table was located in `database/migrations/007_community_welfare.sql`. It creates `development_issues` with issue reference, locality relation, category, description, location coordinates, priority, workflow status, public-summary flag, reporter/reviewer references and timestamps. Therefore migrations 013–016 are not orphaned in the repository: migration 007 is their parent schema source. The earlier concern in Section 4 is resolved at repository-source level; Production application of migration 007 and dependent migrations remains unverified.
+
+### Database update execution conventions
+
+`admin/database-update.php`:
+- Requires authenticated Admin and `database.manage` (super_admin-only in central RBAC).
+- Uses a fixed allowlist of migrations 002–033 and expected table inventories.
+- Uses `schema_migrations` for applied-version records.
+- Performs initial-table and locality readiness checks before migration writes.
+- Holds locality migrations 029–031 behind a private hosting config gate, disabled unless explicitly enabled.
+- Verifies required tables and locality schema details rather than treating a migration ledger entry alone as sufficient.
+- Requires CSRF verification for POST.
+  
+This page is a sensitive execution surface. Tracker 2.0 should initially monitor migration/preflight evidence read-only and must not duplicate or bypass the existing migration runner. Any future migration integration should be observational unless a separately approved operator workflow is designed.
+
+### Database connection and security conventions
+
+`includes/db.php` loads credentials only from private `config/config.php`, validates required connection settings, uses PDO exception mode, associative fetch mode, native prepares and non-persistent connections. The private configuration is excluded from FTPS deployment.
+
+Central Admin auth provides CSRF token generation/verification, role checks, login enforcement, PDO access and a required audit writer with hash-chain support when migration 019 is installed.
+
+### Latest workflow status details
+
+For the audited main commit:
+- HostNin automatic FTP deployment run `50088974462`: completed successfully; all listed deployment gates, FTPS upload and public homepage/Admin-login verification steps succeeded.
+- PHP syntax check run `50088974705`: completed successfully.
+- Production availability/security smoke run `50089173094`: completed successfully.
+- Scheduled SEO audit run `50089172869`: overall conclusion `failure`. Its static SEO contract step succeeded, but the live technical SEO audit step failed. The PageSpeed job itself completed successfully; this does not establish that Lighthouse scores were generated or that live SEO audit passed. The failure requires separate diagnosis and must remain visible in Tracker as a failed automation result until retested.
+
+
+## 13. Next actions
 
 1. Continue read-only repository inspection for the `development_issues` parent table and migration runner.
 2. Inspect Admin route registry, database connection/migration execution conventions, audit helper and CSRF contracts.
