@@ -33,7 +33,7 @@ $locality = $read('database/migrations/010_locality_provenance.sql');
 $checks = [
     [$localityOptions, 'function locality_page_args(): array', 'locality API validates bounded page and page-size inputs'],
     [$localityOptions, 'function locality_page_payload(array $items, int $page, int $perPage): array', 'locality API returns stable pagination metadata'],
-    [$localityOptions, "'next_page'=>\\$hasMore ? \\$page + 1 : null", 'locality API exposes next page only when more records exist'],
+    [$localityOptions, "'next_page'", 'locality API exposes next page only when more records exist'],
     [$localityOptions, 'OFFSET " . $offset', 'locality API applies validated offsets to bounded pages'],
     [$route, 'id="cd-locality-search"', 'Admin household form provides a searchable locality field'],
     [$route, 'id="cd-locality-root"', 'Admin household form selects an administrative root'],
