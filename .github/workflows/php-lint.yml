@@ -1045,13 +1045,20 @@ jobs:
           DB_UPDATE_TEST_DB_PASSWORD: ci-db-update-password
         run: php tests/database-update-http-runtime.php
 
-  production-responsive-browser-qa:
-    name: Production responsive browser QA (read-only)
+  isolated-responsive-browser-qa:
+    name: Isolated responsive browser QA (no live-site access)
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, pdo_mysql
+          coverage: none
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -1059,29 +1066,42 @@ jobs:
           node-version: '22'
 
       - name: Install Playwright and Chromium
-        if: ${{ vars.RESPONSIVE_QA_BASE_URL != '' }}
         run: |
           npm install --no-save playwright
-          npx playwright install chromium
+          npx playwright install --with-deps chromium
 
-      - name: Require approved staging URL for responsive browser QA
-        if: ${{ vars.RESPONSIVE_QA_BASE_URL == '' }}
-        run: echo "::warning::Responsive browser QA is safely skipped until the repository Actions variable RESPONSIVE_QA_BASE_URL points to an approved HostNin staging or temporary URL. Production WAF checks must not be bypassed."
+      - name: Start isolated local PHP application server
+        run: |
+          php -S 127.0.0.1:8080 -t . > /tmp/madokmukto-php-server.log 2>&1 &
+          echo $! > /tmp/madokmukto-php-server.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8080/founder/founder.php >/dev/null; then
+              echo "Local PHP application server is ready."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/madokmukto-php-server.log
+          echo "Local PHP application server did not become ready." >&2
+          exit 1
 
-      - name: Verify Public Homepage and Admin login at mobile, tablet and desktop widths
-        if: ${{ vars.RESPONSIVE_QA_BASE_URL != '' }}
+      - name: Verify Homepage, Founder Profile and Admin login at mobile, tablet and desktop widths
         env:
-          RESPONSIVE_QA_BASE_URL: ${{ vars.RESPONSIVE_QA_BASE_URL }}
+          RESPONSIVE_QA_BASE_URL: http://127.0.0.1:8080
           RESPONSIVE_ARTIFACT_DIR: responsive-artifacts
         run: node tests/production-responsive-qa.mjs
 
-      - name: Upload responsive QA screenshots
+      - name: Upload isolated responsive QA screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: production-responsive-qa-screenshots
+          name: isolated-responsive-qa-screenshots
           path: responsive-artifacts/
           if-no-files-found: ignore
+
+      - name: Show local PHP server log on failure
+        if: failure()
+        run: cat /tmp/madokmukto-php-server.log || true
 
   founder-knowledge-hub-mysql-integration:
     name: Founder Knowledge Hub Migration 034 isolated MySQL integration

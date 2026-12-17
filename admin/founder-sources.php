@@ -98,6 +98,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $success = 'উৎসটি যোগ হয়েছে। যাচাই না হওয়া পর্যন্ত এটি সংগ্রহের জন্য সক্রিয় হবে না।';
                     } else {
                         if ($sourceId < 1) throw new RuntimeException('উৎস নির্বাচন সঠিক নয়।');
+                        $sourceLock = $pdo->prepare("SELECT id FROM founder_sources WHERE id=:id AND status <> 'removed' FOR UPDATE");
+                        $sourceLock->execute(['id'=>$sourceId]);
+                        if (!$sourceLock->fetchColumn()) {
+                            throw new RuntimeException('উৎসটি পাওয়া যায়নি অথবা ইতিমধ্যে সরানো হয়েছে।');
+                        }
                         $stmt = $pdo->prepare("UPDATE founder_sources SET entity_scope=:scope,source_type=:type,access_method=:method,label=:label,source_url=:url,feed_url=:feed,authorization_note=:note,verification_status='pending',verified_by=NULL,verified_at=NULL,updated_by=:admin WHERE id=:id AND status <> 'removed'");
                         $stmt->execute(['scope'=>$scope,'type'=>$type,'method'=>$method,'label'=>$label,'url'=>$url,'feed'=>$feed !== '' ? $feed : null,'note'=>$note !== '' ? $note : null,'admin'=>(int)$user['id'],'id'=>$sourceId]);
                         admin_audit_required($pdo, (int)$user['id'], 'founder_source_updated', 'founder_source', $sourceId);
@@ -105,9 +110,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 } else {
                     if ($sourceId < 1) throw new RuntimeException('উৎস নির্বাচন সঠিক নয়।');
+                    $existingSource = $pdo->prepare("SELECT id FROM founder_sources WHERE id=:id AND status <> 'removed' FOR UPDATE");
+                    $existingSource->execute(['id'=>$sourceId]);
+                    if (!$existingSource->fetchColumn()) {
+                        throw new RuntimeException('উৎসটি পাওয়া যায়নি অথবা ইতিমধ্যে সরানো হয়েছে।');
+                    }
                     if ($action === 'source_verify') {
                         $note = trim((string) ($_POST['authorization_note'] ?? ''));
-                        if ($note === '') throw new RuntimeException('উৎসের মালিকানা/অনুমোদন যাচাইয়ের নোট আবশ্যক।');
+                        if ($note === '' || strlen($note) > 500) throw new RuntimeException('উৎসের মালিকানা/অনুমোদন যাচাইয়ের নোট ১–৫০০ অক্ষরের মধ্যে আবশ্যক।');
                         $stmt = $pdo->prepare("UPDATE founder_sources SET verification_status='verified',status='active',authorization_note=:note,verified_by=:verified_by,verified_at=NOW(),updated_by=:updated_by WHERE id=:id AND status <> 'removed'");
                         $stmt->execute(['note'=>$note,'verified_by'=>(int)$user['id'],'updated_by'=>(int)$user['id'],'id'=>$sourceId]);
                         admin_audit_required($pdo, (int)$user['id'], 'founder_source_verified', 'founder_source', $sourceId);
@@ -139,7 +149,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         || !founder_source_valid_https_url($url) || !in_array($language, ['bn','en','other'], true)
                         || strlen($author) > 180) throw new RuntimeException('তথ্য, সারাংশ বা HTTPS source URL সঠিক নয়।');
                     $url = founder_source_normalize_url($url);
-                    $sourceCheck = $pdo->prepare("SELECT id FROM founder_sources WHERE id=:id AND status='active' AND verification_status='verified'");
+                    $sourceCheck = $pdo->prepare("SELECT id FROM founder_sources WHERE id=:id AND status='active' AND verification_status='verified' FOR UPDATE");
                     $sourceCheck->execute(['id'=>$sourceId]);
                     if (!$sourceCheck->fetchColumn()) throw new RuntimeException('শুধু সক্রিয় ও যাচাইকৃত উৎসের তথ্য review queue-তে যোগ করা যাবে।');
                     $hash = founder_source_hash($title, $summary);
@@ -151,6 +161,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $success = 'তথ্যটি পর্যালোচনা তালিকায় যোগ হয়েছে; প্রকাশ করা হয়নি।';
                     } else {
                         if ($itemId < 1) throw new RuntimeException('তথ্য নির্বাচন সঠিক নয়।');
+                        $itemLock = $pdo->prepare("SELECT review_status FROM founder_source_items WHERE id=:id FOR UPDATE");
+                        $itemLock->execute(['id'=>$itemId]);
+                        $currentItemStatus = $itemLock->fetchColumn();
+                        if ($currentItemStatus === false || $currentItemStatus === 'removed') {
+                            throw new RuntimeException('তথ্যটি পাওয়া যায়নি অথবা ইতিমধ্যে সরানো হয়েছে।');
+                        }
                         $stmt = $pdo->prepare("UPDATE founder_source_items SET source_id=:source,title=:title,summary=:summary,canonical_url=:url,normalized_hash=:hash,language_code=:language,author_label=:author,review_status='corrected',review_notes=:notes,reviewed_by=:admin,reviewed_at=NOW() WHERE id=:id AND review_status <> 'removed'");
                         $stmt->execute(['source'=>$sourceId,'title'=>$title,'summary'=>$summary,'url'=>$url,'hash'=>$hash,'language'=>$language,'author'=>$author !== '' ? $author : null,'notes'=>$notes !== '' ? $notes : null,'admin'=>(int)$user['id'],'id'=>$itemId]);
                         admin_audit_required($pdo, (int)$user['id'], 'founder_item_corrected', 'founder_source_item', $itemId);
@@ -158,10 +174,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 } else {
                     if ($itemId < 1) throw new RuntimeException('তথ্য নির্বাচন সঠিক নয়।');
+                    $existingItem = $pdo->prepare("SELECT review_status FROM founder_source_items WHERE id=:id FOR UPDATE");
+                    $existingItem->execute(['id'=>$itemId]);
+                    $existingStatus = $existingItem->fetchColumn();
+                    if ($existingStatus === false || $existingStatus === 'removed') {
+                        throw new RuntimeException('তথ্যটি পাওয়া যায়নি অথবা ইতিমধ্যে সরানো হয়েছে।');
+                    }
                     $notes = trim((string) ($_POST['review_notes'] ?? ''));
-                    if ($action === 'item_approve') $status = 'approved';
-                    elseif ($action === 'item_reject') $status = 'rejected';
-                    else $status = 'removed';
+                    if ($action === 'item_approve' || $action === 'item_reject') {
+                        if (!in_array($existingStatus, ['pending','corrected'], true)) {
+                            throw new RuntimeException('শুধু pending অথবা সংশোধিত তথ্য অনুমোদন/প্রত্যাখ্যান করা যাবে।');
+                        }
+                        $status = $action === 'item_approve' ? 'approved' : 'rejected';
+                    } else {
+                        $status = 'removed';
+                    }
                     $stmt = $pdo->prepare("UPDATE founder_source_items SET review_status=:status,review_notes=:notes,reviewed_by=:admin,reviewed_at=NOW() WHERE id=:id");
                     $stmt->execute(['status'=>$status,'notes'=>$notes !== '' ? $notes : null,'admin'=>(int)$user['id'],'id'=>$itemId]);
                     admin_audit_required($pdo, (int)$user['id'], 'founder_item_' . $status, 'founder_source_item', $itemId);
@@ -180,11 +207,83 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $sources = [];
+$verifiedSources = [];
 $items = [];
+$sourceTotal = 0;
+$itemTotal = 0;
+$sourcePage = max(1, (int) ($_GET['source_page'] ?? 1));
+$itemPage = max(1, (int) ($_GET['item_page'] ?? 1));
+$pageSize = 50;
+$search = trim((string) ($_GET['q'] ?? ''));
+if (strlen($search) > 100) $search = substr($search, 0, 100);
+$sourceStatus = (string) ($_GET['source_status'] ?? '');
+if (!in_array($sourceStatus, ['active','disabled','removed'], true)) $sourceStatus = '';
+$reviewStatus = (string) ($_GET['review_status'] ?? '');
+if (!in_array($reviewStatus, ['pending','approved','rejected','corrected','removed'], true)) $reviewStatus = '';
+function founder_source_page_url(string $key, int $page): string
+{
+    $query = $_GET;
+    $query[$key] = $page;
+    return '?' . http_build_query($query);
+}
 if ($schemaReady) {
     try {
-        $sources = $pdo->query("SELECT s.*, a.name AS verifier_name FROM founder_sources s LEFT JOIN admin_users a ON a.id=s.verified_by ORDER BY s.created_at DESC LIMIT 200")->fetchAll(PDO::FETCH_ASSOC);
-        $items = $pdo->query("SELECT i.*, s.label AS source_label FROM founder_source_items i LEFT JOIN founder_sources s ON s.id=i.source_id ORDER BY CASE i.review_status WHEN 'pending' THEN 0 ELSE 1 END, i.collected_at DESC LIMIT 200")->fetchAll(PDO::FETCH_ASSOC);
+        $sourceWhere = [];
+        $sourceParams = [];
+        if ($search !== '') {
+            $sourceWhere[] = '(s.label LIKE :source_label_q OR s.source_url LIKE :source_url_q OR s.authorization_note LIKE :source_note_q)';
+            $needle = '%' . $search . '%';
+            $sourceParams['source_label_q'] = $needle;
+            $sourceParams['source_url_q'] = $needle;
+            $sourceParams['source_note_q'] = $needle;
+        }
+        if ($sourceStatus !== '') {
+            $sourceWhere[] = 's.status = :source_status';
+            $sourceParams['source_status'] = $sourceStatus;
+        }
+        $sourceSqlWhere = $sourceWhere ? ' WHERE ' . implode(' AND ', $sourceWhere) : '';
+        $countSources = $pdo->prepare('SELECT COUNT(*) FROM founder_sources s' . $sourceSqlWhere);
+        $countSources->execute($sourceParams);
+        $sourceTotal = (int) $countSources->fetchColumn();
+        $sourcePages = max(1, (int) ceil($sourceTotal / $pageSize));
+        $sourcePage = min($sourcePage, $sourcePages);
+        $sourceQuery = $pdo->prepare("SELECT s.*, a.name AS verifier_name FROM founder_sources s LEFT JOIN admin_users a ON a.id=s.verified_by" . $sourceSqlWhere . " ORDER BY s.created_at DESC LIMIT :page_limit OFFSET :page_offset");
+        foreach ($sourceParams as $key => $value) $sourceQuery->bindValue(':' . $key, $value, PDO::PARAM_STR);
+        $sourceQuery->bindValue(':page_limit', $pageSize, PDO::PARAM_INT);
+        $sourceQuery->bindValue(':page_offset', ($sourcePage - 1) * $pageSize, PDO::PARAM_INT);
+        $sourceQuery->execute();
+        $sources = $sourceQuery->fetchAll(PDO::FETCH_ASSOC);
+
+        // Keep verified-source selectors independent from list search, filters and pagination.
+        $verifiedSourceQuery = $pdo->prepare("SELECT id,label FROM founder_sources WHERE status='active' AND verification_status='verified' ORDER BY label ASC, id ASC");
+        $verifiedSourceQuery->execute();
+        $verifiedSources = $verifiedSourceQuery->fetchAll(PDO::FETCH_ASSOC);
+
+        $itemWhere = [];
+        $itemParams = [];
+        if ($search !== '') {
+            $itemWhere[] = '(i.title LIKE :item_title_q OR i.summary LIKE :item_summary_q OR i.canonical_url LIKE :item_url_q)';
+            $needle = '%' . $search . '%';
+            $itemParams['item_title_q'] = $needle;
+            $itemParams['item_summary_q'] = $needle;
+            $itemParams['item_url_q'] = $needle;
+        }
+        if ($reviewStatus !== '') {
+            $itemWhere[] = 'i.review_status = :review_status';
+            $itemParams['review_status'] = $reviewStatus;
+        }
+        $itemSqlWhere = $itemWhere ? ' WHERE ' . implode(' AND ', $itemWhere) : '';
+        $countItems = $pdo->prepare('SELECT COUNT(*) FROM founder_source_items i' . $itemSqlWhere);
+        $countItems->execute($itemParams);
+        $itemTotal = (int) $countItems->fetchColumn();
+        $itemPages = max(1, (int) ceil($itemTotal / $pageSize));
+        $itemPage = min($itemPage, $itemPages);
+        $itemQuery = $pdo->prepare("SELECT i.*, s.label AS source_label FROM founder_source_items i LEFT JOIN founder_sources s ON s.id=i.source_id" . $itemSqlWhere . " ORDER BY CASE i.review_status WHEN 'pending' THEN 0 ELSE 1 END, i.collected_at DESC LIMIT :page_limit OFFSET :page_offset");
+        foreach ($itemParams as $key => $value) $itemQuery->bindValue(':' . $key, $value, PDO::PARAM_STR);
+        $itemQuery->bindValue(':page_limit', $pageSize, PDO::PARAM_INT);
+        $itemQuery->bindValue(':page_offset', ($itemPage - 1) * $pageSize, PDO::PARAM_INT);
+        $itemQuery->execute();
+        $items = $itemQuery->fetchAll(PDO::FETCH_ASSOC);
     } catch (Throwable $exception) {
         error_log('Founder source list load failed: ' . $exception->getMessage());
         $error = 'উৎস বা review তালিকা পড়া যায়নি। Migration 034 ও database schema পরীক্ষা করুন।';
@@ -229,7 +328,7 @@ if ($schemaReady) {
 <?php if ($canReview): ?>
 <section class="fh-card"><h2>ম্যানুয়াল তথ্য Review Queue-তে দিন</h2><p class="fh-note">এটি সংগ্রহ নয়; যাচাইকৃত উৎস থেকে সম্পাদক কর্তৃক সরবরাহ করা সারাংশ। মূল URL অবশ্যই HTTPS হতে হবে।</p><form method="post" class="fh-form">
 <input type="hidden" name="csrf" value="<?= admin_escape(admin_csrf_token()) ?>"><input type="hidden" name="action" value="item_add">
-<label>যাচাইকৃত উৎস<select name="source_id" required><option value="">উৎস নির্বাচন করুন</option><?php foreach ($sources as $source): if ($source['status']==='active' && $source['verification_status']==='verified'): ?><option value="<?= (int)$source['id'] ?>"><?= admin_escape((string)$source['label']) ?></option><?php endif; endforeach; ?></select></label>
+<label>যাচাইকৃত উৎস<select name="source_id" required><option value="">উৎস নির্বাচন করুন</option><?php foreach ($verifiedSources as $source): ?><option value="<?= (int)$source['id'] ?>"><?= admin_escape((string)$source['label']) ?></option><?php endforeach; ?></select></label>
 <label>শিরোনাম<input name="title" maxlength="250" required></label>
 <label>সংক্ষিপ্ত তথ্য/সারাংশ<textarea name="summary" maxlength="12000" required></textarea></label>
 <label>মূল প্রকাশ্য URL<input name="canonical_url" type="url" maxlength="1000" placeholder="https://" required></label>
@@ -238,7 +337,8 @@ if ($schemaReady) {
 <button class="fh-btn" type="submit">Review Queue-তে যোগ করুন</button></form></section>
 <?php endif; ?>
 </div>
-<section class="fh-card" style="margin-top:18px"><h2>নিবন্ধিত উৎস</h2><div class="fh-table-wrap"><table class="fh-table"><thead><tr><th>উৎস</th><th>Scope / Type</th><th>Verification</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+<section class="fh-card" style="margin-top:18px"><h2>তালিকা খুঁজুন ও ফিল্টার করুন</h2><form method="get" class="fh-form" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:end"><label>নাম, শিরোনাম, URL বা সারাংশ<input type="search" name="q" maxlength="100" value="<?= admin_escape($search) ?>" placeholder="খুঁজুন..."></label><label>উৎসের অবস্থা<select name="source_status"><option value="">সব উৎস</option><?php foreach (['active'=>'সক্রিয়','disabled'=>'নিষ্ক্রিয়','removed'=>'সরানো'] as $value=>$label): ?><option value="<?= admin_escape($value) ?>"<?= $sourceStatus===$value?' selected':'' ?>><?= admin_escape($label) ?></option><?php endforeach; ?></select></label><label>Review অবস্থা<select name="review_status"><option value="">সব Review</option><?php foreach (['pending'=>'অপেক্ষমাণ','approved'=>'অনুমোদিত','corrected'=>'সংশোধিত','rejected'=>'প্রত্যাখ্যাত','removed'=>'Takedown'] as $value=>$label): ?><option value="<?= admin_escape($value) ?>"<?= $reviewStatus===$value?' selected':'' ?>><?= admin_escape($label) ?></option><?php endforeach; ?></select></label><button class="fh-btn" type="submit">ফিল্টার প্রয়োগ</button><a class="fh-btn alt" href="founder-sources.php">ফিল্টার মুছুন</a></form></section>
+<section class="fh-card" style="margin-top:18px"><h2>নিবন্ধিত উৎস <small>(মোট <?= (int)$sourceTotal ?>)</small></h2><div class="fh-table-wrap"><table class="fh-table"><thead><tr><th>উৎস</th><th>Scope / Type</th><th>Verification</th><th>Status</th><th>Actions</th></tr></thead><tbody>
 <?php foreach ($sources as $source): ?><tr><td><strong><?= admin_escape((string)$source['label']) ?></strong><br><a href="<?= admin_escape((string)$source['source_url']) ?>" target="_blank" rel="noopener noreferrer"><?= admin_escape((string)$source['source_url']) ?></a><br><small><?= admin_escape((string)($source['authorization_note'] ?? '')) ?></small></td><td><?= admin_escape((string)$source['entity_scope']) ?><br><?= admin_escape((string)$source['source_type']) ?><br><?= admin_escape((string)$source['access_method']) ?></td><td><span class="fh-status"><?= admin_escape((string)$source['verification_status']) ?></span><br><small><?= admin_escape((string)($source['verifier_name'] ?? '')) ?></small></td><td><?= admin_escape((string)$source['status']) ?></td><td><div class="fh-actions">
 <?php if ($canManage && $source['status'] !== 'removed'): ?>
 <details><summary>সম্পাদনা</summary><form method="post" class="fh-form"><input type="hidden" name="csrf" value="<?= admin_escape(admin_csrf_token()) ?>"><input type="hidden" name="source_id" value="<?= (int)$source['id'] ?>"><input type="hidden" name="action" value="source_update">
@@ -248,19 +348,19 @@ if ($schemaReady) {
 <label>অনুমোদন নোট<textarea name="authorization_note" maxlength="500"><?= admin_escape((string)($source['authorization_note'] ?? '')) ?></textarea></label>
 <label>Scope<select name="entity_scope"><option value="foundation"<?= $source['entity_scope']==='foundation'?' selected':'' ?>>Foundation</option><option value="founder"<?= $source['entity_scope']==='founder'?' selected':'' ?>>Founder</option><option value="news_and_documents"<?= $source['entity_scope']==='news_and_documents'?' selected':'' ?>>News & documents</option></select></label><label>Type<select name="source_type"><?php foreach (['official_website','rss_feed','official_social_account','news','public_document'] as $typeOption): ?><option value="<?= admin_escape($typeOption) ?>"<?= $source['source_type']===$typeOption?' selected':'' ?>><?= admin_escape($typeOption) ?></option><?php endforeach; ?></select></label><label>Access<select name="access_method"><?php foreach (['manual','rss','official_api'] as $methodOption): ?><option value="<?= admin_escape($methodOption) ?>"<?= $source['access_method']===$methodOption?' selected':'' ?>><?= admin_escape($methodOption) ?></option><?php endforeach; ?></select></label>
 <button class="fh-btn alt" type="submit">Update source</button></form></details>
-<form method="post" class="fh-inline"><input type="hidden" name="csrf" value="<?= admin_escape(admin_csrf_token()) ?>"><input type="hidden" name="source_id" value="<?= (int)$source['id'] ?>"><input type="hidden" name="action" value="source_verify"><input type="hidden" name="authorization_note" value="<?= admin_escape((string)($source['authorization_note'] ?? '')) ?>"><button class="fh-btn" type="submit">Verify</button></form>
+<form method="post" class="fh-inline"><input type="hidden" name="csrf" value="<?= admin_escape(admin_csrf_token()) ?>"><input type="hidden" name="source_id" value="<?= (int)$source['id'] ?>"><input type="hidden" name="action" value="source_verify"><label class="fh-inline">যাচাইয়ের নোট <input type="text" name="authorization_note" maxlength="500" value="<?= admin_escape((string)($source['authorization_note'] ?? '')) ?>" required></label><button class="fh-btn" type="submit">Verify</button></form>
 <form method="post" class="fh-inline"><input type="hidden" name="csrf" value="<?= admin_escape(admin_csrf_token()) ?>"><input type="hidden" name="source_id" value="<?= (int)$source['id'] ?>"><input type="hidden" name="action" value="source_disable"><button class="fh-btn alt" type="submit">Disable</button></form>
 <form method="post" class="fh-inline"><input type="hidden" name="csrf" value="<?= admin_escape(admin_csrf_token()) ?>"><input type="hidden" name="source_id" value="<?= (int)$source['id'] ?>"><input type="hidden" name="action" value="source_remove"><button class="fh-btn warn" type="submit">Remove</button></form>
 <?php endif; ?></div></td></tr><?php endforeach; ?>
 <?php if (!$sources): ?><tr><td colspan="5">এখনো কোনো উৎস নিবন্ধিত হয়নি।</td></tr><?php endif; ?>
-</tbody></table></div></section>
-<section class="fh-card" style="margin-top:18px"><h2>তথ্য পর্যালোচনা তালিকা</h2><div class="fh-table-wrap"><table class="fh-table"><thead><tr><th>তথ্য ও উৎস</th><th>Collected</th><th>Status</th><th>Review action</th></tr></thead><tbody>
+</tbody></table></div><nav class="fh-actions" aria-label="উৎস তালিকার পৃষ্ঠা" style="margin-top:12px"><?php if ($sourcePage > 1): ?><a class="fh-btn alt" href="<?= admin_escape(founder_source_page_url('source_page',$sourcePage-1)) ?>">আগের পৃষ্ঠা</a><?php endif; ?><span class="fh-note">পৃষ্ঠা <?= (int)$sourcePage ?> / <?= (int)max(1,(int)ceil($sourceTotal/$pageSize)) ?></span><?php if ($sourcePage < (int)ceil($sourceTotal/$pageSize)): ?><a class="fh-btn alt" href="<?= admin_escape(founder_source_page_url('source_page',$sourcePage+1)) ?>">পরের পৃষ্ঠা</a><?php endif; ?></nav></section>
+<section class="fh-card" style="margin-top:18px"><h2>তথ্য পর্যালোচনা তালিকা <small>(মোট <?= (int)$itemTotal ?>)</small></h2><div class="fh-table-wrap"><table class="fh-table"><thead><tr><th>তথ্য ও উৎস</th><th>Collected</th><th>Status</th><th>Review action</th></tr></thead><tbody>
 <?php foreach ($items as $item): ?><tr><td><strong><?= admin_escape((string)$item['title']) ?></strong><br><?= admin_escape((string)$item['summary']) ?><br><a href="<?= admin_escape((string)$item['canonical_url']) ?>" target="_blank" rel="noopener noreferrer">মূল উৎস</a><br><small><?= admin_escape((string)($item['source_label'] ?? 'Source removed')) ?></small></td><td><?= admin_escape((string)$item['collected_at']) ?></td><td><span class="fh-status"><?= admin_escape((string)$item['review_status']) ?></span><br><small><?= admin_escape((string)($item['review_notes'] ?? '')) ?></small></td><td><?php if ($canReview && $item['review_status'] !== 'removed'): ?><div class="fh-actions">
-<details><summary>সংশোধন</summary><form method="post" class="fh-form"><input type="hidden" name="csrf" value="<?= admin_escape(admin_csrf_token()) ?>"><input type="hidden" name="action" value="item_correct"><input type="hidden" name="item_id" value="<?= (int)$item['id'] ?>"><label>Source<select name="source_id" required><?php foreach ($sources as $sourceOption): if ($sourceOption['status']==='active' && $sourceOption['verification_status']==='verified'): ?><option value="<?= (int)$sourceOption['id'] ?>"<?= (int)$sourceOption['id']===(int)$item['source_id']?' selected':'' ?>><?= admin_escape((string)$sourceOption['label']) ?></option><?php endif; endforeach; ?></select></label><label>শিরোনাম<input name="title" maxlength="250" value="<?= admin_escape((string)$item['title']) ?>" required></label><label>সারাংশ<textarea name="summary" maxlength="12000" required><?= admin_escape((string)$item['summary']) ?></textarea></label><label>Canonical URL<input name="canonical_url" type="url" maxlength="1000" value="<?= admin_escape((string)$item['canonical_url']) ?>" required></label><label>Language<select name="language_code"><option value="bn"<?= $item['language_code']==='bn'?' selected':'' ?>>বাংলা</option><option value="en"<?= $item['language_code']==='en'?' selected':'' ?>>English</option><option value="other"<?= $item['language_code']==='other'?' selected':'' ?>>Other</option></select></label><label>Author<input name="author_label" maxlength="180" value="<?= admin_escape((string)($item['author_label'] ?? '')) ?>"></label><button class="fh-btn alt" type="submit">সংশোধন সংরক্ষণ</button></form></details>
-<?php foreach (['item_approve'=>'Approve','item_reject'=>'Reject','item_remove'=>'Takedown'] as $act=>$label): ?><form method="post" class="fh-inline"><input type="hidden" name="csrf" value="<?= admin_escape(admin_csrf_token()) ?>"><input type="hidden" name="item_id" value="<?= (int)$item['id'] ?>"><input type="hidden" name="action" value="<?= admin_escape($act) ?>"><button class="fh-btn <?= $act==='item_remove'?'warn':'alt' ?>" type="submit"><?= admin_escape($label) ?></button></form><?php endforeach; ?>
+<details><summary>সংশোধন</summary><form method="post" class="fh-form"><input type="hidden" name="csrf" value="<?= admin_escape(admin_csrf_token()) ?>"><input type="hidden" name="action" value="item_correct"><input type="hidden" name="item_id" value="<?= (int)$item['id'] ?>"><label>Source<select name="source_id" required><?php foreach ($verifiedSources as $sourceOption): ?><option value="<?= (int)$sourceOption['id'] ?>"<?= (int)$sourceOption['id']===(int)$item['source_id']?' selected':'' ?>><?= admin_escape((string)$sourceOption['label']) ?></option><?php endforeach; ?></select></label><label>শিরোনাম<input name="title" maxlength="250" value="<?= admin_escape((string)$item['title']) ?>" required></label><label>সারাংশ<textarea name="summary" maxlength="12000" required><?= admin_escape((string)$item['summary']) ?></textarea></label><label>Canonical URL<input name="canonical_url" type="url" maxlength="1000" value="<?= admin_escape((string)$item['canonical_url']) ?>" required></label><label>Language<select name="language_code"><option value="bn"<?= $item['language_code']==='bn'?' selected':'' ?>>বাংলা</option><option value="en"<?= $item['language_code']==='en'?' selected':'' ?>>English</option><option value="other"<?= $item['language_code']==='other'?' selected':'' ?>>Other</option></select></label><label>Author<input name="author_label" maxlength="180" value="<?= admin_escape((string)($item['author_label'] ?? '')) ?>"></label><button class="fh-btn alt" type="submit">সংশোধন সংরক্ষণ</button></form></details>
+<?php foreach (['item_approve'=>'Approve','item_reject'=>'Reject','item_remove'=>'Takedown'] as $act=>$label): if ($act === 'item_remove' || in_array($item['review_status'], ['pending','corrected'], true)): ?><form method="post" class="fh-inline"><input type="hidden" name="csrf" value="<?= admin_escape(admin_csrf_token()) ?>"><input type="hidden" name="item_id" value="<?= (int)$item['id'] ?>"><input type="hidden" name="action" value="<?= admin_escape($act) ?>"><button class="fh-btn <?= $act==='item_remove'?'warn':'alt' ?>" type="submit"><?= admin_escape($label) ?></button></form><?php endif; endforeach; ?>
 </div><?php endif; ?></td></tr><?php endforeach; ?>
 <?php if (!$items): ?><tr><td colspan="4">Review Queue খালি।</td></tr><?php endif; ?>
-</tbody></table></div></section>
+</tbody></table></div><nav class="fh-actions" aria-label="Review তালিকার পৃষ্ঠা" style="margin-top:12px"><?php if ($itemPage > 1): ?><a class="fh-btn alt" href="<?= admin_escape(founder_source_page_url('item_page',$itemPage-1)) ?>">আগের পৃষ্ঠা</a><?php endif; ?><span class="fh-note">পৃষ্ঠা <?= (int)$itemPage ?> / <?= (int)max(1,(int)ceil($itemTotal/$pageSize)) ?></span><?php if ($itemPage < (int)ceil($itemTotal/$pageSize)): ?><a class="fh-btn alt" href="<?= admin_escape(founder_source_page_url('item_page',$itemPage+1)) ?>">পরের পৃষ্ঠা</a><?php endif; ?></nav></section>
 <p class="fh-note" style="margin-top:14px">নীতি: approved মানে সম্পাদকীয়ভাবে যাচাইকৃত; এটি স্বয়ংক্রিয় public publication নয়। উৎস নিষ্ক্রিয় বা remove করলেও source/item history রাখা হয়।</p>
 <?php endif; ?>
 </main></body></html>

@@ -1,11 +1,19 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
 
-const base = (process.env.RESPONSIVE_QA_BASE_URL || process.env.PRODUCTION_BASE_URL || 'https://madokmuktofoundation.com').replace(/\/$/, '');
+const configuredBase = process.env.RESPONSIVE_QA_BASE_URL;
+if (!configuredBase) {
+  throw new Error('RESPONSIVE_QA_BASE_URL is required; refusing to fall back to any live website.');
+}
+const parsedBase = new URL(configuredBase);
+if (!['localhost', '127.0.0.1', '::1'].includes(parsedBase.hostname)) {
+  throw new Error(`Responsive QA must target the isolated local CI server, not a live host: ${parsedBase.hostname}`);
+}
+const base = configuredBase.replace(/\/$/, '');
 const output = process.env.RESPONSIVE_ARTIFACT_DIR || 'responsive-artifacts';
 await fs.mkdir(output, { recursive: true });
 
-console.log(`Responsive browser QA target: ${base}`);
+console.log(`Isolated responsive browser QA target: ${base}`);
 
 async function rejectSecurityVerification(page, label) {
   const diagnostic = await page.evaluate(() => ({
@@ -92,6 +100,44 @@ try {
     await page.close();
   }
 
+
+  for (const viewport of checks) {
+    const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height }, deviceScaleFactor: 1 });
+    const assetFailures = [];
+    page.on('response', response => {
+      const request = response.request();
+      if (new URL(response.url()).origin === base && ['stylesheet', 'script'].includes(request.resourceType()) && response.status() >= 400) {
+        assetFailures.push({ url: response.url(), status: response.status() });
+      }
+    });
+    page.on('pageerror', error => failures.push(`founder ${viewport.name}: browser error: ${error.message}`));
+    const response = await page.goto(base + '/founder/founder.php', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await rejectSecurityVerification(page, `founder-${viewport.name}`);
+    if (!response || response.status() !== 200) {
+      failures.push(`founder ${viewport.name}: HTTP ${response?.status() ?? 'no response'}`);
+    } else {
+      const checks = await page.evaluate(() => ({
+        canonical: document.querySelector('link[rel="canonical"]')?.href || '',
+        language: document.documentElement.lang,
+        sections: ['founder-home', 'founder-profile', 'founder-mission', 'founder-journey', 'founder-contact']
+          .map(id => ({ id, present: !!document.getElementById(id) })),
+        viewport: innerWidth,
+        document: document.documentElement.scrollWidth,
+        body: document.body.scrollWidth
+      }));
+      if (!checks.canonical.endsWith('/founder/founder.php')) failures.push(`founder ${viewport.name}: canonical URL missing or incorrect`);
+      if (!['bn', 'en'].includes(checks.language)) failures.push(`founder ${viewport.name}: unexpected document language ${checks.language}`);
+      for (const section of checks.sections) if (!section.present) failures.push(`founder ${viewport.name}: missing #${section.id}`);
+      if (checks.document > checks.viewport + 1 || checks.body > checks.viewport + 1) {
+        failures.push(`founder ${viewport.name}: horizontal overflow ${JSON.stringify(checks)}`);
+      }
+    }
+    if (assetFailures.length) failures.push(`founder ${viewport.name}: failed same-origin assets ${JSON.stringify(assetFailures)}`);
+    await page.screenshot({ path: `${output}/founder-profile-${viewport.name}.png`, fullPage: true });
+    console.log(`PASS: Founder profile ${viewport.name} (${viewport.width}px), canonical, section anchors and responsive overflow checks`);
+    await page.close();
+  }
+
   for (const viewport of checks) {
     const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
     const assetFailures = [];
@@ -122,5 +168,5 @@ if (failures.length) {
   for (const failure of failures) console.error('FAIL: ' + failure);
   process.exitCode = 1;
 } else {
-  console.log('PASS: production responsive browser QA across mobile, tablet and desktop; no login or production data was submitted.');
+  console.log('PASS: isolated responsive browser QA across mobile, tablet and desktop; no login or production data was submitted.');
 }
