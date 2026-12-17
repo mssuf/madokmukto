@@ -36,11 +36,13 @@ jobs:
       - name: PHP 7.0 syntax validation
         run: |
           php -l includes/multi_tenant/TenantDatabaseIdentityGuard.php
+          php -l includes/multi_tenant/TenantAuthenticationRetirementPlanner.php
           php -l includes/multi_tenant/TenantActorMigrationPlanner.php
           php -l includes/multi_tenant/TenantAdminActorSynchronizer.php
           php -l includes/multi_tenant/TenantDatabaseConnectionManager.php
           php -l includes/multi_tenant/TenantRuntimeResolver.php
           php -l scripts/tenant-actor-migration-preview.php
+          php -l scripts/tenant-auth-retirement-preview.php
           php -l tests/tenant-actor-migration-mysql-integration.php
           php -l tests/tenant-database-isolation-contract.php
       - name: Offline tenant schema package generator
