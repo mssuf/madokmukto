@@ -1,0 +1,82 @@
+name: Multi-tenant Phase 1C actor and tenant isolation
+
+on:
+  push:
+    branches:
+      - feat/multi-tenant-phase1c-actor-isolation
+  pull_request:
+    branches:
+      - feat/multi-tenant-phase1b-registry
+      - main
+    paths:
+      - 'scripts/build-tenant-schema-package.py'
+      - 'includes/multi_tenant/Tenant*.php'
+      - 'scripts/tenant-actor-migration-preview.php'
+      - 'tests/tenant-*'
+      - 'docs/multi-tenant/PHASE1C_*.md'
+      - '.github/workflows/multi-tenant-phase1c.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  php70-and-package-contracts:
+    name: PHP 7.0, package generator and tenant isolation contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '7.0'
+          extensions: pdo_mysql, pdo_sqlite
+          coverage: none
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: PHP 7.0 syntax validation
+        run: |
+          php -l includes/multi_tenant/TenantActorMigrationPlanner.php
+          php -l includes/multi_tenant/TenantAdminActorSynchronizer.php
+          php -l includes/multi_tenant/TenantDatabaseConnectionManager.php
+          php -l includes/multi_tenant/TenantRuntimeResolver.php
+          php -l scripts/tenant-actor-migration-preview.php
+          php -l tests/tenant-actor-migration-mysql-integration.php
+          php -l tests/tenant-database-isolation-contract.php
+      - name: Offline tenant schema package generator
+        run: python tests/tenant-schema-package-generator-test.py
+      - name: Primary and Development database isolation
+        run: php tests/tenant-database-isolation-contract.php
+
+  mysql-actor-migration:
+    name: Tenant actor migration on MySQL ${{ matrix.mysql-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mysql-version: ['5.7', '8.0']
+    services:
+      mysql:
+        image: mysql:${{ matrix.mysql-version }}
+        env:
+          MYSQL_ROOT_PASSWORD: phase1c-ci-password
+          MYSQL_DATABASE: tenant_actor_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pphase1c-ci-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '7.0'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Run actor FK conversion, sync, partial recovery and replay
+        env:
+          TENANT_TEST_DSN: mysql:host=127.0.0.1;dbname=tenant_actor_test;charset=utf8mb4
+          TENANT_TEST_USER: root
+          TENANT_TEST_PASSWORD: phase1c-ci-password
+        run: php tests/tenant-actor-migration-mysql-integration.php
