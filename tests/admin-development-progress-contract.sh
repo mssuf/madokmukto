@@ -10,4 +10,8 @@ grep -Fq "ওয়েবসাইট উন্নয়ন অগ্রগতি" "$l
 grep -Fq "'development.progress.view' => ['super_admin', 'admin']" "$auth"
 grep -Fq "Production smoke evidence" "$page"
 grep -Fq "CI পরীক্ষিত" "$page"
+grep -Fq "Phase 1A architecture and schema reuse review" "$page"
+grep -Fq "Phase 1B Website Registry foundation" "$page"
+grep -Fq "Phase 1C tenant actor conversion and isolation" "$page"
+grep -Fq "50126645491" "$page"
 echo "PASS: evidence-based development progress dashboard, status categories and permission contracts"
