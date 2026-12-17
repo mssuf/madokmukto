@@ -5,10 +5,12 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/national-locality-source-archive.yml'
+      - 'scripts/enrich-locality-bangla-crosswalk.py'
   push:
     branches: [main]
     paths:
       - '.github/workflows/national-locality-source-archive.yml'
+      - 'scripts/enrich-locality-bangla-crosswalk.py'
   workflow_dispatch:
 
 permissions:
@@ -73,11 +75,41 @@ jobs:
           set -euo pipefail
           python scripts/normalize-locality-source-jsonl.py \
             --file="$RUNNER_TEMP/national-locality-mixed.jsonl" \
-            --output="$RUNNER_TEMP/national-locality-entities.jsonl" \
+            --output="$RUNNER_TEMP/national-locality-entities-unenriched.jsonl" \
             --publisher="Bangladesh Location Registry" \
             --version="data-2026.08.04" \
             --license-status=review_required \
             > "$RUNNER_TEMP/normalizer-report.json"
+
+      - name: Download pinned bilingual reference gazetteer
+        env:
+          REFERENCE_COMMIT: d002753338fc81b36df801ce2178cd73073b4d2b
+        run: |
+          set -euo pipefail
+          reference="$RUNNER_TEMP/bangladesh-map-units.csv"
+          url="https://raw.githubusercontent.com/oritromax/bangladesh-map/$REFERENCE_COMMIT/data/gazetteer/units.csv"
+          curl --fail --location --silent --show-error --retry 3 --retry-delay 2 \
+            --connect-timeout 20 --max-time 120 "$url" --output "$reference"
+          test -s "$reference"
+          bytes="$(wc -c < "$reference")"
+          if [ "$bytes" -gt 33554432 ]; then
+            echo "::error::Pinned reference CSV exceeds the 32 MiB safety limit."
+            exit 1
+          fi
+          head -n 1 "$reference" | grep -Fx 'pcode,level,kind,name_en,name_bn,parent_pcode,ancestry,area_sqkm,lon,lat,boundary,source,valid_on,parent_pcode_2015'
+          echo "REFERENCE_CSV=$reference" >> "$GITHUB_ENV"
+          echo "REFERENCE_COMMIT=$REFERENCE_COMMIT" >> "$GITHUB_ENV"
+          echo "Pinned reference CSV SHA-256: $(sha256sum "$reference" | awk '{print $1}')"
+
+      - name: Enrich missing Bangla names using exact hierarchical crosswalk
+        run: |
+          set -euo pipefail
+          python scripts/enrich-locality-bangla-crosswalk.py \
+            --candidates="$RUNNER_TEMP/national-locality-entities-unenriched.jsonl" \
+            --reference-csv="$REFERENCE_CSV" \
+            --output="$RUNNER_TEMP/national-locality-entities.jsonl" \
+            --source-commit="$REFERENCE_COMMIT" \
+            > "$RUNNER_TEMP/bangla-crosswalk-report.json"
 
       - name: Validate hierarchy, source codes, bilingual names and provenance
         run: |
@@ -97,9 +129,11 @@ jobs:
           fi
           python - <<'PY'
           import json, os
-          p=os.path.join(os.environ["RUNNER_TEMP"], "validation-report.json")
-          d=json.load(open(p, encoding="utf-8"))
+          root=os.environ["RUNNER_TEMP"]
+          d=json.load(open(os.path.join(root, "validation-report.json"), encoding="utf-8"))
+          x=json.load(open(os.path.join(root, "bangla-crosswalk-report.json"), encoding="utf-8"))
           print("Candidate records:", d.get("record_count"))
+          print("Bangla names added:", json.dumps(x.get("matched_bengali_names_by_kind", {}), ensure_ascii=False, sort_keys=True))
           print("Type counts:", json.dumps(d.get("type_counts", {}), ensure_ascii=False, sort_keys=True))
           print("Integrity errors:", d.get("integrity_errors"))
           print("Quality warnings:", d.get("quality_warning_count"))
@@ -125,6 +159,7 @@ jobs:
             ${{ runner.temp }}/national-locality-entities.jsonl
             ${{ runner.temp }}/intake-report.json
             ${{ runner.temp }}/normalizer-report.json
+            ${{ runner.temp }}/bangla-crosswalk-report.json
             ${{ runner.temp }}/validation-report.json
           if-no-files-found: error
           retention-days: 7
