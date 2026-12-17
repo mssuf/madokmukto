@@ -42,7 +42,7 @@ $checks = [
     [$localityOptions, 'function locality_page_args(): array', 'locality API validates bounded page and page-size inputs'],
     [$localityOptions, 'function locality_page_payload(array $items, int $page, int $perPage): array', 'locality API returns stable pagination metadata'],
     [$localityOptions, 'next_page'=>$hasMore ? $page + 1 : null', 'locality API exposes the next page only when more records exist'],
-    [$localityOptions, 'OFFSET \' . $offset', 'locality API applies validated offsets to bounded result pages'],
+    [$localityOptions, 'OFFSET " . $offset', 'locality API applies validated offsets to bounded result pages'],
     [$publicSections, 'function requestAll(url)', 'public locality picker loads all pages for selected hierarchy children'],
     [$publicSections, 'page<100', 'public locality picker caps automatic page traversal'],
     [$publicSections, 'requestAll(\'locality-options.php?mode=places', 'public locality picker traverses all place pages'],
