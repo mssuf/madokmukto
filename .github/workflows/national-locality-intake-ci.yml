@@ -7,13 +7,11 @@ on:
       - 'scripts/intake-locality-tarzst.py'
       - 'scripts/normalize-locality-source-jsonl.py'
       - 'scripts/validate-locality-jsonl.py'
-      - 'tests/national-locality-source-normalizer-test.py'
-      - 'tests/national-locality-jsonl-validator-test.py'
-      - 'scripts/normalize-locality-source-jsonl.py'
-      - 'scripts/validate-locality-jsonl.py'
+      - 'scripts/enrich-locality-bangla-crosswalk.py'
       - 'tests/national-locality-source-normalizer-test.py'
       - 'tests/national-locality-jsonl-validator-test.py'
       - 'tests/national-locality-tarzst-intake-test.py'
+      - 'tests/national-locality-bangla-crosswalk-test.py'
       - 'docs/national-dataset-intake-preview.md'
       - '.github/workflows/national-locality-intake-ci.yml'
   push:
@@ -22,9 +20,11 @@ on:
       - 'scripts/intake-locality-tarzst.py'
       - 'scripts/normalize-locality-source-jsonl.py'
       - 'scripts/validate-locality-jsonl.py'
+      - 'scripts/enrich-locality-bangla-crosswalk.py'
       - 'tests/national-locality-source-normalizer-test.py'
       - 'tests/national-locality-jsonl-validator-test.py'
       - 'tests/national-locality-tarzst-intake-test.py'
+      - 'tests/national-locality-bangla-crosswalk-test.py'
       - 'docs/national-dataset-intake-preview.md'
       - '.github/workflows/national-locality-intake-ci.yml'
 
@@ -46,5 +46,7 @@ jobs:
         run: python tests/national-locality-source-normalizer-test.py
       - name: Test normalized locality validator
         run: python tests/national-locality-jsonl-validator-test.py
+      - name: Test exact hierarchical Bangla-name crosswalk
+        run: python tests/national-locality-bangla-crosswalk-test.py
       - name: Compile intake and normalization utilities
-        run: python -m py_compile scripts/intake-locality-tarzst.py scripts/normalize-locality-source-jsonl.py scripts/validate-locality-jsonl.py
+        run: python -m py_compile scripts/intake-locality-tarzst.py scripts/normalize-locality-source-jsonl.py scripts/validate-locality-jsonl.py scripts/enrich-locality-bangla-crosswalk.py
