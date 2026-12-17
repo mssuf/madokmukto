@@ -124,3 +124,15 @@ Default freshness policy (configurable only by approved governance):
 - Backup restore evidence: 90 days or until backup format, key, storage or restore process changes.
 
 Stale evidence is visible as Stale/Unknown. A failure remains a failure until a newer successful run for the same relevant SHA/environment supersedes it. Evidence URLs must be allowlisted; never fetch arbitrary user URLs (SSRF). Secrets, cookies, private logs and raw provider payloads are excluded.
+
+
+## 11. Lifecycle edge-case guards — Continuation 07
+
+- A Blocked item must retain `blocked_from_state`, blocker reason, owner and next action. Unblocking returns only to the recorded prior state and rechecks that state's entry requirements; it cannot bypass review, QA, merge or deployment gates.
+- Failed → In Development requires a recorded remediation task/reason and preserves the failure evidence. Failed → Reopened requires a triage decision; neither path deletes or rewrites the failed run.
+- Reopening from Merged, Deployed or Production Verified invalidates the current acceptance for the affected version. Historical deployment and verification evidence remains immutable and visible; a new version must pass the gates again.
+- Deprecation requires a reason, authorized decision and (where applicable) replacement feature reference. Deprecated records are excluded from the current completion denominator but remain searchable/auditable. Re-activation is not a normal transition; create a replacement or explicitly approved superseding decision.
+- Dependencies must reject self-links and cycles, including cycles spanning Feature and Task references. A blocked dependency must be visible in the critical path and cannot be treated as complete.
+- Approval must bind to exact scope/version/commit and evidence digest. Any change to those values invalidates the approval and requires resubmission.
+- The approver must not be the requester, author, implementer or sole committer of the same change for Production acceptance/security-sensitive decisions. If the project has insufficient independent approvers, the state remains Pending Approval; do not weaken separation of duties.
+- A verifier must be authorized for the environment and evidence type. Expired or superseded evidence immediately blocks transition to Production Verified.
