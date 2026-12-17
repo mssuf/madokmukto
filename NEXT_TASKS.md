@@ -57,3 +57,51 @@ Baseline: `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
 - Main commit `1a691d1c96a6ab72b1ea9e8adb351e1d5fa71a15` was deployed by HostNin run `49527234128`; PHP syntax/integration run `49527234005` passed.
 - Subsequent Production availability/security smoke run `49527446029` passed. The earlier HTTP 401 in run `49527187617` was transient from the available evidence; its infrastructure cause is not known.
 - Latest operator Preflight is 3/4 ready and fails at `canonical locality schema`, reference `3d884d4a2e92`. PR #29 adds read-only stage isolation; CI/review/deployment and a new Production retest are pending.
+
+
+## Multi-tenant platform — verified continuation 2026-12-18
+
+- [x] Re-verify main SHA and PR #68/#69 status before Phase 1C work.
+- [x] Confirm latest PR #68 and PR #69 CI runs completed successfully; note the skipped responsive browser test due to missing approved staging URL.
+- [x] Add offline tenant schema package generator (source schema + migrations 002–033; excludes central auth and registry tables).
+- [x] Add read-only metadata planner for tenant-only Admin actor FK conversion, preserving delete/update rules.
+- [x] Add central-to-tenant actor attribution sync contract without credentials or permissions.
+- [x] Add host registry -> private tenant DB profile connection service and fail-closed isolation checks.
+- [x] Add disposable-database tests and PHP 7.0 / MySQL 5.7 / MySQL 8.0 CI workflow.
+- [ ] Confirm Phase 1C CI jobs all pass and review any failing annotations.
+- [ ] Review PR #68, #69 and Phase 1C PR independently; do not merge without explicit approval.
+- [ ] Obtain read-only Production FK inventory and verify HostNin separate DB capacity and runtime version.
+- [ ] Verify DNS, SSL, FTP root and Document Root mappings for Primary and onik.
+- [ ] Restore-test backup in isolation before requesting any Production DB operation.
+- [ ] Only then prepare a separately approved Development tenant bootstrap; do not activate it automatically.
+
+
+## Multi-tenant platform — Phase 1C CI verified (2026-12-18)
+
+- [x] Verify Phase 1A PR #68 and Phase 1B PR #69 status and latest CI.
+- [x] Build offline tenant schema package from base schema and migrations 002–033.
+- [x] Exclude central authentication and Website Registry tables from tenant schema.
+- [x] Add explicit non-Primary tenant database identity marker.
+- [x] Add read-only, recoverable actor-FK conversion planner preserving delete/update rules.
+- [x] Preserve tenant-internal foreign keys.
+- [x] Add central actor attribution synchronization without credential/role replication.
+- [x] Add guarded preview for empty central auth-table retirement.
+- [x] Resolve exact hostname to website registry, check central RBAC + website assignment before tenant PDO selection.
+- [x] Verify cross-tenant DB separation, profile ownership and host-spoof rejection.
+- [x] Pass PHP 7.0 contracts and full tenant schema import/actor migration on disposable MySQL 5.7 and 8.0 (run 50126645491).
+- [x] Open Draft PR #70, based on PR #69; no merge.
+- [ ] Complete PR #70 pull_request workflow and independent review.
+- [ ] Review PR #68, #69 and #70 as a dependency chain; do not merge without explicit approval.
+- [ ] Verify HostNin second DB capacity, actual DNS/SSL/Document Root/FTP mappings and live read-only FK inventory.
+- [ ] Restore-test backups in isolation.
+- [ ] Only then prepare a separately approved Development tenant bootstrap and activation.
+
+
+## Admin Development Progress Dashboard — Phase 1C update
+
+- [x] Add Phase 1A/1B/1C milestones and PR evidence.
+- [x] Distinguish CI-tested from Production-verified work.
+- [x] Mark HostNin isolation verification and tenant activation as blocked until independently verified.
+- [x] Pass PHP 7.0 lint and dashboard contract in workflow run 50127262439.
+- [ ] Review and merge PR #70 only after the PR dependency chain and hosting/backup gates are approved.
+- [ ] Deploy the dashboard update only through the approved Production release process.

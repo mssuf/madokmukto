@@ -50,3 +50,31 @@ Follow the repository's Master Development Command: inspect before changing, pre
 - Main commit `1a691d1c96a6ab72b1ea9e8adb351e1d5fa71a15` was deployed by HostNin run `49527234128`; PHP syntax/integration run `49527234005` passed.
 - Subsequent Production availability/security smoke run `49527446029` passed. The earlier HTTP 401 in run `49527187617` was transient from the available evidence; its infrastructure cause is not known.
 - Latest operator Preflight is 3/4 ready and fails at `canonical locality schema`, reference `3d884d4a2e92`. PR #29 adds read-only stage isolation; CI/review/deployment and a new Production retest are pending.
+
+
+## 2026-12-18 — Multi-tenant Phase 1C in review
+
+- Verified current `main` remains `bf7ab215058b40908d2b0bef0688f8ec47e81f41`.
+- PR #68 (Phase 1A architecture) and PR #69 (Phase 1B Registry foundation) remain Draft/Open/Unmerged. Their latest CI runs passed. PR #68's responsive browser check was skipped because no approved staging URL was configured.
+- Phase 1C branch adds an offline tenant schema package generator, tenant-local Admin actor reference migration planner, central-to-tenant non-secret actor synchronization, tenant PDO isolation manager and host-to-tenant runtime resolver.
+- Phase 1C CI is designed to test PHP 7.0, package transformation, cross-tenant isolation and MySQL 5.7/8.0 migration recovery. Results remain pending until the workflow run completes.
+- No Production DB connection, migration, data change, Admin RBAC change, hosting configuration change, merge or deployment was performed.
+- HostNin's second database capacity and actual DNS/SSL/Document Root/FTP mappings remain unverified. No tenant is activated.
+
+
+## 2026-12-18 — Phase 1C implementation and CI verified
+
+- Phase 1C implementation is preserved on branch feat/multi-tenant-phase1c-actor-isolation; Draft PR #70 targets the Phase 1B branch (PR #69), which in turn depends on Phase 1A PR #68.
+- Workflow run 50126645491 completed successfully: PHP 7.0 checks, package generation, SQLite tenant isolation and Admin authorization tests, full tenant schema import on disposable MySQL 5.7 and 8.0, actor FK conversion, partial recovery, replay, actor sync and guarded auth-table retirement.
+- Source generator rewrites 36 FK references (the source inventory has 35 logical actor constraints because one gallery definition is represented in both base schema and migration sources) and preserves 28 tenant-internal FK references in the package.
+- PR #68, #69 and #70 remain Draft/Open/Unmerged. Main remains bf7ab215058b40908d2b0bef0688f8ec47e81f41.
+- No Production database connection/migration/data change, RBAC change, hosting configuration change, tenant activation, merge or deployment was performed.
+- Production onboarding remains blocked pending live read-only schema evidence, HostNin second-database capacity, DNS/SSL/Document Root/FTP verification and isolated backup restore proof.
+
+
+## Development Progress Dashboard update — 2026-12-18
+
+- Admin Development Progress Dashboard source now includes Phase 1A Architecture, Phase 1B Website Registry, Phase 1C Tenant Isolation, Hosting Readiness and Development Tenant Activation with evidence-based status labels.
+- The dashboard marks CI-tested work as CI-tested, not Production verified; Hosting readiness and tenant activation remain blocked.
+- PHP 7.0 lint and the dashboard contract passed in PR workflow run 50127262439.
+- This dashboard change is in Draft PR #70 only; it has not been deployed to Production.

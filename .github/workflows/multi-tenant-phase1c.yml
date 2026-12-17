@@ -1,0 +1,114 @@
+name: Multi-tenant Phase 1C actor and tenant isolation
+
+on:
+  push:
+    branches:
+      - feat/multi-tenant-phase1c-actor-isolation
+  pull_request:
+    branches:
+      - feat/multi-tenant-phase1b-registry
+      - main
+    paths:
+      - 'scripts/build-tenant-schema-package.py'
+      - 'includes/multi_tenant/Tenant*.php'
+      - 'scripts/tenant-actor-migration-preview.php'
+      - 'scripts/tenant-auth-retirement-preview.php'
+      - 'tests/tenant-*'
+      - 'admin/development-progress.php'
+      - 'tests/admin-development-progress-contract.sh'
+      - 'docs/multi-tenant/PHASE1C_*.md'
+      - '.github/workflows/multi-tenant-phase1c.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  php70-and-package-contracts:
+    name: PHP 7.0, package generator and tenant isolation contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '7.0'
+          extensions: pdo_mysql, pdo_sqlite
+          coverage: none
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: PHP 7.0 syntax validation
+        run: |
+          php -l includes/multi_tenant/TenantDatabaseIdentityGuard.php
+          php -l includes/multi_tenant/TenantAuthenticationRetirementPlanner.php
+          php -l includes/multi_tenant/TenantActorMigrationPlanner.php
+          php -l includes/multi_tenant/TenantAdminActorSynchronizer.php
+          php -l includes/multi_tenant/TenantDatabaseConnectionManager.php
+          php -l includes/multi_tenant/TenantRuntimeResolver.php
+          php -l tests/tenant-runtime-resolver-contract.php
+          php -l scripts/tenant-actor-migration-preview.php
+          php -l scripts/tenant-auth-retirement-preview.php
+          php -l tests/tenant-actor-migration-mysql-integration.php
+          php -l tests/tenant-database-isolation-contract.php
+          php -l admin/development-progress.php
+      - name: Offline tenant schema package generator
+        run: python tests/tenant-schema-package-generator-test.py
+      - name: Primary and Development database isolation
+        run: php tests/tenant-database-isolation-contract.php
+      - name: Central Admin authorization before tenant PDO selection
+        run: php tests/tenant-runtime-resolver-contract.php
+      - name: Multi-tenant Development Progress Tracker contract
+        run: bash tests/admin-development-progress-contract.sh
+
+  mysql-actor-migration:
+    name: Tenant schema and actor migration on MySQL ${{ matrix.mysql-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mysql-version: ['5.7', '8.0']
+    services:
+      mysql:
+        image: mysql:${{ matrix.mysql-version }}
+        command: --default-authentication-plugin=mysql_native_password
+        env:
+          MYSQL_ROOT_PASSWORD: phase1c-ci-password
+          MYSQL_DATABASE: tenant_actor_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pphase1c-ci-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '7.0'
+          extensions: pdo_mysql
+          coverage: none
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Create isolated central identity and tenant package databases
+        env:
+          MYSQL_PWD: phase1c-ci-password
+        run: mysql -h 127.0.0.1 -uroot -e "CREATE DATABASE central_actor_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE DATABASE tenant_package_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+      - name: Generate and import tenant schema package into disposable MySQL
+        env:
+          MYSQL_PWD: phase1c-ci-password
+        run: |
+          python scripts/build-tenant-schema-package.py --output "$RUNNER_TEMP/tenant-package"
+          mysql -h 127.0.0.1 -uroot tenant_package_test < "$RUNNER_TEMP/tenant-package/tenant-schema.sql"
+          auth_tables="$(mysql -N -h 127.0.0.1 -uroot tenant_package_test -e "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('admin_users','admin_login_limits','websites','website_domains','website_admin_access','website_database_profiles','website_deployments')")"
+          actor_fks="$(mysql -N -h 127.0.0.1 -uroot tenant_package_test -e "SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME='tenant_admin_actors'")"
+          test "$auth_tables" = "0"
+          test "$actor_fks" -ge 35
+          echo "PASS: tenant schema imported; central auth/registry excluded; $actor_fks actor FKs present."
+      - name: Run actor FK conversion, sync, partial recovery and replay
+        env:
+          TENANT_CENTRAL_DSN: mysql:host=127.0.0.1;dbname=central_actor_test;charset=utf8mb4
+          TENANT_TEST_DSN: mysql:host=127.0.0.1;dbname=tenant_actor_test;charset=utf8mb4
+          TENANT_TEST_USER: root
+          TENANT_TEST_PASSWORD: phase1c-ci-password
+        run: php tests/tenant-actor-migration-mysql-integration.php
