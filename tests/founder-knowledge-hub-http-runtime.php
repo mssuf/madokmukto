@@ -139,6 +139,20 @@ try {
     $sourceId=(int)$pdo->query('SELECT id FROM founder_sources WHERE label=\'CI Foundation Source\'')->fetchColumn();
     founder_http_assert($sourceId>0&&strpos($added['body'],'উৎসটি যোগ হয়েছে')!==false,'Admin source add works');
 
+    // Populate more than one page and verify search, status filtering and stable source selectors.
+    $sourceFixture=$pdo->prepare("INSERT INTO founder_sources (entity_scope,source_type,access_method,label,source_url,verification_status,status,authorization_note,created_by,verified_by,verified_at) VALUES ('foundation','official_website','manual',?,?, 'verified','active','CI pagination fixture',?,?,NOW())");
+    for($i=1;$i<=55;$i++){
+        $suffix=str_pad((string)$i,3,'0',STR_PAD_LEFT);
+        $sourceFixture->execute(['Pagination Fixture '.$suffix,'https://example.org/pagination-source-'.$suffix,$adminId,$adminId]);
+    }
+    $sourceList=$request('/admin/founder-sources.php?'.http_build_query(['q'=>'Pagination Fixture','source_status'=>'active']),$adminCookies);
+    founder_http_assert(strpos($sourceList['body'],'মোট 55')!==false,'source search and status filter return the expected total');
+    founder_http_assert(strpos($sourceList['body'],'source_page=2')!==false,'source list exposes a second page beyond fifty rows');
+    $sourcePageTwo=$request('/admin/founder-sources.php?'.http_build_query(['q'=>'Pagination Fixture','source_status'=>'active','source_page'=>2]),$adminCookies);
+    founder_http_assert(strpos($sourcePageTwo['body'],'পৃষ্ঠা 2 / 2')!==false,'source pagination loads page two');
+    $filteredSelector=$request('/admin/founder-sources.php?'.http_build_query(['q'=>'no-list-match','source_status'=>'disabled']),$adminCookies);
+    founder_http_assert(strpos($filteredSelector['body'],'value="'.$sourceId.'"')!==false,'verified source selector remains populated when list filters hide sources');
+
     // Duplicate source URL is rejected by the real HTTP route and unique database index.
     $duplicateSource=$sourceData;$duplicateSource['label']='CI Duplicate Source';
     $duplicateResponse=$post($adminCookies,$duplicateSource);
@@ -168,6 +182,21 @@ try {
     $duplicateHashResponse=$post($editorCookies,$duplicateHash);
     founder_http_assert(strpos($duplicateHashResponse['body'],'URL/hash duplicate')!==false,'duplicate normalized content hash is rejected through HTTP');
     founder_http_assert((int)$pdo->query('SELECT COUNT(*) FROM founder_source_items')->fetchColumn()===1,'duplicate normalized hash creates no extra review item');
+
+    // Exercise editorial search, status filtering and bounded pagination over fifty rows.
+    $itemFixture=$pdo->prepare("INSERT INTO founder_source_items (source_id,title,summary,canonical_url,normalized_hash,language_code,collected_at,review_status,created_by) VALUES (?,?,?,?,?,'en',DATE_SUB(NOW(), INTERVAL ? SECOND),'pending',?)");
+    for($i=1;$i<=55;$i++){
+        $suffix=str_pad((string)$i,3,'0',STR_PAD_LEFT);
+        $fixtureTitle='Review Fixture '.$suffix;
+        $itemFixture->execute([$sourceId,$fixtureTitle,'Synthetic editorial fixture '.$suffix,'https://example.org/review-fixture-'.$suffix,hash('sha256',$fixtureTitle.' synthetic summary'),1000-$i,$editorId]);
+    }
+    $itemList=$request('/admin/founder-sources.php?'.http_build_query(['q'=>'Review Fixture','review_status'=>'pending']),$editorCookies);
+    founder_http_assert(strpos($itemList['body'],'মোট 55')!==false,'editorial search and review-status filter return the expected total');
+    founder_http_assert(strpos($itemList['body'],'item_page=2')!==false,'review queue exposes a second page beyond fifty rows');
+    $itemPageTwo=$request('/admin/founder-sources.php?'.http_build_query(['q'=>'Review Fixture','review_status'=>'pending','item_page'=>2]),$editorCookies);
+    founder_http_assert(strpos($itemPageTwo['body'],'পৃষ্ঠা 2 / 2')!==false,'review queue pagination loads page two');
+    $itemSearch=$request('/admin/founder-sources.php?'.http_build_query(['q'=>'Review Fixture 055','review_status'=>'pending']),$editorCookies);
+    founder_http_assert(strpos($itemSearch['body'],'Review Fixture 055')!==false,'review queue searches matching item title');
 
     $approve=$post($editorCookies,['action'=>'item_approve','item_id'=>$itemId,'review_notes'=>'Approved in synthetic CI review']);
     $routeSource = file_get_contents($root.'/admin/founder-sources.php');
