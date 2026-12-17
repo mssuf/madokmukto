@@ -57,7 +57,7 @@ try {
             $params[] = $like;
             $params[] = $like;
         }
-        $sql .= " ORDER BY FIELD(locality_type,'union','municipality','city_corporation','thana','metropolitan_thana'),sort_order,name_bn,id LIMIT " . ($perPage + 1) . " OFFSET " . $offset";
+        $sql .= " ORDER BY FIELD(locality_type,'union','municipality','city_corporation','thana','metropolitan_thana'),sort_order,name_bn,id LIMIT " . ($perPage + 1) . " OFFSET " . $offset;
         $query = $pdo->prepare($sql);
         $query->execute($params);
         $payload = locality_page_payload($query->fetchAll(PDO::FETCH_ASSOC), $page, $perPage);
