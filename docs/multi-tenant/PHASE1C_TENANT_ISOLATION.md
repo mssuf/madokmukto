@@ -44,7 +44,7 @@ TENANT_PREVIEW_PASSWORD='...' \
 php scripts/tenant-actor-migration-preview.php
 ```
 
-Set `TENANT_PREVIEW_WEBSITE_CODE` to the exact tenant code as well. Use a database account with read-only metadata access for preview. The script is CLI-only and intentionally does not print the database name or credentials.
+Set `TENANT_PREVIEW_WEBSITE_CODE` to the exact tenant code as well. Use a database account with read-only metadata access for preview. The script is CLI-only and intentionally does not print the database name or credentials. The separate `scripts/tenant-auth-retirement-preview.php` prints a guarded preview of any empty central authentication tables eligible for retirement; it never executes DROP statements.
 
 ## 3. Central identity synchronization
 
@@ -81,7 +81,7 @@ Central authorization and website assignment must be checked before tenant PDO s
 - **Interrupted conversion:** rerun the read-only planner. It discovers the remaining `admin_users` FKs and generates only the missing conversion statements.
 - **Completed conversion:** do not automatically reverse it. Stop tenant routing and preserve the tenant database and actor references. A reverse conversion would require proof that every tenant actor ID exists centrally and a separately reviewed plan.
 - **Package import failure:** discard only the disposable CI database and regenerate from the pinned source commit.
-- No Production rollback or automatic DROP/DELETE operation is included.
+- No Production rollback or automatic DROP/DELETE operation is included. The retirement preview is destructive SQL output and must only be reviewed/applied manually to an approved, verified non-Primary tenant database after a backup; the CI test applies it only to disposable databases.
 
 ## 7. CI evidence required
 
