@@ -141,9 +141,11 @@ try {
 
     // Populate more than one page and verify search, status filtering and stable source selectors.
     $sourceFixture=$pdo->prepare("INSERT INTO founder_sources (entity_scope,source_type,access_method,label,source_url,verification_status,status,authorization_note,created_by,verified_by,verified_at) VALUES ('foundation','official_website','manual',?,?, 'verified','active','CI pagination fixture',?,?,NOW())");
+    $verifiedFixtureId=0;
     for($i=1;$i<=55;$i++){
         $suffix=str_pad((string)$i,3,'0',STR_PAD_LEFT);
         $sourceFixture->execute(['Pagination Fixture '.$suffix,'https://example.org/pagination-source-'.$suffix,$adminId,$adminId]);
+        if($i===1)$verifiedFixtureId=(int)$pdo->lastInsertId();
     }
     $sourceList=$request('/admin/founder-sources.php?'.http_build_query(['q'=>'Pagination Fixture','source_status'=>'active']),$adminCookies);
     founder_http_assert(strpos($sourceList['body'],'মোট 55')!==false,'source search and status filter return the expected total');
@@ -151,13 +153,13 @@ try {
     $sourcePageTwo=$request('/admin/founder-sources.php?'.http_build_query(['q'=>'Pagination Fixture','source_status'=>'active','source_page'=>2]),$adminCookies);
     founder_http_assert(strpos($sourcePageTwo['body'],'পৃষ্ঠা 2 / 2')!==false,'source pagination loads page two');
     $filteredSelector=$request('/admin/founder-sources.php?'.http_build_query(['q'=>'no-list-match','source_status'=>'disabled']),$adminCookies);
-    founder_http_assert(strpos($filteredSelector['body'],'value="'.$sourceId.'"')!==false,'verified source selector remains populated when list filters hide sources');
+    founder_http_assert($verifiedFixtureId>0&&strpos($filteredSelector['body'],'value="'.$verifiedFixtureId.'"')!==false,'verified source selector remains populated when list filters hide sources');
 
     // Duplicate source URL is rejected by the real HTTP route and unique database index.
     $duplicateSource=$sourceData;$duplicateSource['label']='CI Duplicate Source';
     $duplicateResponse=$post($adminCookies,$duplicateSource);
     founder_http_assert(strpos($duplicateResponse['body'],'URL/hash duplicate')!==false,'duplicate source URL is rejected through HTTP');
-    founder_http_assert((int)$pdo->query('SELECT COUNT(*) FROM founder_sources')->fetchColumn()===1,'duplicate source submission creates no extra row');
+    founder_http_assert((int)$pdo->query('SELECT COUNT(*) FROM founder_sources')->fetchColumn()===56,'duplicate source submission creates no extra row');
     $update=$sourceData;$update['action']='source_update';$update['source_id']=$sourceId;$update['label']='CI Foundation Source Edited';$update['source_url']='https://example.org/foundation-source-edited';
     $post($adminCookies,$update);
     founder_http_assert($pdo->query('SELECT label FROM founder_sources WHERE id='.$sourceId)->fetchColumn()==='CI Foundation Source Edited','source edit persists');
