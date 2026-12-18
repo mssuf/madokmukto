@@ -75,7 +75,7 @@ grep -Fq "requiredCandidateColumns" "$page"
 grep -Fq "missingBatchColumns" "$page"
 grep -Fq "missingCandidateColumns" "$page"
 grep -Fq "db_preflight_column_definitions" "$page"
-grep -Fq "COLUMN_TYPE, IS_NULLABLE, EXTRA" "$page"
+grep -Fq "COLUMN_TYPE, IS_NULLABLE, COLUMN_DEFAULT, EXTRA" "$page"
 grep -Fq "'auto_increment' => stripos" "$page"
 grep -Fq "'id' => ['bigint unsigned', false, true]" "$page"
 [ "$(grep -Fc "'id' => ['bigint unsigned', false, true]" "$page")" -eq 2 ]
