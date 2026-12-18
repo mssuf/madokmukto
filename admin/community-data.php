@@ -39,7 +39,7 @@ function cd_validate_location(PDO $pdo,int $localityId,int $wardId):array{
  }
  return [$localityId,$wardId>0?$wardId:null];
 }
-function cd_validate_locality_parent(PDO $pdo,string $type,int $parentId):void{
+function cd_validate_locality_parent(PDO $pdo,string $type,int $parentId){
  $parents=[
   'division'=>[],
   'district'=>['division'],
