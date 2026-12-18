@@ -275,6 +275,107 @@ jobs:
 
       # Uploads stay excluded; the root .htaccess now blocks script execution there.
 
+      # Capture safe, body-free diagnostics before the strict markup assertions below.
+      - name: Diagnose live homepage routes without exposing response content
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import subprocess
+          import tempfile
+          from urllib.parse import urlsplit, urlunsplit
+
+          base = 'https://madokmuktofoundation.com'
+          routes = ('/', '/index.php')
+          markers = (
+              '<footer class="site-footer">',
+              'mf-facebook-section',
+              'mf-facebook-page-info',
+              'href="https://www.facebook.com/masufoundation"',
+              'target="_blank" rel="noopener noreferrer"',
+          )
+          safe_headers = {
+              'content-type', 'content-length', 'cache-control', 'age', 'etag',
+              'server', 'via', 'x-cache', 'x-served-by', 'cf-ray', 'x-powered-by',
+          }
+
+          def sanitized_url(value, expected_route):
+              parsed = urlsplit(value)
+              host = parsed.hostname or ''
+              if parsed.port:
+                  host += ':' + str(parsed.port)
+              safe_path = parsed.path if parsed.path in ('/', '/index.php') else '/[redacted-path]'
+              return urlunsplit((parsed.scheme, host, safe_path, '[redacted]' if parsed.query else '', ''))
+
+          def final_headers(path):
+              try:
+                  lines = open(path, encoding='iso-8859-1').read().splitlines()
+              except OSError:
+                  return []
+              blocks, current = [], []
+              for line in lines:
+                  if line.startswith('HTTP/'):
+                      if current:
+                          blocks.append(current)
+                      current = [line]
+                  elif current:
+                      current.append(line)
+              if current:
+                  blocks.append(current)
+              selected = []
+              for line in (blocks[-1] if blocks else []):
+                  if ':' not in line or line.startswith('HTTP/'):
+                      continue
+                  name, value = line.split(':', 1)
+                  if name.strip().lower() in safe_headers:
+                      selected.append((name.strip().lower(), value.strip()[:240]))
+              return selected
+
+          with tempfile.TemporaryDirectory(prefix='mf-live-diagnostics-') as temp:
+              for route in routes:
+                  snapshots = []
+                  for attempt in (1, 2):
+                      body_path = os.path.join(temp, 'body')
+                      headers_path = os.path.join(temp, 'headers')
+                      command = [
+                          'curl', '--silent', '--show-error', '--location', '--max-time', '30',
+                          '--retry', '2', '--retry-all-errors', '--retry-delay', '2',
+                          '--header', 'Cache-Control: no-cache, no-store',
+                          '--output', body_path, '--dump-header', headers_path,
+                          '--write-out', '%{http_code}\n%{url_effective}', base + route,
+                      ]
+                      result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                      output = result.stdout.splitlines()
+                      status = output[0] if output else 'unknown'
+                      effective = output[1] if len(output) > 1 else ''
+                      try:
+                          with open(body_path, 'rb') as stream:
+                              body = stream.read()
+                      except OSError:
+                          body = b''
+                      digest = hashlib.sha256(body).hexdigest()
+                      decoded = body.decode('utf-8', 'replace')
+                      flags = {marker: marker in decoded for marker in markers}
+                      snapshot = {
+                          'curl_exit': result.returncode,
+                          'status': status,
+                          'effective_url': sanitized_url(effective, route) if effective else 'unavailable',
+                          'response_bytes': len(body),
+                          'sha256': digest,
+                          'markers': flags,
+                      }
+                      snapshots.append(snapshot)
+                      print('ROUTE ' + route + ' REQUEST ' + str(attempt) + ' ' + json.dumps(snapshot, ensure_ascii=False, sort_keys=True))
+                      if attempt == 2:
+                          print('ROUTE ' + route + ' SELECTED_HEADERS ' + json.dumps(final_headers(headers_path), ensure_ascii=False))
+                  stable_fields = ('curl_exit', 'status', 'effective_url', 'response_bytes', 'sha256', 'markers')
+                  consistent = all(all(snapshots[0][key] == item[key] for key in stable_fields) for item in snapshots[1:])
+                  print('ROUTE ' + route + ' REPEATED_REQUEST_CONSISTENCY ' + ('CONSISTENT' if consistent else 'INCONSISTENT'))
+          PY
+
       - name: Verify public website and admin login page
         shell: bash
         run: |
