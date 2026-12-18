@@ -9,16 +9,16 @@ ErrorDocument 404 /404.php
  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
 </IfModule>
 
-<FilesMatch "^(\\.env(\\..*)?|config\\.php|composer\\.(json|lock)|.*\\.sql|.*\\.log)$">
+<FilesMatch "^([.]env([.].*)?|config[.]php|composer[.](json|lock)|.*[.]sql|.*[.]log)$">
  Require all denied
 </FilesMatch>
 
 # Keep repository metadata and internal documentation out of the public web root.
-RedirectMatch 404 ^/\\.git(?:/|$)
-<FilesMatch "(?i)\\.(md|yml|yaml)$">
+RedirectMatch 404 ^/[.]git(?:/|$)
+<FilesMatch "(?i)[.](md|yml|yaml)$">
  Require all denied
 </FilesMatch>
-<FilesMatch "^(CODEOWNERS|htaccess-fixed\\.txt)$">
+<FilesMatch "^(CODEOWNERS|htaccess-fixed[.]txt)$">
  Require all denied
 </FilesMatch>
 
@@ -26,7 +26,7 @@ RedirectMatch 404 ^/\\.git(?:/|$)
 <IfModule mod_rewrite.c>
  RewriteEngine On
  # Internal source, migration, test and documentation directories are not web assets.
- RewriteRule ^(database|docs|tests|\\.github)(/|$) - [F,NC,L]
+ RewriteRule ^(database|docs|tests|[.]github)(/|$) - [F,NC,L]
  RewriteRule ^storage/geoip(?:/|$) - [F,NC,L]
- RewriteRule ^uploads/.*\\.(php[0-9]?|phtml|phar|cgi|pl|py|sh|asp|aspx|jsp)$ - [F,NC,L]
+ RewriteRule ^uploads/.*[.](php[0-9]?|phtml|phar|cgi|pl|py|sh|asp|aspx|jsp)$ - [F,NC,L]
 </IfModule>
