@@ -68,6 +68,7 @@ function db_preflight_column_definitions(PDO $pdo, string $table): array
             'type' => db_preflight_normalize_column_type((string) $column['COLUMN_TYPE']),
             'nullable' => (string) $column['IS_NULLABLE'] === 'YES',
             'auto_increment' => stripos((string) $column['EXTRA'], 'auto_increment') !== false,
+            'on_update' => stripos((string) $column['EXTRA'], 'on update') !== false,
             'default' => $column['COLUMN_DEFAULT'],
         ];
     }
@@ -409,7 +410,7 @@ try {
         list($tableName, $expectedDefinitions, $actualDefinitions) = $definitionSet;
         foreach ($expectedDefinitions as $columnName => $expectedDefinition) {
             $actualDefinition = isset($actualDefinitions[$columnName]) ? $actualDefinitions[$columnName] : null;
-            if ($actualDefinition === null || $actualDefinition['type'] !== $expectedDefinition[0] || $actualDefinition['nullable'] !== $expectedDefinition[1] || $actualDefinition['auto_increment'] !== (isset($expectedDefinition[2]) ? $expectedDefinition[2] : false)) {
+            if ($actualDefinition === null || $actualDefinition['type'] !== $expectedDefinition[0] || $actualDefinition['nullable'] !== $expectedDefinition[1] || $actualDefinition['auto_increment'] !== (isset($expectedDefinition[2]) ? $expectedDefinition[2] : false) || $actualDefinition['on_update']) {
                 $definitionMismatches[] = $tableName . '.' . $columnName;
             }
         }
