@@ -306,91 +306,156 @@ if (isset($_GET['saved']) && $_GET['saved'] === '1') {
     $success = 'ডেটাবেজ আপডেট প্রক্রিয়া সম্পন্ন হয়েছে। নিচে বর্তমান অবস্থা দেখুন।';
 }
 
+$statusWarnings = [];
 $applied = [];
+$appliedReadFailed = false;
 try {
     $applied = db_update_applied($pdo);
 } catch (Throwable $exception) {
+    $appliedReadFailed = true;
+    $statusWarnings[] = 'Migration প্রয়োগের রেকর্ড পড়া যায়নি।';
     error_log('Madokmukto migration status failed: ' . $exception->getMessage());
-    $error = $error ?: 'ডেটাবেজ আপডেটের অবস্থা পড়া যায়নি।';
 }
+
+/**
+ * Status-only metadata reads must never prevent the Admin page from rendering.
+ * The strict db_update_table_exists() remains unchanged for all write gates.
+ */
+function db_update_status_table_exists(PDO $pdo, string $table, array &$warnings, &$failed): bool
+{
+    try {
+        return db_update_table_exists($pdo, $table);
+    } catch (Throwable $exception) {
+        $failed = true;
+        $warnings[] = 'কিছু টেবিলের অবস্থা যাচাই করা যায়নি।';
+        error_log('Madokmukto database status table lookup failed for ' . $table . ': ' . $exception->getMessage());
+        return false;
+    }
+}
+
 $baseStatuses = [];
 foreach ($baseTables as $table) {
-    $baseStatuses[] = ['table' => $table, 'table_exists' => db_update_table_exists($pdo, $table)];
+    $lookupFailed = false;
+    $exists = db_update_status_table_exists($pdo, $table, $statusWarnings, $lookupFailed);
+    $baseStatuses[] = [
+        'table' => $table,
+        'table_exists' => $exists,
+        'status_checked' => !$lookupFailed,
+    ];
 }
+
 $statuses = [];
 $pendingLocalityMigrations = [];
 try {
     $pendingLocalityMigrations = db_update_locality_migrations_pending($pdo, $applied);
 } catch (Throwable $exception) {
+    $statusWarnings[] = 'জাতীয় এলাকার Migration নিরাপত্তা-অবস্থা যাচাই করা যায়নি।';
     error_log('Madokmukto locality migration gate status failed: ' . $exception->getMessage());
 }
+
 foreach ($migrations as $version => $filename) {
     $tables = $requiredTables[$version];
-    $missingTables = array_values(array_filter($tables, static function (string $table) use ($pdo): bool {
-        return !db_update_table_exists($pdo, $table);
-    }));
-    $objectsReady = !$missingTables;
+    $statusReadFailed = $appliedReadFailed;
     $recordReady = in_array($version, $applied, true);
     $recordStatus = $recordReady ? 'প্রয়োগ রেকর্ড আছে' : 'রেকর্ড নেই';
-    if ($version === '008' && $objectsReady) {
-        $seedCount = (int) $pdo->query("SELECT COUNT(*) FROM community_localities WHERE code IN ('GPR-MUN-01','GPR-UN-01','GPR-UN-02','GPR-UN-03','GPR-UN-04','GPR-UN-05','GPR-UN-06','GPR-UN-07','GPR-UN-08','GPR-UN-09','GPR-UN-10')")->fetchColumn();
-        $recordStatus = $seedCount . '/11 এলাকা যুক্ত';
-        $objectsReady = $seedCount >= 11;
-        $recordReady = $objectsReady && in_array($version, $applied, true);
-    }
-    if ($version === '009' && $objectsReady) {
-        $wardCount = (int) $pdo->query("SELECT COUNT(*) FROM community_localities WHERE code LIKE '%-W__'")->fetchColumn();
-        $villageCount = (int) $pdo->query("SELECT COUNT(*) FROM community_localities WHERE code LIKE 'GPR-VIL-%' OR code LIKE 'GPR-MUN-V%'")->fetchColumn();
-        $recordStatus = $wardCount . '/99 ওয়ার্ড · ' . $villageCount . '/335 গ্রাম/এলাকা';
-        $objectsReady = $wardCount >= 99 && $villageCount >= 335;
-        $recordReady = $objectsReady && in_array($version, $applied, true);
-    }
-    if ($version === '010' && $objectsReady) {
-        $columns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'community_localities'")->fetchAll(PDO::FETCH_COLUMN);
-        $requiredColumns = ['source_title','source_url','relationship_status','source_checked_on'];
-        $missingColumns = array_diff($requiredColumns, $columns);
-        $objectsReady = !$missingColumns;
-        $sourceCount = $objectsReady ? (int)$pdo->query("SELECT COUNT(*) FROM community_localities WHERE source_title IS NOT NULL AND relationship_status IS NOT NULL")->fetchColumn() : 0;
-        $recordStatus = $objectsReady ? $sourceCount . 'টি এলাকার উৎস/যাচাই অবস্থা' : 'প্রয়োজনীয় উৎস কলাম অনুপস্থিত';
-        $recordReady = $objectsReady && in_array($version, $applied, true);
-    }
-    if ($version === '011' && $objectsReady) {
-        foreach (['household_support_cases','development_issues'] as $tableName) {
-            $columns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = '" . $tableName . "'")->fetchAll(PDO::FETCH_COLUMN);
-            if (!in_array('ward_id', $columns, true)) $objectsReady = false;
+    $objectsReady = true;
+
+    try {
+        $missingTables = [];
+        foreach ($tables as $requiredTable) {
+            $lookupFailed = false;
+            if (!db_update_status_table_exists($pdo, $requiredTable, $statusWarnings, $lookupFailed)) {
+                $missingTables[] = $requiredTable;
+            }
+            if ($lookupFailed) $statusReadFailed = true;
         }
-        $recordStatus = $objectsReady ? 'পরিবার ও উন্নয়ন তথ্যে আলাদা ওয়ার্ড সংরক্ষণ কলাম প্রস্তুত' : 'ওয়ার্ড সংরক্ষণ কলাম অনুপস্থিত';
-        $recordReady = $objectsReady && in_array($version, $applied, true);
+        $objectsReady = !$missingTables;
+
+        if ($version === '008' && $objectsReady) {
+            $seedCount = (int) $pdo->query("SELECT COUNT(*) FROM community_localities WHERE code IN ('GPR-MUN-01','GPR-UN-01','GPR-UN-02','GPR-UN-03','GPR-UN-04','GPR-UN-05','GPR-UN-06','GPR-UN-07','GPR-UN-08','GPR-UN-09','GPR-UN-10')")->fetchColumn();
+            $recordStatus = $seedCount . '/11 এলাকা যুক্ত';
+            $objectsReady = $seedCount >= 11;
+            $recordReady = $objectsReady && $recordReady;
+        }
+        if ($version === '009' && $objectsReady) {
+            $wardCount = (int) $pdo->query("SELECT COUNT(*) FROM community_localities WHERE code LIKE '%-W__'")->fetchColumn();
+            $villageCount = (int) $pdo->query("SELECT COUNT(*) FROM community_localities WHERE code LIKE 'GPR-VIL-%' OR code LIKE 'GPR-MUN-V%'")->fetchColumn();
+            $recordStatus = $wardCount . '/99 ওয়ার্ড · ' . $villageCount . '/335 গ্রাম/এলাকা';
+            $objectsReady = $wardCount >= 99 && $villageCount >= 335;
+            $recordReady = $objectsReady && $recordReady;
+        }
+        if ($version === '010' && $objectsReady) {
+            $columns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'community_localities'")->fetchAll(PDO::FETCH_COLUMN);
+            $requiredColumns = ['source_title','source_url','relationship_status','source_checked_on'];
+            $missingColumns = array_diff($requiredColumns, $columns);
+            $objectsReady = !$missingColumns;
+            $sourceCount = $objectsReady ? (int) $pdo->query("SELECT COUNT(*) FROM community_localities WHERE source_title IS NOT NULL AND relationship_status IS NOT NULL")->fetchColumn() : 0;
+            $recordStatus = $objectsReady ? $sourceCount . 'টি এলাকার উৎস/যাচাই অবস্থা' : 'প্রয়োজনীয় উৎস কলাম অনুপস্থিত';
+            $recordReady = $objectsReady && $recordReady;
+        }
+        if ($version === '011' && $objectsReady) {
+            foreach (['household_support_cases','development_issues'] as $tableName) {
+                $columns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = '" . $tableName . "'")->fetchAll(PDO::FETCH_COLUMN);
+                if (!in_array('ward_id', $columns, true)) $objectsReady = false;
+            }
+            $recordStatus = $objectsReady ? 'পরিবার ও উন্নয়ন তথ্যে আলাদা ওয়ার্ড সংরক্ষণ কলাম প্রস্তুত' : 'ওয়ার্ড সংরক্ষণ কলাম অনুপস্থিত';
+            $recordReady = $objectsReady && $recordReady;
+        }
+        if ($version === '031' && $objectsReady) {
+            $localityColumns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'community_localities'")->fetchAll(PDO::FETCH_COLUMN);
+            $candidateColumns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'locality_import_candidates'")->fetchAll(PDO::FETCH_COLUMN);
+            $typeDefinition = (string) $pdo->query("SELECT COLUMN_TYPE FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'community_localities' AND column_name = 'locality_type'")->fetchColumn();
+            $objectsReady = in_array('code_system', $localityColumns, true)
+                && in_array('source_code_system', $candidateColumns, true)
+                && strpos($typeDefinition, "'thana'") !== false
+                && strpos($typeDefinition, "'metropolitan_thana'") !== false;
+            $recordStatus = $objectsReady ? 'BBS/BGISP code-system fields ও Thana স্তর প্রস্তুত' : 'Geocode schema update প্রয়োজন';
+            $recordReady = $objectsReady && $recordReady;
+        }
+        if ($version === '033' && $objectsReady) {
+            $locationColumns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'visitor_event_locations'")->fetchAll(PDO::FETCH_COLUMN);
+            $objectsReady = in_array('country_code', $locationColumns, true)
+                && in_array('region_name', $locationColumns, true)
+                && in_array('city_name', $locationColumns, true)
+                && in_array('database_version', $locationColumns, true);
+            $recordStatus = $objectsReady ? 'আনুমানিক অঞ্চল/শহর সংরক্ষণের কাঠামো প্রস্তুত' : 'GeoIP location schema update প্রয়োজন';
+            $recordReady = $objectsReady && $recordReady;
+        }
+    } catch (Throwable $exception) {
+        $statusReadFailed = true;
+        $objectsReady = false;
+        $recordReady = false;
+        $recordStatus = 'তথ্য পড়া যায়নি';
+        $statusWarnings[] = 'এক বা একাধিক Migration-এর বিস্তারিত অবস্থা পড়া যায়নি।';
+        error_log('Madokmukto migration ' . $version . ' status detail failed: ' . $exception->getMessage());
     }
-    if ($version === '031' && $objectsReady) {
-        $localityColumns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'community_localities'")->fetchAll(PDO::FETCH_COLUMN);
-        $candidateColumns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'locality_import_candidates'")->fetchAll(PDO::FETCH_COLUMN);
-        $typeDefinition = (string) $pdo->query("SELECT COLUMN_TYPE FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'community_localities' AND column_name = 'locality_type'")->fetchColumn();
-        $objectsReady = in_array('code_system', $localityColumns, true)
-            && in_array('source_code_system', $candidateColumns, true)
-            && strpos($typeDefinition, "'thana'") !== false
-            && strpos($typeDefinition, "'metropolitan_thana'") !== false;
-        $recordStatus = $objectsReady ? 'BBS/BGISP code-system fields ও Thana স্তর প্রস্তুত' : 'Geocode schema update প্রয়োজন';
-        $recordReady = $objectsReady && in_array($version, $applied, true);
-    }
-    if ($version === '033' && $objectsReady) {
-        $locationColumns = $pdo->query("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'visitor_event_locations'")->fetchAll(PDO::FETCH_COLUMN);
-        $objectsReady = in_array('country_code', $locationColumns, true)
-            && in_array('region_name', $locationColumns, true)
-            && in_array('city_name', $locationColumns, true)
-            && in_array('database_version', $locationColumns, true);
-        $recordStatus = $objectsReady ? 'আনুমানিক অঞ্চল/শহর সংরক্ষণের কাঠামো প্রস্তুত' : 'GeoIP location schema update প্রয়োজন';
-        $recordReady = $objectsReady && in_array($version, $applied, true);
+
+    if ($statusReadFailed) {
+        $recordReady = false;
+        if ($recordStatus === 'রেকর্ড নেই') $recordStatus = 'যাচাই করা যায়নি';
     }
     $statuses[] = [
         'version' => $version,
         'filename' => $filename,
         'table' => implode(', ', $tables),
         'table_exists' => $objectsReady,
+        'status_checked' => !$statusReadFailed,
         'tracked' => $recordReady,
         'record_status' => $recordStatus,
     ];
 }
+
+$migrationTotal = count($statuses);
+$migrationReady = count(array_filter($statuses, static function (array $status): bool {
+    return $status['status_checked'] && $status['table_exists'] && $status['tracked'];
+}));
+$migrationUnknown = count(array_filter($statuses, static function (array $status): bool {
+    return !$status['status_checked'];
+}));
+$migrationPending = $migrationTotal - $migrationReady - $migrationUnknown;
+$baseReady = count(array_filter($baseStatuses, static function (array $status): bool {
+    return $status['status_checked'] && $status['table_exists'];
+}));
 ?><!doctype html>
 <html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>ডেটাবেজ আপডেট | মাদকমুক্ত ফাউন্ডেশন</title>
 <style>
@@ -400,12 +465,15 @@ foreach ($migrations as $version => $filename) {
 <main class="wrap"><h1>নিরাপদ ডেটাবেজ আপডেট</h1><p class="muted">এই পেজ কেবল নির্দিষ্ট, সংস্করণ-নিয়ন্ত্রিত এবং পুনরায় চালানো-নিরাপদ টেবিল আপডেট প্রয়োগ করে। কোনো সদস্য, অনুদান, সংবাদ, অ্যাডমিন বা বিদ্যমান লেনদেন মুছে ফেলা বা পরিবর্তন করা হয় না।</p>
 <?php if($error !== ''): ?><div class="msg err"><?=admin_escape($error)?></div><?php endif; ?>
 <?php if($success !== ''): ?><div class="msg"><?=admin_escape($success)?></div><?php endif; ?>
+<?php if($statusWarnings): ?><div class="msg err">কিছু ডেটাবেজ স্ট্যাটাস পড়া যায়নি। নিচে পাওয়া তথ্য দেখানো হয়েছে; “যাচাই হয়নি” মানে টেবিল অনুপস্থিত—এমন নয়। বিস্তারিত কারণ সার্ভার লগে সংরক্ষিত আছে।</div><?php endif; ?>
+<div class="panel"><strong>Migration সারসংক্ষেপ:</strong> <?=admin_escape((string)$migrationTotal)?>টি · সম্পূর্ণ <?=admin_escape((string)$migrationReady)?>টি · অসম্পূর্ণ <?=admin_escape((string)$migrationPending)?>টি · যাচাই হয়নি <?=admin_escape((string)$migrationUnknown)?>টি
+<br><strong>প্রাথমিক টেবিল:</strong> <?=admin_escape((string)$baseReady)?> / <?=admin_escape((string)count($baseStatuses))?>টি প্রস্তুত</div>
 <?php if($pendingLocalityMigrations && !$allowHighRiskLocalityMigrations): ?><div class="msg err">Migration <?=admin_escape(implode(', ', $pendingLocalityMigrations))?> নিরাপত্তার কারণে স্থগিত। প্রকৃত Backup archive ও SHA-256 checksum এবং আলাদা isolated restore যাচাই না হওয়া পর্যন্ত সাধারণ Update বোতাম কোনো Migration চালাবে না। কেবল hosting-এর ব্যক্তিগত config.php-তে server-side অনুমোদন দেওয়া যায়; browser request দিয়ে এটি bypass করা যায় না।</div><?php endif; ?>
 <section class="panel"><h2>আপডেটের অবস্থা</h2><table><thead><tr><th>Migration</th><th>টেবিল</th><th>অবস্থা</th><th>রেকর্ড</th></tr></thead><tbody>
-<?php foreach($statuses as $status): ?><tr><td><?=admin_escape($status['version'] . ' · ' . $status['filename'])?></td><td><?=admin_escape($status['table'])?></td><td class="<?=$status['table_exists']?'ok':'pending'?>"><?=$status['table_exists']?'সম্পূর্ণ':'অসম্পূর্ণ'?></td><td class="<?=$status['tracked']?'ok':'pending'?>"><?=admin_escape($status['record_status'])?></td></tr><?php endforeach; ?>
+<?php foreach($statuses as $status): ?><tr><td><?=admin_escape($status['version'] . ' · ' . $status['filename'])?></td><td><?=admin_escape($status['table'])?></td><td class="<?=$status['status_checked']?($status['table_exists']?'ok':'pending'):'pending'?>"><?=$status['status_checked']?($status['table_exists']?'সম্পূর্ণ':'অসম্পূর্ণ'):'যাচাই হয়নি'?></td><td class="<?=$status['tracked']?'ok':'pending'?>"><?=admin_escape($status['record_status'])?></td></tr><?php endforeach; ?>
 </tbody></table>
 <h3>প্রাথমিক ডেটাবেজ টেবিল</h3><p class="muted">নিচের সব টেবিল তৈরি না থাকলে প্রথমে মূল স্কিমা Import করতে হবে।</p><table><thead><tr><th>টেবিল</th><th>অবস্থা</th></tr></thead><tbody>
-<?php foreach($baseStatuses as $status): ?><tr><td><?=admin_escape($status['table'])?></td><td class="<?=$status['table_exists']?'ok':'pending'?>"><?=$status['table_exists']?'প্রস্তুত':'অনুপস্থিত'?></td></tr><?php endforeach; ?>
+<?php foreach($baseStatuses as $status): ?><tr><td><?=admin_escape($status['table'])?></td><td class="<?=$status['status_checked']?($status['table_exists']?'ok':'pending'):'pending'?>"><?=$status['status_checked']?($status['table_exists']?'প্রস্তুত':'অনুপস্থিত'):'যাচাই হয়নি'?></td></tr><?php endforeach; ?>
 </tbody></table>
 <form method="post"><input type="hidden" name="csrf" value="<?=admin_escape(admin_csrf_token())?>"><button type="submit">নিরাপদ ডেটাবেজ আপডেট চালান</button></form>
 <form method="post" style="margin-top:12px"><input type="hidden" name="csrf" value="<?=admin_escape(admin_csrf_token())?>"><input type="hidden" name="migration_action" value="founder_034"><button type="submit">Founder Knowledge Hub Migration 034 চালান</button></form>
