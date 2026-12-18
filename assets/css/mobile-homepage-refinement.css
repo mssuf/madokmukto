@@ -1,0 +1,119 @@
+/* Mobile public homepage refinement — compact contact-to-Facebook transition.
+   CSS-only: preserve content, routes, Builder output, footer markup and desktop design. */
+@media (max-width: 760px) {
+  .contact.section {
+    padding-block: 34px 38px;
+  }
+
+  .contact .container {
+    width: calc(100% - 32px);
+  }
+
+  .contact-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  .contact-grid > .section-heading {
+    margin: 0;
+  }
+
+  .contact-grid .section-heading h2 {
+    margin: 7px 0 8px;
+    font-size: clamp(25px, 6.5vw, 31px);
+    line-height: 1.3;
+  }
+
+  .contact-intro {
+    margin: 0;
+    line-height: 1.65;
+  }
+
+  .contact-details {
+    gap: 12px;
+    padding: 0;
+  }
+
+  .contact-item {
+    gap: 12px;
+    padding: 5px 0 12px;
+    min-width: 0;
+  }
+
+  .contact-item p {
+    overflow-wrap: anywhere;
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  .mf-facebook-section {
+    padding: 34px 0 40px;
+  }
+
+  .mf-facebook-heading {
+    margin-bottom: 18px;
+    padding-inline: 4px;
+  }
+
+  .mf-facebook-heading h2 {
+    margin: 7px 0 9px;
+    font-size: clamp(24px, 6.2vw, 30px);
+    line-height: 1.38;
+    text-wrap: balance;
+  }
+
+  .mf-facebook-heading p {
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  .mf-facebook-card {
+    max-width: 100%;
+    padding: 12px;
+  }
+
+  .mf-facebook-page-info {
+    padding: 4px 2px 12px;
+  }
+
+  .mf-facebook-page-info > div {
+    flex-basis: calc(100% - 54px);
+  }
+
+  .mf-facebook-open {
+    min-height: 46px;
+    font-size: 14px;
+  }
+
+  .site-footer .footer-main {
+    padding-top: 24px;
+  }
+
+  .back-to-top {
+    width: 48px;
+    height: 48px;
+    right: 16px;
+    bottom: 16px;
+  }
+}
+
+@media (max-width: 380px) {
+  .contact.section {
+    padding-block: 28px 32px;
+  }
+
+  .mf-facebook-section {
+    padding-block: 28px 34px;
+  }
+
+  .mf-facebook-heading h2 {
+    font-size: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mf-facebook-open {
+    transition: none !important;
+  }
+}
