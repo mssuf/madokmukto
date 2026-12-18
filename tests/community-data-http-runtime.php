@@ -241,6 +241,13 @@ try {
     if ($request('/admin/community-data.php', $superAdmin)['status'] !== 200) throw new RuntimeException('Super Admin could not view Community Data.');
     $page = $request('/admin/community-data.php', $editor);
     if ($page['status'] !== 200) throw new RuntimeException('Editor could not view Community Data: HTTP ' . $page['status']);
+    foreach (['cd-locality-search','cd-locality-root','cd-locality-place','cd-locality-ward','name="locality_id" id="cd-locality-id"','name="ward_id" id="cd-ward-id"'] as $pickerMarker) {
+        if (strpos($page['body'], $pickerMarker) === false) throw new RuntimeException('Admin household form is missing locality picker control: ' . $pickerMarker);
+    }
+    if (strpos($page['body'], '<select name="locality_id">') !== false
+        || strpos($page['body'], '<select name="ward_id">') !== false) {
+        throw new RuntimeException('Admin household form still renders the unbounded locality/ward dropdowns.');
+    }
     if ($request('/admin/community-data.php', $reviewer)['status'] !== 200) throw new RuntimeException('Reviewer could not view Community Data.');
     if ($request('/admin/community-data.php', $admin)['status'] !== 200) throw new RuntimeException('Admin could not view Community Data.');
 
