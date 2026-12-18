@@ -169,3 +169,8 @@ Historical code presence does not prove the corresponding Production database mi
 - Added exact-width checks for the two Migration 030 PRIMARY indexes: each must contain only id. Added contract assertions to reject composite primary-key drift.
 - New PR #108 head: b63d9e77957dea385bde6457bc2a4bd59acad0b1. PHP syntax and Database Preflight safety workflows [50395829822](https://github.com/mssuf/madokmukto/actions/runs/50395829822) and [50395829912](https://github.com/mssuf/madokmukto/actions/runs/50395829912) are queued. Previous successful checks belong to the prior head and are not current evidence.
 - No Production database mutation or migration was performed.
+
+### 2026-12-19 — Security disclosure fallback correction
+
+- Addressed PR #109's P2 finding by adding a direct repository-maintainer profile link as the fallback route when GitHub Private Vulnerability Reporting is unavailable, and by instructing reporters not to disclose vulnerability details publicly.
+- Current PR #109 HEAD: 2d3cb4ae08402dd9b81fad4ad696bf7cb5ae6402. Exact-head PHP CI run [50396016914](https://github.com/mssuf/madokmukto/actions/runs/50396016914) is queued; prior-head success is not reused as current evidence.
