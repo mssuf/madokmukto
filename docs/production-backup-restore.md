@@ -75,3 +75,67 @@ The Admin verification checklist is evaluated against the selected backup type r
 - **Files only:** application files, public uploads/media, private evidence, and server-only configuration.
 
 Every type still requires the existing encryption, offsite-copy, archive-size, and SHA-256 metadata checks before an operator can mark it Verified. This is a metadata policy check only; it does not inspect or restore the archive.
+
+## Evidence standard for a recoverable backup
+
+Use this evidence checklist for each backup cycle. Keep the evidence package in the organization's restricted operations store; do not commit archives, SQL dumps, private evidence, credentials, encryption keys, private URLs or raw server paths to GitHub.
+
+### 1. Archive identity and scope
+
+Record:
+
+- A unique operator-generated backup reference and UTC completion timestamp.
+- Backup type (full account, database-only or files-only) and a component-by-component coverage manifest.
+- Archive format, final encrypted archive size in bytes and SHA-256 of the final encrypted bytes.
+- Encryption method/provider, encryption status and key-custody reference. Never record the key or recovery phrase in the evidence register.
+- Off-site destination class, access-control owner and retention/immutability policy. Do not record a public download URL.
+- Operator identity and the independent reviewer, where available.
+
+A checkbox or operator note is an attestation, not independent proof. Preserve provider completion receipts and restricted-storage audit evidence separately.
+
+### 2. Checksum verification
+
+Calculate the digest only after the archive has reached its final encrypted form. Recalculate it after copying to the off-site destination and compare the two values. A matching digest establishes byte-for-byte consistency between those copies; it does not prove that the archive can be decrypted or restored.
+
+Examples on an authorized operator workstation:
+
+- Linux/macOS: `sha256sum backup-archive.enc`
+- Windows PowerShell: `Get-FileHash .\\backup-archive.enc -Algorithm SHA256`
+
+Keep the resulting digest with the restricted evidence record. Do not upload the archive to an online checksum service.
+
+### 3. Encryption and key custody
+
+- Confirm encryption is applied to the archive before off-site transfer and that the destination enforces access control.
+- Store decryption material separately from the archive, with access limited to designated recovery operators.
+- Confirm that an authorized recovery operator can retrieve the key through the approved key-custody process. Do not test by placing keys in source control, tickets or chat.
+- Record the encryption/key-custody procedure identifier, not the secret itself.
+
+### 4. Isolated restore rehearsal
+
+A restore is proven only after the encrypted archive has been retrieved, decrypted through the approved process and restored in an isolated staging environment.
+
+- Use a separate staging database, staging storage paths and staging-only credentials. Verify that staging cannot connect to Production.
+- Restore the database and all file components from the same backup reference.
+- Verify expected table presence and plausible row counts; administrator authentication; public routes; database-backed Admin pages; uploads/media; private-evidence access controls; and representative finance/community reports.
+- Check application and database logs for restore errors. Record PHP/MySQL versions and the tested application commit.
+- Confirm no Production database, files, credentials or user sessions were used or changed.
+- Record pass/fail, operator, independent reviewer, timestamp, checks performed and any exceptions. A failed rehearsal must remain visible and must not be replaced by a later success without preserving the earlier result.
+
+### 5. Recovery-readiness decision
+
+Do not call a backup recovery-ready solely because an Admin inventory row says **Verified**. In Migration 028, that status means only that an operator supplied the required coverage, encryption, off-site, size and checksum metadata. The Admin register does not inspect archive bytes, verify remote existence, decrypt files or run a restore.
+
+For operational sign-off, require all of the following evidence together:
+
+1. Provider completion receipt and scope manifest.
+2. Matching SHA-256 values for the retained and off-site copies.
+3. Encryption and separate key-custody confirmation.
+4. A successful isolated restore rehearsal for the same backup reference.
+5. Reviewer sign-off and a documented retention/expiry date.
+
+If any item is missing, mark recovery readiness as **unproven** and keep high-risk database migrations disabled. This runbook does not authorize Production restore or migration.
+
+### 6. Evidence retention and privacy
+
+Keep evidence in a restricted location with access logging and a retention period aligned to the Foundation's policy. The repository may contain this procedure and non-sensitive test fixtures only. Never store backup archives, SQL exports, configuration files, private evidence, personal data, credentials, encryption keys or unrestricted restore logs in Git.
