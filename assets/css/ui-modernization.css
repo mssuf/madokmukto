@@ -172,12 +172,14 @@ footer.site-footer{
  background:linear-gradient(125deg,#09271f,#103b30);
  color:#edf5ed;
 }
-footer.site-footer .footer-main,
-footer.site-footer .footer-bottom{
+footer.site-footer .footer-main{
  display:grid;
  visibility:visible;
 }
-footer.site-footer .footer-main{
+footer.site-footer .footer-bottom{
+ display:flex;
+ visibility:visible;
+}
  grid-template-columns:minmax(0,1.3fr) minmax(130px,.7fr) minmax(0,1fr);
  gap:clamp(20px,4vw,55px);
 }
