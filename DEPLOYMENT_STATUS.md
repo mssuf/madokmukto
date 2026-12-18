@@ -65,3 +65,16 @@ Use the approved HostNin deployment workflow and repository history for code rol
 - No post-PR-91 HostNin deployment exists. FTP/FTPS read-back, OPcache state and live homepage markup for corrected HEAD are NOT VERIFIED.
 - Homepage, index.php, Founder, Contact, Join, Donate, Sitemap, Admin index and Admin Analytics could not be fetched by the current live-check client; all are NOT VERIFIED.
 - Do not mark deployment or Production Release Complete until post-merge workflow and live checks pass.
+
+
+## 2026-12-18 — Superseding release-gate evidence (latest verification)
+
+- Main remains `cdb398338d4bb82a0bf3fb042f4d6704b6133ef2`.
+- PR #91 latest HEAD is `085976778c73402ee50c3da1bcace9c3c5c916d9`; PR remains OPEN and NOT MERGED.
+- PR #91 CI run [50237240830](https://github.com/mssuf/madokmukto/actions/runs/50237240830) completed successfully: all 28 of 28 jobs are `completed / success`.
+- Codex Code Review for exact PR #91 HEAD `085976778c73402ee50c3da1bcace9c3c5c916d9` is still RUNNING at this checkpoint. No final PASS is claimed; merge remains blocked.
+- PR #92 previous HEAD `f763720077441da862c5a301a221b42a70c78351` had Codex Code Review completed with no findings and no unresolved findings. This checkpoint is being appended as a new documentation commit, so CI and Codex review must be rerun for the new PR #92 HEAD.
+- Previous HostNin deployment [50235946194](https://github.com/mssuf/madokmukto/actions/runs/50235946194) passed FTP upload and FTPS read-back but failed live homepage footer/Facebook markup. No post-PR-91 deployment exists; FTP/FTPS, OPcache and live homepage markup for HEAD `0859767` remain NOT VERIFIED.
+- Live public/Admin routes and Production Admin/RBAC/database state remain NOT VERIFIED where the available verifier could not access them. Isolated CI does not establish Production runtime.
+- No Production database operation was performed; no destructive Production database operation is authorized by this checkpoint.
+- Release decision: BLOCKED / NOT RELEASED. Do not merge either PR or declare Production Release Complete until all required exact-HEAD CI/review and post-merge deployment acceptance evidence is available.
