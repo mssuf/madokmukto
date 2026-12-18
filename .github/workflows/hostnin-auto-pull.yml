@@ -120,6 +120,8 @@ jobs:
         shell: bash
         run: bash tests/deployment-smoke-contract.sh
 
+      - name: Verify FTPS supervisor unit tests
+        run: python3 -m unittest discover -s tests/ftps -p 'test_*.py'
       - name: Check required FTP secrets
         shell: bash
         env:
@@ -171,8 +173,6 @@ jobs:
             uploads/**
             .ftp-deploy-sync-state.json
 
-      - name: Verify FTPS supervisor unit tests
-        run: python3 -m unittest discover -s tests/ftps -p 'test_*.py'
 
       - name: Verify uploaded entrypoint files with supervised FTPS read-back
         shell: bash
