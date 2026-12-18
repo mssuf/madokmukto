@@ -107,10 +107,10 @@ def connect_session():
 def run_with_recovery(operation, breaker=None, sleep=time.sleep):
     breaker = breaker or CircuitBreaker()
     last_error = None
+    if not breaker.permit():
+        emit("circuit_open", state=breaker.state)
+        raise CircuitOpen("FTPS circuit breaker is open")
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        if not breaker.permit():
-            emit("circuit_open", state=breaker.state)
-            raise CircuitOpen("FTPS circuit breaker is open")
         ftp = None
         try:
             ftp = connect_session()
