@@ -243,3 +243,8 @@ Baseline: `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
 ### SEO verification addendum — 2026-12-19
 - [x] Rerun and inspect SEO audit attempt 2: run [50338614510](https://github.com/mssuf/madokmukto/actions/runs/50338614510) passed homepage, robots, sitemap and all 9 canonical/HTTP checks.
 - [ ] Monitor subsequent scheduled/deployment-triggered SEO runs for recurrence of the one-off HTTP 403; do not weaken the expected status or infer a WAF cause without evidence.
+
+### Migration 030 exact-head addendum — 2026-12-19
+- [ ] Verify PHP syntax run [50395829822](https://github.com/mssuf/madokmukto/actions/runs/50395829822) and Database Preflight run [50395829912](https://github.com/mssuf/madokmukto/actions/runs/50395829912) for exact HEAD b63d9e77957dea385bde6457bc2a4bd59acad0b1.
+- [ ] Complete independent code/security review on that same exact head. Do not reuse review or CI evidence from 99bd0b8.
+- [ ] Keep PR #108 Draft and unmerged until all current gates pass.
