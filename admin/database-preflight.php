@@ -26,7 +26,7 @@ function db_preflight_columns(PDO $pdo, string $table): array
     return $stmt->fetchAll(PDO::FETCH_COLUMN);
 }
 
-function db_preflight_add(array &$checks, string $label, bool $ready, string $detail): void
+function db_preflight_add(array &$checks, string $label, bool $ready, string $detail)
 {
     $checks[] = ['label' => $label, 'ready' => $ready, 'detail' => $detail];
 }
