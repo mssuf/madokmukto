@@ -385,8 +385,8 @@ try {
     if ($backupTablesReady) {
         $backupColumns = db_preflight_columns($pdo, 'backup_operations');
         $restoreColumns = db_preflight_columns($pdo, 'backup_restore_tests');
-        $missingBackupColumns = array_values(array_diff(['status'], $backupColumns));
-        $missingRestoreColumns = array_values(array_diff(['result', 'environment_type'], $restoreColumns));
+        $missingBackupColumns = array_values(array_diff(['status', 'backup_type', 'includes_database', 'includes_application_files', 'includes_uploads', 'includes_private_evidence', 'includes_server_config'], $backupColumns));
+        $missingRestoreColumns = array_values(array_diff(['result', 'environment_type', 'backup_id'], $restoreColumns));
         if ($missingBackupColumns || $missingRestoreColumns) {
             $backupTablesReady = false;
             $details = [];
@@ -394,8 +394,8 @@ try {
             if ($missingRestoreColumns) $details[] = 'backup_restore_tests missing columns: ' . implode(', ', $missingRestoreColumns);
             $backupEvidence = 'Backup evidence tables exist but their schema is incomplete: ' . implode('; ', $details) . '.';
         } else {
-            $verifiedCount = (int) $pdo->query("SELECT COUNT(*) FROM backup_operations WHERE status = 'verified'")->fetchColumn();
-            $restorePassCount = (int) $pdo->query("SELECT COUNT(*) FROM backup_restore_tests WHERE result = 'passed' AND environment_type = 'isolated_staging'")->fetchColumn();
+            $verifiedCount = (int) $pdo->query("SELECT COUNT(*) FROM backup_operations WHERE status = 'verified' AND backup_type = 'full' AND includes_database = 1 AND includes_application_files = 1 AND includes_uploads = 1 AND includes_private_evidence = 1 AND includes_server_config = 1")->fetchColumn();
+            $restorePassCount = (int) $pdo->query("SELECT COUNT(*) FROM backup_restore_tests t INNER JOIN backup_operations b ON b.id = t.backup_id WHERE t.result = 'passed' AND t.environment_type = 'isolated_staging' AND b.status = 'verified' AND b.backup_type = 'full' AND b.includes_database = 1 AND b.includes_application_files = 1 AND b.includes_uploads = 1 AND b.includes_private_evidence = 1 AND b.includes_server_config = 1")->fetchColumn();
             $backupEvidence = 'Recorded metadata: ' . $verifiedCount . ' verified backup row(s), ' . $restorePassCount . ' passed restore-test row(s). This page cannot verify archive bytes or independently prove a restore.';
         }
     }
