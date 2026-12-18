@@ -61,3 +61,8 @@ No production credentials or private database identifiers should be committed to
 - The GitHub branch listing reported main as protected: false. The dedicated protection endpoint returned an integration permission error, so confirm current branch protection directly in repository settings. Do not claim review enforcement until verified.
 - Scorecard workflow permissions were corrected to grant contents: read, security-events: write and id-token: write only to the analysis job. Actions are pinned to full commit SHAs. Exact workflow execution on the default branch remains pending.
 - No secrets, production credentials or private database identifiers were exposed. No Production database migration or security-setting change was performed.
+
+### Security reporting fallback update — 2026-12-19
+
+- PR #109's current head 2d3cb4ae08402dd9b81fad4ad696bf7cb5ae6402 updates SECURITY.md with a link to the repository maintainer profile as the fallback contact route and directs reporters to request private reporting be enabled without disclosing vulnerability details publicly.
+- The P2 finding about a missing concrete fallback route is addressed in source, but exact-head review and PHP CI run [50396016914](https://github.com/mssuf/madokmukto/actions/runs/50396016914) remain pending. Do not mark the repository policy active until merged to main.
