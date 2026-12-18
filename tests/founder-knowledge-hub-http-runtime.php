@@ -73,11 +73,17 @@ try {
     }
     $adminPass = 'CI-Founder-Admin-'.bin2hex(random_bytes(8));
     $editorPass = 'CI-Founder-Editor-'.bin2hex(random_bytes(8));
+    $reviewerPass = 'CI-Founder-Reviewer-'.bin2hex(random_bytes(8));
+    $accountsPass = 'CI-Founder-Accounts-'.bin2hex(random_bytes(8));
     $insert = $pdo->prepare('INSERT INTO admin_users(name,email,password_hash,role,status) VALUES(?,?,?,?,?)');
     $insert->execute(['Founder CI Admin','founder-admin@example.invalid',password_hash($adminPass,PASSWORD_DEFAULT),'admin','active']);
     $adminId = (int)$pdo->lastInsertId();
     $insert->execute(['Founder CI Editor','founder-editor@example.invalid',password_hash($editorPass,PASSWORD_DEFAULT),'editor','active']);
     $editorId = (int)$pdo->lastInsertId();
+    $insert->execute(['Founder CI Reviewer','founder-reviewer@example.invalid',password_hash($reviewerPass,PASSWORD_DEFAULT),'reviewer','active']);
+    $reviewerId = (int)$pdo->lastInsertId();
+    $insert->execute(['Founder CI Accounts','founder-accounts@example.invalid',password_hash($accountsPass,PASSWORD_DEFAULT),'accounts','active']);
+    $accountsId = (int)$pdo->lastInsertId();
 
     $server = proc_open([PHP_BINARY,'-S','127.0.0.1:18781','-t',$root],
         [0=>['pipe','r'],1=>['file',$logPath,'a'],2=>['file',$logPath,'a']],$pipes,$root);
@@ -114,11 +120,18 @@ try {
     founder_http_assert($ready,'HTTP server readiness');
     $adminCookies=$login('founder-admin@example.invalid',$adminPass);
     $editorCookies=$login('founder-editor@example.invalid',$editorPass);
+    $reviewerCookies=$login('founder-reviewer@example.invalid',$reviewerPass);
+    $accountsCookies=$login('founder-accounts@example.invalid',$accountsPass);
     $adminPage=$request('/admin/founder-sources.php',$adminCookies);
     founder_http_assert($adminPage['status']===200&&strpos($adminPage['body'],'নতুন উৎস যোগ করুন')!==false,'admin can access Founder source management');
     $editorPage=$request('/admin/founder-sources.php',$editorCookies);
     founder_http_assert($editorPage['status']===200&&strpos($editorPage['body'],'ম্যানুয়াল তথ্য Review Queue-তে দিন')!==false,'editor can access editorial review');
     founder_http_assert(strpos($editorPage['body'],'নতুন উৎস যোগ করুন')===false,'editor is not shown source-management form');
+    $reviewerPage=$request('/admin/founder-sources.php',$reviewerCookies);
+    founder_http_assert($reviewerPage['status']===200&&strpos($reviewerPage['body'],'ম্যানুয়াল তথ্য Review Queue-তে দিন')!==false,'reviewer can access editorial review');
+    founder_http_assert(strpos($reviewerPage['body'],'নতুন উৎস যোগ করুন')===false,'reviewer is not shown source-management form');
+    $accountsPage=$request('/admin/founder-sources.php',$accountsCookies);
+    founder_http_assert($accountsPage['status']===403,'Accounts role is denied Founder Knowledge Hub access');
 
     $sourceData=['action'=>'source_add','entity_scope'=>'foundation','source_type'=>'official_website','access_method'=>'manual','label'=>'CI Foundation Source','source_url'=>'https://example.org/foundation-source','feed_url'=>'','authorization_note'=>'CI synthetic authorization fixture'];
     $noCsrf=$request('/admin/founder-sources.php',$adminCookies,$sourceData);
@@ -134,6 +147,9 @@ try {
     $editorManage=$post($editorCookies,$sourceData);
     founder_http_assert(strpos($editorManage['body'],'Source Management অনুমতি নেই')!==false,'editor source-management POST is denied');
     founder_http_assert((int)$pdo->query('SELECT COUNT(*) FROM founder_sources')->fetchColumn()===0,'denied editor source POST has no database effect');
+    $reviewerManage=$post($reviewerCookies,$sourceData);
+    founder_http_assert(strpos($reviewerManage['body'],'Source Management অনুমতি নেই')!==false,'reviewer source-management POST is denied');
+    founder_http_assert((int)$pdo->query('SELECT COUNT(*) FROM founder_sources')->fetchColumn()===0,'denied reviewer source POST has no database effect');
 
     $added=$post($adminCookies,$sourceData);
     $sourceId=(int)$pdo->query('SELECT id FROM founder_sources WHERE label=\'CI Foundation Source\'')->fetchColumn();
@@ -251,11 +267,11 @@ try {
     founder_http_assert($pdo->query('SELECT status FROM founder_sources WHERE id='.$sourceId)->fetchColumn()==='removed','source soft-remove persists');
     $post($adminCookies,['action'=>'source_verify','source_id'=>$sourceId,'authorization_note'=>'must not revive removed']);
     founder_http_assert($pdo->query('SELECT status FROM founder_sources WHERE id='.$sourceId)->fetchColumn()==='removed','soft-removed source cannot be reactivated by verify');
-    $auditCount=(int)$pdo->query('SELECT COUNT(*) FROM audit_logs WHERE admin_user_id IN ('.$adminId.','.$editorId.')')->fetchColumn();
+    $auditCount=(int)$pdo->query('SELECT COUNT(*) FROM audit_logs WHERE admin_user_id IN ('.$adminId.','.$editorId.','.$reviewerId.','.$accountsId.')')->fetchColumn();
     founder_http_assert($auditCount>=12,'source and editorial lifecycle audit events persist');
     founder_http_assert((int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('founder_sources','founder_source_items')")->fetchColumn()===2,'Founder schema exists in disposable database');
 
-    echo "PASS: Founder authenticated HTTP login, role boundaries, CSRF rejection, source lifecycle, editorial lifecycle, audit persistence and no automatic publication.\n";
+    echo "PASS: Founder authenticated HTTP login, Admin/Editor/Reviewer/Accounts role boundaries, CSRF rejection, source lifecycle, editorial lifecycle, audit persistence and no automatic publication.\n";
 } finally {
     if(is_resource($server)){proc_terminate($server);proc_close($server);}
     if(is_file($configPath))unlink($configPath);
