@@ -335,8 +335,8 @@ try {
     $candidateExists = db_preflight_table_exists($pdo, 'locality_import_candidates');
     $batchColumns = $batchExists ? db_preflight_columns($pdo, 'locality_import_batches') : [];
     $candidateColumns = $candidateExists ? db_preflight_columns($pdo, 'locality_import_candidates') : [];
-    $requiredBatchColumns = ['source_publisher', 'source_dataset', 'dataset_version', 'source_url', 'license_status', 'file_sha256', 'total_records', 'valid_records', 'warning_records', 'duplicate_records', 'invalid_records', 'status', 'created_by', 'reviewed_by', 'review_note', 'created_at', 'reviewed_at'];
-    $requiredCandidateColumns = ['batch_id', 'source_record_key', 'locality_type', 'name_bn', 'name_en', 'source_code', 'parent_source_key', 'normalized_name', 'validation_status', 'matched_locality_id', 'validation_message', 'raw_payload_json', 'created_at'];
+    $requiredBatchColumns = ['id', 'source_publisher', 'source_dataset', 'dataset_version', 'source_url', 'license_status', 'file_sha256', 'total_records', 'valid_records', 'warning_records', 'duplicate_records', 'invalid_records', 'status', 'created_by', 'reviewed_by', 'review_note', 'created_at', 'reviewed_at'];
+    $requiredCandidateColumns = ['id', 'batch_id', 'source_record_key', 'locality_type', 'name_bn', 'name_en', 'source_code', 'parent_source_key', 'normalized_name', 'validation_status', 'matched_locality_id', 'validation_message', 'raw_payload_json', 'created_at'];
     $missingBatchColumns = array_values(array_diff($requiredBatchColumns, $batchColumns));
     $missingCandidateColumns = array_values(array_diff($requiredCandidateColumns, $candidateColumns));
     $locality030Ready = $batchExists && $candidateExists && !$missingBatchColumns && !$missingCandidateColumns;
