@@ -67,3 +67,7 @@ All current priorities are evidence-based checkpoints, not declarations that the
 ### SEO audit rerun result — 2026-12-19
 
 The second attempt of live SEO workflow run [50338614510](https://github.com/mssuf/madokmukto/actions/runs/50338614510) passed. It verified homepage metadata and JSON-LD, robots rules, Admin login redirect/noindex behavior, sitemap XML with 9 unique HTTPS URLs, and HTTP 200 plus matching canonical metadata for all listed URLs. The earlier 403 was not reproduced; its cause remains unknown. Continue monitoring rather than weakening assertions.
+
+### Migration 030 review refinement — 2026-12-19
+
+PR #108 now additionally requires each staging table's PRIMARY index to contain exactly one column, id. This closes the composite-primary-key false-ready case. Validate exact HEAD b63d9e77957dea385bde6457bc2a4bd59acad0b1; earlier successful CI on 99bd0b8 does not validate this newer change.
