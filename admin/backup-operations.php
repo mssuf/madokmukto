@@ -125,9 +125,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $check = $pdo->prepare('SELECT backup_type,includes_database,includes_application_files,includes_uploads,includes_private_evidence,includes_server_config,status FROM backup_operations WHERE id=:id FOR UPDATE');
                 $check->execute(['id'=>$backupId]);
                 $backup = $check->fetch(PDO::FETCH_ASSOC);
-                if (!$backup || $backup['status'] !== 'verified'
-                    || !backup_ops_has_required_coverage($backup)
-                    || $backup['backup_type'] !== 'full') {
+                if (!$backup || !backup_ops_is_restore_eligible($backup)) {
                     throw new InvalidArgumentException('শুধু সম্পূর্ণ coverage-সহ Verified Full account backup-এর restore rehearsal নথিভুক্ত করা যাবে। Database-only ও Files-only record recovery set নয়।');
                 }
                 $insert = $pdo->prepare('INSERT INTO backup_restore_tests (backup_id,environment_type,result,tested_at,test_summary,tested_by) VALUES (:backup,\'isolated_staging\',:result,:tested,:summary,:admin)');
