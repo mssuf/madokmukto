@@ -367,9 +367,17 @@ try {
         if ((int) $indexStatement->fetchColumn() < 1) $candidateMissingIndexes[] = $indexName;
     }
 
-    $uniqueCandidateStatement = $pdo->prepare("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'locality_import_candidates' AND index_name = 'uq_locality_import_candidate_key' AND non_unique = 0 AND ((seq_in_index = 1 AND column_name = 'batch_id') OR (seq_in_index = 2 AND column_name = 'source_record_key'))");
+    // Validate both the exact index width and the expected ordered columns.
+    // Counting only matching positions would incorrectly accept a third column.
+    $uniqueCandidateStatement = $pdo->prepare("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'locality_import_candidates' AND index_name = 'uq_locality_import_candidate_key'");
     $uniqueCandidateStatement->execute();
-    $candidateUniqueKeyReady = (int) $uniqueCandidateStatement->fetchColumn() === 2;
+    $uniqueCandidateColumnCount = (int) $uniqueCandidateStatement->fetchColumn();
+
+    $uniqueCandidateExpectedStatement = $pdo->prepare("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'locality_import_candidates' AND index_name = 'uq_locality_import_candidate_key' AND non_unique = 0 AND ((seq_in_index = 1 AND column_name = 'batch_id') OR (seq_in_index = 2 AND column_name = 'source_record_key'))");
+    $uniqueCandidateExpectedStatement->execute();
+    $uniqueCandidateExpectedColumnCount = (int) $uniqueCandidateExpectedStatement->fetchColumn();
+
+    $candidateUniqueKeyReady = $uniqueCandidateColumnCount === 2 && $uniqueCandidateExpectedColumnCount === 2;
 
     $candidateForeignKeyStatement = $pdo->prepare("SELECT COUNT(*) FROM information_schema.key_column_usage WHERE table_schema = DATABASE() AND table_name = 'locality_import_candidates' AND constraint_name = 'fk_locality_import_candidate_batch' AND column_name = 'batch_id' AND referenced_table_name = 'locality_import_batches' AND referenced_column_name = 'id'");
     $candidateForeignKeyStatement->execute();
