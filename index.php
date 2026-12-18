@@ -4,6 +4,7 @@ require_once __DIR__ . '/includes/visitor_tracking.php';
 require_once __DIR__ . '/includes/site_settings.php';
 require_once __DIR__ . '/includes/site_menu.php';
 require_once __DIR__ . '/includes/homepage_builder.php';
+require_once __DIR__ . '/includes/facebook-page-embed.php';
 // Full visual preview is restricted to authenticated Admin users with Builder access.
 $homepagePreviewMode = isset($_GET['homepage_preview']);
 if ($homepagePreviewMode) {
@@ -216,6 +217,7 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
  <div class="contact-details"><div class="contact-item"><span class="contact-icon">⌖</span><div><small><?= e($t['address_label']) ?></small><p><?= e($t['address']) ?></p></div></div><div class="contact-item"><span class="contact-icon">@</span><div><small><?= e($t['email_label']) ?></small><p><a href="mailto:<?= e($siteSettings['contact_email']) ?>"><?= e($siteSettings['contact_email']) ?></a><?php if ($siteSettings['contact_phone'] !== ''): ?> · <a href="tel:<?= e($siteSettings['contact_phone']) ?>"><?= e($siteSettings['contact_phone']) ?></a><?php endif; ?></p></div></div><div class="contact-item"><span class="contact-icon">↗</span><div><small>Website</small><p><a href="https://madokmuktofoundation.com">madokmuktofoundation.com</a></p></div></div></div>
 </div></section>
 <?php endif; ?>
+<?php madokmukto_render_facebook_page_embed($lang === 'bn'); ?>
 </main>
 <footer class="site-footer"><div class="container footer-main">
 <div class="footer-about"><a class="footer-brand" href="<?= e(madokmukto_homepage_section_href('hero', '/')) ?>"><?= e($siteSettings['site_name_bn']) ?></a><p><?= e($lang === 'bn' ? 'অরাজনৈতিক, স্বেচ্ছাসেবী ও সামাজিক উন্নয়নমূলক সংগঠন। ২০১৫ সাল থেকে সচেতন, মানবিক ও মাদকমুক্ত সমাজ গঠনে কাজ করছে।' : 'A non-political, voluntary and social development organization working towards an aware, compassionate and drug-free society since 2015.') ?></p></div>
