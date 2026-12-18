@@ -56,4 +56,11 @@ $unknown = $full;
 $unknown['backup_type'] = 'unknown';
 backup_coverage_assert(!backup_ops_has_required_coverage($unknown), 'Unknown backup type must fail closed.');
 
+$partialVerified = $database;
+$partialVerified['status'] = 'verified';
+backup_coverage_assert($partialVerified['backup_type'] !== 'full', 'Verified database-only record must never qualify as a full recovery set.');
+$partialVerified = $files;
+$partialVerified['status'] = 'verified';
+backup_coverage_assert($partialVerified['backup_type'] !== 'full', 'Verified files-only record must never qualify as a full recovery set.');
+
 echo "PASS: backup coverage policy for full, database-only, files-only and invalid backup types.\n";
