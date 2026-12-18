@@ -125,6 +125,9 @@ jobs:
         shell: bash
         run: bash tests/migration-025-idempotency-contract.sh
 
+      - name: Verify public homepage campaign rendering contracts
+        run: php tests/public-campaigns-contract.php
+
       - name: Verify Homepage Builder bilingual payload contract
         run: php tests/homepage-builder-payload-contract.php
       - name: Verify Homepage Builder Unicode fallback without mbstring
