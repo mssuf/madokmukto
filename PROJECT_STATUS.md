@@ -165,3 +165,16 @@ Follow the repository's Master Development Command: inspect before changing, pre
 - PHP 7.0 lint, Founder contract, isolated MySQL migration integration and authenticated Founder HTTP lifecycle have not produced completed successful logs. No local PHP 7.0/MySQL substitute was available.
 - Termalin server access remains unavailable because the linked trial has ended; no backup archive or isolated restore proof exists.
 - Production Migration 034 remains unapplied; no Production database or file changes were made. Automatic public publication remains disabled.
+
+## 2026-12-19 — Live GitHub reconciliation
+
+- Latest verified main HEAD: 52ba1a38e61cf1c557bd8306fdca14e74f315044. The latest main commit adds paginated public/Admin locality-picker behavior.
+- For this exact main HEAD, PHP syntax workflow run [50338393281](https://github.com/mssuf/madokmukto/actions/runs/50338393281) passed; HostNin deployment run [50338393832](https://github.com/mssuf/madokmukto/actions/runs/50338393832) passed; production availability/security smoke run [50338614381](https://github.com/mssuf/madokmukto/actions/runs/50338614381) passed.
+- Deployment job evidence includes FTPS preflight, approved file upload, remote entrypoint read-back, live document-root mapping, homepage probe, public-route checks and Admin login availability. This does not prove database migration state or authenticated business workflows on Production.
+- SEO live-audit run [50338614510](https://github.com/mssuf/madokmukto/actions/runs/50338614510) attempt 1 failed because its homepage request received HTTP 403. The independent production-health run for the same main HEAD received HTTP 200 for the homepage and selected public routes. Attempt 2 was started; its final result must be checked before classifying the discrepancy as transient or WAF/scanner-specific.
+- PR #107 remains open at cfdfa94f5c4e699903a8040704907882008bc655; its two relevant CI workflows passed, but an exact unique-index-width review finding remained unresolved on that head.
+- PR #108 is a Draft consolidated PR now targeting main. Its current head is 99bd0b82d8bfd58aaf269c52d698d30f1b740896; PHP syntax and Database Preflight CI were triggered for this exact head and must pass before review/merge.
+- PR #109 remains open at 9c24cf9b119542c5285ca5f2296cc72976fd6c3d. Its 28-job pull-request CI run [50394990169](https://github.com/mssuf/madokmukto/actions/runs/50394990169) completed successfully. This does not mean the Scorecard workflow has run: it is configured for default-branch events, and no published Scorecard result is available yet.
+- SECURITY.md and the corrected Scorecard workflow exist on PR #109, not on main.
+- The branch listing reported main as not protected. The dedicated branch-protection endpoint was not readable by the current integration; verify protection settings in GitHub before treating them as enforced.
+- No PR was merged in this verification session. No Production database migration or data import was executed.
