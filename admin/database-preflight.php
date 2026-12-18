@@ -33,13 +33,14 @@ function db_preflight_add(array &$checks, string $label, bool $ready, string $de
 
 function db_preflight_column_definitions(PDO $pdo, string $table): array
 {
-    $stmt = $pdo->prepare('SELECT COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = :name');
+    $stmt = $pdo->prepare('SELECT COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, EXTRA FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = :name');
     $stmt->execute(['name' => $table]);
     $definitions = [];
     foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $column) {
         $definitions[(string) $column['COLUMN_NAME']] = [
             'type' => strtolower((string) $column['COLUMN_TYPE']),
             'nullable' => (string) $column['IS_NULLABLE'] === 'YES',
+            'auto_increment' => stripos((string) $column['EXTRA'], 'auto_increment') !== false,
         ];
     }
     return $definitions;
@@ -353,7 +354,7 @@ try {
     $requiredCandidateColumns = ['id', 'batch_id', 'source_record_key', 'locality_type', 'name_bn', 'name_en', 'source_code', 'parent_source_key', 'normalized_name', 'validation_status', 'matched_locality_id', 'validation_message', 'raw_payload_json', 'created_at'];
     // Match Migration 030's declared column types and nullability, not only names.
     $expectedBatchDefinitions = [
-        'id' => ['bigint unsigned', false], 'source_publisher' => ['varchar(180)', false],
+        'id' => ['bigint unsigned', false, true], 'source_publisher' => ['varchar(180)', false],
         'source_dataset' => ['varchar(180)', false], 'dataset_version' => ['varchar(40)', false],
         'source_url' => ['varchar(500)', false], 'license_status' => ["enum('unknown','review_required','internal_preview_only','redistribution_approved','restricted')", false],
         'file_sha256' => ['char(64)', false], 'total_records' => ['int unsigned', false],
@@ -364,7 +365,7 @@ try {
         'review_note' => ['varchar(1000)', true], 'created_at' => ['timestamp', false], 'reviewed_at' => ['datetime', true],
     ];
     $expectedCandidateDefinitions = [
-        'id' => ['bigint unsigned', false], 'batch_id' => ['bigint unsigned', false],
+        'id' => ['bigint unsigned', false, true], 'batch_id' => ['bigint unsigned', false],
         'source_record_key' => ['varchar(190)', false], 'locality_type' => ['varchar(40)', false],
         'name_bn' => ['varchar(180)', true], 'name_en' => ['varchar(180)', true],
         'source_code' => ['varchar(120)', true], 'parent_source_key' => ['varchar(190)', true],
@@ -380,7 +381,7 @@ try {
         list($tableName, $expectedDefinitions, $actualDefinitions) = $definitionSet;
         foreach ($expectedDefinitions as $columnName => $expectedDefinition) {
             $actualDefinition = isset($actualDefinitions[$columnName]) ? $actualDefinitions[$columnName] : null;
-            if ($actualDefinition === null || $actualDefinition['type'] !== $expectedDefinition[0] || $actualDefinition['nullable'] !== $expectedDefinition[1]) {
+            if ($actualDefinition === null || $actualDefinition['type'] !== $expectedDefinition[0] || $actualDefinition['nullable'] !== $expectedDefinition[1] || $actualDefinition['auto_increment'] !== (isset($expectedDefinition[2]) ? $expectedDefinition[2] : false)) {
                 $definitionMismatches[] = $tableName . '.' . $columnName;
             }
         }
