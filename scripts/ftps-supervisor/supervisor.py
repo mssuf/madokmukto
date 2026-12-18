@@ -136,6 +136,9 @@ def run_with_recovery(operation, breaker=None, sleep=time.sleep):
                  error_type=type(error).__name__, circuit=breaker.state)
             if classification != "TRANSIENT" or attempt >= MAX_ATTEMPTS:
                 raise
+            if breaker.state == "OPEN":
+                emit("retry_aborted", attempt=attempt, circuit=breaker.state)
+                raise CircuitOpen("FTPS circuit breaker opened during recovery") from error
             delay = backoff_delay(attempt)
             emit("retry_scheduled", attempt=attempt, delay_seconds=round(delay, 2))
             sleep(delay)
