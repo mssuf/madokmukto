@@ -21,6 +21,10 @@ $assert = static function (string $source, string $needle, string $label) {
     }
 };
 $route = $read('admin/community-data.php');
+if (strpos($route, 'function cd_validate_locality_parent(PDO $pdo,string $type,int $parentId):void') !== false) {
+    fwrite(STDERR, "FAIL: locality validator must remain compatible with PHP 7.0 (no void return type).\n");
+    exit(1);
+}
 $adminLocality = $route;
 $auth = $read('includes/admin_auth.php');
 $publicSections = $read('includes/public_sections.php');
