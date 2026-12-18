@@ -175,16 +175,9 @@ body{color:#183b30;background:#fff}
 .mf-facebook-frame{width:100%;max-width:500px;margin:0 auto;overflow:hidden;border-radius:10px;background:#f7f9f7}
 .mf-facebook-frame iframe{display:block;width:100%;max-width:500px;height:540px;margin:0 auto;border:0;overflow:hidden}
 @media(max-width:760px){
-
-
  .mf-facebook-container{width:calc(100% - 28px)}
  .mf-facebook-card{padding:8px;border-radius:13px}
  .mf-facebook-page-info{gap:9px}
  .mf-facebook-open{width:100%;white-space:normal}
  .mf-facebook-frame iframe{height:540px}
-}
-@media(max-width:480px){
-
-
-
 }
