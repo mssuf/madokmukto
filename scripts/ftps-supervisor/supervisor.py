@@ -68,7 +68,9 @@ def classify_error(error):
         return "PERMANENT"
     if isinstance(error, TRANSIENT_TYPES):
         return "TRANSIENT"
-    if isinstance(error, (OSError, ftplib.error_proto, ftplib.error_reply)):
+    if isinstance(error, (ftplib.error_proto, ftplib.error_reply)):
+        return "PERMANENT"
+    if isinstance(error, OSError):
         return "TRANSIENT"
     return "PERMANENT"
 
@@ -97,11 +99,18 @@ def connect_session():
         raise SupervisorError("invalid FTPS endpoint configuration")
     context = ssl.create_default_context()
     ftp = ftplib.FTP_TLS(context=context, timeout=30)
-    ftp.connect(host, port)
-    ftp.login(username, password)
-    ftp.prot_p()
-    ftp.voidcmd("NOOP")
-    return ftp
+    try:
+        ftp.connect(host, port)
+        ftp.login(username, password)
+        ftp.prot_p()
+        ftp.voidcmd("NOOP")
+        return ftp
+    except Exception:
+        try:
+            ftp.close()
+        except Exception:
+            pass
+        raise
 
 
 def run_with_recovery(operation, breaker=None, sleep=time.sleep):
@@ -154,6 +163,8 @@ def verify_files(ftp, paths):
     for path in paths:
         if not path or path.startswith("/") or ".." in path.split("/"):
             raise SupervisorError("unsafe verification path")
+        if not os.path.isfile(path):
+            raise SupervisorError("local verification file is missing: " + path)
         digest = hashlib.sha256()
         ftp.retrbinary("RETR " + path, digest.update)
         with open(path, "rb") as source:
