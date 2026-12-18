@@ -25,6 +25,8 @@ RedirectMatch 404 ^/[.]git(?:/|$)
 # Prevent executable scripts from running inside user-uploaded files.
 <IfModule mod_rewrite.c>
  RewriteEngine On
+ # Route the bare domain explicitly to the PHP homepage; do not depend on host-level index priority.
+ RewriteRule ^$ index.php [L]
  # Internal source, migration, test and documentation directories are not web assets.
  RewriteRule ^(database|docs|tests|[.]github)(/|$) - [F,NC,L]
  RewriteRule ^storage/geoip(?:/|$) - [F,NC,L]

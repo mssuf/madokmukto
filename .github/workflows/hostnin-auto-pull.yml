@@ -188,7 +188,7 @@ jobs:
               ftp.connect(host, 21)
               ftp.login(username, password)
               ftp.prot_p()
-              for path in ("index.php", "includes/facebook-page-embed.php"):
+              for path in ("index.php", ".htaccess", "includes/facebook-page-embed.php"):
                   received = io.BytesIO()
                   ftp.retrbinary("RETR " + path, received.write)
                   with open(path, "rb") as source:
@@ -297,6 +297,20 @@ jobs:
             exit 1
           }
           echo "Google verification meta tag found in live homepage HTML."
+
+          # Check the PHP entrypoint directly as well as the bare-domain route.
+          direct_status="$(curl --fail --silent --show-error --location --max-time 30 --retry 3 --retry-all-errors --retry-delay 2 --output /tmp/homepage-direct-response.html --write-out '%{http_code}' --header 'Cache-Control: no-cache, no-store' "https://madokmuktofoundation.com/index.php?__deploy_verify=${GITHUB_SHA}")"
+          if [[ "$direct_status" != "200" ]]; then
+            echo "::error::Direct PHP homepage entrypoint did not return HTTP 200."
+            exit 1
+          fi
+          for marker in '<footer class="site-footer">' 'mf-facebook-section' 'mf-facebook-page-info'; do
+            grep -Fq "$marker" /tmp/homepage-direct-response.html || {
+              echo "::error::Direct /index.php response is missing required markup: $marker"
+              exit 1
+            }
+          done
+          echo "Direct PHP homepage entrypoint markup verified."
 
           # Verify the actual public HTML contains the footer and Facebook embed,
           # not only that the homepage responds with HTTP 200.
