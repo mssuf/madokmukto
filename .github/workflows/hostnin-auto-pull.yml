@@ -363,6 +363,18 @@ jobs:
                           payload = json.loads(response.read(8192).decode('utf-8'))
                           status = response.status
                   except urllib.error.HTTPError as error:
+                      # Read only this probe's controlled JSON error type; never print arbitrary server HTML.
+                      safe_error = {'http_status': error.code}
+                      try:
+                          error_payload = json.loads(error.read(8192).decode('utf-8'))
+                          if isinstance(error_payload, dict):
+                              error_type = error_payload.get('error_type')
+                              if isinstance(error_type, str) and error_type.replace('_', '').isalnum() and len(error_type) <= 80:
+                                  safe_error['php_error_type'] = error_type
+                              safe_error['probe_ok'] = error_payload.get('ok') is False
+                      except (ValueError, UnicodeDecodeError):
+                          safe_error['response'] = 'non_json'
+                      print('SERVER_RENDER_PROBE_HTTP_ERROR ' + json.dumps(safe_error, sort_keys=True))
                       print('::error::Server-render probe returned HTTP ' + str(error.code) + '.')
                       raise RuntimeError('server-render probe HTTP failure')
                   if status != 200 or not isinstance(payload, dict):
