@@ -244,8 +244,12 @@ try {
     foreach (['cd-locality-search','cd-locality-root','cd-locality-place','cd-locality-ward','name="locality_id" id="cd-locality-id"','name="ward_id" id="cd-ward-id"'] as $pickerMarker) {
         if (strpos($page['body'], $pickerMarker) === false) throw new RuntimeException('Admin household form is missing locality picker control: ' . $pickerMarker);
     }
-    if (strpos($page['body'], '<select name="locality_id">') !== false
-        || strpos($page['body'], '<select name="ward_id">') !== false) {
+    $householdStart = strpos($page['body'], '<section class="panel"><h2>পরিবারের সহায়তা-প্রয়োজনীয় তথ্য নিবন্ধন</h2>');
+    $householdEnd = $householdStart === false ? false : strpos($page['body'], '</section>', $householdStart);
+    if ($householdStart === false || $householdEnd === false) throw new RuntimeException('Admin household form section was not rendered.');
+    $householdHtml = substr($page['body'], $householdStart, $householdEnd - $householdStart);
+    if (strpos($householdHtml, '<select name="locality_id">') !== false
+        || strpos($householdHtml, '<select name="ward_id">') !== false) {
         throw new RuntimeException('Admin household form still renders the unbounded locality/ward dropdowns.');
     }
     if ($request('/admin/community-data.php', $reviewer)['status'] !== 200) throw new RuntimeException('Reviewer could not view Community Data.');
