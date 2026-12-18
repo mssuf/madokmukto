@@ -302,12 +302,13 @@ jobs:
               'server', 'via', 'x-cache', 'x-served-by', 'cf-ray', 'x-powered-by',
           }
 
-          def sanitized_url(value):
+          def sanitized_url(value, expected_route):
               parsed = urlsplit(value)
               host = parsed.hostname or ''
               if parsed.port:
                   host += ':' + str(parsed.port)
-              return urlunsplit((parsed.scheme, host, parsed.path, '[redacted]' if parsed.query else '', ''))
+              safe_path = parsed.path if parsed.path in ('/', '/index.php') else '/[redacted-path]'
+              return urlunsplit((parsed.scheme, host, safe_path, '[redacted]' if parsed.query else '', ''))
 
           def final_headers(path):
               try:
@@ -361,7 +362,7 @@ jobs:
                       snapshot = {
                           'curl_exit': result.returncode,
                           'status': status,
-                          'effective_url': sanitized_url(effective) if effective else 'unavailable',
+                          'effective_url': sanitized_url(effective, route) if effective else 'unavailable',
                           'response_bytes': len(body),
                           'sha256': digest,
                           'markers': flags,
