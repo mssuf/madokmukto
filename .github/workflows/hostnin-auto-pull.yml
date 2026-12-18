@@ -189,6 +189,32 @@ jobs:
             exit 1
           }
           echo "Google verification meta tag found in live homepage HTML."
+
+          # Verify the actual public HTML contains the footer and Facebook embed,
+          # not only that the homepage responds with HTTP 200.
+          for marker in '<footer class="site-footer">' 'mf-facebook-section' 'plugins/page.php' 'facebook.com%2Fmasufoundation'; do
+            if ! grep -Fq "$marker" /tmp/homepage-response.html; then
+              echo "::error::Homepage is missing required footer/Facebook markup: $marker"
+              exit 1
+            fi
+          done
+          echo "Homepage footer and Facebook embed markup verified."
+
+          founder_status="$(curl --fail --silent --show-error --location --max-time 30 --retry 5 --retry-all-errors --retry-delay 3 --retry-max-time 45 \
+            --output /tmp/founder-response.html --write-out '%{http_code}' \
+            https://madokmuktofoundation.com/founder/founder.php)"
+          echo "Founder profile HTTP status: ${founder_status}"
+          if [[ "${founder_status}" != "200" ]]; then
+            echo "::error::Founder profile did not return HTTP 200."
+            exit 1
+          fi
+          for marker in '<footer class="site-footer">' 'mf-facebook-section' 'plugins/page.php' 'facebook.com%2Fmasufoundation'; do
+            if ! grep -Fq "$marker" /tmp/founder-response.html; then
+              echo "::error::Founder profile is missing required footer/Facebook markup: $marker"
+              exit 1
+            fi
+          done
+          echo "Founder profile footer and Facebook embed markup verified."
           curl --fail --silent --show-error --location --max-time 30 \
             https://madokmuktofoundation.com/robots.txt | grep -Fq 'Sitemap: https://madokmuktofoundation.com/sitemap.php' || {
               echo "::error::robots.txt does not advertise the expected sitemap."
