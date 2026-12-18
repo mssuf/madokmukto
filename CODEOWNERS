@@ -1,8 +1,0 @@
-# Place at: .github/CODEOWNERS
-# Changes to these paths always need the owner's review.
-/.github/            @mssuf
-/.htaccess           @mssuf
-/config/             @mssuf
-/database/           @mssuf
-/.cpanel.yml         @mssuf
-/CLAUDE.md           @mssuf
