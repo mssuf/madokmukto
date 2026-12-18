@@ -3,6 +3,7 @@ import os
 import pathlib
 import tempfile
 import unittest
+from unittest.mock import patch
 
 MODULE = pathlib.Path(__file__).parents[2] / "scripts/ftps-supervisor/supervisor.py"
 SPEC = importlib.util.spec_from_file_location("ftps_supervisor", MODULE)
@@ -43,6 +44,15 @@ class SupervisorTests(unittest.TestCase):
         self.assertTrue(breaker.permit())
         breaker.success()
         self.assertEqual(breaker.state, "CLOSED")
+
+    def test_recovery_stops_when_circuit_breaker_opens(self):
+        breaker = SUPERVISOR.CircuitBreaker(threshold=3, cooldown=30)
+        with patch.object(SUPERVISOR, "connect_session", side_effect=TimeoutError("network reset")) as connect:
+            with patch.object(SUPERVISOR, "backoff_delay", return_value=0):
+                with self.assertRaises(SUPERVISOR.CircuitOpen):
+                    SUPERVISOR.run_with_recovery(lambda ftp: None, breaker=breaker, sleep=lambda _: None)
+        self.assertEqual(connect.call_count, 3)
+        self.assertEqual(breaker.state, "OPEN")
 
     def test_readback_hash_matches(self):
         with tempfile.TemporaryDirectory() as directory:
