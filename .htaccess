@@ -15,9 +15,7 @@ ErrorDocument 404 /404.php
 
 # Keep repository metadata and internal documentation out of the public web root.
 RedirectMatch 404 ^/\.git(?:/|$)
-<FilesMatch "^(README|INSTALL)\.md$">
- Require all denied
-</FilesMatch>
+<FilesMatch "(?i)\\.(md|yml|yaml)$">\n Require all denied\n</FilesMatch>\n<FilesMatch "^(CODEOWNERS|htaccess-fixed\\.txt)$">\n Require all denied\n</FilesMatch>
 
 # Prevent executable scripts from running inside user-uploaded files.
 <IfModule mod_rewrite.c>
