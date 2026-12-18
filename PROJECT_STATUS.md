@@ -191,3 +191,9 @@ Follow the repository's Master Development Command: inspect before changing, pre
 - Added exact single-column PRIMARY KEY validation for both Migration 030 staging tables. A composite primary key is no longer accepted as equivalent to the migration's declared PRIMARY KEY(id).
 - New exact-HEAD PHP syntax run [50395829822](https://github.com/mssuf/madokmukto/actions/runs/50395829822) and Database Preflight safety run [50395829912](https://github.com/mssuf/madokmukto/actions/runs/50395829912) are queued. The earlier successful runs were for previous HEAD 99bd0b8 and are stale for this revision.
 - Keep PR #108 Draft and unmerged until both new runs and the exact-HEAD independent review complete.
+
+### Current exact-head CI addendum — 2026-12-19
+
+- PR #108 current head is b63d9e77957dea385bde6457bc2a4bd59acad0b1. Database Preflight safety run [50395829912](https://github.com/mssuf/madokmukto/actions/runs/50395829912) passed; full PHP syntax/integration run [50395829822](https://github.com/mssuf/madokmukto/actions/runs/50395829822) is still running. Earlier green runs for 99bd0b8 do not replace exact-head validation.
+- PR #109 current head is 2d3cb4ae08402dd9b81fad4ad696bf7cb5ae6402. Its SECURITY.md now links the repository maintainer profile as a fallback contact route and instructs reporters not to publish vulnerability details if private reporting is unavailable. New PHP CI run [50396016914](https://github.com/mssuf/madokmukto/actions/runs/50396016914) is queued; the previous 28-job success was for the prior head 9c24cf9 and is not current evidence.
+- Both PRs remain unmerged. PR #108 remains Draft. PR #109 independent review is pending on its updated head.
