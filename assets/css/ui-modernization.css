@@ -157,34 +157,7 @@ body{color:#183b30;background:#fff}
 }
 
 
-/* Public footer visibility and Facebook Page embed layout correction */
-footer.site-footer{
- display:block!important;
- position:relative;
- z-index:1;
- clear:both;
- width:100%;
- min-height:180px;
- margin-top:0;
- padding:30px 0 18px;
- visibility:visible!important;
- opacity:1!important;
- background:linear-gradient(125deg,#09271f,#103b30);
- color:#edf5ed;
-}
-footer.site-footer .footer-main{
- display:grid;
- visibility:visible;
-}
-footer.site-footer .footer-bottom{
- display:flex;
- visibility:visible;
-}
- grid-template-columns:minmax(0,1.3fr) minmax(130px,.7fr) minmax(0,1fr);
- gap:clamp(20px,4vw,55px);
-}
-footer.site-footer a{color:#e1eee3}
-footer.site-footer a:hover{color:#d0ec8e}
+/* Facebook Page embed layout; footer styling intentionally retains the original site-wide design. */
 .mf-facebook-section{display:block;width:100%;padding:clamp(38px,5vw,64px) 0;background:#f4f8f2;clear:both}
 .mf-facebook-container{width:min(1160px,calc(100% - 32px));margin:0 auto}
 .mf-facebook-heading{max-width:720px;margin:0 auto 22px;text-align:center}
@@ -202,16 +175,9 @@ footer.site-footer a:hover{color:#d0ec8e}
 .mf-facebook-frame{width:100%;max-width:500px;margin:0 auto;overflow:hidden;border-radius:10px;background:#f7f9f7}
 .mf-facebook-frame iframe{display:block;width:100%;max-width:500px;height:540px;margin:0 auto;border:0;overflow:hidden}
 @media(max-width:760px){
- footer.site-footer .footer-main{grid-template-columns:1fr 1fr;gap:24px}
- footer.site-footer .footer-about{grid-column:1/-1}
  .mf-facebook-container{width:calc(100% - 28px)}
  .mf-facebook-card{padding:8px;border-radius:13px}
  .mf-facebook-page-info{gap:9px}
  .mf-facebook-open{width:100%;white-space:normal}
  .mf-facebook-frame iframe{height:540px}
-}
-@media(max-width:480px){
- footer.site-footer .footer-main{grid-template-columns:1fr;gap:22px}
- footer.site-footer .footer-about{grid-column:auto}
- footer.site-footer .footer-bottom{display:flex;align-items:flex-start;flex-direction:column;gap:8px}
 }
