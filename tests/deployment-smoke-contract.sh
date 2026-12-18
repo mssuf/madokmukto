@@ -28,10 +28,22 @@ grep -Fq "'href=\"https://www.facebook.com/masufoundation\"'" "$workflow"
 grep -Fq "if grep -Fq 'plugins/page.php' /tmp/homepage-response.html" "$workflow"
 grep -Fq "if grep -Fq 'plugins/page.php' /tmp/founder-response.html" "$workflow"
 
-# The deploy gate must read back the entrypoint files from the FTP account before live HTTP checks.
-grep -Fq 'Verify uploaded entrypoint files by FTPS read-back' "$workflow"
-grep -Fq 'ftp.retrbinary("RETR " + path, received.write)' "$workflow"
-grep -Fq 'FTPS read-back verified: ' "$workflow"
+# The deploy gate must use the supervised FTPS SHA-256 read-back before live HTTP checks.
+supervisor="scripts/ftps-supervisor/supervisor.py"
+for file in "$supervisor" "tests/ftps/test_supervisor.py"; do
+  if [[ ! -f "$file" ]]; then
+    echo "FAIL: required FTPS supervisor file is missing: $file" >&2
+    exit 1
+  fi
+done
+grep -Fq 'Verify uploaded entrypoint files with supervised FTPS read-back' "$workflow"
+grep -Fq 'supervisor.py verify --files index.php .htaccess includes/facebook-page-embed.php' "$workflow"
+grep -Fq 'ftp.retrbinary("RETR " + path, digest.update)' "$supervisor"
+grep -Fq 'hashlib.sha256()' "$supervisor"
+grep -Fq 'actual != expected' "$supervisor"
+grep -Fq 'FTP_TLS(context=context, timeout=30)' "$supervisor"
+grep -Fq 'ftp.prot_p()' "$supervisor"
+grep -Fq 'context = ssl.create_default_context()' "$supervisor"
 # Invalidate stale PHP bytecode for the deployed entrypoint before live smoke checks.
 grep -Fq 'opcache_invalidate($target, true)' "$workflow"
 grep -Fq "opcache_reset()" "$workflow"
