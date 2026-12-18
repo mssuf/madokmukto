@@ -100,7 +100,7 @@ grep -Fq "seq_in_index = 2 AND column_name = 'source_record_key'" "$page"
 grep -Fq "fk_locality_import_candidate_batch" "$page"
 grep -Fq "AND referenced_table_schema = DATABASE()" "$page"
 grep -Fq "AND ordinal_position = 1" "$page"
-grep -Fq "candidateForeignKeyColumnCount === 1 && $candidateForeignKeyExpectedCount === 1" "$page"
+grep -Fq "candidateForeignKeyColumnCount === 1 && \$candidateForeignKeyExpectedCount === 1" "$page"
 grep -Fq "candidate batch foreign key missing or incorrect" "$page"
 grep -Fq 'uniqueCandidateColumnCount === 2 && $uniqueCandidateExpectedColumnCount === 2' "$page"
 
