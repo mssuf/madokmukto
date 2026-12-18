@@ -135,6 +135,16 @@ $communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়�
         return response.json().then(function(data){if(!response.ok||!data.ok)throw new Error(data.message||'তথ্য পাওয়া যায়নি।');return data;});
       });
     }
+    function requestAll(url,page,items){
+      page=page||1;items=items||[];
+      var separator=url.indexOf('?')<0?'?':'&';
+      return request(url+separator+'page='+page+'&per_page=500').then(function(data){
+        items=items.concat(data.items||[]);
+        if(data.has_more&&page<1000)return requestAll(url,page+1,items);
+        if(data.has_more)throw new Error('এলাকার তালিকা অনুমোদিত সীমা ছাড়িয়েছে; অনুসন্ধান আরও নির্দিষ্ট করুন।');
+        return {ok:true,items:items,has_more:false,truncated:false,page:page};
+      });
+    }
     function hideLabel(select){if(select){var label=select.closest('label');if(label)label.style.display='none';}}
     document.querySelectorAll('[data-community-location]').forEach(function(box){
       var division=box.querySelector('.community-division'),district=box.querySelector('.community-district');
@@ -172,7 +182,7 @@ $communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়�
       function loadChildren(parentId,target,expected,label,key){
         var token=++sequence[key];reset(target,label);
         if(!parentId)return Promise.resolve([]);
-        return request('locality-options.php?mode=children&parent_id='+encodeURIComponent(parentId)).then(function(data){
+        return requestAll('locality-options.php?mode=children&parent_id='+encodeURIComponent(parentId)).then(function(data){
           if(token!==sequence[key])return [];
           var items=(data.items||[]).filter(function(item){return expected.indexOf(item.type)!==-1;});
           fill(target,items,label);
@@ -186,7 +196,7 @@ $communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়�
         if(rootHidden)rootHidden.value=rootId?String(rootId):'';if(hidden)hidden.value='0';
         if(!rootId){updateSummary();return;}
         message('নির্বাচিত এলাকার অধীন গ্রাম ও ওয়ার্ড লোড হচ্ছে…');
-        request('locality-options.php?mode=places&parent_id='+encodeURIComponent(rootId)).then(function(data){
+        requestAll('locality-options.php?mode=places&parent_id='+encodeURIComponent(rootId)).then(function(data){
           if(token!==sequence.places)return;
           places=data.items||[];
           var villageItems=places.filter(function(item){return ['village','mouza','neighbourhood'].indexOf(item.type)!==-1;});
@@ -197,7 +207,7 @@ $communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়�
           });
           wardItems.forEach(function(item){option(ward,String(item.id),item.name);});
           village.disabled=villageItems.length===0;ward.disabled=wardItems.length===0;
-          message(data.truncated?'এই এলাকার তালিকা ১,০০০ রেকর্ডে সীমিত হয়েছে; আরও পৃষ্ঠা প্রয়োজন.':'গ্রাম/মৌজা/মহল্লা এবং সংশ্লিষ্ট ওয়ার্ড নির্বাচন করুন।');
+          message('মোট '+places.length+'টি গ্রাম/মৌজা/মহল্লা ও ওয়ার্ডের রেকর্ড পাওয়া গেছে।');
           if(!villageItems.length||!wardItems.length)message('এই এলাকার গ্রাম/মৌজা/মহল্লা অথবা ওয়ার্ডের তালিকা অসম্পূর্ণ। প্রশাসনিক ডেটা যাচাই প্রয়োজন।');
           updateSummary();
         }).catch(function(error){if(token===sequence.places)message(error.message);});
@@ -215,10 +225,10 @@ $communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়�
         resetDescendants();
         if(query.length<2){message(query?'এলাকার নামের অন্তত ২টি অক্ষর লিখুন।':'এলাকার নাম লিখে খুঁজুন।');return;}
         var url='locality-options.php?mode=roots'+(query?'&q='+encodeURIComponent(query):'');
-        request(url).then(function(data){
+        requestAll(url).then(function(data){
           if(token!==sequence.search)return;
           roots=data.items||[];fill(root,roots,'এলাকার ফলাফল নির্বাচন করুন');
-          message(roots.length?(data.truncated?'১,০০০টির বেশি ফলাফল রয়েছে; নাম আরও নির্দিষ্ট করুন।':'ফলাফল থেকে সঠিক ইউনিয়ন/পৌরসভা/এলাকা নির্বাচন করুন।'):'কোনো সক্রিয় প্রশাসনিক এলাকা পাওয়া যায়নি।');
+          message(roots.length?'মোট '+roots.length+'টি ফলাফল পাওয়া গেছে; সঠিক ইউনিয়ন/পৌরসভা/এলাকা নির্বাচন করুন।':'কোনো সক্রিয় প্রশাসনিক এলাকা পাওয়া যায়নি।');
         }).catch(function(error){if(token===sequence.search)message(error.message);});
       }
       function useLegacyRoots(){
@@ -227,7 +237,7 @@ $communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়�
         var stepWrap=box.querySelector('.community-location-steps');if(stepWrap)stepWrap.style.display='none';
         message('জাতীয় বিভাগ-জেলা-উপজেলা তালিকা এখনো সম্পূর্ণ নয়। বর্তমানে ডেটাবেজে নিবন্ধিত ইউনিয়ন/পৌরসভা থেকে নির্বাচন করুন।');
         var token=++sequence.search;
-        request('locality-options.php?mode=roots&scope=legacy').then(function(data){
+        requestAll('locality-options.php?mode=roots&scope=legacy').then(function(data){
           if(token!==sequence.search)return;
           roots=data.items||[];fill(root,roots,'নিবন্ধিত ইউনিয়ন / পৌরসভা নির্বাচন করুন');
           if(!roots.length)message('এখনো কোনো সক্রিয় ইউনিয়ন/পৌরসভা নিবন্ধিত নেই। প্রশাসককে জাতীয় এলাকার ডেটা যাচাই ও যুক্ত করতে হবে।');
