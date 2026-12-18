@@ -333,8 +333,21 @@ try {
     $failureStage = 'Migration 030 staging schema';
     $batchExists = db_preflight_table_exists($pdo, 'locality_import_batches');
     $candidateExists = db_preflight_table_exists($pdo, 'locality_import_candidates');
-    $locality030Ready = $batchExists && $candidateExists;
-    db_preflight_add($checks, 'Migration 030 staging tables', $locality030Ready, 'locality_import_batches: ' . ($batchExists ? 'present' : 'missing') . '; locality_import_candidates: ' . ($candidateExists ? 'present' : 'missing') . '.');
+    $batchColumns = $batchExists ? db_preflight_columns($pdo, 'locality_import_batches') : [];
+    $candidateColumns = $candidateExists ? db_preflight_columns($pdo, 'locality_import_candidates') : [];
+    $requiredBatchColumns = ['source_publisher', 'source_dataset', 'dataset_version', 'source_url', 'license_status', 'file_sha256', 'total_records', 'valid_records', 'warning_records', 'duplicate_records', 'invalid_records', 'status', 'created_by', 'reviewed_by', 'review_note', 'created_at', 'reviewed_at'];
+    $requiredCandidateColumns = ['batch_id', 'source_record_key', 'locality_type', 'name_bn', 'name_en', 'source_code', 'parent_source_key', 'normalized_name', 'validation_status', 'matched_locality_id', 'validation_message', 'raw_payload_json', 'created_at'];
+    $missingBatchColumns = array_values(array_diff($requiredBatchColumns, $batchColumns));
+    $missingCandidateColumns = array_values(array_diff($requiredCandidateColumns, $candidateColumns));
+    $locality030Ready = $batchExists && $candidateExists && !$missingBatchColumns && !$missingCandidateColumns;
+    $locality030Details = [];
+    if (!$batchExists) $locality030Details[] = 'locality_import_batches table missing';
+    if (!$candidateExists) $locality030Details[] = 'locality_import_candidates table missing';
+    if ($missingBatchColumns) $locality030Details[] = 'batch columns missing: ' . implode(', ', $missingBatchColumns);
+    if ($missingCandidateColumns) $locality030Details[] = 'candidate columns missing: ' . implode(', ', $missingCandidateColumns);
+    db_preflight_add($checks, 'Migration 030 staging schema', $locality030Ready, $locality030Ready
+        ? 'Both staging tables and all required columns are present; candidate rows remain isolated from canonical localities.'
+        : implode('; ', $locality030Details));
     db_preflight_add($checks, 'Migration 030 tracking record', in_array('030', $applied, true), in_array('030', $applied, true) ? '030 is recorded in schema_migrations.' : '030 is not recorded in schema_migrations.');
     
     $failureStage = 'Migration 031 BBS/BGISP schema';
