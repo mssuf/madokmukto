@@ -39,9 +39,28 @@ function db_preflight_normalize_column_type(string $columnType): string
     return is_string($normalized) ? $normalized : $type;
 }
 
+function db_preflight_index_matches(PDO $pdo, string $table, string $index, array $expectedColumns): bool
+{
+    $stmt = $pdo->prepare('SELECT COLUMN_NAME, SEQ_IN_INDEX, NON_UNIQUE, SUB_PART FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = :table_name AND index_name = :index_name ORDER BY SEQ_IN_INDEX');
+    $stmt->execute(['table_name' => $table, 'index_name' => $index]);
+    $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    if (count($rows) !== count($expectedColumns)) return false;
+    foreach ($expectedColumns as $position => $columnName) {
+        $row = $rows[$position];
+        if ((string) $row['COLUMN_NAME'] !== $columnName || (int) $row['SEQ_IN_INDEX'] !== $position + 1 || (int) $row['NON_UNIQUE'] !== 1 || $row['SUB_PART'] !== null) return false;
+    }
+    return true;
+}
+
+function db_preflight_default_matches($actual, string $expected): bool
+{
+    if ($actual === null) return false;
+    $normalize = function ($value) { return strtolower(str_replace([' ', '(', ')', '`'], '', trim((string) $value))); };
+    return $normalize($actual) === $normalize($expected);
+}
 function db_preflight_column_definitions(PDO $pdo, string $table): array
 {
-    $stmt = $pdo->prepare('SELECT COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, EXTRA FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = :name');
+    $stmt = $pdo->prepare('SELECT COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, COLUMN_DEFAULT, EXTRA FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = :name');
     $stmt->execute(['name' => $table]);
     $definitions = [];
     foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $column) {
@@ -49,6 +68,7 @@ function db_preflight_column_definitions(PDO $pdo, string $table): array
             'type' => db_preflight_normalize_column_type((string) $column['COLUMN_TYPE']),
             'nullable' => (string) $column['IS_NULLABLE'] === 'YES',
             'auto_increment' => stripos((string) $column['EXTRA'], 'auto_increment') !== false,
+            'default' => $column['COLUMN_DEFAULT'],
         ];
     }
     return $definitions;
@@ -420,20 +440,24 @@ try {
     $candidatePrimaryIdCount = (int) $candidatePrimaryIdStatement->fetchColumn();
     $candidatePrimaryIdReady = $candidatePrimaryColumnCount === 1 && $candidatePrimaryIdCount === 1;
 
-    $batchRequiredIndexes = ['idx_locality_import_status_created', 'idx_locality_import_source_version', 'idx_locality_import_hash'];
+    $batchRequiredIndexes = [
+        'idx_locality_import_status_created' => ['status', 'created_at'],
+        'idx_locality_import_source_version' => ['source_publisher', 'source_dataset', 'dataset_version'],
+        'idx_locality_import_hash' => ['file_sha256'],
+    ];
     $batchMissingIndexes = [];
-    foreach ($batchRequiredIndexes as $indexName) {
-        $indexStatement = $pdo->prepare('SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = :table_name AND index_name = :index_name');
-        $indexStatement->execute(['table_name' => 'locality_import_batches', 'index_name' => $indexName]);
-        if ((int) $indexStatement->fetchColumn() < 1) $batchMissingIndexes[] = $indexName;
+    foreach ($batchRequiredIndexes as $indexName => $expectedColumns) {
+        if (!db_preflight_index_matches($pdo, 'locality_import_batches', $indexName, $expectedColumns)) $batchMissingIndexes[] = $indexName;
     }
 
-    $candidateRequiredIndexes = ['idx_locality_import_candidate_status', 'idx_locality_import_candidate_parent', 'idx_locality_import_candidate_match'];
+    $candidateRequiredIndexes = [
+        'idx_locality_import_candidate_status' => ['batch_id', 'validation_status', 'id'],
+        'idx_locality_import_candidate_parent' => ['batch_id', 'parent_source_key'],
+        'idx_locality_import_candidate_match' => ['locality_type', 'normalized_name'],
+    ];
     $candidateMissingIndexes = [];
-    foreach ($candidateRequiredIndexes as $indexName) {
-        $indexStatement = $pdo->prepare('SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = :table_name AND index_name = :index_name');
-        $indexStatement->execute(['table_name' => 'locality_import_candidates', 'index_name' => $indexName]);
-        if ((int) $indexStatement->fetchColumn() < 1) $candidateMissingIndexes[] = $indexName;
+    foreach ($candidateRequiredIndexes as $indexName => $expectedColumns) {
+        if (!db_preflight_index_matches($pdo, 'locality_import_candidates', $indexName, $expectedColumns)) $candidateMissingIndexes[] = $indexName;
     }
 
     // Validate both the exact index width and the expected ordered columns.
@@ -460,12 +484,22 @@ try {
 
     $candidateForeignKeyReady = $candidateForeignKeyColumnCount === 1 && $candidateForeignKeyExpectedCount === 1;
 
+    $requiredBatchDefaults = ['license_status' => 'unknown', 'total_records' => '0', 'valid_records' => '0', 'warning_records' => '0', 'duplicate_records' => '0', 'invalid_records' => '0', 'status' => 'preview', 'created_at' => 'CURRENT_TIMESTAMP'];
+    $requiredCandidateDefaults = ['validation_status' => 'pending', 'created_at' => 'CURRENT_TIMESTAMP'];
+    $defaultMismatches = [];
+    foreach ([['locality_import_batches', $requiredBatchDefaults, $batchDefinitions], ['locality_import_candidates', $requiredCandidateDefaults, $candidateDefinitions]] as $defaultSet) {
+        list($tableName, $expectedDefaults, $actualDefinitions) = $defaultSet;
+        foreach ($expectedDefaults as $columnName => $expectedDefault) {
+            $actualDefault = isset($actualDefinitions[$columnName]) ? $actualDefinitions[$columnName]['default'] : null;
+            if (!db_preflight_default_matches($actualDefault, $expectedDefault)) $defaultMismatches[] = $tableName . '.' . $columnName;
+        }
+    }
     $missingBatchColumns = array_values(array_diff($requiredBatchColumns, $batchColumns));
     $missingCandidateColumns = array_values(array_diff($requiredCandidateColumns, $candidateColumns));
     $locality030Ready = $batchExists && $candidateExists && !$missingBatchColumns && !$missingCandidateColumns && !$definitionMismatches
         && $batchEngine === 'InnoDB' && $candidateEngine === 'InnoDB'
         && $batchPrimaryIdReady && $candidatePrimaryIdReady
-        && !$batchMissingIndexes && !$candidateMissingIndexes
+        && !$batchMissingIndexes && !$candidateMissingIndexes && !$defaultMismatches
         && $candidateUniqueKeyReady && $candidateForeignKeyReady;
     $locality030Details = [];
     if (!$batchExists) $locality030Details[] = 'locality_import_batches table missing';
@@ -473,6 +507,7 @@ try {
     if ($missingBatchColumns) $locality030Details[] = 'batch columns missing: ' . implode(', ', $missingBatchColumns);
     if ($missingCandidateColumns) $locality030Details[] = 'candidate columns missing: ' . implode(', ', $missingCandidateColumns);
     if ($definitionMismatches) $locality030Details[] = 'column type/nullability mismatch: ' . implode(', ', $definitionMismatches);
+    if ($defaultMismatches) $locality030Details[] = 'column default mismatch: ' . implode(', ', $defaultMismatches);
     if ($batchExists && $batchEngine !== 'InnoDB') $locality030Details[] = 'locality_import_batches must use InnoDB';
     if ($candidateExists && $candidateEngine !== 'InnoDB') $locality030Details[] = 'locality_import_candidates must use InnoDB';
     if ($batchExists && !$batchPrimaryIdReady) $locality030Details[] = 'locality_import_batches PRIMARY KEY(id) missing or has extra columns';
