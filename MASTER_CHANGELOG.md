@@ -149,3 +149,37 @@ Historical code presence does not prove the corresponding Production database mi
 - The homepage, /founder/founder.php and /admin/founder-sources.php remain inaccessible through the web verifier; this does not prove an origin outage.
 - PHP 7.0 lint, Founder contract, isolated Migration 034 MySQL tests and authenticated Founder HTTP lifecycle have not completed successfully. No backup archive/isolated restore evidence is available because Termalin access remains unavailable after the linked trial ended.
 - Production Migration 034 remains unapplied; no Production changes were made. Automatic public publication remains disabled.
+
+
+## 2026-12-18 — PR #91 release-gate evidence
+
+- Verified main SHA `cdb398338d4bb82a0bf3fb042f4d6704b6133ef2`; PR #91 latest HEAD `c041a5581b36d1a10a123ff6ee597aeabc6fead8`.
+- CI [50236391464](https://github.com/mssuf/madokmukto/actions/runs/50236391464) failed at `tests/deployment-smoke-contract.sh:39` because `$state` expanded under `set -u`. Corrected the assertion to search for the literal variable token; commit `c041a5581b36d1a10a123ff6ee597aeabc6fead8`.
+- CI [50236605955](https://github.com/mssuf/madokmukto/actions/runs/50236605955) was queued/in progress at report time; outcome pending.
+- Codex review for latest HEAD was running; no final review result available at report time.
+- No merge, production deployment or production database mutation performed in this continuation.
+
+
+## 2026-12-18 — Superseding release-gate evidence (latest verification)
+
+- Main remains `cdb398338d4bb82a0bf3fb042f4d6704b6133ef2`.
+- PR #91 latest HEAD is `085976778c73402ee50c3da1bcace9c3c5c916d9`; PR remains OPEN and NOT MERGED.
+- PR #91 CI run [50237240830](https://github.com/mssuf/madokmukto/actions/runs/50237240830) completed successfully: all 28 of 28 jobs are `completed / success`.
+- Codex Code Review for exact PR #91 HEAD `085976778c73402ee50c3da1bcace9c3c5c916d9` is still RUNNING at this checkpoint. No final PASS is claimed; merge remains blocked.
+- PR #92 previous HEAD `f763720077441da862c5a301a221b42a70c78351` had Codex Code Review completed with no findings and no unresolved findings. This checkpoint is being appended as a new documentation commit, so CI and Codex review must be rerun for the new PR #92 HEAD.
+- Previous HostNin deployment [50235946194](https://github.com/mssuf/madokmukto/actions/runs/50235946194) passed FTP upload and FTPS read-back but failed live homepage footer/Facebook markup. No post-PR-91 deployment exists; FTP/FTPS, OPcache and live homepage markup for HEAD `0859767` remain NOT VERIFIED.
+- Live public/Admin routes and Production Admin/RBAC/database state remain NOT VERIFIED where the available verifier could not access them. Isolated CI does not establish Production runtime.
+- No Production database operation was performed; no destructive Production database operation is authorized by this checkpoint.
+- Release decision: BLOCKED / NOT RELEASED. Do not merge either PR or declare Production Release Complete until all required exact-HEAD CI/review and post-merge deployment acceptance evidence is available.
+
+
+## 2026-12-18 — Post-merge deployment and final gate update
+
+- PR #91 was merged into `main` at `1e3f3bc034d0a5969241602d00a21ebad5250b83`. Its exact-HEAD CI run [50237240830](https://github.com/mssuf/madokmukto/actions/runs/50237240830) passed 28/28 and Codex Code Review completed with no findings or unresolved findings.
+- Post-merge main CI [50237661955](https://github.com/mssuf/madokmukto/actions/runs/50237661955) completed successfully: 28/28 jobs.
+- Post-merge HostNin deployment [50237661832](https://github.com/mssuf/madokmukto/actions/runs/50237661832) FAILED its live smoke gate. FTPS upload/sync and read-back of `index.php`, `.htaccess`, and `includes/facebook-page-embed.php` passed; FTP root-to-live-document-root probe passed; homepage OPcache was reported `INVALIDATED`; bare homepage returned HTTP 200 and Google verification meta was present. However, the direct `/index.php?__deploy_verify=...` response returned HTTP 200 but lacked `<footer class="site-footer">`, so deployment job exited 1. This is a live markup acceptance failure, not a successful deployment.
+- Repository `index.php` at main commit contains the footer markup, so the mismatch between FTPS read-back source and direct live HTTP response remains unexplained. Do not weaken or remove the footer assertion. Further diagnosis needs safe live response/header/runtime evidence; no production file or database mutation was performed outside the automated deployment.
+- PR #92 current checkpoint HEAD `2e411bcbdc98d7733b08e9d3e7d824c393b8bf00` passed CI [50237620944](https://github.com/mssuf/madokmukto/actions/runs/50237620944) 28/28 and its exact-HEAD Codex Code Review completed with no findings/unresolved findings. This superseding checkpoint must be appended before merge because the prior checkpoint predates the failed post-merge deployment; any resulting new PR HEAD requires its own fresh CI and Codex review.
+- Production live routes beyond the deployment checks, authenticated Admin/RBAC, Production database/Migration 034 and backup/restore remain NOT VERIFIED where no direct evidence exists. Isolated CI is not proof of Production database state.
+- No destructive Production database operation was performed or authorized.
+- Release decision: BLOCKED / NOT RELEASED until the direct homepage markup mismatch is diagnosed and a new deployment run passes all gates.
