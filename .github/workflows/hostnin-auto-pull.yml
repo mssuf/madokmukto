@@ -165,10 +165,11 @@ jobs:
           set -euo pipefail
           # --fail keeps --retry-all-errors effective for transient HTTP 4xx/5xx responses.
           if homepage_status="$(curl --fail --silent --show-error --location --max-time 30 --retry 5 --retry-all-errors --retry-delay 3 --retry-max-time 45 \
+            --header 'Cache-Control: no-cache' \
             --output /tmp/homepage-response.html \
             --dump-header /tmp/homepage-headers.txt \
             --write-out '%{http_code}' \
-            https://madokmuktofoundation.com/)"; then
+            "https://madokmuktofoundation.com/?_release_check=${GITHUB_SHA}")"; then
             echo "Homepage HTTP status: ${homepage_status}"
           else
             curl_exit=$?

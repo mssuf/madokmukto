@@ -1,5 +1,11 @@
 <?php
 declare(strict_types=1);
+// Ensure production HTML is never served from a stale shared-hosting/proxy cache.
+if (!headers_sent()) {
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
+    header('Expires: 0');
+}
 require_once __DIR__ . '/includes/visitor_tracking.php';
 require_once __DIR__ . '/includes/site_settings.php';
 require_once __DIR__ . '/includes/site_menu.php';
