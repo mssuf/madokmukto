@@ -115,6 +115,7 @@ Keep the resulting digest with the restricted evidence record. Do not upload the
 
 A restore is proven only after the encrypted archive has been retrieved, decrypted through the approved process and restored in an isolated staging environment.
 
+- Before importing any production-derived backup, restrict the staging application and its infrastructure to authorized recovery personnel. Enforce a VPN, IP allowlist or strong authentication at the network/application boundary; do not rely on non-public links or obscurity. Keep the environment private throughout restore, validation and cleanup.
 - Use a separate staging database, staging storage paths and staging-only credentials. Verify that staging cannot connect to Production.
 - Restore the database and all file components from the same backup reference.
 - Verify expected table presence and plausible row counts; administrator authentication; public routes; database-backed Admin pages; uploads/media; private-evidence access controls; and representative finance/community reports.
