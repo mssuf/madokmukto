@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, docs/development-tracker-2-phase1-architecture-main]
   workflow_dispatch:
 
 permissions:

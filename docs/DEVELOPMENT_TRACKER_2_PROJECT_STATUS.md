@@ -1,0 +1,54 @@
+# Development Tracker 2.0 — Project Status
+
+**Last updated:** 2026-12-17  
+**Main baseline:** `bf7ab215058b40908d2b0bef0688f8ec47e81f41`  
+**Phase 0 audit branch:** `docs/development-tracker-2-phase0-audit`  
+**Phase 0 audit head:** `bf2c06a41fac19a49a6fc70a7c927359dc8180cf`  
+**Phase 0 PR:** #63 (open, draft, not merged)  
+**Phase 1 architecture branch:** `docs/development-tracker-2-phase1-architecture-main`  
+**Phase 1 architecture content commit:** `44774c4a9eac4571291ad51de58ac75a8a3b8cf4`  
+**Latest Phase 1 branch head:** `f7e3e11f764d7193f0c1b83dff037b8071aaa74c`  
+**Phase 1 PR:** Not created; GitHub PR creation endpoint returned an internal tool failure on repeated attempts. Issue #64 was opened as a conversion fallback, but conversion also failed. Do not treat issue #64 as a pull request.
+
+## Current phase
+
+Phase 0 repository inspection is sufficiently developed to proceed with Phase 1 architecture. Overall Phase 0 remains **IN PROGRESS / PARTIALLY BLOCKED** because live Production database migration inventory is not verified through an approved authenticated read-only channel. The SEO live audit HTTP 403 discrepancy remains unresolved.
+
+## Existing dashboard
+
+Preserve the working `admin/development-progress.php` route, menu entry and `development.progress.view` permission. The current dashboard registry is manually curated and is not yet a fully database-backed Tracker 2.0.
+
+## Verified workflow evidence
+
+- Phase 0 audit commit workflow run `50095225799`: completed successfully; 26/26 jobs succeeded at the latest verification on 2026-12-17.
+- PR #63 remains open/draft/unmerged. Its head is `bf2c06a41fac19a49a6fc70a7c927359dc8180cf`; base is `bf7ab215058b40908d2b0bef0688f8ec47e81f41`.
+- The 26 successful jobs include PHP syntax/contracts and isolated MySQL/runtime jobs. The Production responsive browser QA job skipped actual browser execution because an approved staging URL was not configured; this is not a successful live browser acceptance.
+- Phase 1 branch contains eight documentation files, is nine commits ahead of main and zero commits behind at the verified comparison. No Phase 1 PR workflow run exists because no PR has been created.
+- HostNin deployment run `50088974462`: success for main SHA `bf7ab215...`.
+- Production availability/security smoke `50089173094`: success for the same main SHA.
+- Scheduled SEO audit `50089172869`: failed at homepage HTTP 403; a separate smoke job shortly before received HTTP 200. Root cause is not established.
+
+## Verified architecture reuse
+
+The Phase 1 database design identifies reuse candidates for `development_issues` and its status/progress/inspection/evidence tables, central `audit_logs` and hash-chain entities, `backup_operations` / `backup_restore_tests`, and `schema_migrations`. No duplicate issue, audit, backup or migration-ledger tables are proposed. Proposed Tracker-specific tables remain design candidates only and require schema/semantic review. Backup metadata is not proof of an actual archive or restore.
+
+## Production verification boundary
+
+No authenticated Production database inventory is available in this evidence set. CI MySQL tests are isolated test evidence only. No Production database writes, migrations or imports were performed. Production acceptance is not certified.
+
+## Current blockers
+
+1. Safe HostNin/nginx/WAF log correlation is required to diagnose the SEO HTTP 403 without weakening access controls.
+2. Approved authenticated read-only Production preflight/schema inventory is unavailable.
+3. Phase 1 PR creation is blocked by repeated internal failures from the GitHub connector; branch and files are verified, but no PR or Phase 1 CI exists.
+4. The existing top-level `PROJECT_STATUS.md`, `DEVELOPMENT_ROADMAP.md`, `MASTER_CHANGELOG.md`, `SECURITY_AUDIT.md`, `DEPLOYMENT_STATUS.md` and `NEXT_TASKS.md` still need a coordinated evidence-backed freshness update.
+
+## Next actions
+
+1. Retry Phase 1 PR creation through a functioning GitHub PR endpoint; verify the PR head/base SHA and all checks.
+2. Review the ERD/schema reuse matrix against migrations and an approved read-only Production inventory.
+3. Approve the Admin route/permission matrix, lifecycle transitions, evidence freshness policy, security plan and acceptance matrix.
+4. Reconcile the six top-level continuity documents against the same verified baseline.
+5. Obtain safe HostNin/nginx/WAF log correlation for SEO 403.
+6. Obtain approved authenticated read-only Production preflight evidence.
+7. Do not merge, deploy, run migrations or import Production data without the required review and explicit approval.

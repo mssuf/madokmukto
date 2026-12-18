@@ -1,0 +1,68 @@
+# Development Tracker 2.0 — Database Architecture
+
+**Status:** Proposed design only; no schema changes authorized  
+**Compatibility:** MySQL/InnoDB, PHP 7.0, utf8mb4
+
+## 1. Design rule
+
+Before creating any table, inspect all migrations and the live approved read-only schema inventory. A table name match alone is insufficient: compare ownership, semantics, lifecycle, retention, foreign keys and access policy. Do not create parallel issue, audit, backup or migration-ledger systems.
+
+## 2. Confirmed reusable entities
+
+| Existing entity | Reuse in Tracker 2.0 | Boundary |
+|---|---|---|
+| `development_issues` (migration 007) | Bug/issue register and issue linkage | Do not create tracker_issues. Verify current columns and workflow before extending. |
+| `development_issue_status_history` (013) | Issue state history | Issue-specific; do not treat as universal feature status history without review. |
+| `development_issue_progress_updates` (014) | Issue progress notes | Not a substitute for feature/task lifecycle history. |
+| `development_issue_inspections` (015) | Issue inspection records | Keep issue domain semantics. |
+| `development_issue_evidence` (016) | Issue attachments/evidence | Do not store secrets; record-level authorization required. |
+| `audit_logs`, `audit_log_chain`, `audit_chain_state` (existing schema/migrations) | Security-sensitive actor/action audit | Use central audit writer; never duplicate audit tables. |
+| `backup_operations`, `backup_restore_tests` (028) | Backup metadata and isolated restore-test records | Metadata does not prove an archive exists; retain evidence distinction. |
+| `schema_migrations` | Existing migration ledger | Do not introduce a second migration registry. |
+| Existing Admin users/roles/permissions | Actor references and authorization | Foreign keys must match actual key types and deletion rules. |
+
+## 3. Proposed minimal Tracker entities
+
+Names below are design candidates, not instructions to create migrations. Confirm absence and relationships first.
+
+- `development_tracker_modules`: stable module key, bilingual labels, description, owner, scope, active flag, sort order.
+- `development_tracker_features`: module reference, stable feature key, title/description, priority, approval flag, lifecycle state, target date, acceptance criteria and timestamps.
+- `development_tracker_tasks`: feature reference, task title, assignee, priority, state, due date and timestamps.
+- `development_tracker_dependencies`: directed task/feature dependency with cycle prevention at service layer.
+- `development_tracker_status_history`: entity type/id, old/new state, reason, actor and timestamp; append-only.
+- `development_tracker_evidence`: evidence type, source system, external identifier/URL, commit SHA, workflow/run/job IDs, captured timestamp, result, freshness, safe summary and verifier. No credential, cookie, private response body or raw secret.
+- `development_tracker_integrations`: provider, enabled state, last success/failure, cursor/checkpoint, freshness and safe error code. Tokens remain in private server configuration, not DB.
+- `development_tracker_approvals`: target entity, approval type, decision, reason, actor and timestamp; immutable decisions, later decisions supersede rather than overwrite.
+- `development_tracker_notifications`: recipient, event, delivery status and timestamps; avoid storing sensitive evidence payloads.
+- `development_tracker_releases`: version/tag, commit SHA, PR reference and release notes reference.
+- `development_tracker_deployments`: release/commit, environment, workflow run, deployment status, start/end and evidence references. Deployment evidence does not imply Production verification.
+- `development_tracker_test_runs`: test suite, commit SHA, environment, status, counts, run URL and timestamp.
+
+Do not create separate Tracker issue, audit, backup, migration or security-event tables. Security findings may be represented as issue records plus typed evidence and approval metadata unless a reviewed requirement proves otherwise.
+
+## 4. Key constraints
+
+- InnoDB, utf8mb4_unicode_ci; timestamps stored consistently in UTC.
+- Stable unique keys for module and feature identifiers.
+- Foreign keys to existing Admin actor table only after confirming exact primary-key type.
+- Use restrictive deletion for referenced approved features/evidence; prefer archive/deprecate to hard delete.
+- Status history and approvals are append-only from application perspective.
+- Add indexes for module/state/priority, feature/task parent, external provider+identifier, commit SHA, run ID, environment+date and evidence target.
+- Enforce dependency cycle detection in application service and add a bounded depth guard.
+- Avoid JSON column dependence for core relationships; PHP 7.0 and MySQL version compatibility must be checked before using JSON.
+
+## 5. Evidence and freshness model
+
+Evidence record must distinguish: source observed, time observed, commit SHA, environment, result, source URL/reference and verification method. Suggested freshness defaults are configurable: CI/PR checks 30 minutes while active and 24 hours after completion; deployment state 24 hours; Production smoke 6 hours; manual authenticated acceptance 30 days or until relevant code changes. Stale evidence becomes “stale/unknown”, never silently successful.
+
+## 6. Migration strategy
+
+1. Capture approved read-only schema inventory and migration ledger.
+2. Produce ERD and duplicate/semantic comparison.
+3. Review exact DDL, indexes, FK types, rollback/forward-recovery and PHP 7.0 compatibility.
+4. Run isolated MySQL fresh-install and upgrade/replay tests.
+5. Obtain explicit approval before any Production migration.
+6. Use the existing `admin/database-update.php` allowlisted migration runner; never bypass it.
+7. After approved deployment, run read-only preflight and verify actual schema state.
+
+No migration SQL is included in this design document. No database changes were made.
