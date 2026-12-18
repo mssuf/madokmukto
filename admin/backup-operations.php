@@ -122,9 +122,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new InvalidArgumentException('Restore test-এর backup, isolated staging, result ও সর্বোচ্চ ১০০০ অক্ষরের সারাংশ সঠিকভাবে দিন।');
                 }
                 $pdo->beginTransaction();
-                $check = $pdo->prepare('SELECT status FROM backup_operations WHERE id=:id FOR UPDATE');
+                $check = $pdo->prepare('SELECT backup_type,includes_database,includes_application_files,includes_uploads,includes_private_evidence,includes_server_config,status FROM backup_operations WHERE id=:id FOR UPDATE');
                 $check->execute(['id'=>$backupId]);
-                if ($check->fetchColumn() !== 'verified') throw new InvalidArgumentException('শুধু verified backup-এর restore rehearsal নথিভুক্ত করা যাবে।');
+                $backup = $check->fetch(PDO::FETCH_ASSOC);
+                if (!$backup || $backup['status'] !== 'verified'
+                    || !backup_ops_has_required_coverage($backup)
+                    || $backup['backup_type'] !== 'full') {
+                    throw new InvalidArgumentException('শুধু সম্পূর্ণ coverage-সহ Verified Full account backup-এর restore rehearsal নথিভুক্ত করা যাবে। Database-only ও Files-only record recovery set নয়।');
+                }
                 $insert = $pdo->prepare('INSERT INTO backup_restore_tests (backup_id,environment_type,result,tested_at,test_summary,tested_by) VALUES (:backup,\'isolated_staging\',:result,:tested,:summary,:admin)');
                 $insert->execute(['backup'=>$backupId,'result'=>$result,'tested'=>$testedAt,'summary'=>$summary,'admin'=>(int)$user['id']]);
                 $testId = (int)$pdo->lastInsertId();
@@ -158,7 +163,7 @@ $records = $pdo->query(
      FROM backup_operations b LEFT JOIN admin_users u ON u.id=b.created_by
      ORDER BY b.id DESC LIMIT 100'
 )->fetchAll(PDO::FETCH_ASSOC);
-$verifiedBackups = $pdo->query("SELECT id,backup_type,completed_at FROM backup_operations WHERE status='verified' ORDER BY id DESC LIMIT 100")->fetchAll(PDO::FETCH_ASSOC);
+$verifiedBackups = $pdo->query("SELECT id,backup_type,completed_at FROM backup_operations WHERE status='verified' AND backup_type='full' AND includes_database=1 AND includes_application_files=1 AND includes_uploads=1 AND includes_private_evidence=1 AND includes_server_config=1 ORDER BY id DESC LIMIT 100")->fetchAll(PDO::FETCH_ASSOC);
 $restoreTests = $pdo->query(
     'SELECT t.*,b.backup_type,b.completed_at AS backup_completed_at,u.name AS tester_name
      FROM backup_restore_tests t JOIN backup_operations b ON b.id=t.backup_id
