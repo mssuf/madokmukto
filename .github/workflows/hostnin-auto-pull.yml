@@ -275,6 +275,105 @@ jobs:
 
       # Uploads stay excluded; the root .htaccess now blocks script execution there.
 
+      # Render the deployed entrypoint from the same PHP runtime and report marker-only evidence.
+      # A bot user-agent suppresses analytics writes; the temporary probe is removed immediately.
+      - name: Probe server-rendered homepage footer safely
+        shell: bash
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import ftplib
+          import io
+          import json
+          import os
+          import ssl
+          import urllib.error
+          import urllib.request
+
+          sha = os.environ['GITHUB_SHA']
+          filename = '__mf_render_probe_' + sha + '.php'
+          source = r'''<?php
+          header('Content-Type: application/json; charset=utf-8');
+          header('Cache-Control: no-store, no-cache, must-revalidate');
+          $indexPath = __DIR__ . '/index.php';
+          $level = ob_get_level();
+          ob_start();
+          try {
+              include $indexPath;
+              $html = ob_get_clean();
+          } catch (Throwable $error) {
+              while (ob_get_level() > $level) { ob_end_clean(); }
+              http_response_code(500);
+              echo json_encode(array('ok' => false, 'error_type' => get_class($error)));
+              exit;
+          }
+          $real = realpath($indexPath);
+          $status = function_exists('opcache_get_status') ? @opcache_get_status(true) : false;
+          $cached = is_array($status) && isset($status['scripts']) && $real && isset($status['scripts'][$real]) ? $status['scripts'][$real] : array();
+          echo json_encode(array(
+              'ok' => true,
+              'php_version' => PHP_VERSION,
+              'sapi' => PHP_SAPI,
+              'pid' => function_exists('getmypid') ? getmypid() : null,
+              'index_sha256' => is_file($indexPath) ? hash_file('sha256', $indexPath) : null,
+              'index_size' => is_file($indexPath) ? filesize($indexPath) : null,
+              'index_mtime' => is_file($indexPath) ? filemtime($indexPath) : null,
+              'opcache_enabled' => is_array($status) ? !empty($status['opcache_enabled']) : false,
+              'index_cached' => !empty($cached),
+              'cached_timestamp' => isset($cached['timestamp']) ? $cached['timestamp'] : null,
+              'rendered_bytes' => strlen($html),
+              'footer_open' => strpos($html, '<footer class="site-footer">') !== false,
+              'footer_close' => strpos($html, '</footer>') !== false,
+              'facebook_section' => strpos($html, 'mf-facebook-section') !== false,
+              'facebook_page_info' => strpos($html, 'mf-facebook-page-info') !== false,
+              'html_close' => strpos($html, '</html>') !== false
+          ), JSON_UNESCAPED_SLASHES);
+          ?>'''
+          ftp = ftplib.FTP_TLS(timeout=30)
+          uploaded = False
+          try:
+              ftp.connect(os.environ['FTP_SERVER'], 21)
+              ftp.login(os.environ['FTP_USERNAME'], os.environ['FTP_PASSWORD'])
+              ftp.prot_p()
+              ftp.storbinary('STOR ' + filename, io.BytesIO(source.encode('utf-8')))
+              uploaded = True
+              for attempt in (1, 2):
+                  url = 'https://madokmuktofoundation.com/' + filename + '?probe=' + sha + '-' + str(attempt)
+                  request = urllib.request.Request(url, headers={
+                      'Cache-Control': 'no-cache, no-store',
+                      'User-Agent': 'MadokmuktoDiagnosticsBot/1.0'
+                  })
+                  try:
+                      with urllib.request.urlopen(request, timeout=45, context=ssl.create_default_context()) as response:
+                          payload = json.loads(response.read(8192).decode('utf-8'))
+                          status = response.status
+                  except urllib.error.HTTPError as error:
+                      print('::error::Server-render probe returned HTTP ' + str(error.code) + '.')
+                      raise RuntimeError('server-render probe HTTP failure')
+                  if status != 200 or not isinstance(payload, dict):
+                      raise RuntimeError('server-render probe returned an invalid response')
+                  print('SERVER_RENDER_PROBE ' + str(attempt) + ' ' + json.dumps(payload, sort_keys=True))
+                  if not payload.get('ok'):
+                      raise RuntimeError('server-render probe could not include the homepage')
+              print('PASS: Server-rendered homepage probe completed without logging response HTML.')
+          finally:
+              if uploaded:
+                  try:
+                      ftp.delete(filename)
+                      print('Temporary server-render probe removed.')
+                  except Exception:
+                      print('::warning::Temporary server-render probe cleanup could not be confirmed.')
+              try:
+                  ftp.close()
+              except Exception:
+                  pass
+          PY
+
       # Capture safe, body-free diagnostics before the strict markup assertions below.
       - name: Diagnose live homepage routes without exposing response content
         shell: bash
