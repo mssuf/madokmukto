@@ -232,7 +232,14 @@ jobs:
           marker = 'MADOKMUKTO_DEPLOY_ROOT_' + os.environ['GITHUB_SHA']
           source = ("<?php header('Content-Type: text/plain; charset=utf-8'); "
                     "header('Cache-Control: no-store, no-cache, must-revalidate'); "
-                    "echo '" + marker + "'; ?>").encode('ascii')
+                    "$root = isset($_SERVER['DOCUMENT_ROOT']) ? rtrim($_SERVER['DOCUMENT_ROOT'], '/') : ''; "
+                    "$targets = array($root . '/index.php', $root . '/founder/founder.php'); "
+                    "$invalidated = array(); "
+                    "if (function_exists('opcache_invalidate')) { "
+                    "foreach ($targets as $target) { $real = realpath($target); "
+                    "if ($real !== false) { $invalidated[] = @opcache_invalidate($real, true); } } } "
+                    "$cache = function_exists('opcache_invalidate') ? implode(',', array_map(function ($v) { return $v ? '1' : '0'; }, $invalidated)) : 'disabled'; "
+                    "echo '" + marker + "|OPCACHE:' . $cache; ?>").encode('ascii')
           try:
               ftp.connect(os.environ['FTP_SERVER'], 21)
               ftp.login(os.environ['FTP_USERNAME'], os.environ['FTP_PASSWORD'])
@@ -245,6 +252,8 @@ jobs:
                   body = response.read(4096).decode('utf-8', 'replace')
                   if response.status != 200 or marker not in body:
                       raise RuntimeError('live PHP probe did not return its unique marker')
+                  cache_status = body.split('|OPCACHE:', 1)[1] if '|OPCACHE:' in body else 'unavailable'
+                  print('Targeted OPcache invalidation status (index, founder): ' + cache_status)
               print('PASS: FTP account root maps to the live PHP document root.')
           except Exception as error:
               print('::error::FTP-to-live-root probe failed (' + type(error).__name__ + ').')
