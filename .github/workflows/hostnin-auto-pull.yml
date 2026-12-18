@@ -232,6 +232,8 @@ jobs:
           marker = 'MADOKMUKTO_DEPLOY_ROOT_' + os.environ['GITHUB_SHA']
           source = ("<?php header('Content-Type: text/plain; charset=utf-8'); "
                     "header('Cache-Control: no-store, no-cache, must-revalidate'); "
+                    "if (function_exists('opcache_invalidate')) { @opcache_invalidate(__DIR__ . '/index.php', true); } "
+                    "clearstatcache(true, __DIR__ . '/index.php'); "
                     "echo '" + marker + "'; ?>").encode('ascii')
           try:
               ftp.connect(os.environ['FTP_SERVER'], 21)
