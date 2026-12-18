@@ -29,7 +29,9 @@ facebook_embed_assert(strpos($home, '<footer class="site-footer">') !== false, '
 facebook_embed_assert(strpos($founder, '<footer class="site-footer">') !== false, 'Founder profile renders a semantic footer');
 facebook_embed_assert(strpos($home, 'madokmukto_render_facebook_page_embed') < strpos($home, '<footer class="site-footer">'), 'homepage footer follows the Facebook section');
 facebook_embed_assert(strpos($founder, 'madokmukto_render_facebook_page_embed') < strpos($founder, '<footer class="site-footer">'), 'Founder footer follows the Facebook section');
-facebook_embed_assert(strpos($styles, 'footer.site-footer{') !== false && strpos($styles, 'visibility:visible!important') !== false, 'footer has explicit visible layout rules');
+facebook_embed_assert(strpos($styles, '.site-footer{background:linear-gradient(125deg,#09271f,#103b30);border-top:4px solid #b8d978}') !== false, 'original dark-green footer background and lime top border are preserved');
+facebook_embed_assert(strpos($styles, '.footer-main{gap:clamp(22px,4vw,55px)}') !== false, 'original footer column spacing is preserved');
+facebook_embed_assert(strpos($styles, 'footer.site-footer{') === false && strpos($styles, 'footer.site-footer .footer-main{') === false, 'no forced footer overrides disrupt the original layout');
 facebook_embed_assert(strpos($styles, '.mf-facebook-frame iframe{display:block;width:100%') !== false, 'Facebook iframe is fluid and responsive');
 facebook_embed_assert(strpos($styles, '@media(max-width:480px)') !== false, 'mobile footer layout is explicitly covered');
 
