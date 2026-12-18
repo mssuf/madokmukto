@@ -36,13 +36,14 @@ A GitHub repository checkout or FTP deployment is **not** a complete backup.
 
 **Do not restore over production as a first test.**
 
-1. Create an isolated staging site and a separate empty MySQL database.
-2. Restore the application files, including server-only configuration, uploads and private evidence. Keep private evidence outside the staging document root.
-3. Import the SQL backup into the staging database.
-4. Configure staging to use only the staging database and staging storage paths. Do not reuse production credentials or point staging at production.
-5. Verify administrator login, public pages, database-backed admin pages, uploads, private evidence authorization/download, and a sample finance/community report.
-6. Check PHP error logs and confirm that no production data was changed.
-7. Only after a successful staging restore should an authorized site operator plan a production recovery window. Take a fresh pre-restore backup first.
+1. Provision an isolated staging site, a separate empty MySQL database, and staging-only storage paths. Do not expose the staging application publicly.
+2. **Before copying or importing any production-derived data**, restrict the staging application and its infrastructure to authorized recovery personnel. Enforce a VPN, IP allowlist, or strong authentication at the network/application boundary. Keep these controls enabled throughout restore, validation, and cleanup; a non-public URL is not an access control.
+3. Prepare the application files in the restricted staging environment. Keep private evidence outside the staging document root. If the backup contains the production server-only configuration, retain it only as protected source material and replace its database credentials, storage paths, session settings, and other environment-specific values with staging-only values before the staging application is started. Never let staging use production credentials.
+4. Verify that staging has no network route or credentials that permit connections to Production, and that its application configuration points only to the staging database and staging storage.
+5. Only after steps 1–4 pass, import the SQL backup into the separate staging database and restore the remaining files from the same backup reference.
+6. Verify administrator login, public routes, database-backed Admin pages, uploads, private-evidence authorization/download, and a representative finance/community report. Keep private evidence access restricted during testing.
+7. Check PHP and database logs for restore errors, confirm no Production data was accessed or changed, and clean up temporary copies and credentials securely while staging access restrictions remain enabled.
+8. Only after a successful isolated staging restore should an authorized site operator separately plan any Production recovery window. Take a fresh pre-restore backup first; this runbook does not authorize a Production restore.
 
 ## Recovery safety checks
 
