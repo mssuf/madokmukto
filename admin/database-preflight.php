@@ -384,7 +384,7 @@ try {
     $uniqueCandidateStatement->execute();
     $uniqueCandidateColumnCount = (int) $uniqueCandidateStatement->fetchColumn();
 
-    $uniqueCandidateExpectedStatement = $pdo->prepare("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'locality_import_candidates' AND index_name = 'uq_locality_import_candidate_key' AND non_unique = 0 AND ((seq_in_index = 1 AND column_name = 'batch_id') OR (seq_in_index = 2 AND column_name = 'source_record_key'))");
+    $uniqueCandidateExpectedStatement = $pdo->prepare("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'locality_import_candidates' AND index_name = 'uq_locality_import_candidate_key' AND non_unique = 0 AND sub_part IS NULL AND ((seq_in_index = 1 AND column_name = 'batch_id') OR (seq_in_index = 2 AND column_name = 'source_record_key'))");
     $uniqueCandidateExpectedStatement->execute();
     $uniqueCandidateExpectedColumnCount = (int) $uniqueCandidateExpectedStatement->fetchColumn();
 
