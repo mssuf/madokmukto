@@ -117,6 +117,7 @@ $office = (string) $settings['address_bn'];
 </div></div></section>
 <?php madokmukto_render_facebook_page_embed($bn); ?>
 </main>
+<!-- Public footer template: preserve the established Foundation footer layout. -->
 <footer class="site-footer"><div class="container footer-main"><div class="footer-about"><a class="footer-brand" href="#founder-home"><?= founder_e($siteName) ?></a><p><?= $bn ? 'অরাজনৈতিক, স্বেচ্ছাসেবী ও সামাজিক উন্নয়নমূলক সংগঠন।' : 'A non-political, voluntary and social development organization.' ?></p></div><div class="footer-nav"><strong><?= $bn ? 'দ্রুত লিংক' : 'Quick links' ?></strong><?php foreach ($footerMenu as $item): ?><a href="<?= founder_e((string)$item['href']) ?>"><?= founder_e((string)($bn ? $item['label_bn'] : $item['label_en'])) ?></a><?php endforeach; ?></div><div class="footer-contact"><strong><?= $bn ? 'যোগাযোগ' : 'Contact' ?></strong><span><?= founder_e($office) ?></span><a href="contact.php"><?= $bn ? 'যোগাযোগ ফর্ম' : 'Contact form' ?></a></div></div><div class="container footer-bottom"><p>© <?= date('Y') ?> <?= founder_e($siteName) ?>।</p><a href="#main-content"><?= $bn ? 'উপরে ফিরে যান ↑' : 'Back to top ↑' ?></a></div></footer>
 <script src="/assets/js/main.js"></script>
 <script src="/founder/assets/js/founder.js?v=20261218-1" defer></script>
