@@ -269,6 +269,43 @@ try {
         throw new RuntimeException('Public locality picker did not return the selected union ward list.');
     }
 
+    // Exercise bounded pagination against the synthetic/seeded locality rows.
+    $legacyPageOneResponse = $request('/locality-options.php?mode=roots&scope=legacy&page=1&per_page=1');
+    $legacyPageOne = json_decode($legacyPageOneResponse['body'], true);
+    if ($legacyPageOneResponse['status'] !== 200 || empty($legacyPageOne['ok'])
+        || (int) ($legacyPageOne['page'] ?? 0) !== 1 || (int) ($legacyPageOne['per_page'] ?? 0) !== 1
+        || empty($legacyPageOne['has_more']) || count($legacyPageOne['items'] ?? []) !== 1) {
+        throw new RuntimeException('Legacy locality roots did not return bounded page-one metadata.');
+    }
+    $legacyPageTwoResponse = $request('/locality-options.php?mode=roots&scope=legacy&page=2&per_page=1');
+    $legacyPageTwo = json_decode($legacyPageTwoResponse['body'], true);
+    if ($legacyPageTwoResponse['status'] !== 200 || empty($legacyPageTwo['ok'])
+        || (int) ($legacyPageTwo['page'] ?? 0) !== 2 || count($legacyPageTwo['items'] ?? []) !== 1
+        || (int) $legacyPageOne['items'][0]['id'] === (int) $legacyPageTwo['items'][0]['id']) {
+        throw new RuntimeException('Locality roots page two did not advance to a distinct record.');
+    }
+    $emptyRootsResponse = $request('/locality-options.php?mode=roots&q=' . rawurlencode('NoSuchLocalityMatch-9F3A') . '&per_page=1');
+    $emptyRoots = json_decode($emptyRootsResponse['body'], true);
+    if ($emptyRootsResponse['status'] !== 200 || empty($emptyRoots['ok'])
+        || !empty($emptyRoots['items']) || !empty($emptyRoots['has_more']) || $emptyRoots['next_page'] !== null) {
+        throw new RuntimeException('Empty locality search did not return a terminal empty page.');
+    }
+    $placesPageResponse = $request('/locality-options.php?mode=places&parent_id=' . $unionId . '&page=1&per_page=1');
+    $placesPage = json_decode($placesPageResponse['body'], true);
+    if ($placesPageResponse['status'] !== 200 || empty($placesPage['ok'])
+        || (int) ($placesPage['per_page'] ?? 0) !== 1 || count($placesPage['items'] ?? []) !== 1) {
+        throw new RuntimeException('Locality place descendants did not honor the requested page size.');
+    }
+    $cappedPageResponse = $request('/locality-options.php?mode=roots&scope=legacy&page=1&per_page=9999');
+    $cappedPage = json_decode($cappedPageResponse['body'], true);
+    if ($cappedPageResponse['status'] !== 200 || (int) ($cappedPage['per_page'] ?? 0) !== 500) {
+        throw new RuntimeException('Locality API did not enforce the maximum page size.');
+    }
+    $offsetLimitResponse = $request('/locality-options.php?mode=roots&scope=legacy&page=1002&per_page=500');
+    if ($offsetLimitResponse['status'] !== 400) {
+        throw new RuntimeException('Locality API did not reject offsets beyond its bounded window.');
+    }
+
 
     $editorPage = $request('/admin/community-data.php', $editor);
     $token = $csrf($editorPage['body']);
