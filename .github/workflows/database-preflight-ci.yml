@@ -20,6 +20,7 @@ on:
       - 'tests/locality-import-preview-contract.php'
       - 'includes/admin_layout.php'
       - 'tests/database-preflight-contract.sh'
+      - 'tests/database-update-status-contract.sh'
       - 'tests/visitor-analytics-contract.sh'
       - 'tests/admin-layout-contract.sh'
       - '.github/workflows/database-preflight-ci.yml'
@@ -55,6 +56,9 @@ jobs:
           php -l scripts/locality-import-preview.php
           php -l tests/bbs-geocode-contract.php
           php -l tests/locality-import-preview-contract.php
+
+      - name: Check database update status rendering contract
+        run: bash tests/database-update-status-contract.sh
 
       - name: Check read-only database preflight contract
         run: bash tests/database-preflight-contract.sh
