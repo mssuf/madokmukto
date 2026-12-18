@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+workflow=".github/workflows/hostnin-auto-pull.yml"
+homepage="index.php"
+founder="founder/founder.php"
+facebook="includes/facebook-page-embed.php"
+htaccess=".htaccess"
+
+for file in "$workflow" "$homepage" "$founder" "$facebook" "$htaccess"; do
+  if [[ ! -f "$file" ]]; then
+    echo "FAIL: required deployment smoke contract file is missing: $file" >&2
+    exit 1
+  fi
+done
+
+grep -Fq "DirectoryIndex index.php" "$htaccess"
+grep -Fq '<footer class="site-footer">' "$homepage"
+grep -Fq '<footer class="site-footer">' "$founder"
+grep -Fq "madokmukto_render_facebook_page_embed" "$homepage"
+grep -Fq "madokmukto_render_facebook_page_embed" "$founder"
+grep -Fq '<section class="mf-facebook-section"' "$facebook"
+grep -Fq 'target="_blank" rel="noopener noreferrer"' "$facebook"
+
+# The live smoke test must check the current iframe-free link, not the retired Page Plugin URL.
+grep -Fq "'mf-facebook-page-info'" "$workflow"
+grep -Fq "'href=\"https://www.facebook.com/masufoundation\"'" "$workflow"
+grep -Fq "if grep -Fq 'plugins/page.php' /tmp/homepage-response.html" "$workflow"
+grep -Fq "if grep -Fq 'plugins/page.php' /tmp/founder-response.html" "$workflow"
+
+# The deploy gate must read back the entrypoint files from the FTP account before live HTTP checks.
+grep -Fq 'Verify uploaded entrypoint files by FTPS read-back' "$workflow"
+grep -Fq 'ftp.retrbinary("RETR " + path, received.write)' "$workflow"
+grep -Fq 'FTPS read-back verified: ' "$workflow"
+
+echo "PASS: production footer, iframe-free Facebook link and FTP read-back smoke contracts."
