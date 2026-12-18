@@ -390,9 +390,17 @@ try {
 
     $candidateUniqueKeyReady = $uniqueCandidateColumnCount === 2 && $uniqueCandidateExpectedColumnCount === 2;
 
-    $candidateForeignKeyStatement = $pdo->prepare("SELECT COUNT(*) FROM information_schema.key_column_usage WHERE table_schema = DATABASE() AND table_name = 'locality_import_candidates' AND constraint_name = 'fk_locality_import_candidate_batch' AND column_name = 'batch_id' AND referenced_table_name = 'locality_import_batches' AND referenced_column_name = 'id'");
-    $candidateForeignKeyStatement->execute();
-    $candidateForeignKeyReady = (int) $candidateForeignKeyStatement->fetchColumn() > 0;
+    // Require the complete FK to target the staging batch table in this database,
+    // with exactly one ordered column matching (batch_id) -> (id).
+    $candidateForeignKeyColumnCountStatement = $pdo->prepare("SELECT COUNT(*) FROM information_schema.key_column_usage WHERE table_schema = DATABASE() AND table_name = 'locality_import_candidates' AND constraint_name = 'fk_locality_import_candidate_batch'");
+    $candidateForeignKeyColumnCountStatement->execute();
+    $candidateForeignKeyColumnCount = (int) $candidateForeignKeyColumnCountStatement->fetchColumn();
+
+    $candidateForeignKeyExpectedStatement = $pdo->prepare("SELECT COUNT(*) FROM information_schema.key_column_usage WHERE table_schema = DATABASE() AND table_name = 'locality_import_candidates' AND constraint_name = 'fk_locality_import_candidate_batch' AND referenced_table_schema = DATABASE() AND referenced_table_name = 'locality_import_batches' AND column_name = 'batch_id' AND referenced_column_name = 'id' AND ordinal_position = 1");
+    $candidateForeignKeyExpectedStatement->execute();
+    $candidateForeignKeyExpectedCount = (int) $candidateForeignKeyExpectedStatement->fetchColumn();
+
+    $candidateForeignKeyReady = $candidateForeignKeyColumnCount === 1 && $candidateForeignKeyExpectedCount === 1;
 
     $missingBatchColumns = array_values(array_diff($requiredBatchColumns, $batchColumns));
     $missingCandidateColumns = array_values(array_diff($requiredCandidateColumns, $candidateColumns));
