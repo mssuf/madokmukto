@@ -168,7 +168,8 @@ jobs:
             --output /tmp/homepage-response.html \
             --dump-header /tmp/homepage-headers.txt \
             --write-out '%{http_code}' \
-            https://madokmuktofoundation.com/)"; then
+            --header 'Cache-Control: no-cache, no-store' \
+            "https://madokmuktofoundation.com/?__deploy_verify=${GITHUB_SHA}")"; then
             echo "Homepage HTTP status: ${homepage_status}"
           else
             curl_exit=$?
@@ -202,7 +203,8 @@ jobs:
 
           founder_status="$(curl --fail --silent --show-error --location --max-time 30 --retry 5 --retry-all-errors --retry-delay 3 --retry-max-time 45 \
             --output /tmp/founder-response.html --write-out '%{http_code}' \
-            https://madokmuktofoundation.com/founder/founder.php)"
+            --header 'Cache-Control: no-cache, no-store' \
+            "https://madokmuktofoundation.com/founder/founder.php?__deploy_verify=${GITHUB_SHA}")"
           echo "Founder profile HTTP status: ${founder_status}"
           if [[ "${founder_status}" != "200" ]]; then
             echo "::error::Founder profile did not return HTTP 200."
