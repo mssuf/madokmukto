@@ -149,3 +149,11 @@ Historical code presence does not prove the corresponding Production database mi
 - The homepage, /founder/founder.php and /admin/founder-sources.php remain inaccessible through the web verifier; this does not prove an origin outage.
 - PHP 7.0 lint, Founder contract, isolated Migration 034 MySQL tests and authenticated Founder HTTP lifecycle have not completed successfully. No backup archive/isolated restore evidence is available because Termalin access remains unavailable after the linked trial ended.
 - Production Migration 034 remains unapplied; no Production changes were made. Automatic public publication remains disabled.
+
+## 2026-12-19 — GitHub-centric verification and PR corrections
+
+- Verified main HEAD 52ba1a38e61cf1c557bd8306fdca14e74f315044; main PHP syntax, HostNin deployment and production availability/security smoke runs [50338393281](https://github.com/mssuf/madokmukto/actions/runs/50338393281), [50338393832](https://github.com/mssuf/madokmukto/actions/runs/50338393832) and [50338614381](https://github.com/mssuf/madokmukto/actions/runs/50338614381) succeeded.
+- Consolidated the Migration 030 schema preflight and exact candidate unique-index correction in Draft PR #108 targeting main. Added a contract assertion for the exact two-column predicate in commit 99bd0b82d8bfd58aaf269c52d698d30f1b740896; exact-HEAD PHP and preflight CI runs were triggered. No merge or Production migration.
+- Corrected PR #109 Scorecard workflow in commit 9c24cf9b119542c5285ca5f2296cc72976fd6c3d: removed unsupported top-level cache-mode and added least-privilege contents: read for checkout. Its full 28-job PR CI run [50394990169](https://github.com/mssuf/madokmukto/actions/runs/50394990169) passed. Scorecard itself has not yet executed on main.
+- Re-ran SEO audit attempt 2 after attempt 1 failed on homepage HTTP 403; final attempt-2 result remains to be reconciled separately.
+- No Production database migration, import, PR merge or new Production deployment was performed from the development branches in this session.
