@@ -239,3 +239,7 @@ Baseline: `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
 ### Session evidence boundary
 - [ ] Keep GitHub CI, HostNin deployment, remote read-back, HTTP smoke, Production database state and backup/restore evidence as separate statuses.
 - [ ] Update this file again when the pending PR #108 and SEO rerun results are final.
+
+### SEO verification addendum — 2026-12-19
+- [x] Rerun and inspect SEO audit attempt 2: run [50338614510](https://github.com/mssuf/madokmukto/actions/runs/50338614510) passed homepage, robots, sitemap and all 9 canonical/HTTP checks.
+- [ ] Monitor subsequent scheduled/deployment-triggered SEO runs for recurrence of the one-off HTTP 403; do not weaken the expected status or infer a WAF cause without evidence.
