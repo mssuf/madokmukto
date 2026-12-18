@@ -67,6 +67,12 @@ grep -Fq "Migration 029 locality type metadata query did not return a statement.
 grep -Fq "Migration 029 source-record index metadata query did not return a statement." "$page"
 grep -Fq "locality_import_batches" "$page"
 grep -Fq "locality_import_candidates" "$page"
+grep -Fq "Migration 030 staging schema" "$page"
+grep -Fq "requiredBatchColumns" "$page"
+grep -Fq "requiredCandidateColumns" "$page"
+grep -Fq "missingBatchColumns" "$page"
+grep -Fq "missingCandidateColumns" "$page"
+
 grep -Fq "Migration 031 BBS/BGISP geocode schema" "$page"
 grep -Fq "Migration 032 visitor source attribution schema" "$page"
 grep -Fq "Migration 032 tracking record" "$page"
