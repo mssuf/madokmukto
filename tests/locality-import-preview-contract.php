@@ -50,7 +50,7 @@ $checks = [
     [$publicSections, 'locality-options.php?mode=children', 'public locality picker loads each administrative child level'],
     [$publicSections, 'locality-options.php?mode=places', 'public locality picker loads selected area descendants'],
     [$publicApi, 'LIMIT " . ($perPage + 1) . " OFFSET " . $offset', 'public locality endpoint uses bounded descendant pages'],
-    [$publicApi, 'min(500', 'public locality endpoint caps the maximum page size'],
+    [$publicApi, 'min(1000', 'public locality endpoint caps the maximum page size'],
     [$publicApi, 'function locality_page_payload', 'public locality endpoint returns pagination metadata'],
     [$publicApi, 'LIMIT 20', 'public division response is bounded'],
     [$publicApi, "'metropolitan_thana'", 'public selector accepts metropolitan thana as an administrative root'],
