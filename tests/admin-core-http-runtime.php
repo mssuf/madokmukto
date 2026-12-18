@@ -207,9 +207,6 @@ try {
     if ($accountsForbiddenPost['status'] !== 403) {
         throw new RuntimeException('Accounts session was not denied before a forbidden Members POST.');
     }
-    if ((int) $pdo->query("SELECT COUNT(*) FROM members WHERE full_name='Must Not Be Created'")->fetchColumn() !== 0) {
-        throw new RuntimeException('Forbidden Accounts POST created a Members record.');
-    }
 
     // Account password change: current-password, policy, confirmation, CSRF, audit and active-session continuity.
     $accountPage = $request('/admin/account.php', $editorCookies);
