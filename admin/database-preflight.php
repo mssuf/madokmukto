@@ -344,12 +344,23 @@ try {
     $candidateEngineStatement->execute(['name' => 'locality_import_candidates']);
     $candidateEngine = (string) $candidateEngineStatement->fetchColumn();
 
+    // Migration 030 defines each PRIMARY KEY as the single id column.
+    // Require the exact width so a drifted composite key cannot pass preflight.
+    $batchPrimaryColumnCountStatement = $pdo->prepare("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'locality_import_batches' AND index_name = 'PRIMARY'");
+    $batchPrimaryColumnCountStatement->execute();
+    $batchPrimaryColumnCount = (int) $batchPrimaryColumnCountStatement->fetchColumn();
     $batchPrimaryIdStatement = $pdo->prepare("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'locality_import_batches' AND index_name = 'PRIMARY' AND column_name = 'id' AND seq_in_index = 1");
     $batchPrimaryIdStatement->execute();
-    $batchPrimaryIdReady = (int) $batchPrimaryIdStatement->fetchColumn() > 0;
+    $batchPrimaryIdCount = (int) $batchPrimaryIdStatement->fetchColumn();
+    $batchPrimaryIdReady = $batchPrimaryColumnCount === 1 && $batchPrimaryIdCount === 1;
+
+    $candidatePrimaryColumnCountStatement = $pdo->prepare("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'locality_import_candidates' AND index_name = 'PRIMARY'");
+    $candidatePrimaryColumnCountStatement->execute();
+    $candidatePrimaryColumnCount = (int) $candidatePrimaryColumnCountStatement->fetchColumn();
     $candidatePrimaryIdStatement = $pdo->prepare("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'locality_import_candidates' AND index_name = 'PRIMARY' AND column_name = 'id' AND seq_in_index = 1");
     $candidatePrimaryIdStatement->execute();
-    $candidatePrimaryIdReady = (int) $candidatePrimaryIdStatement->fetchColumn() > 0;
+    $candidatePrimaryIdCount = (int) $candidatePrimaryIdStatement->fetchColumn();
+    $candidatePrimaryIdReady = $candidatePrimaryColumnCount === 1 && $candidatePrimaryIdCount === 1;
 
     $batchRequiredIndexes = ['idx_locality_import_status_created', 'idx_locality_import_source_version', 'idx_locality_import_hash'];
     $batchMissingIndexes = [];
@@ -397,8 +408,8 @@ try {
     if ($missingCandidateColumns) $locality030Details[] = 'candidate columns missing: ' . implode(', ', $missingCandidateColumns);
     if ($batchExists && $batchEngine !== 'InnoDB') $locality030Details[] = 'locality_import_batches must use InnoDB';
     if ($candidateExists && $candidateEngine !== 'InnoDB') $locality030Details[] = 'locality_import_candidates must use InnoDB';
-    if ($batchExists && !$batchPrimaryIdReady) $locality030Details[] = 'locality_import_batches PRIMARY KEY(id) missing';
-    if ($candidateExists && !$candidatePrimaryIdReady) $locality030Details[] = 'locality_import_candidates PRIMARY KEY(id) missing';
+    if ($batchExists && !$batchPrimaryIdReady) $locality030Details[] = 'locality_import_batches PRIMARY KEY(id) missing or has extra columns';
+    if ($candidateExists && !$candidatePrimaryIdReady) $locality030Details[] = 'locality_import_candidates PRIMARY KEY(id) missing or has extra columns';
     if ($batchMissingIndexes) $locality030Details[] = 'batch indexes missing: ' . implode(', ', $batchMissingIndexes);
     if ($candidateMissingIndexes) $locality030Details[] = 'candidate indexes missing: ' . implode(', ', $candidateMissingIndexes);
     if ($candidateExists && !$candidateUniqueKeyReady) $locality030Details[] = 'candidate batch/source-record unique key missing or incorrect';
