@@ -3,6 +3,7 @@ set -euo pipefail
 page="admin/database-preflight.php"
 test -s "$page"
 grep -Fq "admin_require_permission(\$user, 'database.manage')" "$page"
+! grep -Eq 'function db_preflight_add\(.*\):[[:space:]]*void' "$page"
 grep -Fq "PDO::ATTR_DRIVER_NAME" "$page"
 grep -Fq "information_schema.tables" "$page"
 grep -Fq "initial application schema metadata query" "$page"
