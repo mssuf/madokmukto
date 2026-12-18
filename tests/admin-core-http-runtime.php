@@ -180,6 +180,34 @@ try {
         throw new RuntimeException('Accounts Dashboard did not render its finance-only role boundary.');
     }
 
+    // Enforce server-side route authorization, not only role-aware navigation.
+    // Editors may manage content but must not reach Super Admin account controls.
+    $editorAdminUsers = $request('/admin/users.php', $editorCookies);
+    if ($editorAdminUsers['status'] !== 403 || strpos($editorAdminUsers['body'], 'অনুমতি নেই') === false) {
+        throw new RuntimeException('Editor session reached the Admin User Management route.');
+    }
+    $editorDatabaseUpdate = $request('/admin/database-update.php', $editorCookies);
+    if ($editorDatabaseUpdate['status'] !== 403 || strpos($editorDatabaseUpdate['body'], 'অনুমতি নেই') === false) {
+        throw new RuntimeException('Editor session reached the database migration route.');
+    }
+
+    // Accounts staff have finance access, but no content-management or user-admin access.
+    $accountsMembers = $request('/admin/members.php', $accountsLogin['cookies']);
+    if ($accountsMembers['status'] !== 403 || strpos($accountsMembers['body'], 'অনুমতি নেই') === false) {
+        throw new RuntimeException('Accounts session reached the Members management route.');
+    }
+    $accountsAdminUsers = $request('/admin/users.php', $accountsLogin['cookies']);
+    if ($accountsAdminUsers['status'] !== 403 || strpos($accountsAdminUsers['body'], 'অনুমতি নেই') === false) {
+        throw new RuntimeException('Accounts session reached the Admin User Management route.');
+    }
+    // Authorization must reject before any POST mutation/CSRF processing.
+    $accountsForbiddenPost = $request('/admin/members.php', $accountsLogin['cookies'], [
+        'action' => 'create', 'full_name' => 'Must Not Be Created',
+    ]);
+    if ($accountsForbiddenPost['status'] !== 403) {
+        throw new RuntimeException('Accounts session was not denied before a forbidden Members POST.');
+    }
+
     // Account password change: current-password, policy, confirmation, CSRF, audit and active-session continuity.
     $accountPage = $request('/admin/account.php', $editorCookies);
     if ($accountPage['status'] !== 200 || strpos($accountPage['body'], 'পাসওয়ার্ড পরিবর্তন') === false) {
