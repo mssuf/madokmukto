@@ -341,14 +341,16 @@ jobs:
               'html_close' => strpos($html, '</html>') !== false
           ), JSON_UNESCAPED_SLASHES);
           ?>'''
+          probe_token = secrets.token_urlsafe(32)
+          source = source.replace('__MF_PROBE_TOKEN__', probe_token)
           ftp = ftplib.FTP_TLS(timeout=30)
-          uploaded = False
+          ftp_authenticated = False
           try:
               ftp.connect(os.environ['FTP_SERVER'], 21)
               ftp.login(os.environ['FTP_USERNAME'], os.environ['FTP_PASSWORD'])
               ftp.prot_p()
+              ftp_authenticated = True
               ftp.storbinary('STOR ' + filename, io.BytesIO(source.encode('utf-8')))
-              uploaded = True
               for attempt in (1, 2):
                   url = 'https://madokmuktofoundation.com/' + filename + '?probe=' + sha + '-' + str(attempt)
                   request = urllib.request.Request(url, headers={
