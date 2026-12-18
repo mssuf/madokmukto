@@ -117,6 +117,7 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
  <link rel="stylesheet" href="assets/css/style.css?v=20261214-brand2">
  <link rel="stylesheet" href="assets/css/ui-modernization.css?v=20261214-homepage-v1">
 <link rel="stylesheet" href="assets/css/layout-fix.css?v=20261213-sticky1">
+ <link rel="stylesheet" href="assets/css/mobile-homepage-refinement.css?v=20261218-mobile1">
 <script type="application/ld+json"><?= json_encode(['@context' => 'https://schema.org', '@type' => 'NGO', 'name' => $siteSettings['site_name_en'], 'alternateName' => $siteSettings['site_name_bn'], 'url' => 'https://madokmuktofoundation.com/', 'foundingDate' => $siteSettings['established_year'], 'email' => $siteSettings['contact_email'], 'telephone' => $siteSettings['contact_phone'], 'address' => ['@type' => 'PostalAddress', 'streetAddress' => 'Bhutiyarkona Bazar, Mawha Union', 'addressLocality' => 'Gauripur', 'addressRegion' => 'Mymensingh', 'addressCountry' => 'BD']], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?></script>
 </head>
 <body class="<?= $homepagePreviewMode ? 'homepage-preview-mode' : '' ?>">
