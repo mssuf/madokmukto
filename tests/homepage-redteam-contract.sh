@@ -9,6 +9,6 @@ grep -Fq 'Skip to content' index.php
 grep -Fq 'aria-expanded="false"' index.php
 grep -Fq "Cache-Control: no-store, no-cache, must-revalidate, max-age=0" index.php
 grep -Fq "Pragma: no-cache" index.php
-grep -Fq '<FilesMatch "(?i)\\.(md|yml|yaml)$">' .htaccess
-grep -Fq '<FilesMatch "^(CODEOWNERS|htaccess-fixed\\.txt)$">' .htaccess
+grep -Fq '<FilesMatch "(?i)[.](md|yml|yaml)$">' .htaccess
+grep -Fq '<FilesMatch "^(CODEOWNERS|htaccess-fixed[.]txt)$">' .htaccess
 echo "PASS: homepage participation CTAs, decorative semantics and accessibility contracts"
