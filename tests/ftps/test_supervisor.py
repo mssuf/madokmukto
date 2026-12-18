@@ -25,6 +25,22 @@ class SupervisorTests(unittest.TestCase):
     def test_certificate_failure_is_not_retryable(self):
         self.assertEqual(SUPERVISOR.classify_error(SUPERVISOR.ssl.SSLError("bad cert")), "PERMANENT")
 
+    def test_certificate_diagnostics_are_safe_and_actionable(self):
+        error = SUPERVISOR.ssl.SSLCertVerificationError(
+            "certificate verification failed"
+        )
+        # CPython exposes these as attributes on errors raised by the TLS stack;
+        # populate them explicitly in this synthetic unit-test fixture.
+        error.verify_code = 20
+        error.verify_message = "unable to get local issuer certificate"
+        details = SUPERVISOR.tls_error_details(error)
+        self.assertEqual(details["tls_verify_code"], 20)
+        self.assertEqual(
+            details["tls_verify_message"],
+            "unable to get local issuer certificate",
+        )
+        self.assertNotIn("password", str(details).lower())
+
     def test_authentication_failure_is_not_retryable(self):
         self.assertEqual(SUPERVISOR.classify_error(SUPERVISOR.ftplib.error_perm("530 denied")), "PERMANENT")
 

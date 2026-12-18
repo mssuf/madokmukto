@@ -24,6 +24,15 @@ FTP_SERVER=... FTP_USERNAME=... FTP_PASSWORD=... \
 The deployment workflow supplies credentials through GitHub Secrets. Never
 place credentials in command-line arguments or logs.
 
+## Certificate failure diagnosis
+
+When the FTPS peer certificate cannot be verified, the supervisor fails closed
+and records the certificate verification code and bounded verification reason
+(for example, an untrusted issuer or hostname mismatch). These fields contain
+no credentials. Use the reason to correct the configured FTP hostname or ask
+the hosting provider to repair the certificate chain; never disable hostname
+or certificate verification.
+
 ## Recovery policy
 
 - Up to four attempts with exponential backoff and jitter for classified

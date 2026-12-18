@@ -81,6 +81,19 @@ def backoff_delay(attempt, rng=random.uniform):
     return ceiling + rng(0.0, min(1.0, ceiling * 0.2))
 
 
+def tls_error_details(error):
+    """Return bounded, non-secret certificate diagnostics for CI logs."""
+    if not isinstance(error, ssl.SSLCertVerificationError):
+        return {}
+    message = str(getattr(error, "verify_message", "") or "")
+    message = " ".join(message.split())[:240]
+    details = {"tls_verify_message": message or "certificate verification failed"}
+    code = getattr(error, "verify_code", None)
+    if isinstance(code, int):
+        details["tls_verify_code"] = code
+    return details
+
+
 def emit(event, **fields):
     record = {"component": "ftps-connection-supervisor",
               "event": event, "timestamp": int(time.time())}
@@ -133,7 +146,8 @@ def run_with_recovery(operation, breaker=None, sleep=time.sleep):
             classification = classify_error(error)
             breaker.failure()
             emit("operation_failed", attempt=attempt, classification=classification,
-                 error_type=type(error).__name__, circuit=breaker.state)
+                 error_type=type(error).__name__, circuit=breaker.state,
+                 **tls_error_details(error))
             if classification != "TRANSIENT" or attempt >= MAX_ATTEMPTS:
                 raise
             if breaker.state == "OPEN":
