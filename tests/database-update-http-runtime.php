@@ -180,6 +180,22 @@ try {
         throw new RuntimeException('Protected locality migrations were not blocked before the first database write.');
     }
 
+    // Founder Migration 034 is independent of locality and must be runnable while that gate stays closed.
+    $founderMigration = $request('/admin/database-update.php', $super, [
+        'csrf' => $csrf($page['body']),
+        'migration_action' => 'founder_034',
+    ]);
+    if ($founderMigration['status'] !== 302
+        || strpos(implode("\\n", $founderMigration['headers']), 'Location: database-update.php?saved=1') === false
+        || (int) $pdo->query("SELECT COUNT(*) FROM schema_migrations WHERE version='034'")->fetchColumn() !== 1
+        || (int) $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('founder_sources','founder_source_items')")->fetchColumn() !== 2
+        || (int) $pdo->query("SELECT COUNT(DISTINCT index_name) FROM information_schema.statistics WHERE table_schema=DATABASE() AND ((table_name='founder_sources' AND index_name='uq_founder_sources_url') OR (table_name='founder_source_items' AND index_name IN ('uq_founder_item_canonical_url','uq_founder_item_normalized_hash')))")->fetchColumn() !== 3) {
+        throw new RuntimeException('Dedicated Founder Migration 034 failed while locality migration approval remained disabled.');
+    }
+    if ((int) $pdo->query("SELECT COUNT(*) FROM schema_migrations WHERE version IN ('029','030','031')")->fetchColumn() !== 0) {
+        throw new RuntimeException('Dedicated Founder Migration 034 unexpectedly applied protected locality migrations.');
+    }
+
     // Explicit opt-in exists only in this disposable CI config, never in the deployed private config.
     $config['allow_high_risk_locality_migrations'] = true;
     file_put_contents($configPath, "<?php\nreturn " . var_export($config, true) . ";\n");
@@ -191,7 +207,7 @@ try {
         throw new RuntimeException('Super Admin could not apply the allowlisted database migrations: HTTP ' . $applied['status'] . '; ' . substr(strip_tags($applied['body']), 0, 800));
     }
     $versions = $pdo->query('SELECT version,migration_name FROM schema_migrations ORDER BY version')->fetchAll();
-    if (count($versions) !== 32 || $versions[0]['version'] !== '002' || $versions[count($versions)-1]['version'] !== '033') {
+    if (count($versions) !== 33 || $versions[0]['version'] !== '002' || $versions[count($versions)-1]['version'] !== '034') {
         throw new RuntimeException('Database Update did not track all 32 migration versions.');
     }
     $required = [
@@ -204,7 +220,7 @@ try {
         'admin_notifications','visitor_events','visitor_sessions','site_menu_items',
         'homepage_revisions','homepage_publication','homepage_publication_history',
         'media_gallery_usage','media_gallery_trash','backup_operations','backup_restore_tests',
-        'locality_import_batches','locality_import_candidates','visitor_event_locations',
+        'locality_import_batches','locality_import_candidates','visitor_event_locations','founder_sources','founder_source_items',
     ];
     foreach ($required as $table) {
         $exists = $pdo->prepare("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?");
@@ -349,13 +365,13 @@ try {
     $replayToken = $csrf($statusPage['body']);
     $replayed = $request('/admin/database-update.php', $super, ['csrf' => $replayToken]);
     if ($replayed['status'] !== 302 || strpos(implode("\n", $replayed['headers']), 'Location: database-update.php?saved=1') === false
-        || (int) $pdo->query('SELECT COUNT(*) FROM schema_migrations')->fetchColumn() !== 32
+        || (int) $pdo->query('SELECT COUNT(*) FROM schema_migrations')->fetchColumn() !== 33
         || (int) $pdo->query("SELECT COUNT(*) FROM pages WHERE slug='ci-preserve-page'")->fetchColumn() !== 1) {
         throw new RuntimeException('Database Update migration replay was not idempotent.');
     }
 
     echo "PASS: Database Update authenticated HTTP/MySQL runtime acceptance\n";
-    echo "PASS: Super Admin boundary, initial-schema guard, CSRF, 32 allowlisted migrations, locality import preview tables, locality seed counts, content preservation, audit chain and idempotent replay\n";
+    echo "PASS: Super Admin boundary, initial-schema guard, CSRF, 33 allowlisted migrations, locality import preview tables, locality seed counts, content preservation, audit chain and idempotent replay\n";
 } finally {
     if (is_resource($server)) { proc_terminate($server); proc_close($server); }
     if (is_file($configPath)) unlink($configPath);

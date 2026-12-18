@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+page="admin/database-update.php"
+test -s "$page"
+grep -Fq "admin_require_permission(\$user, 'database.manage')" "$page"
+grep -Fq "function db_update_status_table_exists" "$page"
+grep -Fq "catch (Throwable \$exception)" "$page"
+grep -Fq "'status_checked' => !\$lookupFailed" "$page"
+grep -Fq "'status_checked' => !\$statusReadFailed" "$page"
+grep -Fq "Migration সারসংক্ষেপ:" "$page"
+grep -Fq "যাচাই হয়নি" "$page"
+grep -Fq "Founder Knowledge Hub Migration 034 চালান" "$page"
+grep -Fq "migration_action" "$page"
+grep -Fq "admin_verify_csrf()" "$page"
+grep -Fq "db_update_locality_migrations_pending" "$page"
+grep -Fq "allow_high_risk_locality_migrations" "$page"
+echo "PASS: Super Admin database update page renders partial migration status safely and retains isolated Migration 034 action"
