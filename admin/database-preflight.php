@@ -31,6 +31,14 @@ function db_preflight_add(array &$checks, string $label, bool $ready, string $de
     $checks[] = ['label' => $label, 'ready' => $ready, 'detail' => $detail];
 }
 
+function db_preflight_normalize_column_type(string $columnType): string
+{
+    $type = strtolower(trim($columnType));
+    // MariaDB and older MySQL releases may expose integer display widths.
+    $normalized = preg_replace('/^(tinyint|smallint|mediumint|int|integer|bigint)\\([0-9]+\\)( unsigned)?$/', '$1$2', $type);
+    return is_string($normalized) ? $normalized : $type;
+}
+
 function db_preflight_column_definitions(PDO $pdo, string $table): array
 {
     $stmt = $pdo->prepare('SELECT COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, EXTRA FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = :name');
@@ -38,7 +46,7 @@ function db_preflight_column_definitions(PDO $pdo, string $table): array
     $definitions = [];
     foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $column) {
         $definitions[(string) $column['COLUMN_NAME']] = [
-            'type' => strtolower((string) $column['COLUMN_TYPE']),
+            'type' => db_preflight_normalize_column_type((string) $column['COLUMN_TYPE']),
             'nullable' => (string) $column['IS_NULLABLE'] === 'YES',
             'auto_increment' => stripos((string) $column['EXTRA'], 'auto_increment') !== false,
         ];
