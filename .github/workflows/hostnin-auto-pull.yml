@@ -141,8 +141,8 @@ jobs:
           protocol: ftps
           port: 21
           # Deploy directly to the confirmed live domain document root.
-          # The FTP login starts in the sibling account directory; publish to the confirmed live document root.
-          server-dir: ../madokmukto/
+          # The FTP account must be rooted at the confirmed live document root; do not traverse outside its home.
+          server-dir: ./
           local-dir: ./
           dangerous-clean-slate: false
           exclude: |
