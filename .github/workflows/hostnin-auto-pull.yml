@@ -208,6 +208,60 @@ jobs:
                   pass
           PY
 
+      # Prove the FTP account root is also served by the live virtual host.
+      # The uniquely named probe is removed immediately after the HTTP request.
+      - name: Verify FTP root maps to the live PHP document root
+        shell: bash
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import ftplib
+          import io
+          import os
+          import ssl
+          import urllib.request
+
+          ftp = ftplib.FTP_TLS(timeout=30)
+          uploaded = False
+          filename = '__mf_deploy_probe_' + os.environ['GITHUB_SHA'] + '.php'
+          marker = 'MADOKMUKTO_DEPLOY_ROOT_' + os.environ['GITHUB_SHA']
+          source = ("<?php header('Content-Type: text/plain; charset=utf-8'); "
+                    "header('Cache-Control: no-store, no-cache, must-revalidate'); "
+                    "echo '" + marker + "'; ?>").encode('ascii')
+          try:
+              ftp.connect(os.environ['FTP_SERVER'], 21)
+              ftp.login(os.environ['FTP_USERNAME'], os.environ['FTP_PASSWORD'])
+              ftp.prot_p()
+              ftp.storbinary('STOR ' + filename, io.BytesIO(source))
+              uploaded = True
+              url = 'https://madokmuktofoundation.com/' + filename + '?v=' + os.environ['GITHUB_SHA']
+              request = urllib.request.Request(url, headers={'Cache-Control': 'no-cache, no-store'})
+              with urllib.request.urlopen(request, timeout=30, context=ssl.create_default_context()) as response:
+                  body = response.read(4096).decode('utf-8', 'replace')
+                  if response.status != 200 or marker not in body:
+                      raise RuntimeError('live PHP probe did not return its unique marker')
+              print('PASS: FTP account root maps to the live PHP document root.')
+          except Exception as error:
+              print('::error::FTP-to-live-root probe failed (' + type(error).__name__ + ').')
+              raise
+          finally:
+              if uploaded:
+                  try:
+                      ftp.delete(filename)
+                      print('Temporary deployment probe removed.')
+                  except Exception:
+                      print('::warning::Temporary deployment probe cleanup could not be confirmed.')
+              try:
+                  ftp.close()
+              except Exception:
+                  pass
+          PY
+
       # Uploads stay excluded; the root .htaccess now blocks script execution there.
 
       - name: Verify public website and admin login page
