@@ -344,7 +344,7 @@ jobs:
                           '--retry', '2', '--retry-all-errors', '--retry-delay', '2',
                           '--header', 'Cache-Control: no-cache, no-store',
                           '--output', body_path, '--dump-header', headers_path,
-                          '--write-out', '%{http_code}\\n%{url_effective}', base + route,
+                          '--write-out', '%{http_code}\n%{url_effective}', base + route,
                       ]
                       result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
                       output = result.stdout.splitlines()
