@@ -316,7 +316,12 @@ jobs:
           } catch (Throwable $error) {
               while (ob_get_level() > $level) { ob_end_clean(); }
               http_response_code(500);
-              echo json_encode(array('ok' => false, 'error_type' => get_class($error)));
+              echo json_encode(array(
+        'ok' => false,
+        'error_type' => get_class($error),
+        'error_file' => basename($error->getFile()),
+        'error_line' => $error->getLine()
+    ));
               exit;
           }
           $real = realpath($indexPath);
