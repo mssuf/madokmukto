@@ -32,5 +32,8 @@ grep -Fq "if grep -Fq 'plugins/page.php' /tmp/founder-response.html" "$workflow"
 grep -Fq 'Verify uploaded entrypoint files by FTPS read-back' "$workflow"
 grep -Fq 'ftp.retrbinary("RETR " + path, received.write)' "$workflow"
 grep -Fq 'FTPS read-back verified: ' "$workflow"
+# Invalidate stale PHP bytecode for the deployed entrypoint before live smoke checks.
+grep -Fq "opcache_invalidate(__DIR__ . '/index.php', true)" "$workflow"
+grep -Fq "clearstatcache(true, __DIR__ . '/index.php')" "$workflow"
 
 echo "PASS: production footer, iframe-free Facebook link and FTP read-back smoke contracts."
