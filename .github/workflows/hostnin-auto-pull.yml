@@ -376,6 +376,14 @@ jobs:
                               error_type = error_payload.get('error_type')
                               if isinstance(error_type, str) and error_type.replace('_', '').isalnum() and len(error_type) <= 80:
                                   safe_error['php_error_type'] = error_type
+                              error_file = error_payload.get('error_file')
+                              if isinstance(error_file, str):
+                                  safe_file = error_file.rsplit('/', 1)[-1].rsplit('\\\\', 1)[-1]
+                                  if safe_file and len(safe_file) <= 120 and safe_file.replace('_', '').replace('-', '').replace('.', '').isalnum():
+                                      safe_error['php_error_file'] = safe_file
+                              error_line = error_payload.get('error_line')
+                              if isinstance(error_line, int) and not isinstance(error_line, bool) and 0 < error_line <= 10000000:
+                                  safe_error['php_error_line'] = error_line
                               safe_error['probe_ok'] = error_payload.get('ok') is False
                       except (ValueError, UnicodeDecodeError):
                           safe_error['response'] = 'non_json'
