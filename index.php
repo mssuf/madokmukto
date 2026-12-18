@@ -219,6 +219,7 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
 <?php endif; ?>
 <?php madokmukto_render_facebook_page_embed($lang === 'bn'); ?>
 </main>
+<!-- Public footer template: preserve the established Foundation footer layout. -->
 <footer class="site-footer"><div class="container footer-main">
 <div class="footer-about"><a class="footer-brand" href="<?= e(madokmukto_homepage_section_href('hero', '/')) ?>"><?= e($siteSettings['site_name_bn']) ?></a><p><?= e($lang === 'bn' ? 'অরাজনৈতিক, স্বেচ্ছাসেবী ও সামাজিক উন্নয়নমূলক সংগঠন। ২০১৫ সাল থেকে সচেতন, মানবিক ও মাদকমুক্ত সমাজ গঠনে কাজ করছে।' : 'A non-political, voluntary and social development organization working towards an aware, compassionate and drug-free society since 2015.') ?></p></div>
 <div class="footer-nav"><strong><?= e($lang === 'bn' ? 'দ্রুত লিংক' : 'Quick links') ?></strong><?php foreach ($footerMenu as $menuItem): ?><a href="<?= e((string)$menuItem['href']) ?>"><?= e((string)($lang === 'bn' ? $menuItem['label_bn'] : $menuItem['label_en'])) ?></a><?php endforeach; ?></div>
