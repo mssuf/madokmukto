@@ -7,8 +7,16 @@ declare(strict_types=1);
  * homepage does not depend on Facebook availability, cookies or embed policy.
  */
 if (!function_exists('madokmukto_render_facebook_page_embed')) {
-    function madokmukto_render_facebook_page_embed(bool $isBangla): void
+    /**
+     * Render the Foundation's direct Facebook Page link.
+     *
+     * Keep the argument intentionally untyped: this shared include is used by
+     * legacy public entry points and must not turn an unexpected language
+     * value into a fatal TypeError during homepage rendering.
+     */
+    function madokmukto_render_facebook_page_embed($isBangla)
     {
+        $isBangla = ($isBangla === true || $isBangla === 'bn' || $isBangla === 1 || $isBangla === '1');
         $heading = $isBangla ? 'ফেসবুকে আমাদের সঙ্গে যুক্ত থাকুন' : 'Connect with us on Facebook';
         $description = $isBangla
             ? 'ফাউন্ডেশনের প্রকাশ্য Facebook পেজে আমাদের আপডেট ও কার্যক্রম দেখুন।'

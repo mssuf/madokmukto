@@ -34,4 +34,14 @@ facebook_embed_assert(strpos($styles, 'footer.site-footer{') === false && strpos
 facebook_embed_assert(strpos($embed, 'target="_blank" rel="noopener noreferrer"') !== false && strpos($embed, 'facebook.com/masufoundation') !== false, 'Facebook Page remains available through a safe direct link');
 facebook_embed_assert(strpos($baseStyles, '@media(max-width:650px)') !== false && strpos($baseStyles, '.footer-inner{align-items:flex-start;flex-direction:column') !== false, 'original mobile footer stacking rule is preserved');
 
+// Exercise the shared renderer with both expected booleans and a legacy null value.
+require_once $root . '/includes/facebook-page-embed.php';
+foreach ([true, false, null, 'bn', 'en'] as $languageValue) {
+    ob_start();
+    madokmukto_render_facebook_page_embed($languageValue);
+    $renderedFacebook = ob_get_clean();
+    facebook_embed_assert(strpos($renderedFacebook, 'mf-facebook-section') !== false, 'shared Facebook renderer handles legacy language values without a fatal type error');
+    facebook_embed_assert(strpos($renderedFacebook, 'facebook.com/masufoundation') !== false, 'shared Facebook renderer retains the Foundation Page link');
+}
+
 echo "PASS: homepage and Founder footer plus lightweight Facebook Page link contracts." . PHP_EOL;
