@@ -19,18 +19,13 @@ class FakeFTP:
 
 class SupervisorTests(unittest.TestCase):
     def test_retryable_network_failure(self):
-        self.assertEqual(
-            SUPERVISOR.classify_error(TimeoutError("timeout")), "TRANSIENT")
+        self.assertEqual(SUPERVISOR.classify_error(TimeoutError("timeout")), "TRANSIENT")
 
     def test_certificate_failure_is_not_retryable(self):
-        self.assertEqual(
-            SUPERVISOR.classify_error(SUPERVISOR.ssl.SSLError("bad cert")),
-            "PERMANENT")
+        self.assertEqual(SUPERVISOR.classify_error(SUPERVISOR.ssl.SSLError("bad cert")), "PERMANENT")
 
     def test_authentication_failure_is_not_retryable(self):
-        self.assertEqual(
-            SUPERVISOR.classify_error(SUPERVISOR.ftplib.error_perm("530 denied")),
-            "PERMANENT")
+        self.assertEqual(SUPERVISOR.classify_error(SUPERVISOR.ftplib.error_perm("530 denied")), "PERMANENT")
 
     def test_backoff_is_bounded_and_jittered(self):
         self.assertEqual(SUPERVISOR.backoff_delay(1, lambda low, high: 0), 5)
@@ -38,8 +33,7 @@ class SupervisorTests(unittest.TestCase):
 
     def test_circuit_breaker_opens_and_recovers(self):
         now = [100.0]
-        breaker = SUPERVISOR.CircuitBreaker(
-            threshold=2, cooldown=10, clock=lambda: now[0])
+        breaker = SUPERVISOR.CircuitBreaker(threshold=2, cooldown=10, clock=lambda: now[0])
         breaker.failure()
         breaker.failure()
         self.assertEqual(breaker.state, "OPEN")
@@ -54,8 +48,12 @@ class SupervisorTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = pathlib.Path(directory) / "entry.php"
             path.write_bytes(b"safe test payload")
-            result = SUPERVISOR.verify_files(
-                FakeFTP(b"safe test payload"), [str(path.relative_to(directory))])
+            previous = os.getcwd()
+            try:
+                os.chdir(directory)
+                result = SUPERVISOR.verify_files(FakeFTP(b"safe test payload"), ["entry.php"])
+            finally:
+                os.chdir(previous)
             self.assertEqual(result["readback"], "passed")
 
     def test_path_traversal_is_rejected(self):
