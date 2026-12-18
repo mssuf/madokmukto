@@ -305,7 +305,7 @@ try {
     }
     $cappedPageResponse = $request('/locality-options.php?mode=roots&scope=legacy&page=1&per_page=9999');
     $cappedPage = json_decode($cappedPageResponse['body'], true);
-    if ($cappedPageResponse['status'] !== 200 || (int) ($cappedPage['per_page'] ?? 0) !== 500) {
+    if ($cappedPageResponse['status'] !== 200 || (int) ($cappedPage['per_page'] ?? 0) !== 1000) {
         throw new RuntimeException('Locality API did not enforce the maximum page size.');
     }
     $offsetLimitResponse = $request('/locality-options.php?mode=roots&scope=legacy&page=1002&per_page=500');
