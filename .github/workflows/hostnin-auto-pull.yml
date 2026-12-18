@@ -232,9 +232,16 @@ jobs:
           marker = 'MADOKMUKTO_DEPLOY_ROOT_' + os.environ['GITHUB_SHA']
           source = ("<?php header('Content-Type: text/plain; charset=utf-8'); "
                     "header('Cache-Control: no-store, no-cache, must-revalidate'); "
-                    "if (function_exists('opcache_invalidate')) { @opcache_invalidate(__DIR__ . '/index.php', true); } "
-                    "clearstatcache(true, __DIR__ . '/index.php'); "
-                    "echo '" + marker + "'; ?>").encode('ascii')
+                    "$target = __DIR__ . '/index.php'; "
+                    "$status = function_exists('opcache_get_status') ? @opcache_get_status(false) : false; "
+                    "$enabled = is_array($status) && !empty($status['opcache_enabled']); "
+                    "$state = 'DISABLED'; "
+                    "if ($enabled) { $invalidated = function_exists('opcache_invalidate') && @opcache_invalidate($target, true); "
+                    "if ($invalidated) { $state = 'INVALIDATED'; } "
+                    "elseif (function_exists('opcache_reset') && @opcache_reset()) { $state = 'RESET'; } "
+                    "else { http_response_code(500); $state = 'FAILED'; } } "
+                    "clearstatcache(true, $target); "
+                    "echo '" + marker + "|OPCACHE=' . $state; ?>").encode('ascii')
           try:
               ftp.connect(os.environ['FTP_SERVER'], 21)
               ftp.login(os.environ['FTP_USERNAME'], os.environ['FTP_PASSWORD'])
@@ -247,6 +254,9 @@ jobs:
                   body = response.read(4096).decode('utf-8', 'replace')
                   if response.status != 200 or marker not in body:
                       raise RuntimeError('live PHP probe did not return its unique marker')
+                  if not any(token in body for token in ('OPCACHE=DISABLED', 'OPCACHE=INVALIDATED', 'OPCACHE=RESET')):
+                      raise RuntimeError('homepage OPcache could not be safely invalidated or reset')
+                  print('PASS: Homepage OPcache state: ' + body.split('|OPCACHE=')[-1])
               print('PASS: FTP account root maps to the live PHP document root.')
           except Exception as error:
               print('::error::FTP-to-live-root probe failed (' + type(error).__name__ + ').')
