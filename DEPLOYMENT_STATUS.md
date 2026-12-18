@@ -64,3 +64,9 @@ Use the approved HostNin deployment workflow and repository history for code rol
 - SEO live audit [50338614510](https://github.com/mssuf/madokmukto/actions/runs/50338614510) attempt 1: failure on homepage HTTP 403. Attempt 2 was rerun and its final conclusion must be checked. The production-health check for the same main commit passed HTTP 200; the cause of the discrepancy is not established.
 - These deployment results apply only to the verified main commit. PR #108 and PR #109 changes have not been deployed.
 - No Production database migration or national locality import was executed. Migration state, backup archive existence and isolated restore remain separately unverified.
+
+### SEO audit retry result — 2026-12-19
+
+- Run [50338614510](https://github.com/mssuf/madokmukto/actions/runs/50338614510) attempt 2: **success**.
+- Homepage verification, canonical/hreflang metadata, mobile viewport, organization JSON-LD, robots rules, Admin login redirect/noindex header, sitemap XML and all 9 sitemap URL HTTP 200/canonical checks passed.
+- The attempt-1 HTTP 403 did not recur. Its underlying cause remains undetermined; retain strict HTTP checks and monitor future runs.
