@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/includes/site_settings.php';
 require_once __DIR__ . '/includes/seo.php';
+require_once dirname(__DIR__) . '/includes/facebook-page-embed.php';
 $founderProfile = require __DIR__ . '/includes/profile-data.php';
 
 $settings = madokmukto_public_site_settings();
@@ -114,6 +115,7 @@ $office = (string) $settings['address_bn'];
 <div><h2><?= $bn ? 'সামাজিক উদ্যোগে অংশ নিন' : 'Be part of positive change' ?></h2><p><?= $bn ? 'ফাউন্ডেশনের কার্যক্রম, সহযোগিতা ও যোগাযোগের তথ্য জানুন।' : 'Learn about the foundation’s initiatives, ways to contribute and contact details.' ?></p></div>
 <a class="fp-button" href="/contact.php"><?= $bn ? 'যোগাযোগ করুন' : 'Contact the foundation' ?> <span aria-hidden="true">↗</span></a>
 </div></div></section>
+<?php madokmukto_render_facebook_page_embed($bn); ?>
 </main>
 <footer class="site-footer"><div class="container footer-main"><div class="footer-about"><a class="footer-brand" href="#founder-home"><?= founder_e($siteName) ?></a><p><?= $bn ? 'অরাজনৈতিক, স্বেচ্ছাসেবী ও সামাজিক উন্নয়নমূলক সংগঠন।' : 'A non-political, voluntary and social development organization.' ?></p></div><div class="footer-nav"><strong><?= $bn ? 'দ্রুত লিংক' : 'Quick links' ?></strong><?php foreach ($footerMenu as $item): ?><a href="<?= founder_e((string)$item['href']) ?>"><?= founder_e((string)($bn ? $item['label_bn'] : $item['label_en'])) ?></a><?php endforeach; ?></div><div class="footer-contact"><strong><?= $bn ? 'যোগাযোগ' : 'Contact' ?></strong><span><?= founder_e($office) ?></span><a href="contact.php"><?= $bn ? 'যোগাযোগ ফর্ম' : 'Contact form' ?></a></div></div><div class="container footer-bottom"><p>© <?= date('Y') ?> <?= founder_e($siteName) ?>।</p><a href="#main-content"><?= $bn ? 'উপরে ফিরে যান ↑' : 'Back to top ↑' ?></a></div></footer>
 <script src="/assets/js/main.js"></script>
