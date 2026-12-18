@@ -12,3 +12,9 @@ grep -Fq "Pragma: no-cache" index.php
 grep -Fq '<FilesMatch "(?i)[.](md|yml|yaml)$">' .htaccess
 grep -Fq '<FilesMatch "^(CODEOWNERS|htaccess-fixed[.]txt)$">' .htaccess
 echo "PASS: homepage participation CTAs, decorative semantics and accessibility contracts"
+
+grep -Fq 'mobile-homepage-refinement.css?v=20261218-mobile1' index.php
+grep -Fq '.contact.section' assets/css/mobile-homepage-refinement.css
+grep -Fq '.mf-facebook-section' assets/css/mobile-homepage-refinement.css
+grep -Fq '@media (max-width: 380px)' assets/css/mobile-homepage-refinement.css
+echo "PASS: mobile contact/Facebook spacing and narrow-screen layout contracts"
