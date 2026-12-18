@@ -171,50 +171,16 @@ jobs:
             uploads/**
             .ftp-deploy-sync-state.json
 
-      # Confirm the FTP account root received the exact entrypoint files before HTTP verification.
-      - name: Verify uploaded entrypoint files by FTPS read-back
+      - name: Verify FTPS supervisor unit tests
+        run: python3 -m unittest discover -s tests/ftps -p 'test_*.py'
+
+      - name: Verify uploaded entrypoint files with supervised FTPS read-back
         shell: bash
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import ftplib
-          import hashlib
-          import hmac
-          import io
-          import os
-          import sys
-
-          host = os.environ["FTP_SERVER"]
-          username = os.environ["FTP_USERNAME"]
-          password = os.environ["FTP_PASSWORD"]
-          ftp = ftplib.FTP_TLS(timeout=30)
-          try:
-              ftp.connect(host, 21)
-              ftp.login(username, password)
-              ftp.prot_p()
-              for path in ("index.php", ".htaccess", "includes/facebook-page-embed.php"):
-                  received = io.BytesIO()
-                  ftp.retrbinary("RETR " + path, received.write)
-                  with open(path, "rb") as source:
-                      expected = hashlib.sha256(source.read()).hexdigest()
-                  actual = hashlib.sha256(received.getvalue()).hexdigest()
-                  if not hmac.compare_digest(expected, actual):
-                      print("::error::FTPS read-back content mismatch: " + path)
-                      sys.exit(1)
-                  print("FTPS read-back verified: " + path)
-          except Exception as error:
-              print("::error::FTPS read-back failed (" + type(error).__name__ + ").")
-              sys.exit(1)
-          finally:
-              try:
-                  ftp.close()
-              except Exception:
-                  pass
-          PY
+        run: python3 scripts/ftps-supervisor/supervisor.py verify --files index.php .htaccess includes/facebook-page-embed.php
 
       # Prove the FTP account root is also served by the live virtual host.
       # The uniquely named probe is removed immediately after the HTTP request.
