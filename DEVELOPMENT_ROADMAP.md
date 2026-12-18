@@ -52,3 +52,14 @@ The latest operator-supplied authenticated Production report is 3/4 checks ready
 - Main commit `1a691d1c96a6ab72b1ea9e8adb351e1d5fa71a15` was deployed by HostNin run `49527234128`; PHP syntax/integration run `49527234005` passed.
 - Subsequent Production availability/security smoke run `49527446029` passed. The earlier HTTP 401 in run `49527187617` was transient from the available evidence; its infrastructure cause is not known.
 - Latest operator Preflight is 3/4 ready and fails at `canonical locality schema`, reference `3d884d4a2e92`. PR #29 adds read-only stage isolation; CI/review/deployment and a new Production retest are pending.
+
+## 2026-12-19 — Current verified priorities
+
+1. **Migration 030 preflight:** Complete exact-HEAD CI and independent review for consolidated PR #108. Confirm the two-column ordered unique index, required tables/columns, InnoDB engines, primary keys, supporting indexes and foreign key. Do not apply any Production migration.
+2. **Security policy and Scorecard:** Review PR #109 at its current head; merge only after independent review. Then verify the workflow actually executes on main, SARIF upload/publication succeeds, and a public Scorecard result is available. Verify and enable branch protection through an authorized repository-settings action only after approval.
+3. **Production SEO discrepancy:** Inspect attempt 2 of run [50338614510](https://github.com/mssuf/madokmukto/actions/runs/50338614510). Compare its exact request/result with production-health run [50338614381](https://github.com/mssuf/madokmukto/actions/runs/50338614381). Preserve HTTP 200 requirements; do not suppress or relabel a 403 without evidence.
+4. **Database recovery safety:** Obtain fresh authenticated Preflight evidence, then verify an actual backup archive, checksum and isolated restore before any high-risk migration. Migration approval remains separate.
+5. **Admin and national locality:** Continue module-by-module authenticated HTTP/MySQL and role tests; retain pagination/lazy loading and source provenance. CI success on disposable databases is not proof of Production schema readiness.
+6. **Public/User/Founder experience:** Continue only after current PR/production gates are reconciled; use Figma for actual UI redesign work and preserve the approved production design.
+
+All current priorities are evidence-based checkpoints, not declarations that the underlying Production work is complete.
