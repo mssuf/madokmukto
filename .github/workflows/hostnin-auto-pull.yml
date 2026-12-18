@@ -116,6 +116,10 @@ jobs:
           grep -Fq 'INSERT INTO volunteers(full_name,phone,email,area,interests,status)' join.php
           grep -Fq 'INSERT INTO contact_messages' contact.php
           echo "Deployment preflight contracts passed."
+      - name: Block deployment on production smoke contract regressions
+        shell: bash
+        run: bash tests/deployment-smoke-contract.sh
+
       - name: Check required FTP secrets
         shell: bash
         env:
@@ -159,6 +163,51 @@ jobs:
             uploads/**
             .ftp-deploy-sync-state.json
 
+      # Confirm the FTP account root received the exact entrypoint files before HTTP verification.
+      - name: Verify uploaded entrypoint files by FTPS read-back
+        shell: bash
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import ftplib
+          import hashlib
+          import hmac
+          import io
+          import os
+          import sys
+
+          host = os.environ["FTP_SERVER"]
+          username = os.environ["FTP_USERNAME"]
+          password = os.environ["FTP_PASSWORD"]
+          ftp = ftplib.FTP_TLS(timeout=30)
+          try:
+              ftp.connect(host, 21)
+              ftp.login(username, password)
+              ftp.prot_p()
+              for path in ("index.php", "includes/facebook-page-embed.php"):
+                  received = io.BytesIO()
+                  ftp.retrbinary("RETR " + path, received.write)
+                  with open(path, "rb") as source:
+                      expected = hashlib.sha256(source.read()).hexdigest()
+                  actual = hashlib.sha256(received.getvalue()).hexdigest()
+                  if not hmac.compare_digest(expected, actual):
+                      print("::error::FTPS read-back content mismatch: " + path)
+                      sys.exit(1)
+                  print("FTPS read-back verified: " + path)
+          except Exception as error:
+              print("::error::FTPS read-back failed (" + type(error).__name__ + ").")
+              sys.exit(1)
+          finally:
+              try:
+                  ftp.close()
+              except Exception:
+                  pass
+          PY
+
       # Uploads stay excluded; the root .htaccess now blocks script execution there.
 
       - name: Verify public website and admin login page
@@ -195,13 +244,17 @@ jobs:
 
           # Verify the actual public HTML contains the footer and Facebook embed,
           # not only that the homepage responds with HTTP 200.
-          for marker in '<footer class="site-footer">' 'mf-facebook-section' 'plugins/page.php' 'facebook.com%2Fmasufoundation'; do
+          for marker in '<footer class="site-footer">' 'mf-facebook-section' 'mf-facebook-page-info' 'href="https://www.facebook.com/masufoundation"' 'target="_blank" rel="noopener noreferrer"'; do
             if ! grep -Fq "$marker" /tmp/homepage-response.html; then
               echo "::error::Homepage is missing required footer/Facebook markup: $marker"
               exit 1
             fi
           done
-          echo "Homepage footer and Facebook embed markup verified."
+          if grep -Fq 'plugins/page.php' /tmp/homepage-response.html || grep -Fq '<iframe' /tmp/homepage-response.html || grep -Fq 'facebook.com%2Fmasufoundation' /tmp/homepage-response.html; then
+            echo "::error::Homepage unexpectedly contains the disabled Facebook Page Plugin iframe."
+            exit 1
+          fi
+          echo "Homepage footer and iframe-free Facebook Page link verified."
 
           founder_status="$(curl --fail --silent --show-error --location --max-time 30 --retry 5 --retry-all-errors --retry-delay 3 --retry-max-time 45 \
             --output /tmp/founder-response.html --write-out '%{http_code}' \
@@ -212,13 +265,17 @@ jobs:
             echo "::error::Founder profile did not return HTTP 200."
             exit 1
           fi
-          for marker in '<footer class="site-footer">' 'mf-facebook-section' 'plugins/page.php' 'facebook.com%2Fmasufoundation'; do
+          for marker in '<footer class="site-footer">' 'mf-facebook-section' 'mf-facebook-page-info' 'href="https://www.facebook.com/masufoundation"' 'target="_blank" rel="noopener noreferrer"'; do
             if ! grep -Fq "$marker" /tmp/founder-response.html; then
               echo "::error::Founder profile is missing required footer/Facebook markup: $marker"
               exit 1
             fi
           done
-          echo "Founder profile footer and Facebook embed markup verified."
+          if grep -Fq 'plugins/page.php' /tmp/founder-response.html || grep -Fq '<iframe' /tmp/founder-response.html || grep -Fq 'facebook.com%2Fmasufoundation' /tmp/founder-response.html; then
+            echo "::error::Founder profile unexpectedly contains the disabled Facebook Page Plugin iframe."
+            exit 1
+          fi
+          echo "Founder profile footer and iframe-free Facebook Page link verified."
           curl --fail --silent --show-error --location --max-time 30 \
             https://madokmuktofoundation.com/robots.txt | grep -Fq 'Sitemap: https://madokmuktofoundation.com/sitemap.php' || {
               echo "::error::robots.txt does not advertise the expected sitemap."
