@@ -140,7 +140,8 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
           port: 21
-          server-dir: ./
+          # Deploy directly to the confirmed live domain document root.
+          server-dir: /home/sites/14a/3/3f2bbf175b/madokmukto/
           local-dir: ./
           dangerous-clean-slate: false
           exclude: |
