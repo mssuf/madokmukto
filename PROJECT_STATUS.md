@@ -184,3 +184,10 @@ Follow the repository's Master Development Command: inspect before changing, pre
 - SEO audit run [50338614510](https://github.com/mssuf/madokmukto/actions/runs/50338614510) attempt 2 completed successfully. The live homepage, robots.txt and sitemap returned expected responses; sitemap XML contained 9 unique HTTPS URLs and every listed page returned HTTP 200 with a matching canonical URL.
 - The attempt-1 homepage HTTP 403 was not reproduced on attempt 2. The available evidence supports a transient/inconsistent response, but does not identify its underlying cause. Preserve strict checks and monitor for recurrence.
 - The PageSpeed job completed successfully, but no Lighthouse score is claimed without a verified score artifact/result.
+
+### Migration 030 exact primary-key shape addendum — 2026-12-19
+
+- PR #108 now has current HEAD `b63d9e77957dea385bde6457bc2a4bd59acad0b1`.
+- Added exact single-column PRIMARY KEY validation for both Migration 030 staging tables. A composite primary key is no longer accepted as equivalent to the migration's declared PRIMARY KEY(id).
+- New exact-HEAD PHP syntax run [50395829822](https://github.com/mssuf/madokmukto/actions/runs/50395829822) and Database Preflight safety run [50395829912](https://github.com/mssuf/madokmukto/actions/runs/50395829912) are queued. The earlier successful runs were for previous HEAD 99bd0b8 and are stale for this revision.
+- Keep PR #108 Draft and unmerged until both new runs and the exact-HEAD independent review complete.
