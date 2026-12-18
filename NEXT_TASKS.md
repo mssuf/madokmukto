@@ -206,3 +206,49 @@ Baseline: `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
 - [ ] Verify the three live routes and exact deployed SHA after a confirmed HostNin deployment. Current web verifier cannot access the homepage, /founder/founder.php, or /admin/founder-sources.php; origin status remains undetermined.
 - [ ] Restore authorized Termalin server access; only then inspect backup archives and perform an isolated restore. No archive or restore proof is available.
 - Production Migration 034 remains unapplied. No Production database/file changes were made. Automatic public publication remains disabled.
+
+## 2026-12-19 — Current mandatory continuation
+
+### P0 — Migration 030 PR consolidation
+- [ ] Verify all jobs for PR #108 exact HEAD 99bd0b82d8bfd58aaf269c52d698d30f1b740896.
+- [ ] Inspect full diff and latest review threads on the consolidated PR targeting main.
+- [ ] Resolve every current finding; keep Draft until CI and independent review pass.
+- [ ] Only after verified merge, close/supersede PR #107 if its remaining diff is redundant. Do not merge either PR on stale CI.
+
+### P0 — Production database safety
+- [ ] Obtain fresh authenticated Production Database Preflight evidence.
+- [ ] Verify actual backup archive, checksum and isolated restore; backup metadata is insufficient.
+- [ ] Keep high-risk locality migrations disabled until explicit approval and recovery evidence exist.
+- [ ] Do not apply Migration 030 or import locality candidates in this session without separate explicit approval.
+
+### P1 — Security policy and Scorecard
+- [ ] Complete independent review of PR #109 head 9c24cf9b119542c5285ca5f2296cc72976fd6c3d.
+- [ ] Merge only after review; then verify default-branch Scorecard execution, SARIF handling and published result.
+- [ ] Confirm and, with authorization, enable main branch protection and required reviews.
+
+### P1 — SEO and production discrepancy
+- [ ] Inspect final attempt-2 result for workflow run [50338614510](https://github.com/mssuf/madokmukto/actions/runs/50338614510).
+- [ ] Reconcile the audit's homepage HTTP 403 with the same-commit production-health HTTP 200. Do not weaken the HTTP 200 assertion or assume a WAF cause without evidence.
+- [ ] Verify sitemap, robots, canonical and page-level responses after the discrepancy is resolved.
+
+### P2 — Product modules and experience
+- [ ] Continue authenticated Admin module acceptance tests and identify the next module without verified runtime evidence.
+- [ ] Continue national locality source/provenance validation and staged import preview; no canonical Production write.
+- [ ] Continue Public Website, User Panel and distinct Founder Profile improvements after current release gates are reconciled.
+
+### Session evidence boundary
+- [ ] Keep GitHub CI, HostNin deployment, remote read-back, HTTP smoke, Production database state and backup/restore evidence as separate statuses.
+- [ ] Update this file again when the pending PR #108 and SEO rerun results are final.
+
+### SEO verification addendum — 2026-12-19
+- [x] Rerun and inspect SEO audit attempt 2: run [50338614510](https://github.com/mssuf/madokmukto/actions/runs/50338614510) passed homepage, robots, sitemap and all 9 canonical/HTTP checks.
+- [ ] Monitor subsequent scheduled/deployment-triggered SEO runs for recurrence of the one-off HTTP 403; do not weaken the expected status or infer a WAF cause without evidence.
+
+### Migration 030 exact-head addendum — 2026-12-19
+- [ ] Verify PHP syntax run [50395829822](https://github.com/mssuf/madokmukto/actions/runs/50395829822) and Database Preflight run [50395829912](https://github.com/mssuf/madokmukto/actions/runs/50395829912) for exact HEAD b63d9e77957dea385bde6457bc2a4bd59acad0b1.
+- [ ] Complete independent code/security review on that same exact head. Do not reuse review or CI evidence from 99bd0b8.
+- [ ] Keep PR #108 Draft and unmerged until all current gates pass.
+
+### Updated exact-head gates — 2026-12-19
+- [ ] PR #108: wait for PHP syntax/integration run [50395829822](https://github.com/mssuf/madokmukto/actions/runs/50395829822) to complete for b63d9e77957dea385bde6457bc2a4bd59acad0b1; Database Preflight run [50395829912](https://github.com/mssuf/madokmukto/actions/runs/50395829912) has passed.
+- [ ] PR #109: wait for PHP CI run [50396016914](https://github.com/mssuf/madokmukto/actions/runs/50396016914) and independent review for current head 2d3cb4ae08402dd9b81fad4ad696bf7cb5ae6402. Do not reuse 9c24cf9 CI/review evidence for the new head.

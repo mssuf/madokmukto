@@ -165,3 +165,35 @@ Follow the repository's Master Development Command: inspect before changing, pre
 - PHP 7.0 lint, Founder contract, isolated MySQL migration integration and authenticated Founder HTTP lifecycle have not produced completed successful logs. No local PHP 7.0/MySQL substitute was available.
 - Termalin server access remains unavailable because the linked trial has ended; no backup archive or isolated restore proof exists.
 - Production Migration 034 remains unapplied; no Production database or file changes were made. Automatic public publication remains disabled.
+
+## 2026-12-19 — Live GitHub reconciliation
+
+- Latest verified main HEAD: 52ba1a38e61cf1c557bd8306fdca14e74f315044. The latest main commit adds paginated public/Admin locality-picker behavior.
+- For this exact main HEAD, PHP syntax workflow run [50338393281](https://github.com/mssuf/madokmukto/actions/runs/50338393281) passed; HostNin deployment run [50338393832](https://github.com/mssuf/madokmukto/actions/runs/50338393832) passed; production availability/security smoke run [50338614381](https://github.com/mssuf/madokmukto/actions/runs/50338614381) passed.
+- Deployment job evidence includes FTPS preflight, approved file upload, remote entrypoint read-back, live document-root mapping, homepage probe, public-route checks and Admin login availability. This does not prove database migration state or authenticated business workflows on Production.
+- SEO live-audit run [50338614510](https://github.com/mssuf/madokmukto/actions/runs/50338614510) attempt 1 failed because its homepage request received HTTP 403. The independent production-health run for the same main HEAD received HTTP 200 for the homepage and selected public routes. Attempt 2 was started; its final result must be checked before classifying the discrepancy as transient or WAF/scanner-specific.
+- PR #107 remains open at cfdfa94f5c4e699903a8040704907882008bc655; its two relevant CI workflows passed, but an exact unique-index-width review finding remained unresolved on that head.
+- PR #108 is a Draft consolidated PR now targeting main. Its current head is 99bd0b82d8bfd58aaf269c52d698d30f1b740896; PHP syntax and Database Preflight CI were triggered for this exact head and must pass before review/merge.
+- PR #109 remains open at 9c24cf9b119542c5285ca5f2296cc72976fd6c3d. Its 28-job pull-request CI run [50394990169](https://github.com/mssuf/madokmukto/actions/runs/50394990169) completed successfully. This does not mean the Scorecard workflow has run: it is configured for default-branch events, and no published Scorecard result is available yet.
+- SECURITY.md and the corrected Scorecard workflow exist on PR #109, not on main.
+- The branch listing reported main as not protected. The dedicated branch-protection endpoint was not readable by the current integration; verify protection settings in GitHub before treating them as enforced.
+- No PR was merged in this verification session. No Production database migration or data import was executed.
+
+### SEO rerun verification addendum — 2026-12-19
+
+- SEO audit run [50338614510](https://github.com/mssuf/madokmukto/actions/runs/50338614510) attempt 2 completed successfully. The live homepage, robots.txt and sitemap returned expected responses; sitemap XML contained 9 unique HTTPS URLs and every listed page returned HTTP 200 with a matching canonical URL.
+- The attempt-1 homepage HTTP 403 was not reproduced on attempt 2. The available evidence supports a transient/inconsistent response, but does not identify its underlying cause. Preserve strict checks and monitor for recurrence.
+- The PageSpeed job completed successfully, but no Lighthouse score is claimed without a verified score artifact/result.
+
+### Migration 030 exact primary-key shape addendum — 2026-12-19
+
+- PR #108 now has current HEAD `b63d9e77957dea385bde6457bc2a4bd59acad0b1`.
+- Added exact single-column PRIMARY KEY validation for both Migration 030 staging tables. A composite primary key is no longer accepted as equivalent to the migration's declared PRIMARY KEY(id).
+- New exact-HEAD PHP syntax run [50395829822](https://github.com/mssuf/madokmukto/actions/runs/50395829822) and Database Preflight safety run [50395829912](https://github.com/mssuf/madokmukto/actions/runs/50395829912) are queued. The earlier successful runs were for previous HEAD 99bd0b8 and are stale for this revision.
+- Keep PR #108 Draft and unmerged until both new runs and the exact-HEAD independent review complete.
+
+### Current exact-head CI addendum — 2026-12-19
+
+- PR #108 current head is b63d9e77957dea385bde6457bc2a4bd59acad0b1. Database Preflight safety run [50395829912](https://github.com/mssuf/madokmukto/actions/runs/50395829912) passed; full PHP syntax/integration run [50395829822](https://github.com/mssuf/madokmukto/actions/runs/50395829822) is still running. Earlier green runs for 99bd0b8 do not replace exact-head validation.
+- PR #109 current head is 2d3cb4ae08402dd9b81fad4ad696bf7cb5ae6402. Its SECURITY.md now links the repository maintainer profile as a fallback contact route and instructs reporters not to publish vulnerability details if private reporting is unavailable. New PHP CI run [50396016914](https://github.com/mssuf/madokmukto/actions/runs/50396016914) is queued; the previous 28-job success was for the prior head 9c24cf9 and is not current evidence.
+- Both PRs remain unmerged. PR #108 remains Draft. PR #109 independent review is pending on its updated head.

@@ -149,3 +149,28 @@ Historical code presence does not prove the corresponding Production database mi
 - The homepage, /founder/founder.php and /admin/founder-sources.php remain inaccessible through the web verifier; this does not prove an origin outage.
 - PHP 7.0 lint, Founder contract, isolated Migration 034 MySQL tests and authenticated Founder HTTP lifecycle have not completed successfully. No backup archive/isolated restore evidence is available because Termalin access remains unavailable after the linked trial ended.
 - Production Migration 034 remains unapplied; no Production changes were made. Automatic public publication remains disabled.
+
+## 2026-12-19 — GitHub-centric verification and PR corrections
+
+- Verified main HEAD 52ba1a38e61cf1c557bd8306fdca14e74f315044; main PHP syntax, HostNin deployment and production availability/security smoke runs [50338393281](https://github.com/mssuf/madokmukto/actions/runs/50338393281), [50338393832](https://github.com/mssuf/madokmukto/actions/runs/50338393832) and [50338614381](https://github.com/mssuf/madokmukto/actions/runs/50338614381) succeeded.
+- Consolidated the Migration 030 schema preflight and exact candidate unique-index correction in Draft PR #108 targeting main. Added a contract assertion for the exact two-column predicate in commit 99bd0b82d8bfd58aaf269c52d698d30f1b740896; exact-HEAD PHP and preflight CI runs were triggered. No merge or Production migration.
+- Corrected PR #109 Scorecard workflow in commit 9c24cf9b119542c5285ca5f2296cc72976fd6c3d: removed unsupported top-level cache-mode and added least-privilege contents: read for checkout. Its full 28-job PR CI run [50394990169](https://github.com/mssuf/madokmukto/actions/runs/50394990169) passed. Scorecard itself has not yet executed on main.
+- Re-ran SEO audit attempt 2 after attempt 1 failed on homepage HTTP 403; final attempt-2 result remains to be reconciled separately.
+- No Production database migration, import, PR merge or new Production deployment was performed from the development branches in this session.
+
+### 2026-12-19 — SEO live-audit retry resolved
+
+- Re-ran failed SEO audit run [50338614510](https://github.com/mssuf/madokmukto/actions/runs/50338614510); attempt 2 completed successfully.
+- Verified homepage metadata/JSON-LD, robots directives, Admin redirect/noindex, 9 unique sitemap URLs, and HTTP 200 plus matching canonical metadata for each sitemap URL.
+- The first-attempt HTTP 403 was not reproduced. Its cause remains unknown; no assertion was weakened and no Production configuration was changed.
+
+### 2026-12-19 — Migration 030 exact primary-key validation
+
+- Added exact-width checks for the two Migration 030 PRIMARY indexes: each must contain only id. Added contract assertions to reject composite primary-key drift.
+- New PR #108 head: b63d9e77957dea385bde6457bc2a4bd59acad0b1. PHP syntax and Database Preflight safety workflows [50395829822](https://github.com/mssuf/madokmukto/actions/runs/50395829822) and [50395829912](https://github.com/mssuf/madokmukto/actions/runs/50395829912) are queued. Previous successful checks belong to the prior head and are not current evidence.
+- No Production database mutation or migration was performed.
+
+### 2026-12-19 — Security disclosure fallback correction
+
+- Addressed PR #109's P2 finding by adding a direct repository-maintainer profile link as the fallback route when GitHub Private Vulnerability Reporting is unavailable, and by instructing reporters not to disclose vulnerability details publicly.
+- Current PR #109 HEAD: 2d3cb4ae08402dd9b81fad4ad696bf7cb5ae6402. Exact-head PHP CI run [50396016914](https://github.com/mssuf/madokmukto/actions/runs/50396016914) is queued; prior-head success is not reused as current evidence.
