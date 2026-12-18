@@ -33,7 +33,9 @@ grep -Fq 'Verify uploaded entrypoint files by FTPS read-back' "$workflow"
 grep -Fq 'ftp.retrbinary("RETR " + path, received.write)' "$workflow"
 grep -Fq 'FTPS read-back verified: ' "$workflow"
 # Invalidate stale PHP bytecode for the deployed entrypoint before live smoke checks.
-grep -Fq "opcache_invalidate(__DIR__ . '/index.php', true)" "$workflow"
-grep -Fq "clearstatcache(true, __DIR__ . '/index.php')" "$workflow"
+grep -Fq "opcache_invalidate($target, true)" "$workflow"
+grep -Fq "opcache_reset()" "$workflow"
+grep -Fq "OPCACHE=DISABLED" "$workflow"
+grep -Fq "clearstatcache(true, $target)" "$workflow"
 
 echo "PASS: production footer, iframe-free Facebook link and FTP read-back smoke contracts."
