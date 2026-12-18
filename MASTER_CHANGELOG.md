@@ -163,3 +163,9 @@ Historical code presence does not prove the corresponding Production database mi
 - Re-ran failed SEO audit run [50338614510](https://github.com/mssuf/madokmukto/actions/runs/50338614510); attempt 2 completed successfully.
 - Verified homepage metadata/JSON-LD, robots directives, Admin redirect/noindex, 9 unique sitemap URLs, and HTTP 200 plus matching canonical metadata for each sitemap URL.
 - The first-attempt HTTP 403 was not reproduced. Its cause remains unknown; no assertion was weakened and no Production configuration was changed.
+
+### 2026-12-19 — Migration 030 exact primary-key validation
+
+- Added exact-width checks for the two Migration 030 PRIMARY indexes: each must contain only id. Added contract assertions to reject composite primary-key drift.
+- New PR #108 head: b63d9e77957dea385bde6457bc2a4bd59acad0b1. PHP syntax and Database Preflight safety workflows [50395829822](https://github.com/mssuf/madokmukto/actions/runs/50395829822) and [50395829912](https://github.com/mssuf/madokmukto/actions/runs/50395829912) are queued. Previous successful checks belong to the prior head and are not current evidence.
+- No Production database mutation or migration was performed.
