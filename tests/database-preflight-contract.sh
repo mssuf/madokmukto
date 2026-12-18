@@ -89,7 +89,7 @@ grep -Fq "uniqueCandidateColumnCount" "$page"
 grep -Fq "uniqueCandidateExpectedColumnCount" "$page"
 grep -Fq "fk_locality_import_candidate_batch" "$page"
 grep -Fq "candidate batch foreign key missing or incorrect" "$page"
-
+grep -Fq 'uniqueCandidateColumnCount === 2 && $uniqueCandidateExpectedColumnCount === 2' "$page"
 
 grep -Fq "Migration 031 BBS/BGISP geocode schema" "$page"
 grep -Fq "Migration 032 visitor source attribution schema" "$page"
