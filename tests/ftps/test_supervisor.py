@@ -27,8 +27,12 @@ class SupervisorTests(unittest.TestCase):
 
     def test_certificate_diagnostics_are_safe_and_actionable(self):
         error = SUPERVISOR.ssl.SSLCertVerificationError(
-            20, "unable to get local issuer certificate"
+            "certificate verification failed"
         )
+        # CPython exposes these as attributes on errors raised by the TLS stack;
+        # populate them explicitly in this synthetic unit-test fixture.
+        error.verify_code = 20
+        error.verify_message = "unable to get local issuer certificate"
         details = SUPERVISOR.tls_error_details(error)
         self.assertEqual(details["tls_verify_code"], 20)
         self.assertEqual(
