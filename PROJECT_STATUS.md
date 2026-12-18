@@ -178,3 +178,9 @@ Follow the repository's Master Development Command: inspect before changing, pre
 - SECURITY.md and the corrected Scorecard workflow exist on PR #109, not on main.
 - The branch listing reported main as not protected. The dedicated branch-protection endpoint was not readable by the current integration; verify protection settings in GitHub before treating them as enforced.
 - No PR was merged in this verification session. No Production database migration or data import was executed.
+
+### SEO rerun verification addendum — 2026-12-19
+
+- SEO audit run [50338614510](https://github.com/mssuf/madokmukto/actions/runs/50338614510) attempt 2 completed successfully. The live homepage, robots.txt and sitemap returned expected responses; sitemap XML contained 9 unique HTTPS URLs and every listed page returned HTTP 200 with a matching canonical URL.
+- The attempt-1 homepage HTTP 403 was not reproduced on attempt 2. The available evidence supports a transient/inconsistent response, but does not identify its underlying cause. Preserve strict checks and monitor for recurrence.
+- The PageSpeed job completed successfully, but no Lighthouse score is claimed without a verified score artifact/result.
