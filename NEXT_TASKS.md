@@ -248,3 +248,7 @@ Baseline: `9d4501ce7380356f1d6cd2e8ab3a88724f4b509b`
 - [ ] Verify PHP syntax run [50395829822](https://github.com/mssuf/madokmukto/actions/runs/50395829822) and Database Preflight run [50395829912](https://github.com/mssuf/madokmukto/actions/runs/50395829912) for exact HEAD b63d9e77957dea385bde6457bc2a4bd59acad0b1.
 - [ ] Complete independent code/security review on that same exact head. Do not reuse review or CI evidence from 99bd0b8.
 - [ ] Keep PR #108 Draft and unmerged until all current gates pass.
+
+### Updated exact-head gates — 2026-12-19
+- [ ] PR #108: wait for PHP syntax/integration run [50395829822](https://github.com/mssuf/madokmukto/actions/runs/50395829822) to complete for b63d9e77957dea385bde6457bc2a4bd59acad0b1; Database Preflight run [50395829912](https://github.com/mssuf/madokmukto/actions/runs/50395829912) has passed.
+- [ ] PR #109: wait for PHP CI run [50396016914](https://github.com/mssuf/madokmukto/actions/runs/50396016914) and independent review for current head 2d3cb4ae08402dd9b81fad4ad696bf7cb5ae6402. Do not reuse 9c24cf9 CI/review evidence for the new head.
