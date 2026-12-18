@@ -17,8 +17,6 @@ concurrency:
   cancel-in-progress: true
 
 permissions: {}
-# Prevent actions cache access.
-cache-mode: none
 
 jobs:
   analysis:
@@ -26,6 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ github.event.repository.default_branch == github.ref_name }}
     permissions:
+      contents: read
       security-events: write
       id-token: write
     steps:
