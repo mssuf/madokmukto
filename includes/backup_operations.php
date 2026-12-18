@@ -40,3 +40,15 @@ function backup_ops_has_required_coverage(array $backup): bool
 
     return true;
 }
+
+/**
+ * Restore rehearsals are eligible only for a verified, complete full-account
+ * recovery package. Partial inventory records are never recovery sets.
+ */
+function backup_ops_is_restore_eligible(array $backup): bool
+{
+    return isset($backup['status'], $backup['backup_type'])
+        && (string) $backup['status'] === 'verified'
+        && (string) $backup['backup_type'] === 'full'
+        && backup_ops_has_required_coverage($backup);
+}
