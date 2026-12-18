@@ -36,6 +36,6 @@ facebook_embed_assert(strpos($baseStyles, '.footer-main{display:grid;grid-templa
 facebook_embed_assert(strpos($baseStyles, '.footer-main{grid-template-columns:1fr 1fr;gap:28px}') !== false && strpos($baseStyles, '.footer-main{grid-template-columns:1fr;gap:24px}') !== false, 'original tablet and mobile footer layouts are preserved');
 facebook_embed_assert(strpos($styles, 'footer.site-footer{') === false && strpos($styles, 'footer.site-footer .footer-main{') === false, 'no forced footer overrides disrupt the original layout');
 facebook_embed_assert(strpos($styles, '.mf-facebook-frame iframe{display:block;width:100%') !== false, 'Facebook iframe is fluid and responsive');
-facebook_embed_assert(strpos($styles, '@media(max-width:480px)') !== false, 'mobile footer layout is explicitly covered');
+facebook_embed_assert(strpos($baseStyles, '@media(max-width:650px)') !== false && strpos($baseStyles, '.footer-inner{align-items:flex-start;flex-direction:column') !== false, 'original mobile footer stacking rule is preserved');
 
 echo "PASS: homepage and Founder footer plus responsive Facebook Page embed contracts." . PHP_EOL;
