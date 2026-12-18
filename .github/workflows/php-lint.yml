@@ -136,6 +136,8 @@ jobs:
       - name: Verify Homepage Builder source contracts
         shell: bash
         run: bash tests/admin-homepage-builder-contract.sh
+      - name: Verify public Facebook Page embed integration
+        run: php tests/facebook-page-embed-contract.php
       - name: Verify Homepage Builder maker-checker workflow policies
         run: php tests/homepage-builder-workflow-policy-contract.php
       - name: Verify Homepage Builder preview and bilingual rendering contracts
