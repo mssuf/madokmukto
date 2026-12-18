@@ -186,8 +186,8 @@ $communityTypes=['municipality'=>'পৌরসভা','union'=>'ইউনিয়�
           if(token!==sequence[key])return [];
           var items=(data.items||[]).filter(function(item){return expected.indexOf(item.type)!==-1;});
           fill(target,items,label);
-          if(data.truncated)message('এই স্তরের তালিকা ১,০০০ রেকর্ডে সীমিত হয়েছে; প্রশাসনিক উৎস যাচাই প্রয়োজন।');
-          else if(!items.length)message('এই এলাকার অধীনে কোনো সক্রিয় রেকর্ড পাওয়া যায়নি। প্রশাসনিক তালিকা হালনাগাদ প্রয়োজন।');
+          if(!items.length)message('এই এলাকার অধীনে কোনো সক্রিয় রেকর্ড পাওয়া যায়নি। প্রশাসনিক তালিকা হালনাগাদ প্রয়োজন।');
+          else message('মোট '+items.length+'টি প্রশাসনিক রেকর্ড পাওয়া গেছে।');
           return items;
         }).catch(function(error){if(token===sequence[key])message(error.message);return [];});
       }
