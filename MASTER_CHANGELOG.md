@@ -157,3 +157,9 @@ Historical code presence does not prove the corresponding Production database mi
 - Corrected PR #109 Scorecard workflow in commit 9c24cf9b119542c5285ca5f2296cc72976fd6c3d: removed unsupported top-level cache-mode and added least-privilege contents: read for checkout. Its full 28-job PR CI run [50394990169](https://github.com/mssuf/madokmukto/actions/runs/50394990169) passed. Scorecard itself has not yet executed on main.
 - Re-ran SEO audit attempt 2 after attempt 1 failed on homepage HTTP 403; final attempt-2 result remains to be reconciled separately.
 - No Production database migration, import, PR merge or new Production deployment was performed from the development branches in this session.
+
+### 2026-12-19 — SEO live-audit retry resolved
+
+- Re-ran failed SEO audit run [50338614510](https://github.com/mssuf/madokmukto/actions/runs/50338614510); attempt 2 completed successfully.
+- Verified homepage metadata/JSON-LD, robots directives, Admin redirect/noindex, 9 unique sitemap URLs, and HTTP 200 plus matching canonical metadata for each sitemap URL.
+- The first-attempt HTTP 403 was not reproduced. Its cause remains unknown; no assertion was weakened and no Production configuration was changed.
