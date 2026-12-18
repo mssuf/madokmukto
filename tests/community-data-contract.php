@@ -90,6 +90,20 @@ $checks = [
     [$base, 'CREATE TABLE IF NOT EXISTS development_issues', 'development issue schema exists'],
     [$locality, 'relationship_status', 'locality provenance keeps relationship verification explicit'],
     [$locality, "l.relationship_status = CASE", 'migration preserves curated provenance while filling only pending metadata'],
+
+    [$localityOptions, 'function locality_page_args(): array', 'locality API validates bounded page and page-size inputs'],
+    [$localityOptions, 'function locality_page_payload(array $items, int $page, int $perPage): array', 'locality API returns stable pagination metadata'],
+    [$localityOptions, "'next_page'", 'locality API exposes the next page only when more records exist'],
+    [$localityOptions, 'OFFSET ', 'locality API applies validated offsets to bounded pages'],
+    [$route, 'id="cd-locality-search"', 'Admin household form provides a searchable locality field'],
+    [$route, 'id="cd-locality-root"', 'Admin household form selects an administrative root'],
+    [$route, 'id="cd-locality-place"', 'Admin household form loads place descendants lazily'],
+    [$route, 'id="cd-locality-ward"', 'Admin household form loads ward choices for the selected root'],
+    [$route, "fetchAll('../locality-options.php?mode=roots&q='+encodeURIComponent(q))", 'Admin locality picker uses the shared paginated locality API'],
+    [$route, "fetchAll('../locality-options.php?mode=places&parent_id='+encodeURIComponent(id))", 'Admin locality picker fetches place and ward descendants lazily'],
+    [$route, "['union','municipality','city_corporation','thana','metropolitan_thana']", 'Admin locality root resolution includes thana and metropolitan thana'],
+    [$route, "'ward'=>['union','municipality','city_corporation','thana','metropolitan_thana']", 'Admin ward parent validation supports documented urban roots'],
+    [$route, "'neighbourhood'=>['municipality','city_corporation','thana','metropolitan_thana','ward']", 'Admin neighbourhood parent validation supports documented urban roots'],
 ];
 foreach ($checks as $check) {
     $assert($check[0], $check[1], $check[2]);
