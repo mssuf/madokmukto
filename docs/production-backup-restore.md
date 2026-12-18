@@ -61,7 +61,7 @@ This document is an operational procedure, not evidence that HostNin backups are
 
 The Admin route `/admin/backup-operations.php` is an evidence register, not a backup engine. A Super Admin may record an externally created backup, its scope, storage class, archive size, SHA-256 value, encryption/offsite flags and retention date. A record starts as **Recorded** and may be marked **Verified** only after the operator attests to full scope, encryption, an offsite copy, archive size and a checksum value.
 
-**Verified means the operator completed the metadata checklist.** The application does not access the archive, recompute its checksum, verify remote existence, or perform a restore. A restore rehearsal may be recorded only against a Verified backup and only for an isolated staging environment. The record captures the operator's result and summary; it does not independently prove the statement. Production restore is deliberately not exposed.
+**Verified means the operator completed the metadata checklist.** The application does not access the archive, recompute its checksum, verify remote existence, or perform a restore. A restore rehearsal may be recorded only against a Verified **Full account** backup and only for an isolated staging environment. Database-only and files-only records are inventory/metadata attestations, not independently recoverable backup sets: neither may be used as the backup reference for a restore rehearsal or recovery-readiness sign-off. If partial archives are produced, retain their component references and manifests in the restricted evidence store; do not treat separate partial records as one complete set in Migration 028, because the register has no recovery-set grouping model. Before a rehearsal, create and verify a complete Full account recovery package with one unique backup reference and a manifest covering the database, all required application/configuration files, public media, private evidence and other server-side user data. The record captures the operator's result and summary; it does not independently prove the statement. Production restore is deliberately not exposed.
 
 Records are append-oriented: backup rows cannot be deleted through the Admin module, restore evidence is retained, and foreign-key restrictions prevent deleting a backup with restore-test history. Retention dates are reminders only. No archive is automatically deleted or purged.
 
@@ -72,8 +72,10 @@ The module does not create/download/decrypt/restore archives, invoke shell comma
 The Admin verification checklist is evaluated against the selected backup type rather than requiring every backup type to contain every recovery component:
 
 - **Full account:** database, application files, public uploads/media, private evidence, and server-only configuration.
-- **Database only:** database coverage.
-- **Files only:** application files, public uploads/media, private evidence, and server-only configuration.
+- **Database only:** database coverage only. This is a partial archive and is not independently recoverable or eligible for restore-test/recovery-ready sign-off.
+- **Files only:** application files, public uploads/media, private evidence, and server-only configuration only. This is a partial archive and is not independently recoverable or eligible for restore-test/recovery-ready sign-off.
+
+A database-only archive and one or more files-only archives do not become a single recoverable set merely because they relate to the same site or date. Migration 028 records one backup reference per row and does not model component grouping. Keep partial component references/manifests in the restricted external evidence store. For Migration 028 restore evidence and recovery-readiness sign-off, first assemble and verify all required components as one complete Full account recovery package, give it one unique backup reference, and record that complete package as **Full account**. Never attach a restore-test result to an individual partial record.
 
 Every type still requires the existing encryption, offsite-copy, archive-size, and SHA-256 metadata checks before an operator can mark it Verified. This is a metadata policy check only; it does not inspect or restore the archive.
 
@@ -118,7 +120,7 @@ A restore is proven only after the encrypted archive has been retrieved, decrypt
 
 - Before importing any production-derived backup, restrict the staging application and its infrastructure to authorized recovery personnel. Enforce a VPN, IP allowlist or strong authentication at the network/application boundary; do not rely on non-public links or obscurity. Keep the environment private throughout restore, validation and cleanup.
 - Use a separate staging database, staging storage paths and staging-only credentials. Verify that staging cannot connect to Production.
-- Restore the database and all file components from the same backup reference.
+- Restore the database and all file components from the same **Full account** backup reference. Do not use a database-only or files-only record as the restore-test reference.
 - Verify expected table presence and plausible row counts; administrator authentication; public routes; database-backed Admin pages; uploads/media; private-evidence access controls; and representative finance/community reports.
 - Check application and database logs for restore errors. Record PHP/MySQL versions and the tested application commit.
 - Confirm no Production database, files, credentials or user sessions were used or changed.
@@ -133,7 +135,7 @@ For operational sign-off, require all of the following evidence together:
 1. Provider completion receipt and scope manifest.
 2. Matching SHA-256 values for the retained and off-site copies.
 3. Encryption and separate key-custody confirmation.
-4. A successful isolated restore rehearsal for the same backup reference.
+4. A successful isolated restore rehearsal for the same **Full account** backup reference (a database-only or files-only record cannot satisfy this requirement).
 5. Reviewer sign-off and a documented retention/expiry date.
 
 If any item is missing, mark recovery readiness as **unproven** and keep high-risk database migrations disabled. This runbook does not authorize Production restore or migration.
