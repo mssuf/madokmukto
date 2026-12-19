@@ -225,6 +225,14 @@ try {
     // Logout must be POST + CSRF, record an audit event, clear the cookie and revoke access.
     $logoutGet = $request('/admin/logout.php', $afterChangeCookies);
     if ($logoutGet['status'] !== 405) throw new RuntimeException('Logout accepted a GET request.');
+    $logoutInvalidCsrf = $request('/admin/logout.php', $afterChangeCookies, ['csrf' => 'invalid-but-present-token']);
+    if ($logoutInvalidCsrf['status'] !== 405) {
+        throw new RuntimeException('Logout accepted an invalid nonempty CSRF token.');
+    }
+    $afterInvalidLogout = $request('/admin/account.php', $afterChangeCookies);
+    if ($afterInvalidLogout['status'] !== 200) {
+        throw new RuntimeException('Invalid logout CSRF token destroyed or revoked the authenticated session.');
+    }
     $logoutNoCsrf = $request('/admin/logout.php', $afterChangeCookies, []);
     if ($logoutNoCsrf['status'] !== 405) throw new RuntimeException('Logout accepted a missing CSRF token.');
     $accountPage = $request('/admin/account.php', $afterChangeCookies);
