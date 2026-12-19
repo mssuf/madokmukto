@@ -332,11 +332,18 @@ $deploymentRun = '50082987444';
                 pageCount++;
                 var pageItems = Array.isArray(result.data) ? result.data : (result.data.workflow_runs || []);
                 items = items.concat(pageItems);
-                var match = result.next.match(/<([^>]+)>;\s*rel="next"/);
+                var match = result.next.match(/<([^>]+)>;\\s*rel="next"/);
                 if (match && pageCount < maxPages && match[1].indexOf('https://api.github.com/repos/' + repo + '/') === 0) {
                     return readPage(match[1]);
                 }
-                return { items: items, truncated: !!match };
+                return { items: items, truncated: !!match, partialFailure: false };
+            }).catch(function (error) {
+                return {
+                    items: items,
+                    truncated: true,
+                    partialFailure: true,
+                    errorMessage: error && error.message ? error.message : 'পরবর্তী API পৃষ্ঠা লোড করা যায়নি।'
+                };
             });
         }
         return readPage(url);
@@ -373,10 +380,15 @@ $deploymentRun = '50082987444';
                 var queued = results[1].value;
                 var running = results[2].value;
                 var activeCount = queued.items.length + running.items.length;
-                var activeTruncated = queued.truncated || running.truncated;
-                workflowValue.textContent = (activeTruncated ? 'কমপক্ষে ' : '') + activeCount + 'টি চলমান/অপেক্ষমাণ রান';
-                if (activeTruncated) {
-                    workflowDetail.textContent += ' · ১০ পৃষ্ঠা পর্যন্ত গণনা; আরও ফলাফল থাকতে পারে।';
+                var activeTruncated = queued.truncated || running.truncated || queued.partialFailure || running.partialFailure;
+                if (activeTruncated && activeCount === 0 && (queued.partialFailure || running.partialFailure)) {
+                    workflowValue.textContent = 'চলমান রান গণনা করা যায়নি';
+                    workflowDetail.textContent += ' · প্রথম API পৃষ্ঠার তথ্যও পাওয়া যায়নি।';
+                } else {
+                    workflowValue.textContent = (activeTruncated ? 'কমপক্ষে ' : '') + activeCount + 'টি চলমান/অপেক্ষমাণ রান';
+                    if (activeTruncated) {
+                        workflowDetail.textContent += ' · গণনা আংশিক; আরও ফলাফল থাকতে পারে।';
+                    }
                 }
             } else {
                 workflowValue.textContent = 'চলমান রান গণনা করা যায়নি';
@@ -387,10 +399,16 @@ $deploymentRun = '50082987444';
                 var prResult = results[3].value;
                 var prs = prResult.items;
                 var drafts = prs.filter(function (pr) { return pr.draft === true; }).length;
-                var countLabel = prResult.truncated ? 'কমপক্ষে ' + prs.length : String(prs.length);
-                prValue.textContent = countLabel + 'টি খোলা PR';
-                prDetail.textContent = (prResult.truncated ? '১০ পৃষ্ঠা পর্যন্ত গণনা · আরও PR থাকতে পারে · ' : '')
-                    + drafts + 'টি Draft · ' + (prs.length - drafts) + 'টি review-ready/open';
+                var prIncomplete = prResult.truncated || prResult.partialFailure;
+                if (prResult.partialFailure && prs.length === 0) {
+                    prValue.textContent = 'তথ্য পাওয়া যায়নি';
+                    prDetail.textContent = 'প্রথম API পৃষ্ঠার তথ্যও লোড করা যায়নি।';
+                } else {
+                    var countLabel = prIncomplete ? 'কমপক্ষে ' + prs.length : String(prs.length);
+                    prValue.textContent = countLabel + 'টি খোলা PR';
+                    prDetail.textContent = (prIncomplete ? 'গণনা আংশিক; আরও PR থাকতে পারে · ' : '')
+                        + drafts + 'টি Draft · ' + (prs.length - drafts) + 'টি review-ready/open';
+                }
                 prList.textContent = '';
                 prs.slice(0, 5).forEach(function (pr) {
                     var row = document.createElement('div');
