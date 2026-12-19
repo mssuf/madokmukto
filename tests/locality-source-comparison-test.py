@@ -66,6 +66,21 @@ with tempfile.TemporaryDirectory() as tmp:
     assert result["summary"]["LEFT_DUPLICATE_CODE"] == 2
     assert result["summary"]["RIGHT_DUPLICATE_CODE"] == 1
 
+    # Contradictory identifiers are conflicts, not missing-source records.
+    write(left, [{
+        "key": "conflicted-left", "kind": "district",
+        "bbsCode": "DIST-1", "bbsGeocode": "DIST-2"
+    }])
+    write(right, [
+        {"key": "conflicted-right-1", "kind": "district", "bbsCode": "DIST-1"},
+        {"key": "conflicted-right-2", "kind": "district", "bbsGeocode": "DIST-2"}
+    ])
+    result = module.compare(left, right, "BBS-A", "BBS-B")
+    assert result["summary"]["LEFT_CONFLICTING_IDENTIFIERS"] == 1
+    assert result["summary"]["RIGHT_CONFLICTING_IDENTIFIERS"] == 2
+    assert result["summary"].get("LEFT_MISSING_IN_SOURCE", 0) == 0
+    assert result["summary"].get("RIGHT_MISSING_IN_SOURCE", 0) == 0
+
     # Equivalent parent links across source-native keys should match.
     write(left, [
         {"key": "ld", "kind": "division", "bbsCode": "D1", "name": {"bn": "ঢাকা", "en": "Dhaka"}, "relations": {}},
