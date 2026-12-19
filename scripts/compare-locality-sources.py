@@ -16,7 +16,7 @@ ALIASES = {"zilla": "district", "mauza": "mouza"}
 
 
 def norm(value):
-    return re.sub(r"\\s+", " ", value.strip()).casefold() if isinstance(value, str) else ""
+    return re.sub(r"\s+", " ", value.strip()).casefold() if isinstance(value, str) else ""
 
 
 def kind_of(record):
