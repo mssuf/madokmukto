@@ -318,44 +318,79 @@ $deploymentRun = '50082987444';
             credentials: 'omit'
         }).then(function (response) {
             if (!response.ok) throw new Error('GitHub API HTTP ' + response.status);
-            return response.json();
+            return response.json().then(function (data) {
+                return { data: data, next: response.headers.get('Link') || '' };
+            });
         });
+    }
+    function apiAllPages(url) {
+        var items = [];
+        var pageCount = 0;
+        var maxPages = 10;
+        function readPage(nextUrl) {
+            return api(nextUrl).then(function (result) {
+                pageCount++;
+                var pageItems = Array.isArray(result.data) ? result.data : (result.data.workflow_runs || []);
+                items = items.concat(pageItems);
+                var match = result.next.match(/<([^>]+)>;\\s*rel="next"/);
+                if (match && pageCount < maxPages && match[1].indexOf('https://api.github.com/repos/' + repo + '/') === 0) {
+                    return readPage(match[1]);
+                }
+                return { items: items, truncated: !!match };
+            });
+        }
+        return readPage(url);
     }
     function loadActivity() {
         refresh.disabled = true;
         refresh.textContent = 'লোড হচ্ছে…';
         updated.textContent = 'GitHub থেকে সর্বশেষ তথ্য আনা হচ্ছে…';
-        var runsRequest = api('https://api.github.com/repos/' + repo + '/actions/runs?per_page=8');
-        var prsRequest = api('https://api.github.com/repos/' + repo + '/pulls?state=open&per_page=50&sort=updated&direction=desc');
-        Promise.allSettled([runsRequest, prsRequest]).then(function (results) {
+        var latestRunsRequest = api('https://api.github.com/repos/' + repo + '/actions/runs?per_page=1');
+        var queuedRequest = apiAllPages('https://api.github.com/repos/' + repo + '/actions/runs?status=queued&per_page=100');
+        var activeRequest = apiAllPages('https://api.github.com/repos/' + repo + '/actions/runs?status=in_progress&per_page=100');
+        var prsRequest = apiAllPages('https://api.github.com/repos/' + repo + '/pulls?state=open&per_page=100&sort=updated&direction=desc');
+        Promise.allSettled([latestRunsRequest, queuedRequest, activeRequest, prsRequest]).then(function (results) {
             var now = new Date();
             if (results[0].status === 'fulfilled') {
-                var runs = results[0].value.workflow_runs || [];
+                var runs = results[0].value.data.workflow_runs || [];
                 if (runs.length) {
                     var latest = runs[0];
-                    var active = runs.filter(function (run) { return run.status === 'in_progress' || run.status === 'queued'; }).length;
                     var conclusion = latest.status === 'completed' ? (latest.conclusion || 'completed') : latest.status;
-                    workflowValue.textContent = active ? 'সর্বশেষ ৮টি রানের মধ্যে ' + active + 'টি চলমান/অপেক্ষমাণ' : (latest.status === 'completed' ? 'সর্বশেষ রান সম্পন্ন' : 'সর্বশেষ রান অপেক্ষমাণ');
                     var kind = latest.status === 'completed' && latest.conclusion === 'success' ? 'ok'
                         : (latest.status === 'completed' && latest.conclusion !== 'success' ? 'bad' : 'warn');
                     setState(workflowState, String(conclusion).replace(/_/g, ' '), kind);
                     workflowDetail.textContent = (latest.name || 'GitHub Actions') + ' · ' + dateLabel(latest.updated_at || latest.created_at);
                 } else {
-                    workflowValue.textContent = 'কোনো রান নেই';
                     setState(workflowState, 'তথ্য অনুপস্থিত', 'warn');
                     workflowDetail.textContent = 'এই রিপোজিটরির জন্য GitHub Actions run পাওয়া যায়নি।';
                 }
             } else {
-                workflowValue.textContent = 'তথ্য পাওয়া যায়নি';
                 setState(workflowState, 'API অনুপলব্ধ', 'bad');
                 workflowDetail.textContent = results[0].reason && results[0].reason.message ? results[0].reason.message : 'GitHub Actions তথ্য লোড করা যায়নি।';
             }
 
-            if (results[1].status === 'fulfilled') {
-                var prs = results[1].value || [];
+            if (results[1].status === 'fulfilled' && results[2].status === 'fulfilled') {
+                var queued = results[1].value;
+                var running = results[2].value;
+                var activeCount = queued.items.length + running.items.length;
+                var activeTruncated = queued.truncated || running.truncated;
+                workflowValue.textContent = (activeTruncated ? 'কমপক্ষে ' : '') + activeCount + 'টি চলমান/অপেক্ষমাণ রান';
+                if (activeTruncated) {
+                    workflowDetail.textContent += ' · ১০ পৃষ্ঠা পর্যন্ত গণনা; আরও ফলাফল থাকতে পারে।';
+                }
+            } else {
+                workflowValue.textContent = 'চলমান রান গণনা করা যায়নি';
+                workflowDetail.textContent += ' · Active-run API তথ্য অনুপলব্ধ।';
+            }
+
+            if (results[3].status === 'fulfilled') {
+                var prResult = results[3].value;
+                var prs = prResult.items;
                 var drafts = prs.filter(function (pr) { return pr.draft === true; }).length;
-                prValue.textContent = prs.length === 50 ? 'কমপক্ষে ৫০টি খোলা PR' : prs.length + 'টি খোলা PR';
-                prDetail.textContent = drafts + 'টি Draft · ' + (prs.length - drafts) + 'টি review-ready/open' + (prs.length === 50 ? ' · সর্বোচ্চ ৫০টি ফলাফল থেকে গণনা' : '');
+                var countLabel = prResult.truncated ? 'কমপক্ষে ' + prs.length : String(prs.length);
+                prValue.textContent = countLabel + 'টি খোলা PR';
+                prDetail.textContent = (prResult.truncated ? '১০ পৃষ্ঠা পর্যন্ত গণনা · আরও PR থাকতে পারে · ' : '')
+                    + drafts + 'টি Draft · ' + (prs.length - drafts) + 'টি review-ready/open';
                 prList.textContent = '';
                 prs.slice(0, 5).forEach(function (pr) {
                     var row = document.createElement('div');
@@ -374,7 +409,7 @@ $deploymentRun = '50082987444';
                 if (!prs.length) prList.textContent = 'কোনো খোলা Pull Request নেই।';
             } else {
                 prValue.textContent = 'তথ্য পাওয়া যায়নি';
-                prDetail.textContent = results[1].reason && results[1].reason.message ? results[1].reason.message : 'Pull Request তথ্য লোড করা যায়নি।';
+                prDetail.textContent = results[3].reason && results[3].reason.message ? results[3].reason.message : 'Pull Request তথ্য লোড করা যায়নি।';
                 prList.textContent = '';
             }
             updated.textContent = 'সর্বশেষ হালনাগাদ: ' + dateLabel(now.toISOString()) + ' · GitHub API-এর পাবলিক তথ্য';
