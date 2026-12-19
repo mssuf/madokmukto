@@ -300,6 +300,16 @@ try {
     $editedMember = $pdo->query('SELECT full_name,phone,email,area FROM members WHERE id='.$memberId)->fetch();
     if (!$editedMember || $editedMember['full_name'] !== 'CI Synthetic Member Updated' || $editedMember['phone'] !== '01800000000' || $editedMember['email'] !== 'member-ci-updated@example.invalid' || $editedMember['area'] !== 'Updated CI Area') throw new RuntimeException('Member edit values were not persisted.');
     if ((int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_updated' AND entity_id=".$memberId)->fetchColumn() !== 1) throw new RuntimeException('Member edit audit missing.');
+    $beforeMissingEditAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_updated'")->fetchColumn();
+    $missingEdit = $request('/admin/members.php', $memberEditorCookies, [
+        'csrf'=>$csrf($editPage['body']),'action'=>'edit','member_id'=>'999999999',
+        'full_name'=>'Nonexistent Member','phone'=>'01800000000','email'=>'missing@example.invalid','area'=>'Missing Area',
+    ]);
+    $afterMissingEditAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_updated'")->fetchColumn();
+    if ($missingEdit['status'] !== 200 || $afterMissingEditAudit !== $beforeMissingEditAudit
+        || strpos($missingEdit['body'], 'সদস্যটি পাওয়া যায়নি।') === false) {
+        throw new RuntimeException('Editing a nonexistent member was reported or audited as a successful update.');
+    }
 
     $statusPage = $request('/admin/members.php', $memberEditorCookies);
     $statusToken = $csrf($statusPage['body']);
