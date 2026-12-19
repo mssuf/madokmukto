@@ -349,6 +349,11 @@ try {
         || $afterNoopStatus !== $beforeNoopStatus || $afterNoopStatusAudit !== $beforeNoopStatusAudit) {
         throw new RuntimeException('No-op member status submission did not redirect safely or changed state/audit.');
     }
+    $noopResultPage = $request('/admin/members.php?saved=1&result=unchanged', $memberEditorCookies);
+    if ($noopResultPage['status'] !== 200 || strpos($noopResultPage['body'], 'তথ্যের কোনো পরিবর্তন প্রয়োজন হয়নি।') === false
+        || strpos($noopResultPage['body'], 'সদস্যের তথ্য সংরক্ষণ করা হয়েছে।') !== false) {
+        throw new RuntimeException('Member no-op result was replaced by the generic saved banner after redirect.');
+    }
 
     $beforeMissingStatusAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_status_changed'")->fetchColumn();
     $missingStatus = $request('/admin/members.php', $memberEditorCookies, [
