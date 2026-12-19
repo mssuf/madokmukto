@@ -3,7 +3,9 @@
 import argparse
 import collections
 import json
+import os
 import re
+import stat
 import sys
 from pathlib import Path
 
@@ -55,31 +57,53 @@ def code_tokens(record):
 
 
 def load(path):
-    if path.is_symlink() or not path.is_file():
-        raise ValueError("Input must be a regular non-symlink file")
-    if path.stat().st_size <= 0 or path.stat().st_size > MAX_BYTES:
-        raise ValueError("Input empty or exceeds 256 MiB")
-    rows = {}
-    with path.open("rb") as handle:
-        for number, raw in enumerate(handle, 1):
-            if not raw.strip():
-                continue
-            if len(raw) > MAX_LINE_BYTES:
-                raise ValueError("Line exceeds 2 MiB at line " + str(number))
-            if len(rows) >= MAX_RECORDS:
-                raise ValueError("Input exceeds 1,000,000 records")
-            record = json.loads(raw.decode("utf-8-sig"))
-            if not isinstance(record, dict):
-                raise ValueError("Every row must be an object")
-            key = record.get("key")
-            if not isinstance(key, str) or not key.strip() or not kind_of(record):
-                raise ValueError("Every row requires key and kind")
-            if key in rows:
-                raise ValueError("Duplicate source key")
-            rows[key] = record
-    if not rows:
-        raise ValueError("Input contains no locality records")
-    return rows
+    # Bind all checks to the descriptor actually read. O_NOFOLLOW rejects a
+    # final-component symlink; O_NONBLOCK prevents a substituted FIFO hanging
+    # the process before fstat can reject its non-regular file type.
+    if not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_NONBLOCK"):
+        raise ValueError("Platform lacks safe no-follow, non-blocking file open")
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    fd = os.open(str(path), flags)
+    try:
+        metadata = os.fstat(fd)
+        if not stat.S_ISREG(metadata.st_mode):
+            raise ValueError("Input must be a regular non-symlink file")
+        if metadata.st_size <= 0 or metadata.st_size > MAX_BYTES:
+            raise ValueError("Input empty or exceeds 256 MiB")
+        rows = {}
+        total_bytes = 0
+        with os.fdopen(fd, "rb") as handle:
+            fd = None
+            number = 0
+            while True:
+                raw = handle.readline(MAX_LINE_BYTES + 1)
+                if not raw:
+                    break
+                number += 1
+                total_bytes += len(raw)
+                if total_bytes > MAX_BYTES:
+                    raise ValueError("Input exceeds 256 MiB while reading")
+                if len(raw) > MAX_LINE_BYTES:
+                    raise ValueError("Line exceeds 2 MiB at line " + str(number))
+                if not raw.strip():
+                    continue
+                if len(rows) >= MAX_RECORDS:
+                    raise ValueError("Input exceeds 1,000,000 records")
+                record = json.loads(raw.decode("utf-8-sig"))
+                if not isinstance(record, dict):
+                    raise ValueError("Every row must be an object")
+                key = record.get("key")
+                if not isinstance(key, str) or not key.strip() or not kind_of(record):
+                    raise ValueError("Every row requires key and kind")
+                if key in rows:
+                    raise ValueError("Duplicate source key")
+                rows[key] = record
+        if not rows:
+            raise ValueError("Input contains no locality records")
+        return rows
+    finally:
+        if fd is not None:
+            os.close(fd)
 
 
 def code_index(rows):
