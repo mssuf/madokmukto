@@ -1,0 +1,46 @@
+name: Five-minute production uptime monitor
+
+on:
+  schedule:
+    # GitHub Actions supports scheduled workflows at five-minute intervals.
+    # Scheduled starts can be delayed during periods of high GitHub load.
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: madokmukto-five-minute-uptime-monitor
+  cancel-in-progress: false
+
+jobs:
+  homepage-uptime:
+    name: Check public homepage availability
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Request the public homepage once
+        shell: bash
+        run: |
+          set -u
+          url="https://madokmuktofoundation.com/"
+          if ! status="$(curl --silent --show-error --location \
+            --connect-timeout 5 --max-time 15 \
+            --output /dev/null --write-out '%{http_code}' "$url")"; then
+            echo "::error::Homepage request failed or timed out."
+            exit 1
+          fi
+
+          if [[ "$status" != "200" ]]; then
+            echo "::error::Homepage returned HTTP $status; expected HTTP 200."
+            exit 1
+          fi
+
+          echo "PASS: public homepage returned HTTP 200."
+          {
+            echo "### Production uptime check"
+            echo "- Target: public homepage"
+            echo "- Result: HTTP 200"
+            echo "- Check: one read-only request; no credentials or response body collected"
+          } >> "$GITHUB_STEP_SUMMARY"
