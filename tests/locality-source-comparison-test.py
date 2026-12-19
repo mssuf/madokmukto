@@ -14,6 +14,10 @@ def write(path, rows):
     path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
 
 
+# Whitespace-only differences must normalize to the same locality name.
+assert module.norm("Dhaka  Sadar") == module.norm("Dhaka Sadar")
+assert module.norm("Dhaka\tSadar") == module.norm("Dhaka Sadar")
+
 with tempfile.TemporaryDirectory() as tmp:
     directory = Path(tmp)
     left, right = directory / "left.jsonl", directory / "right.jsonl"
