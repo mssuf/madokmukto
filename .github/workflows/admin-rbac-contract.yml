@@ -1,0 +1,41 @@
+name: Admin RBAC exhaustive contract
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'admin/**'
+      - 'includes/admin_auth.php'
+      - 'tests/admin-rbac-exhaustive-route-contract.php'
+      - '.github/workflows/admin-rbac-contract.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'admin/**'
+      - 'includes/admin_auth.php'
+      - 'tests/admin-rbac-exhaustive-route-contract.php'
+      - '.github/workflows/admin-rbac-contract.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  admin-rbac-contract:
+    name: Exhaustive role matrix and Admin route inventory
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP 7.0 compatibility runtime
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '7.0'
+          coverage: none
+
+      - name: Lint RBAC contract
+        run: php -l tests/admin-rbac-exhaustive-route-contract.php
+
+      - name: Verify exhaustive role and route authorization contract
+        run: php tests/admin-rbac-exhaustive-route-contract.php
