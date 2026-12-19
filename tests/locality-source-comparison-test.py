@@ -46,6 +46,15 @@ with tempfile.TemporaryDirectory() as tmp:
     result = module.compare(left, right, "BBS-A", "BGISP-B")
     assert result["summary"].get("EXACT_CODE_MATCH", 0) == 0
 
+    # Generic source-native codes are not comparable across publishers,
+    # even when the literal token happens to be identical.
+    write(left, [{"key": "local-left", "kind": "union", "sourceCode": "same-local-code"}])
+    write(right, [{"key": "local-right", "kind": "union", "sourceCode": "same-local-code"}])
+    result = module.compare(left, right, "PUBLISHER-A", "PUBLISHER-B")
+    assert result["summary"].get("EXACT_CODE_MATCH", 0) == 0
+    assert result["summary"]["LEFT_MISSING_IN_SOURCE"] == 1
+    assert result["summary"]["RIGHT_MISSING_IN_SOURCE"] == 1
+
     # Duplicate codes are quarantined rather than guessed.
     write(left, [
         {"key": "a", "kind": "division", "bbsCode": "1", "name": {"bn": "ক", "en": "A"}},
