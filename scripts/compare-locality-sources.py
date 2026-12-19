@@ -65,7 +65,11 @@ def compare(lp,rp,ls,rs):
   a,b=left[lk],right[rk]; flags=[]
   if name_of(a)!=name_of(b): flags.append("name_mismatch")
   if kind_of(a)!=kind_of(b): flags.append("kind_mismatch")
-  if parent_of(a)!=parent_of(b): flags.append("parent_reference_mismatch")
+  left_parent=parent_of(a); right_parent=parent_of(b)
+  if left_parent or right_parent:
+   mapped_parent=matches.get(left_parent)
+   if not mapped_parent or mapped_parent!=right_parent:
+    flags.append("parent_reference_mismatch")
   status="review_required" if flags else "exact_code_match"; counts[status]+=1
   for f in flags: counts[f]+=1
   details.append({"left_key":lk,"right_key":rk,"status":status,"flags":flags})
