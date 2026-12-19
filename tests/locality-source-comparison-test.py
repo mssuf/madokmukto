@@ -123,7 +123,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # A line cap is enforced while reading, not only after allocating a full line.
     oversized_line = directory / "oversized-line.jsonl"
-    oversized_line.write_bytes(b'{"key":"' + b"x" * module.MAX_LINE_BYTES + b'"}\\n')
+    oversized_line.write_bytes(b'{"key":"' + b"x" * module.MAX_LINE_BYTES + b'"}\n')
     try:
         module.load(oversized_line)
         raise AssertionError("oversized line should be rejected")
