@@ -244,6 +244,14 @@ try {
     if ($request('/admin/members.php', $accountsLogin['cookies'])['status'] !== 403) {
         throw new RuntimeException('Accounts role unexpectedly accessed Admin Member Management.');
     }
+    $beforeAccountsPost = (int) $pdo->query('SELECT COUNT(*) FROM members')->fetchColumn();
+    $accountsPost = $request('/admin/members.php', $accountsLogin['cookies'], [
+        'action'=>'create','full_name'=>'Forbidden CI Member','phone'=>'01700000000',
+        'email'=>'forbidden-member@example.invalid','area'=>'CI Test Area',
+    ]);
+    if ($accountsPost['status'] !== 403 || (int) $pdo->query('SELECT COUNT(*) FROM members')->fetchColumn() !== $beforeAccountsPost) {
+        throw new RuntimeException('Accounts role POST unexpectedly changed member data.');
+    }
     $memberToken = $csrf($memberPage['body']);
     $memberPayload = ['action'=>'create','full_name'=>'CI Synthetic Member','phone'=>'01700000000','email'=>'member-ci@example.invalid','area'=>'CI Test Area'];
     $beforeRejectedCreate = (int) $pdo->query('SELECT COUNT(*) FROM members')->fetchColumn();
