@@ -53,6 +53,25 @@ foreach (array_keys($grants) as $permission) {
     }
 }
 
+$policyStart = strpos($authSource, 'function admin_role_can(');
+$policyEnd = strpos($authSource, 'return isset($grants[$permission])', $policyStart === false ? 0 : $policyStart);
+if ($policyStart === false || $policyEnd === false) {
+    fwrite(STDERR, "FAIL: central permission grant map could not be isolated\\n");
+    exit(1);
+}
+$policyBlock = substr($authSource, $policyStart, $policyEnd - $policyStart);
+preg_match_all("/^\\s*'([^']+)'\\s*=>\\s*\\[/m", $policyBlock, $policyMatches);
+$actualPermissions = array_values(array_unique($policyMatches[1] ?? []));
+$expectedPermissions = array_keys($grants);
+sort($actualPermissions);
+sort($expectedPermissions);
+if ($actualPermissions !== $expectedPermissions) {
+    fwrite(STDERR, "FAIL: test permission inventory does not exactly match the central grant map\\n");
+    fwrite(STDERR, 'Missing from test: ' . implode(', ', array_diff($actualPermissions, $expectedPermissions)) . "\\n");
+    fwrite(STDERR, 'Missing from policy: ' . implode(', ', array_diff($expectedPermissions, $actualPermissions)) . "\\n");
+    exit(1);
+}
+
 $checked = 0;
 foreach ($grants as $permission => $allowedRoles) {
     foreach ($roles as $role) {
