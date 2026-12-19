@@ -103,7 +103,7 @@ $sourceUrlCases = [
     ['data URL rejected', 'data:text/html,hello', null],
     ['protocol-relative URL rejected', '//evil.example/path', null],
     ['URL with embedded credentials rejected', 'https://user:pass@example.org/data', null],
-    ['URL with whitespace rejected', "https://example.org/\\nunsafe", null],
+    ['URL with whitespace rejected', 'https://example.org/ unsafe', null],
     ['relative URL rejected', '/relative/path', null],
 ];
 foreach ($sourceUrlCases as $case) {
