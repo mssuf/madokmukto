@@ -8,6 +8,7 @@ $read = function (string $path) use ($root): string {
 };
 $script = $read('scripts/locality-import-preview.php');
 $adapter = $read('includes/locality-import-adapter.php');
+$sourceUrl = $read('includes/locality-source-url.php');
 $bbs = $read('includes/bbs-geocode.php');
 $bbsTest = $read('tests/bbs-geocode-contract.php');
 $page = $read('admin/locality-import.php');
@@ -40,6 +41,10 @@ $checks = [
     [$page, "admin_require_permission(\$user, 'community.import')", 'permission-protected preview dashboard'],
     [$page, 'LIMIT 50 OFFSET', 'candidate pagination'],
     [$page, 'admin_escape', 'escaped output'],
+    [$page, "locality_import_safe_source_url((string) (\$selectedBatch['source_url'] ?? ''))", 'source URL is validated before rendering'],
+    [$page, 'উৎস URL নিরাপত্তার কারণে লিংক হিসেবে দেখানো হচ্ছে না', 'unsafe source URLs are not rendered as links'],
+    [$sourceUrl, "['http', 'https']", 'source URL scheme allowlist'],
+    [$sourceUrl, "FILTER_VALIDATE_URL", 'source URL must be absolute and syntactically valid'],
     [$migration, 'locality_import_batches', 'batch staging table'],
     [$migration, 'locality_import_candidates', 'candidate staging table'],
     [$read('database/migrations/031_bbs_bgisp_geocode_systems.sql'), 'metropolitan_thana', 'migration keeps metropolitan thana distinct'],
@@ -89,6 +94,24 @@ if (strpos($script, 'INSERT INTO community_localities') !== false
     || strpos($script, 'DELETE FROM community_localities') !== false) {
     fwrite(STDERR, "FAIL: preview runner must not mutate canonical locality rows\n");
     exit(1);
+}
+require_once $root . '/includes/locality-source-url.php';
+$sourceUrlCases = [
+    ['https source accepted', 'https://bbs.gov.bd/dataset', 'https://bbs.gov.bd/dataset'],
+    ['http source accepted', 'http://gis.gov.bd/export', 'http://gis.gov.bd/export'],
+    ['javascript URL rejected', 'javascript:alert(1)', null],
+    ['data URL rejected', 'data:text/html,hello', null],
+    ['protocol-relative URL rejected', '//evil.example/path', null],
+    ['URL with embedded credentials rejected', 'https://user:pass@example.org/data', null],
+    ['URL with whitespace rejected', 'https://example.org/ unsafe', null],
+    ['relative URL rejected', '/relative/path', null],
+];
+foreach ($sourceUrlCases as $case) {
+    $actual = locality_import_safe_source_url($case[1]);
+    if ($actual !== $case[2]) {
+        fwrite(STDERR, "FAIL: {$case[0]}\\n");
+        exit(1);
+    }
 }
 require_once $root . '/includes/locality-import-adapter.php';
 require_once $root . '/includes/bbs-geocode.php';
@@ -146,4 +169,4 @@ if (locality_import_text_length(str_repeat('ক', 181)) !== 181) {
     exit(1);
 }
 echo "PASS: " . count($checks) . " locality import preview/public lazy-loading contracts, "
-    . count($parentCases) . " immediate-parent resolution cases, and Unicode name-length validation\\n";
+    . count($parentCases) . " immediate-parent resolution cases, " . count($sourceUrlCases) . " source URL safety cases, and Unicode name-length validation\\n";
