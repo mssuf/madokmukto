@@ -70,7 +70,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert result["summary"]["EXACT_CODE_MATCH"] == 2
 
     # Empty/whitespace-only snapshots are invalid, not valid missing-source evidence.
-    left.write_text("  \\n\\t\\n", encoding="utf-8")
+    left.write_text("  \n\t\n", encoding="utf-8")
     try:
         module.load(left)
         raise AssertionError("empty snapshot should be rejected")
