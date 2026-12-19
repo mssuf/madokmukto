@@ -52,8 +52,8 @@ with tempfile.TemporaryDirectory() as tmp:
     write(right, [{"key": "local-right", "kind": "union", "sourceCode": "same-local-code"}])
     result = module.compare(left, right, "PUBLISHER-A", "PUBLISHER-B")
     assert result["summary"].get("EXACT_CODE_MATCH", 0) == 0
-    assert result["summary"]["LEFT_MISSING_IN_SOURCE"] == 1
-    assert result["summary"]["RIGHT_MISSING_IN_SOURCE"] == 1
+    assert result["summary"]["LEFT_PROVENANCE_INCOMPLETE"] == 1
+    assert result["summary"]["RIGHT_PROVENANCE_INCOMPLETE"] == 1
 
     # Duplicate codes are quarantined rather than guessed.
     write(left, [
