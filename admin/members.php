@@ -62,9 +62,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->beginTransaction();
                 $stmt = $pdo->prepare('UPDATE members SET full_name=:name, phone=:phone, email=:email, area=:area WHERE id=:id');
                 $stmt->execute(['name'=>$name,'phone'=>$phone !== '' ? $phone : null,'email'=>$email !== '' ? $email : null,'area'=>$area !== '' ? $area : null,'id'=>$id]);
-                admin_audit_required($pdo, (int)$user['id'], 'member_updated', 'member', (int)$id);
-                $pdo->commit();
-                $success = 'সদস্যের তথ্য সংশোধন করা হয়েছে।';
+                if ($stmt->rowCount() > 0) {
+                    admin_audit_required($pdo, (int)$user['id'], 'member_updated', 'member', (int)$id);
+                    $pdo->commit();
+                    $success = 'সদস্যের তথ্য সংশোধন করা হয়েছে।';
+                } else {
+                    $check = $pdo->prepare('SELECT id FROM members WHERE id = :id');
+                    $check->execute(['id' => $id]);
+                    $exists = (bool) $check->fetchColumn();
+                    $pdo->rollBack();
+                    if (!$exists) {
+                        throw new InvalidArgumentException('সদস্যটি পাওয়া যায়নি।');
+                    }
+                    $success = 'তথ্যের কোনো পরিবর্তন প্রয়োজন হয়নি।';
+                }
             } elseif ($action === 'status') {
                 $id = filter_var($_POST['member_id'] ?? null, FILTER_VALIDATE_INT);
                 $status = (string) ($_POST['status'] ?? '');
