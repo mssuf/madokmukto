@@ -326,6 +326,35 @@ try {
     $approvedMember = $pdo->query('SELECT status,approved_at FROM members WHERE id='.$memberId)->fetch();
     if (!$approvedMember || $approvedMember['status'] !== 'approved' || empty($approvedMember['approved_at'])) throw new RuntimeException('Member approval timestamp/status was not persisted.');
     if ((int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_status_changed' AND entity_id=".$memberId)->fetchColumn() !== 1) throw new RuntimeException('Member status audit missing.');
+    // No-op edits and repeated status submissions must not create misleading audit events.
+    $beforeNoopEditAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_updated' AND entity_id=".$memberId)->fetchColumn();
+    $noopEdit = $request('/admin/members.php', $memberEditorCookies, [
+        'csrf'=>$csrf($statusPage['body']),'action'=>'edit','member_id'=>(string)$memberId,
+        'full_name'=>'CI Synthetic Member Updated','phone'=>'01800000000','email'=>'member-ci-updated@example.invalid','area'=>'Updated CI Area',
+    ]);
+    $afterNoopEditAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_updated' AND entity_id=".$memberId)->fetchColumn();
+    if ($noopEdit['status'] !== 200 || strpos($noopEdit['body'], 'তথ্যের কোনো পরিবর্তন প্রয়োজন হয়নি।') === false || $afterNoopEditAudit !== $beforeNoopEditAudit) {
+        throw new RuntimeException('No-op member edit created a misleading success or audit event.');
+    }
+
+    $beforeNoopStatus = $pdo->query('SELECT status,approved_at FROM members WHERE id='.$memberId)->fetch();
+    $beforeNoopStatusAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_status_changed' AND entity_id=".$memberId)->fetchColumn();
+    $noopStatus = $request('/admin/members.php', $memberEditorCookies, [
+        'csrf'=>$csrf($statusPage['body']),'action'=>'status','member_id'=>(string)$memberId,'status'=>'approved',
+    ]);
+    $afterNoopStatus = $pdo->query('SELECT status,approved_at FROM members WHERE id='.$memberId)->fetch();
+    $afterNoopStatusAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_status_changed' AND entity_id=".$memberId)->fetchColumn();
+    if ($noopStatus['status'] !== 200 || strpos($noopStatus['body'], 'অবস্থার কোনো পরিবর্তন প্রয়োজন হয়নি।') === false
+        || $afterNoopStatus !== $beforeNoopStatus || $afterNoopStatusAudit !== $beforeNoopStatusAudit) {
+        throw new RuntimeException('No-op member status submission changed state or created an audit event.');
+    }
+
+    $missingStatus = $request('/admin/members.php', $memberEditorCookies, [
+        'csrf'=>$csrf($statusPage['body']),'action'=>'status','member_id'=>'999999999','status'=>'approved',
+    ]);
+    if ($missingStatus['status'] !== 200 || strpos($missingStatus['body'], 'সদস্যটি পাওয়া যায়নি।') === false) {
+        throw new RuntimeException('Changing status for a nonexistent member did not return the expected safe error.');
+    }
 
     // Logout must be POST + CSRF, record an audit event, clear the cookie and revoke access.
     $logoutGet = $request('/admin/logout.php', $afterChangeCookies);
