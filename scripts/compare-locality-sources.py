@@ -7,7 +7,7 @@ MAX_LINE_BYTES=2*1024*1024
 MAX_RECORDS=1000000
 CODE_FIELDS=("bbsCode","bbsGeocode","nationalPortalBbsCode","communitySeriesBbsCode","bgispGeocode","bgispCode","sourceCode")
 ALIASES={"zilla":"district","mauza":"mouza"}
-def norm(v): return re.sub(r"\\s+"," ",v.strip()).casefold() if isinstance(v,str) else ""
+def norm(v): return re.sub(r"\s+"," ",v.strip()).casefold() if isinstance(v,str) else ""
 def kind_of(r):
  x=r.get("kind") or r.get("entityType") or ""; return ALIASES.get(x,x)
 def parent_of(r):
