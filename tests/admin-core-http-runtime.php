@@ -255,6 +255,10 @@ try {
     if ($logoutGet['status'] !== 405) throw new RuntimeException('Logout accepted a GET request.');
     $logoutNoCsrf = $request('/admin/logout.php', $afterChangeCookies, []);
     if ($logoutNoCsrf['status'] !== 405) throw new RuntimeException('Logout accepted a missing CSRF token.');
+    $logoutWrongCsrf = $request('/admin/logout.php', $afterChangeCookies, ['csrf' => 'present-but-invalid-token']);
+    if ($logoutWrongCsrf['status'] !== 405) throw new RuntimeException('Logout accepted an invalid non-empty CSRF token.');
+    $afterRejectedLogout = $request('/admin/account.php', $afterChangeCookies);
+    if ($afterRejectedLogout['status'] !== 200) throw new RuntimeException('Rejected logout invalidated the authenticated session.');
     $accountPage = $request('/admin/account.php', $afterChangeCookies);
     $logout = $request('/admin/logout.php', $afterChangeCookies, ['csrf' => $csrf($accountPage['body'])]);
     if ($logout['status'] !== 302 || strpos(implode("\n", $logout['headers']), 'Location: index.php') === false) {
