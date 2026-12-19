@@ -35,6 +35,9 @@ $database = [
     'includes_server_config' => 0,
 ];
 backup_coverage_assert(backup_ops_has_required_coverage($database), 'Database-only backup should require only the database.');
+$verifiedDatabase = $database;
+$verifiedDatabase['status'] = 'verified';
+backup_coverage_assert(!backup_ops_is_restore_eligible($verifiedDatabase), 'Complete verified database-only backup must not qualify for a Full account restore rehearsal.');
 $database['includes_database'] = 0;
 backup_coverage_assert(!backup_ops_has_required_coverage($database), 'Database-only backup without database coverage must fail.');
 
@@ -62,9 +65,6 @@ backup_coverage_assert(backup_ops_is_restore_eligible($verifiedFull), 'Complete 
 $recordedFull = $verifiedFull;
 $recordedFull['status'] = 'recorded';
 backup_coverage_assert(!backup_ops_is_restore_eligible($recordedFull), 'Unverified Full account backup must not qualify for restore rehearsal.');
-$verifiedDatabase = $database;
-$verifiedDatabase['status'] = 'verified';
-backup_coverage_assert(!backup_ops_is_restore_eligible($verifiedDatabase), 'Verified database-only record must not qualify for restore rehearsal.');
 $verifiedFiles = $files;
 $verifiedFiles['status'] = 'verified';
 backup_coverage_assert(!backup_ops_is_restore_eligible($verifiedFiles), 'Verified files-only record must not qualify for restore rehearsal.');
