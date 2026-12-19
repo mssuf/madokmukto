@@ -332,7 +332,7 @@ $deploymentRun = '50082987444';
                 pageCount++;
                 var pageItems = Array.isArray(result.data) ? result.data : (result.data.workflow_runs || []);
                 items = items.concat(pageItems);
-                var match = result.next.match(/<([^>]+)>;\\s*rel="next"/);
+                var match = result.next.match(/<([^>]+)>;\s*rel="next"/);
                 if (match && pageCount < maxPages && match[1].indexOf('https://api.github.com/repos/' + repo + '/') === 0) {
                     return readPage(match[1]);
                 }
