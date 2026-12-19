@@ -11,7 +11,7 @@ MAX_BYTES = 256 * 1024 * 1024
 MAX_LINE_BYTES = 2 * 1024 * 1024
 MAX_RECORDS = 1000000
 CODE_FIELDS = ("bbsCode", "bbsGeocode", "nationalPortalBbsCode",
-               "communitySeriesBbsCode", "bgispGeocode", "bgispCode", "sourceCode")
+               "communitySeriesBbsCode", "bgispGeocode", "bgispCode")
 ALIASES = {"zilla": "district", "mauza": "mouza"}
 
 
