@@ -77,6 +77,8 @@ def load(path):
             if key in rows:
                 raise ValueError("Duplicate source key")
             rows[key] = record
+    if not rows:
+        raise ValueError("Input contains no locality records")
     return rows
 
 
