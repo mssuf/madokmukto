@@ -67,6 +67,8 @@ Records are append-oriented: backup rows cannot be deleted through the Admin mod
 
 The module does not create/download/decrypt/restore archives, invoke shell commands, or store database credentials, configuration contents, archive paths, or download URLs. HostNin's actual backup schedule, archive existence, encryption and storage location must still be verified in the hosting control panel.
 
+**Release-enforcement prerequisite:** The Full-account-only rule is operationally enforceable only when the deployed Admin application filters restore-test choices to Verified Full account records with every required coverage flag, rechecks the same eligibility against the locked backup row on submission, and limits Database Preflight restore evidence to passed isolated-staging tests linked to those qualifying records. Until that application version is merged, deployed and verified, do not record restore-test results in Migration 028 or treat its restore evidence as recovery-readiness proof. This runbook does not imply that a pending code change is already active in Production.
+
 ## Backup-type coverage rules
 
 The Admin verification checklist is evaluated against the selected backup type rather than requiring every backup type to contain every recovery component:
