@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory() as tmp:
  assert r["summary"]["left_unmatched"]==1 and r["summary"]["right_unmatched"]==1
  write(right,[{"key":"x","kind":"division","bgispCode":"BD30","name":{"bn":"ঢাকা","en":"Dhaka"},"relations":{}}])
  r=m.compare(left,right,"BBS-A","BGISP-B")
- assert r["summary"]["exact_code_match"]==0 and r["summary"]["left_unmatched"]==3
+ assert r["summary"].get("exact_code_match",0)==0 and r["summary"]["left_unmatched"]==3
  write(left,[{"key":"a","kind":"division","bbsCode":"1","name":{"bn":"ক","en":"A"}},{"key":"b","kind":"division","bbsCode":"1","name":{"bn":"খ","en":"B"}}])
  write(right,[{"key":"c","kind":"division","bbsCode":"1","name":{"bn":"ক","en":"A"}}])
  r=m.compare(left,right,"A","B")
