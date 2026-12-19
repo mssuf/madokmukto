@@ -207,11 +207,12 @@ foreach ($authOnly as $route) {
 }
 foreach ($logoutOnly as $route) {
     $source = file_get_contents($root . $route);
-    foreach ([ "\$_SERVER['REQUEST_METHOD'] !== 'POST'", 'admin_verify_csrf()', 'session_destroy()' ] as $gate) {
-        if (!is_string($source) || strpos($source, $gate) === false) {
-            fwrite(STDERR, "FAIL: {$route} is missing logout protection {$gate}\n");
-            exit(1);
-        }
+    $csrfGuard = "if (\$_SERVER['REQUEST_METHOD'] !== 'POST' || !admin_verify_csrf())";
+    $guardPosition = is_string($source) ? strpos($source, $csrfGuard) : false;
+    $destroyPosition = is_string($source) ? strpos($source, 'session_destroy()') : false;
+    if ($guardPosition === false || $destroyPosition === false || $guardPosition >= $destroyPosition) {
+        fwrite(STDERR, "FAIL: {$route} must reject invalid CSRF before session destruction.\n");
+        exit(1);
     }
 }
 $loginSource = file_get_contents($root . 'index.php');
