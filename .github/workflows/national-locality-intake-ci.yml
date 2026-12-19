@@ -70,4 +70,4 @@ jobs:
       - name: Test special-area quarantine and duplicate-code review
         run: python tests/national-locality-special-area-quarantine-test.py
       - name: Compile intake and normalization utilities
-        run: python -m py_compile scripts/intake-locality-tarzst.py scripts/intake-locality-tabular.py scripts/normalize-locality-source-jsonl.py scripts/validate-locality-jsonl.py scripts/compare-locality-sources.py scripts/enrich-locality-bangla-crosswalk.py scripts/quarantine-locality-special-area-records.py scripts/quarantine-locality-special-area-records.py
+        run: python -m py_compile scripts/intake-locality-tarzst.py scripts/intake-locality-tabular.py scripts/normalize-locality-source-jsonl.py scripts/validate-locality-jsonl.py scripts/compare-locality-sources.py scripts/enrich-locality-bangla-crosswalk.py scripts/quarantine-locality-special-area-records.py
