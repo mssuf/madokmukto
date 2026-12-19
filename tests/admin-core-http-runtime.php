@@ -235,48 +235,8 @@ try {
         throw new RuntimeException('Admin password change audit event was not persisted.');
     }
 
-    // Logout must be POST + CSRF, record an audit event, clear the cookie and revoke access.
-    $logoutGet = $request('/admin/logout.php', $afterChangeCookies);
-    if ($logoutGet['status'] !== 405) throw new RuntimeException('Logout accepted a GET request.');
-    $logoutNoCsrf = $request('/admin/logout.php', $afterChangeCookies, []);
-    if ($logoutNoCsrf['status'] !== 405) throw new RuntimeException('Logout accepted a missing CSRF token.');
-    $accountPage = $request('/admin/account.php', $afterChangeCookies);
-    $logout = $request('/admin/logout.php', $afterChangeCookies, ['csrf' => $csrf($accountPage['body'])]);
-    if ($logout['status'] !== 302 || strpos(implode("\n", $logout['headers']), 'Location: index.php') === false) {
-        throw new RuntimeException('Valid Admin logout did not redirect to login.');
-    }
-    if (isset($logout['cookies']['madokmukto_admin'])) throw new RuntimeException('Logout did not clear the authenticated session cookie.');
-    $afterLogout = $request('/admin/account.php', $logout['cookies']);
-    if ($afterLogout['status'] !== 302) throw new RuntimeException('Logged-out session retained access to protected Account page.');
-    if ((int) $pdo->query('SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=' . $editorId . " AND action='admin_logout'")->fetchColumn() !== 1) {
-        throw new RuntimeException('Admin logout audit event was not persisted.');
-    }
-
-    // Rate-limit lockout is tested last because its IP bucket intentionally blocks all further logins.
-    for ($attempt = 1; $attempt <= 5; $attempt++) {
-        $page = $request('/admin/index.php');
-        $failed = $request('/admin/index.php', $page['cookies'], [
-            'csrf' => $csrf($page['body']), 'email' => 'core-locked@example.invalid',
-            'password' => 'wrong-password-' . $attempt,
-        ]);
-        if ($failed['status'] !== 200 || strpos($failed['body'], 'লগইন তথ্য সঠিক নয়') === false) {
-            throw new RuntimeException('Invalid login attempt did not record the expected safe error at attempt ' . $attempt . '.');
-        }
-    }
-    $lockedPage = $request('/admin/index.php');
-    $lockedAttempt = $request('/admin/index.php', $lockedPage['cookies'], [
-        'csrf' => $csrf($lockedPage['body']), 'email' => 'core-locked@example.invalid',
-        'password' => $lockedPassword,
-    ]);
-    if ($lockedAttempt['status'] !== 200 || strpos($lockedAttempt['body'], 'অতিরিক্ত ভুল চেষ্টার কারণে') === false) {
-        throw new RuntimeException('Admin login rate limit did not lock the account/IP after repeated failures.');
-    }
-    $lockedBuckets = $pdo->query("SELECT COUNT(*) FROM admin_login_limits WHERE locked_until IS NOT NULL AND locked_until > NOW()")->fetchColumn();
-    if ((int) $lockedBuckets < 1) throw new RuntimeException('Login lockout did not persist a locked rate-limit bucket.');
-
     // Member Management authenticated HTTP lifecycle: Editor is allowed; Accounts is denied.
-    $memberEditorLogin = $login('core-editor@example.invalid', $newPassword);
-    $memberEditorCookies = $memberEditorLogin['cookies'];
+    $memberEditorCookies = $afterChangeCookies;
     $memberPage = $request('/admin/members.php', $memberEditorCookies);
     if ($memberPage['status'] !== 200 || strpos($memberPage['body'], 'সদস্য ব্যবস্থাপনা') === false) {
         throw new RuntimeException('Authorized Editor could not open Admin Member Management.');
@@ -317,6 +277,45 @@ try {
     $approvedMember = $pdo->query('SELECT status,approved_at FROM members WHERE id='.$memberId)->fetch();
     if (!$approvedMember || $approvedMember['status'] !== 'approved' || empty($approvedMember['approved_at'])) throw new RuntimeException('Member approval timestamp/status was not persisted.');
     if ((int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_status_changed' AND entity_id=".$memberId)->fetchColumn() !== 1) throw new RuntimeException('Member status audit missing.');
+
+    // Logout must be POST + CSRF, record an audit event, clear the cookie and revoke access.
+    $logoutGet = $request('/admin/logout.php', $afterChangeCookies);
+    if ($logoutGet['status'] !== 405) throw new RuntimeException('Logout accepted a GET request.');
+    $logoutNoCsrf = $request('/admin/logout.php', $afterChangeCookies, []);
+    if ($logoutNoCsrf['status'] !== 405) throw new RuntimeException('Logout accepted a missing CSRF token.');
+    $accountPage = $request('/admin/account.php', $afterChangeCookies);
+    $logout = $request('/admin/logout.php', $afterChangeCookies, ['csrf' => $csrf($accountPage['body'])]);
+    if ($logout['status'] !== 302 || strpos(implode("\n", $logout['headers']), 'Location: index.php') === false) {
+        throw new RuntimeException('Valid Admin logout did not redirect to login.');
+    }
+    if (isset($logout['cookies']['madokmukto_admin'])) throw new RuntimeException('Logout did not clear the authenticated session cookie.');
+    $afterLogout = $request('/admin/account.php', $logout['cookies']);
+    if ($afterLogout['status'] !== 302) throw new RuntimeException('Logged-out session retained access to protected Account page.');
+    if ((int) $pdo->query('SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=' . $editorId . " AND action='admin_logout'")->fetchColumn() !== 1) {
+        throw new RuntimeException('Admin logout audit event was not persisted.');
+    }
+
+    // Rate-limit lockout is tested last because its IP bucket intentionally blocks all further logins.
+    for ($attempt = 1; $attempt <= 5; $attempt++) {
+        $page = $request('/admin/index.php');
+        $failed = $request('/admin/index.php', $page['cookies'], [
+            'csrf' => $csrf($page['body']), 'email' => 'core-locked@example.invalid',
+            'password' => 'wrong-password-' . $attempt,
+        ]);
+        if ($failed['status'] !== 200 || strpos($failed['body'], 'লগইন তথ্য সঠিক নয়') === false) {
+            throw new RuntimeException('Invalid login attempt did not record the expected safe error at attempt ' . $attempt . '.');
+        }
+    }
+    $lockedPage = $request('/admin/index.php');
+    $lockedAttempt = $request('/admin/index.php', $lockedPage['cookies'], [
+        'csrf' => $csrf($lockedPage['body']), 'email' => 'core-locked@example.invalid',
+        'password' => $lockedPassword,
+    ]);
+    if ($lockedAttempt['status'] !== 200 || strpos($lockedAttempt['body'], 'অতিরিক্ত ভুল চেষ্টার কারণে') === false) {
+        throw new RuntimeException('Admin login rate limit did not lock the account/IP after repeated failures.');
+    }
+    $lockedBuckets = $pdo->query("SELECT COUNT(*) FROM admin_login_limits WHERE locked_until IS NOT NULL AND locked_until > NOW()")->fetchColumn();
+    if ((int) $lockedBuckets < 1) throw new RuntimeException('Login lockout did not persist a locked rate-limit bucket.');
 
     echo "PASS: Admin Core authenticated HTTP runtime acceptance\n";
     echo "PASS: login CSRF, session rotation, role-aware dashboard, own password change, fingerprint refresh, POST/CSRF logout, audit and login rate limit\n";
