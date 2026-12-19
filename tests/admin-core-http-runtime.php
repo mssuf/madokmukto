@@ -350,11 +350,17 @@ try {
         throw new RuntimeException('No-op member status submission did not redirect safely or changed state/audit.');
     }
 
+    $beforeMissingStatusAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_status_changed'")->fetchColumn();
     $missingStatus = $request('/admin/members.php', $memberEditorCookies, [
         'csrf'=>$csrf($statusPage['body']),'action'=>'status','member_id'=>'999999999','status'=>'approved',
     ]);
-    if ($missingStatus['status'] !== 200 || strpos($missingStatus['body'], 'সদস্যটি পাওয়া যায়নি।') === false) {
-        throw new RuntimeException('Changing status for a nonexistent member did not return the expected safe error.');
+    $afterMissingStatusAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_status_changed'")->fetchColumn();
+    $memberAfterMissingStatus = $pdo->query('SELECT status,approved_at FROM members WHERE id='.$memberId)->fetch();
+    if ($missingStatus['status'] !== 302
+        || strpos(implode("\\n", $missingStatus['headers']), 'Location: members.php?saved=1') === false
+        || $afterMissingStatusAudit !== $beforeMissingStatusAudit
+        || $memberAfterMissingStatus !== $beforeNoopStatus) {
+        throw new RuntimeException('Changing status for a nonexistent member changed state/audit or failed the safe redirect.');
     }
 
     // Logout must be POST + CSRF, record an audit event, clear the cookie and revoke access.
