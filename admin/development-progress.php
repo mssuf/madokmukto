@@ -424,7 +424,7 @@ $deploymentRun = '50082987444';
                     row.appendChild(state);
                     prList.appendChild(row);
                 });
-                if (!prs.length) prList.textContent = 'কোনো খোলা Pull Request নেই।';
+                if (!prs.length && !prResult.partialFailure) prList.textContent = 'কোনো খোলা Pull Request নেই।';
             } else {
                 prValue.textContent = 'তথ্য পাওয়া যায়নি';
                 prDetail.textContent = results[3].reason && results[3].reason.message ? results[3].reason.message : 'Pull Request তথ্য লোড করা যায়নি।';
