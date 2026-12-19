@@ -113,6 +113,16 @@ def compare(left_path, right_path, left_source_id, right_source_id):
     matches = {key: next(iter(targets)) for key, targets in proposals.items()
                if key not in conflicted_left and next(iter(targets)) not in conflicted_right}
 
+    # Preserve contradictory identifier evidence for every affected record;
+    # never misreport a withheld candidate as simply absent from the other source.
+    conflict_left_keys = set(conflicted_left)
+    conflict_right_keys = set(conflicted_right)
+    for left_key in conflicted_left:
+        conflict_right_keys.update(proposals[left_key])
+    for left_key, targets in proposals.items():
+        if any(right_key in conflicted_right for right_key in targets):
+            conflict_left_keys.add(left_key)
+
     matched_right = set(matches.values())
     counts = collections.Counter()
     details = []
@@ -137,20 +147,22 @@ def compare(left_path, right_path, left_source_id, right_source_id):
     duplicate_left = {key for token in ambiguous_tokens for key in left_index.get(token, ())}
     duplicate_right = {key for token in ambiguous_tokens for key in right_index.get(token, ())}
 
-    def classify_unmatched(key, record, duplicate_keys):
+    def classify_unmatched(key, record, duplicate_keys, conflict_keys):
         if key in duplicate_keys:
             return "DUPLICATE_CODE"
+        if key in conflict_keys:
+            return "CONFLICTING_IDENTIFIERS"
         if not code_tokens(record):
             return "PROVENANCE_INCOMPLETE"
         return "MISSING_IN_SOURCE"
 
     left_items, right_items = [], []
     for key in left_unmatched:
-        code = classify_unmatched(key, left[key], duplicate_left)
+        code = classify_unmatched(key, left[key], duplicate_left, conflict_left_keys)
         counts["LEFT_" + code] += 1
         left_items.append({"key": key, "classification_code": code})
     for key in right_unmatched:
-        code = classify_unmatched(key, right[key], duplicate_right)
+        code = classify_unmatched(key, right[key], duplicate_right, conflict_right_keys)
         counts["RIGHT_" + code] += 1
         right_items.append({"key": key, "classification_code": code})
 
