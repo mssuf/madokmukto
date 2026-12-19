@@ -259,6 +259,14 @@ try {
     if ($rejectedCreate['status'] !== 200 || (int) $pdo->query('SELECT COUNT(*) FROM members')->fetchColumn() !== $beforeRejectedCreate) {
         throw new RuntimeException('Member create with invalid CSRF changed persistent data.');
     }
+    $invalidCreate = $request('/admin/members.php', $memberEditorCookies, array_merge($memberPayload, ['csrf'=>$memberToken, 'email'=>'not-an-email']));
+    if ($invalidCreate['status'] !== 200 || (int) $pdo->query('SELECT COUNT(*) FROM members')->fetchColumn() !== $beforeRejectedCreate) {
+        throw new RuntimeException('Member create accepted an invalid email or changed persistent data.');
+    }
+    $emptyNameCreate = $request('/admin/members.php', $memberEditorCookies, array_merge($memberPayload, ['csrf'=>$memberToken, 'full_name'=>'   ']));
+    if ($emptyNameCreate['status'] !== 200 || (int) $pdo->query('SELECT COUNT(*) FROM members')->fetchColumn() !== $beforeRejectedCreate) {
+        throw new RuntimeException('Member create accepted an empty name or changed persistent data.');
+    }
     $created = $request('/admin/members.php', $memberEditorCookies, array_merge($memberPayload, ['csrf'=>$memberToken]));
     if ($created['status'] !== 302 || strpos(implode("\\n", $created['headers']), 'Location: members.php?saved=1') === false) throw new RuntimeException('Member create failed.');
     $member = $pdo->query("SELECT id,member_code,full_name,status,approved_at FROM members WHERE email='member-ci@example.invalid'")->fetch();
@@ -267,6 +275,15 @@ try {
     if ((int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_created' AND entity_type='member' AND entity_id=".$memberId)->fetchColumn() !== 1) throw new RuntimeException('Member create audit missing.');
 
     $editPage = $request('/admin/members.php', $memberEditorCookies);
+    $beforeRejectedEdit = $pdo->query('SELECT full_name,phone,email,area FROM members WHERE id='.$memberId)->fetch();
+    $rejectedEdit = $request('/admin/members.php', $memberEditorCookies, [
+        'csrf'=>'invalid-token','action'=>'edit','member_id'=>(string)$memberId,
+        'full_name'=>'Must Not Persist','phone'=>'01900000000','email'=>'must-not-persist@example.invalid','area'=>'Rejected Edit',
+    ]);
+    $afterRejectedEdit = $pdo->query('SELECT full_name,phone,email,area FROM members WHERE id='.$memberId)->fetch();
+    if ($rejectedEdit['status'] !== 200 || $afterRejectedEdit !== $beforeRejectedEdit) {
+        throw new RuntimeException('Member edit with invalid CSRF changed persistent data.');
+    }
     $edited = $request('/admin/members.php', $memberEditorCookies, [
         'csrf'=>$csrf($editPage['body']),'action'=>'edit','member_id'=>(string)$memberId,
         'full_name'=>'CI Synthetic Member Updated','phone'=>'01800000000','email'=>'member-ci-updated@example.invalid','area'=>'Updated CI Area',
