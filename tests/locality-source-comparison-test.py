@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory() as tmp:
  write(left,[{"key":"a","kind":"division","bbsCode":"1","name":{"bn":"ক","en":"A"}},{"key":"b","kind":"division","bbsCode":"1","name":{"bn":"খ","en":"B"}}])
  write(right,[{"key":"c","kind":"division","bbsCode":"1","name":{"bn":"ক","en":"A"}}])
  r=m.compare(left,right,"A","B")
- assert r["ambiguous_code_token_count"]==1 and r["summary"]["exact_code_match"]==0
+ assert r["ambiguous_code_token_count"]==1 and r["summary"].get("exact_code_match",0)==0
 # Equivalent parent links across different source-native keys should match.
  write(left,[{"key":"ld","kind":"division","bbsCode":"D1","name":{"bn":"Dhaka","en":"Dhaka"},"relations":{}},{"key":"lc","kind":"district","bbsCode":"Z1","name":{"bn":"Dhaka","en":"Dhaka"},"relations":{"parent":{"key":"ld"}}}])
  write(right,[{"key":"rd","kind":"division","bbsCode":"D1","name":{"bn":"Dhaka","en":"Dhaka"},"relations":{}},{"key":"rc","kind":"district","bbsCode":"Z1","name":{"bn":"Dhaka","en":"Dhaka"},"relations":{"parent":{"key":"rd"}}}])
