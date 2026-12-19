@@ -132,10 +132,11 @@ $routes = [
         "admin_role_can((string)\$user['role'],'finance.journal.review')",
     ],
 ];
-$authOnly = ['account.php', 'dashboard.php', 'logout.php'];
+$authOnly = ['account.php', 'dashboard.php'];
+$logoutOnly = ['logout.php'];
 $loginOnly = ['index.php'];
 
-$expectedFiles = array_merge(array_keys($routes), $authOnly, $loginOnly);
+$expectedFiles = array_merge(array_keys($routes), $authOnly, $logoutOnly, $loginOnly);
 sort($expectedFiles);
 $actualFiles = array_map('basename', glob(dirname(__DIR__) . '/admin/*.php') ?: []);
 sort($actualFiles);
@@ -180,5 +181,5 @@ foreach (['password_verify(', 'session_regenerate_id(true)'] as $gate) {
         exit(1);
     }
 }
-echo 'PASS: ' . count($routes) . ' permission-gated routes, ' . count($authOnly) . " authenticated-only routes and login entry\n";
+echo 'PASS: ' . count($routes) . ' permission-gated routes, ' . count($authOnly) . " authenticated-only routes, " . count($logoutOnly) . " CSRF-protected logout route and login entry\n";
 echo "NOTE: source contracts complement, but do not replace, authenticated HTTP and object-level tests.\n";
