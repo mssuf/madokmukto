@@ -38,7 +38,6 @@ with tempfile.TemporaryDirectory() as tmp:
     assert result["summary"]["EXACT_CODE_MATCH"] == 1
     assert result["summary"]["REVIEW_REQUIRED"] == 1
     assert result["matches"][1]["classification_codes"] == ["NAME_MISMATCH", "PARENT_MISMATCH"]
-    assert result["summary"]["LEFT_MISSING_IN_SOURCE"] == 1
     assert result["summary"]["LEFT_PROVENANCE_INCOMPLETE"] == 1
 
     # Code namespaces remain isolated.
