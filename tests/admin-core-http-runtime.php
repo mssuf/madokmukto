@@ -229,7 +229,7 @@ try {
     if ($logoutInvalidCsrf['status'] !== 405) {
         throw new RuntimeException('Logout accepted an invalid nonempty CSRF token.');
     }
-    $afterInvalidLogout = $request('/admin/account.php', $afterChangeCookies);
+    $afterInvalidLogout = $request('/admin/account.php', $logoutInvalidCsrf['cookies']);
     if ($afterInvalidLogout['status'] !== 200) {
         throw new RuntimeException('Invalid logout CSRF token destroyed or revoked the authenticated session.');
     }
