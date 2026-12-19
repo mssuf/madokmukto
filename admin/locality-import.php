@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/admin_auth.php';
 require_once dirname(__DIR__) . '/includes/admin_layout.php';
+require_once dirname(__DIR__) . '/includes/locality-source-url.php';
 $user = admin_require_login();
 admin_require_permission($user, 'community.import');
 $pdo = admin_pdo();
@@ -42,6 +43,7 @@ if ($batchId > 0) {
     }
 }
 $baseUrl = 'locality-import.php?batch=' . $batchId;
+$selectedSourceUrl = $selectedBatch ? locality_import_safe_source_url((string) ($selectedBatch['source_url'] ?? '')) : null;
 ?><!doctype html>
 <html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>জাতীয় এলাকার ডেটা আমদানি যাচাই</title><link rel="stylesheet" href="../assets/css/admin-ui.css?v=20261213-admin-shell1"><style>
 *{box-sizing:border-box}body{margin:0;background:#f4f7f2;color:#193a30;font-family:system-ui,"Noto Sans Bengali",sans-serif}.wrap{width:min(1180px,calc(100% - 28px));margin:auto}main{padding:24px 0}.panel{background:#fff;border:1px solid #e1e9df;border-radius:14px;padding:18px;margin:16px 0}.muted{color:#68776e}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:780px}td,th{text-align:left;padding:9px;border-bottom:1px solid #edf1ec;font-size:13px;vertical-align:top}.pill{display:inline-block;padding:3px 8px;border-radius:20px;background:#eef3ef;font-size:12px}.warning{background:#fff3d9}.invalid{background:#ffe9e5}.good{background:#e6f5e9}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.metric{background:#f5f8f4;border-radius:10px;padding:12px}.metric strong{display:block;font-size:20px}.btn{display:inline-block;padding:7px 10px;border-radius:8px;background:#176344;color:#fff;text-decoration:none}.filter{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.filter select{padding:8px;border:1px solid #d4dfd4;border-radius:8px}@media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:13px}}
@@ -81,7 +83,7 @@ $baseUrl = 'locality-import.php?batch=' . $batchId;
 </tbody></table></div></section>
 <?php if ($selectedBatch): ?>
 <section class="panel"><h2>Batch #<?= (int) $selectedBatch['id'] ?> · <?= li_e($selectedBatch['source_dataset']) ?></h2>
-<p class="muted"><?= li_e($selectedBatch['source_publisher']) ?> · Version <?= li_e($selectedBatch['dataset_version']) ?> · <a href="<?= li_e($selectedBatch['source_url']) ?>" rel="noopener noreferrer" target="_blank">উৎস দেখুন</a></p>
+<p class="muted"><?= li_e($selectedBatch['source_publisher']) ?> · Version <?= li_e($selectedBatch['dataset_version']) ?> · <?php if ($selectedSourceUrl !== null): ?><a href="<?= li_e($selectedSourceUrl) ?>" rel="noopener noreferrer" target="_blank">উৎস দেখুন</a><?php else: ?><span>উৎস URL নিরাপত্তার কারণে লিংক হিসেবে দেখানো হচ্ছে না</span><?php endif; ?></p>
 <p><small>SHA-256: <?= li_e($selectedBatch['file_sha256']) ?></small></p>
 <div class="grid">
 <div class="metric"><strong><?= number_format((int) $selectedBatch['total_records']) ?></strong><small>মোট রেকর্ড</small></div>
