@@ -335,7 +335,7 @@ $deploymentRun = '50082987444';
                     var latest = runs[0];
                     var active = runs.filter(function (run) { return run.status === 'in_progress' || run.status === 'queued'; }).length;
                     var conclusion = latest.status === 'completed' ? (latest.conclusion || 'completed') : latest.status;
-                    workflowValue.textContent = active ? active + 'টি কাজ চলছে' : (latest.status === 'completed' ? 'সর্বশেষ রান সম্পন্ন' : 'সর্বশেষ রান অপেক্ষমাণ');
+                    workflowValue.textContent = active ? 'সর্বশেষ ৮টি রানের মধ্যে ' + active + 'টি চলমান/অপেক্ষমাণ' : (latest.status === 'completed' ? 'সর্বশেষ রান সম্পন্ন' : 'সর্বশেষ রান অপেক্ষমাণ');
                     var kind = latest.status === 'completed' && latest.conclusion === 'success' ? 'ok'
                         : (latest.status === 'completed' && latest.conclusion !== 'success' ? 'bad' : 'warn');
                     setState(workflowState, String(conclusion).replace(/_/g, ' '), kind);
@@ -354,8 +354,8 @@ $deploymentRun = '50082987444';
             if (results[1].status === 'fulfilled') {
                 var prs = results[1].value || [];
                 var drafts = prs.filter(function (pr) { return pr.draft === true; }).length;
-                prValue.textContent = prs.length + 'টি খোলা PR';
-                prDetail.textContent = drafts + 'টি Draft · ' + (prs.length - drafts) + 'টি review-ready/open';
+                prValue.textContent = prs.length === 50 ? 'কমপক্ষে ৫০টি খোলা PR' : prs.length + 'টি খোলা PR';
+                prDetail.textContent = drafts + 'টি Draft · ' + (prs.length - drafts) + 'টি review-ready/open' + (prs.length === 50 ? ' · সর্বোচ্চ ৫০টি ফলাফল থেকে গণনা' : '');
                 prList.textContent = '';
                 prs.slice(0, 5).forEach(function (pr) {
                     var row = document.createElement('div');
