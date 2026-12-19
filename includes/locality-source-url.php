@@ -6,7 +6,7 @@ declare(strict_types=1);
  * This prevents stored source metadata from becoming a javascript: or other
  * active-content link in the Admin preview.
  */
-function locality_import_safe_source_url(string $value): ?string
+function locality_import_safe_source_url(string $value)
 {
     $url = trim($value);
     if ($url === '' || preg_match('/[\x00-\x20\x7f]/', $url)) {
