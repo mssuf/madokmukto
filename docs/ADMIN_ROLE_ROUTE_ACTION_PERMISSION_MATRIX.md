@@ -11,7 +11,7 @@
 - **Allow** lists roles granted by `admin_role_can()`: `super_admin`, `admin`, `editor`, `accounts`, `reviewer`.
 - **Action gate** means the route may be accessible while a particular write/review/publish action is separately restricted.
 - A blank/unlisted permission is denied by default by `admin_role_can()`.
-- Authentication is required for the listed Admin routes. Navigation visibility is not a security boundary; server-side checks are authoritative.
+- Protected Admin module routes require an authenticated session. Exceptions are explicit: `index.php` is the public login entry, while `logout.php` is a POST + CSRF-protected session-ending endpoint and does not require an already authenticated user. Navigation visibility is not a security boundary; server-side checks are authoritative.
 
 ## 2. Central role grants
 
@@ -81,7 +81,7 @@
 | `homepage-builder.php` | homepage.content.manage | Manage: Super Admin/Admin/Editor; approve/publish: Super Admin/Admin |
 | `founder-sources.php` | founder.sources.review route; source management is separate | Manage: Super Admin/Admin; review: Super Admin/Admin/Editor/Reviewer |
 | `account.php` | authenticated | Self-service account operations; POST validates CSRF |
-| `logout.php` | authenticated session | POST logout should be CSRF-protected |
+| `logout.php` | no login requirement | Session-ending endpoint accepts POST and verifies CSRF before destroying the session. |
 | `index.php` | Admin entry/login | Authentication entry point |
 
 ## 4. Cross-cutting security controls observed
