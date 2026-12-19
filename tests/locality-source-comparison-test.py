@@ -101,4 +101,33 @@ with tempfile.TemporaryDirectory() as tmp:
     except ValueError as error:
         assert "no locality records" in str(error)
 
+    # Symlink inputs are rejected by the no-follow open, not a prior path check.
+    symlink = directory / "left-link.jsonl"
+    symlink.symlink_to(right)
+    try:
+        module.load(symlink)
+        raise AssertionError("symlink input should be rejected")
+    except OSError:
+        pass
+
+    # A FIFO must be rejected without blocking while opening or reading it.
+    import os
+    if hasattr(os, "mkfifo") and hasattr(os, "O_NONBLOCK") and hasattr(os, "O_NOFOLLOW"):
+        fifo = directory / "snapshot.fifo"
+        os.mkfifo(fifo)
+        try:
+            module.load(fifo)
+            raise AssertionError("FIFO input should be rejected")
+        except ValueError as error:
+            assert "regular non-symlink" in str(error)
+
+    # A line cap is enforced while reading, not only after allocating a full line.
+    oversized_line = directory / "oversized-line.jsonl"
+    oversized_line.write_bytes(b'{"key":"' + b"x" * module.MAX_LINE_BYTES + b'"}\\n')
+    try:
+        module.load(oversized_line)
+        raise AssertionError("oversized line should be rejected")
+    except ValueError as error:
+        assert "Line exceeds 2 MiB" in str(error)
+
 print("PASS: discrepancy classification, namespace isolation, duplicate quarantine and mapped parent references")
