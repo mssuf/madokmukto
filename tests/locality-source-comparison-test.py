@@ -38,7 +38,8 @@ with tempfile.TemporaryDirectory() as tmp:
     assert result["summary"]["EXACT_CODE_MATCH"] == 1
     assert result["summary"]["REVIEW_REQUIRED"] == 1
     assert result["matches"][1]["classification_codes"] == ["NAME_MISMATCH", "PARENT_MISMATCH"]
-    assert result["summary"]["LEFT_PROVENANCE_INCOMPLETE"] == 1
+    assert result["summary"]["LEFT_PROVENANCE_INCOMPLETE"] == 2
+    assert result["summary"]["RIGHT_PROVENANCE_INCOMPLETE"] == 1
 
     # Code namespaces remain isolated.
     write(right, [{"key": "x", "kind": "division", "bgispCode": "BD30", "name": {"bn": "ঢাকা", "en": "Dhaka"}, "relations": {}}])
