@@ -65,6 +65,19 @@ try {
         CONSTRAINT fk_admin_core_audit_user
           FOREIGN KEY(admin_user_id) REFERENCES admin_users(id) ON DELETE SET NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE members (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+        member_code VARCHAR(40) NOT NULL,
+        full_name VARCHAR(180) NOT NULL,
+        phone VARCHAR(30) NULL,
+        email VARCHAR(190) NULL,
+        area VARCHAR(180) NULL,
+        status ENUM('pending','approved','rejected','inactive') NOT NULL DEFAULT 'pending',
+        approved_at DATETIME NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        PRIMARY KEY(id), UNIQUE KEY uq_members_member_code(member_code)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
     $editorPassword = 'CI-Admin-Core-Old-' . bin2hex(random_bytes(8));
     $accountsPassword = 'CI-Admin-Core-Accounts-' . bin2hex(random_bytes(8));
@@ -220,6 +233,139 @@ try {
     }
     if ((int) $pdo->query('SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=' . $editorId . " AND action='admin_password_changed'")->fetchColumn() !== 1) {
         throw new RuntimeException('Admin password change audit event was not persisted.');
+    }
+
+    // Member Management authenticated HTTP lifecycle: Editor is allowed; Accounts is denied.
+    $memberEditorCookies = $afterChangeCookies;
+    $memberPage = $request('/admin/members.php', $memberEditorCookies);
+    if ($memberPage['status'] !== 200 || strpos($memberPage['body'], 'সদস্য ব্যবস্থাপনা') === false) {
+        throw new RuntimeException('Authorized Editor could not open Admin Member Management.');
+    }
+    if ($request('/admin/members.php', $accountsLogin['cookies'])['status'] !== 403) {
+        throw new RuntimeException('Accounts role unexpectedly accessed Admin Member Management.');
+    }
+    $beforeAccountsPost = (int) $pdo->query('SELECT COUNT(*) FROM members')->fetchColumn();
+    $accountsPost = $request('/admin/members.php', $accountsLogin['cookies'], [
+        'action'=>'create','full_name'=>'Forbidden CI Member','phone'=>'01700000000',
+        'email'=>'forbidden-member@example.invalid','area'=>'CI Test Area',
+    ]);
+    if ($accountsPost['status'] !== 403 || (int) $pdo->query('SELECT COUNT(*) FROM members')->fetchColumn() !== $beforeAccountsPost) {
+        throw new RuntimeException('Accounts role POST unexpectedly changed member data.');
+    }
+    $memberToken = $csrf($memberPage['body']);
+    $memberPayload = ['action'=>'create','full_name'=>'CI Synthetic Member','phone'=>'01700000000','email'=>'member-ci@example.invalid','area'=>'CI Test Area'];
+    $beforeRejectedCreate = (int) $pdo->query('SELECT COUNT(*) FROM members')->fetchColumn();
+    $rejectedCreate = $request('/admin/members.php', $memberEditorCookies, array_merge($memberPayload, ['csrf'=>'invalid-token']));
+    if ($rejectedCreate['status'] !== 200 || (int) $pdo->query('SELECT COUNT(*) FROM members')->fetchColumn() !== $beforeRejectedCreate) {
+        throw new RuntimeException('Member create with invalid CSRF changed persistent data.');
+    }
+    $invalidCreate = $request('/admin/members.php', $memberEditorCookies, array_merge($memberPayload, ['csrf'=>$memberToken, 'email'=>'not-an-email']));
+    if ($invalidCreate['status'] !== 200 || (int) $pdo->query('SELECT COUNT(*) FROM members')->fetchColumn() !== $beforeRejectedCreate) {
+        throw new RuntimeException('Member create accepted an invalid email or changed persistent data.');
+    }
+    $emptyNameCreate = $request('/admin/members.php', $memberEditorCookies, array_merge($memberPayload, ['csrf'=>$memberToken, 'full_name'=>'   ']));
+    if ($emptyNameCreate['status'] !== 200 || (int) $pdo->query('SELECT COUNT(*) FROM members')->fetchColumn() !== $beforeRejectedCreate) {
+        throw new RuntimeException('Member create accepted an empty name or changed persistent data.');
+    }
+    $created = $request('/admin/members.php', $memberEditorCookies, array_merge($memberPayload, ['csrf'=>$memberToken]));
+    if ($created['status'] !== 302 || strpos(implode("\\n", $created['headers']), 'Location: members.php?saved=1') === false) throw new RuntimeException('Member create failed.');
+    $member = $pdo->query("SELECT id,member_code,full_name,status,approved_at FROM members WHERE email='member-ci@example.invalid'")->fetch();
+    if (!$member || $member['status'] !== 'pending' || $member['member_code'] === '' || $member['approved_at'] !== null) throw new RuntimeException('New member was not stored as pending with a generated code.');
+    $memberId = (int) $member['id'];
+    if ((int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_created' AND entity_type='member' AND entity_id=".$memberId)->fetchColumn() !== 1) throw new RuntimeException('Member create audit missing.');
+
+    $editPage = $request('/admin/members.php', $memberEditorCookies);
+    $beforeRejectedEdit = $pdo->query('SELECT full_name,phone,email,area FROM members WHERE id='.$memberId)->fetch();
+    $rejectedEdit = $request('/admin/members.php', $memberEditorCookies, [
+        'csrf'=>'invalid-token','action'=>'edit','member_id'=>(string)$memberId,
+        'full_name'=>'Must Not Persist','phone'=>'01900000000','email'=>'must-not-persist@example.invalid','area'=>'Rejected Edit',
+    ]);
+    $afterRejectedEdit = $pdo->query('SELECT full_name,phone,email,area FROM members WHERE id='.$memberId)->fetch();
+    if ($rejectedEdit['status'] !== 200 || $afterRejectedEdit !== $beforeRejectedEdit) {
+        throw new RuntimeException('Member edit with invalid CSRF changed persistent data.');
+    }
+    $invalidEmailEdit = $request('/admin/members.php', $memberEditorCookies, [
+        'csrf'=>$csrf($editPage['body']),'action'=>'edit','member_id'=>(string)$memberId,
+        'full_name'=>'Must Not Persist','phone'=>'01900000000','email'=>'invalid-email','area'=>'Rejected Edit',
+    ]);
+    $afterInvalidEmailEdit = $pdo->query('SELECT full_name,phone,email,area FROM members WHERE id='.$memberId)->fetch();
+    if ($invalidEmailEdit['status'] !== 200 || $afterInvalidEmailEdit !== $beforeRejectedEdit) {
+        throw new RuntimeException('Member edit accepted an invalid email or changed persistent data.');
+    }
+    $edited = $request('/admin/members.php', $memberEditorCookies, [
+        'csrf'=>$csrf($editPage['body']),'action'=>'edit','member_id'=>(string)$memberId,
+        'full_name'=>'CI Synthetic Member Updated','phone'=>'01800000000','email'=>'member-ci-updated@example.invalid','area'=>'Updated CI Area',
+    ]);
+    if ($edited['status'] !== 302 || strpos(implode("\\n", $edited['headers']), 'Location: members.php?saved=1') === false) throw new RuntimeException('Member edit failed.');
+    $editedMember = $pdo->query('SELECT full_name,phone,email,area FROM members WHERE id='.$memberId)->fetch();
+    if (!$editedMember || $editedMember['full_name'] !== 'CI Synthetic Member Updated' || $editedMember['phone'] !== '01800000000' || $editedMember['email'] !== 'member-ci-updated@example.invalid' || $editedMember['area'] !== 'Updated CI Area') throw new RuntimeException('Member edit values were not persisted.');
+    if ((int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_updated' AND entity_id=".$memberId)->fetchColumn() !== 1) throw new RuntimeException('Member edit audit missing.');
+    $beforeMissingEditAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_updated'")->fetchColumn();
+    $missingEdit = $request('/admin/members.php', $memberEditorCookies, [
+        'csrf'=>$csrf($editPage['body']),'action'=>'edit','member_id'=>'999999999',
+        'full_name'=>'Nonexistent Member','phone'=>'01800000000','email'=>'missing@example.invalid','area'=>'Missing Area',
+    ]);
+    $afterMissingEditAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_updated'")->fetchColumn();
+    if ($missingEdit['status'] !== 200 || $afterMissingEditAudit !== $beforeMissingEditAudit
+        || strpos($missingEdit['body'], 'সদস্যটি পাওয়া যায়নি।') === false) {
+        throw new RuntimeException('Editing a nonexistent member was reported or audited as a successful update.');
+    }
+
+    $statusPage = $request('/admin/members.php', $memberEditorCookies);
+    $statusToken = $csrf($statusPage['body']);
+    $badStatus = $request('/admin/members.php', $memberEditorCookies, ['csrf'=>$statusToken,'action'=>'status','member_id'=>(string)$memberId,'status'=>'unknown']);
+    if ($badStatus['status'] !== 200 || $pdo->query('SELECT status FROM members WHERE id='.$memberId)->fetchColumn() !== 'pending') throw new RuntimeException('Invalid member status changed persistent data.');
+    $beforeRejectedStatus = $pdo->query('SELECT status,approved_at FROM members WHERE id='.$memberId)->fetch();
+    $rejectedStatus = $request('/admin/members.php', $memberEditorCookies, ['csrf'=>'invalid-token','action'=>'status','member_id'=>(string)$memberId,'status'=>'approved']);
+    $afterRejectedStatus = $pdo->query('SELECT status,approved_at FROM members WHERE id='.$memberId)->fetch();
+    if ($rejectedStatus['status'] !== 200 || $afterRejectedStatus !== $beforeRejectedStatus) {
+        throw new RuntimeException('Member status change with invalid CSRF changed persistent data.');
+    }
+    $approved = $request('/admin/members.php', $memberEditorCookies, ['csrf'=>$statusToken,'action'=>'status','member_id'=>(string)$memberId,'status'=>'approved']);
+    if ($approved['status'] !== 302 || strpos(implode("\\n", $approved['headers']), 'Location: members.php?saved=1') === false) throw new RuntimeException('Member approval failed.');
+    $approvedMember = $pdo->query('SELECT status,approved_at FROM members WHERE id='.$memberId)->fetch();
+    if (!$approvedMember || $approvedMember['status'] !== 'approved' || empty($approvedMember['approved_at'])) throw new RuntimeException('Member approval timestamp/status was not persisted.');
+    if ((int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_status_changed' AND entity_id=".$memberId)->fetchColumn() !== 1) throw new RuntimeException('Member status audit missing.');
+    // No-op edits and repeated status submissions must not create misleading audit events.
+    $beforeNoopEditAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_updated' AND entity_id=".$memberId)->fetchColumn();
+    $noopEdit = $request('/admin/members.php', $memberEditorCookies, [
+        'csrf'=>$csrf($statusPage['body']),'action'=>'edit','member_id'=>(string)$memberId,
+        'full_name'=>'CI Synthetic Member Updated','phone'=>'01800000000','email'=>'member-ci-updated@example.invalid','area'=>'Updated CI Area',
+    ]);
+    $afterNoopEditAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_updated' AND entity_id=".$memberId)->fetchColumn();
+    if ($noopEdit['status'] !== 302 || strpos(implode("\\n", $noopEdit['headers']), 'Location: members.php?saved=1&result=unchanged') === false
+        || $afterNoopEditAudit !== $beforeNoopEditAudit) {
+        throw new RuntimeException('No-op member edit did not redirect safely or created an audit event.');
+    }
+
+    $beforeNoopStatus = $pdo->query('SELECT status,approved_at FROM members WHERE id='.$memberId)->fetch();
+    $beforeNoopStatusAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_status_changed' AND entity_id=".$memberId)->fetchColumn();
+    $noopStatus = $request('/admin/members.php', $memberEditorCookies, [
+        'csrf'=>$csrf($statusPage['body']),'action'=>'status','member_id'=>(string)$memberId,'status'=>'approved',
+    ]);
+    $afterNoopStatus = $pdo->query('SELECT status,approved_at FROM members WHERE id='.$memberId)->fetch();
+    $afterNoopStatusAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_status_changed' AND entity_id=".$memberId)->fetchColumn();
+    if ($noopStatus['status'] !== 302 || strpos(implode("\\n", $noopStatus['headers']), 'Location: members.php?saved=1&result=unchanged') === false
+        || $afterNoopStatus !== $beforeNoopStatus || $afterNoopStatusAudit !== $beforeNoopStatusAudit) {
+        throw new RuntimeException('No-op member status submission did not redirect safely or changed state/audit.');
+    }
+    $noopResultPage = $request('/admin/members.php?saved=1&result=unchanged', $memberEditorCookies);
+    if ($noopResultPage['status'] !== 200 || strpos($noopResultPage['body'], 'তথ্যের কোনো পরিবর্তন প্রয়োজন হয়নি।') === false
+        || strpos($noopResultPage['body'], 'সদস্যের তথ্য সংরক্ষণ করা হয়েছে।') !== false) {
+        throw new RuntimeException('Member no-op result was replaced by the generic saved banner after redirect.');
+    }
+
+    $beforeMissingStatusAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_status_changed'")->fetchColumn();
+    $missingStatus = $request('/admin/members.php', $memberEditorCookies, [
+        'csrf'=>$csrf($statusPage['body']),'action'=>'status','member_id'=>'999999999','status'=>'approved',
+    ]);
+    $afterMissingStatusAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_status_changed'")->fetchColumn();
+    $memberAfterMissingStatus = $pdo->query('SELECT status,approved_at FROM members WHERE id='.$memberId)->fetch();
+    if ($missingStatus['status'] !== 302
+        || strpos(implode("\\n", $missingStatus['headers']), 'Location: members.php?saved=1') === false
+        || $afterMissingStatusAudit !== $beforeMissingStatusAudit
+        || $memberAfterMissingStatus !== $beforeNoopStatus) {
+        throw new RuntimeException('Changing status for a nonexistent member changed state/audit or failed the safe redirect.');
     }
 
     // Logout must be POST + CSRF, record an audit event, clear the cookie and revoke access.

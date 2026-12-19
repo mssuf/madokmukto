@@ -8,6 +8,7 @@ $pdo = admin_pdo();
 
 $error = '';
 $success = '';
+$resultCode = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!admin_verify_csrf()) {
         $error = 'সেশন যাচাই করা যায়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।';
@@ -62,9 +63,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->beginTransaction();
                 $stmt = $pdo->prepare('UPDATE members SET full_name=:name, phone=:phone, email=:email, area=:area WHERE id=:id');
                 $stmt->execute(['name'=>$name,'phone'=>$phone !== '' ? $phone : null,'email'=>$email !== '' ? $email : null,'area'=>$area !== '' ? $area : null,'id'=>$id]);
-                admin_audit_required($pdo, (int)$user['id'], 'member_updated', 'member', (int)$id);
-                $pdo->commit();
-                $success = 'সদস্যের তথ্য সংশোধন করা হয়েছে।';
+                if ($stmt->rowCount() > 0) {
+                    admin_audit_required($pdo, (int)$user['id'], 'member_updated', 'member', (int)$id);
+                    $pdo->commit();
+                    $success = 'সদস্যের তথ্য সংশোধন করা হয়েছে।';
+                } else {
+                    $check = $pdo->prepare('SELECT id FROM members WHERE id = :id');
+                    $check->execute(['id' => $id]);
+                    $exists = (bool) $check->fetchColumn();
+                    $pdo->rollBack();
+                    if (!$exists) {
+                        throw new InvalidArgumentException('সদস্যটি পাওয়া যায়নি।');
+                    }
+                    $success = 'তথ্যের কোনো পরিবর্তন প্রয়োজন হয়নি।';
+                    $resultCode = 'unchanged';
+                }
             } elseif ($action === 'status') {
                 $id = filter_var($_POST['member_id'] ?? null, FILTER_VALIDATE_INT);
                 $status = (string) ($_POST['status'] ?? '');
@@ -87,7 +100,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $pdo->rollBack();
                     $check = $pdo->prepare('SELECT id FROM members WHERE id = :id');
                     $check->execute(['id' => $id]);
-                    $success = $check->fetchColumn() ? 'অবস্থার কোনো পরিবর্তন প্রয়োজন হয়নি।' : 'সদস্যটি পাওয়া যায়নি।';
+                    if ($check->fetchColumn()) {
+                        $success = 'অবস্থার কোনো পরিবর্তন প্রয়োজন হয়নি।';
+                        $resultCode = 'unchanged';
+                    } else {
+                        $success = 'সদস্যটি পাওয়া যায়নি।';
+                        $resultCode = 'not-found';
+                    }
                 }
             } else {
                 throw new InvalidArgumentException('অনুরোধটি সঠিক নয়।');
@@ -103,8 +122,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $success !== '') { header('Location: members.php?saved=1'); exit; }
-if (isset($_GET['saved']) && $_GET['saved'] === '1') { $success = 'সদস্যের তথ্য সংরক্ষণ করা হয়েছে।'; }
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $success !== '') {
+    $redirect = 'members.php?saved=1';
+    if ($resultCode !== '') $redirect .= '&result=' . rawurlencode($resultCode);
+    header('Location: ' . $redirect);
+    exit;
+}
+if (isset($_GET['saved']) && $_GET['saved'] === '1') {
+    $resultCode = (string) ($_GET['result'] ?? '');
+    $success = $resultCode === 'unchanged'
+        ? 'তথ্যের কোনো পরিবর্তন প্রয়োজন হয়নি।'
+        : ($resultCode === 'not-found' ? 'সদস্যটি পাওয়া যায়নি।' : 'সদস্যের তথ্য সংরক্ষণ করা হয়েছে।');
+}
 $filter = (string) ($_GET['status'] ?? '');
 $validFilters = ['pending', 'approved', 'rejected', 'inactive'];
 if (!in_array($filter, $validFilters, true)) { $filter = ''; }
