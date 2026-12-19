@@ -284,6 +284,14 @@ try {
     if ($rejectedEdit['status'] !== 200 || $afterRejectedEdit !== $beforeRejectedEdit) {
         throw new RuntimeException('Member edit with invalid CSRF changed persistent data.');
     }
+    $invalidEmailEdit = $request('/admin/members.php', $memberEditorCookies, [
+        'csrf'=>$csrf($editPage['body']),'action'=>'edit','member_id'=>(string)$memberId,
+        'full_name'=>'Must Not Persist','phone'=>'01900000000','email'=>'invalid-email','area'=>'Rejected Edit',
+    ]);
+    $afterInvalidEmailEdit = $pdo->query('SELECT full_name,phone,email,area FROM members WHERE id='.$memberId)->fetch();
+    if ($invalidEmailEdit['status'] !== 200 || $afterInvalidEmailEdit !== $beforeRejectedEdit) {
+        throw new RuntimeException('Member edit accepted an invalid email or changed persistent data.');
+    }
     $edited = $request('/admin/members.php', $memberEditorCookies, [
         'csrf'=>$csrf($editPage['body']),'action'=>'edit','member_id'=>(string)$memberId,
         'full_name'=>'CI Synthetic Member Updated','phone'=>'01800000000','email'=>'member-ci-updated@example.invalid','area'=>'Updated CI Area',
@@ -297,6 +305,12 @@ try {
     $statusToken = $csrf($statusPage['body']);
     $badStatus = $request('/admin/members.php', $memberEditorCookies, ['csrf'=>$statusToken,'action'=>'status','member_id'=>(string)$memberId,'status'=>'unknown']);
     if ($badStatus['status'] !== 200 || $pdo->query('SELECT status FROM members WHERE id='.$memberId)->fetchColumn() !== 'pending') throw new RuntimeException('Invalid member status changed persistent data.');
+    $beforeRejectedStatus = $pdo->query('SELECT status,approved_at FROM members WHERE id='.$memberId)->fetch();
+    $rejectedStatus = $request('/admin/members.php', $memberEditorCookies, ['csrf'=>'invalid-token','action'=>'status','member_id'=>(string)$memberId,'status'=>'approved']);
+    $afterRejectedStatus = $pdo->query('SELECT status,approved_at FROM members WHERE id='.$memberId)->fetch();
+    if ($rejectedStatus['status'] !== 200 || $afterRejectedStatus !== $beforeRejectedStatus) {
+        throw new RuntimeException('Member status change with invalid CSRF changed persistent data.');
+    }
     $approved = $request('/admin/members.php', $memberEditorCookies, ['csrf'=>$statusToken,'action'=>'status','member_id'=>(string)$memberId,'status'=>'approved']);
     if ($approved['status'] !== 302 || strpos(implode("\\n", $approved['headers']), 'Location: members.php?saved=1') === false) throw new RuntimeException('Member approval failed.');
     $approvedMember = $pdo->query('SELECT status,approved_at FROM members WHERE id='.$memberId)->fetch();
