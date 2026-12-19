@@ -10,7 +10,7 @@ grep -Fq "ওয়েবসাইট উন্নয়ন অগ্রগতি" "$l
 grep -Fq "'development.progress.view' => ['super_admin', 'admin']" "$auth"
 grep -Fq "Production smoke evidence" "$page"
 grep -Fq "CI পরীক্ষিত" "$page"
-for token in "live-development-activity" "actions/runs?per_page=8" "সর্বশেষ ৮টি রানের মধ্যে" "pulls?state=open&per_page=50" "কমপক্ষে ৫০টি খোলা PR" "ওয়েবসাইটের সঙ্গে সংযুক্ত নয়" "এই পেজ নিজে কোনো স্বয়ংক্রিয় কোড পরিবর্তন" "credentials: 'omit'" "dev-live-refresh"; do
+for token in "live-development-activity" "actions/runs?status=queued&per_page=100" "actions/runs?status=in_progress&per_page=100" "pulls?state=open&per_page=100" "function apiAllPages" "maxPages = 10" "কমপক্ষে " "ওয়েবসাইটের সঙ্গে সংযুক্ত নয়" "এই পেজ নিজে কোনো স্বয়ংক্রিয় কোড পরিবর্তন" "credentials: 'omit'" "dev-live-refresh"; do
   grep -Fq "$token" "$page" || { echo "FAIL: live development activity monitor missing: $token"; exit 1; }
 done
 echo "PASS: evidence-based development progress dashboard, live GitHub activity monitor and permission contracts"
