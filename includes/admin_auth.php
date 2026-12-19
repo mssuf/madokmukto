@@ -192,7 +192,6 @@ function admin_role_can(string $role, string $permission): bool
         'development.progress.view' => ['super_admin', 'admin'],
         'system.health.view' => ['super_admin'],
         'backup.manage' => ['super_admin'],
-        'backup.manage' => ['super_admin'],
         'analytics.view' => ['super_admin', 'admin'],
         'notification.manage' => ['super_admin', 'admin'],
         'content.manage' => ['super_admin', 'admin', 'editor'],
