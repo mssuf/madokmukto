@@ -267,8 +267,28 @@ try {
     founder_http_assert($pdo->query('SELECT status FROM founder_sources WHERE id='.$sourceId)->fetchColumn()==='removed','source soft-remove persists');
     $post($adminCookies,['action'=>'source_verify','source_id'=>$sourceId,'authorization_note'=>'must not revive removed']);
     founder_http_assert($pdo->query('SELECT status FROM founder_sources WHERE id='.$sourceId)->fetchColumn()==='removed','soft-removed source cannot be reactivated by verify');
-    $auditCount=(int)$pdo->query('SELECT COUNT(*) FROM audit_logs WHERE admin_user_id IN ('.$adminId.','.$editorId.','.$reviewerId.','.$accountsId.')')->fetchColumn();
-    founder_http_assert($auditCount>=12,'source and editorial lifecycle audit events persist');
+    $expectedAuditActions = [
+        'founder_source_added' => 1,
+        'founder_source_updated' => 1,
+        'founder_source_verified' => 2,
+        'founder_source_disabled' => 1,
+        'founder_source_removed' => 1,
+        'founder_item_submitted_for_review' => 1,
+        'founder_item_approved' => 1,
+        'founder_item_corrected' => 1,
+        'founder_item_rejected' => 1,
+        'founder_item_removed' => 1,
+    ];
+    $auditPlaceholders = implode(',', array_fill(0, count($expectedAuditActions), '?'));
+    $auditQuery = $pdo->prepare('SELECT action, COUNT(*) AS event_count FROM audit_logs WHERE action IN ('.$auditPlaceholders.') GROUP BY action');
+    $auditQuery->execute(array_keys($expectedAuditActions));
+    $actualAuditActions = [];
+    foreach ($auditQuery->fetchAll(PDO::FETCH_ASSOC) as $auditRow) {
+        $actualAuditActions[(string)$auditRow['action']] = (int)$auditRow['event_count'];
+    }
+    foreach ($expectedAuditActions as $action => $expectedCount) {
+        founder_http_assert(($actualAuditActions[$action] ?? 0) === $expectedCount, 'expected lifecycle audit action count: '.$action);
+    }
     founder_http_assert((int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('founder_sources','founder_source_items')")->fetchColumn()===2,'Founder schema exists in disposable database');
 
     echo "PASS: Founder authenticated HTTP login, Admin/Editor/Reviewer/Accounts role boundaries, CSRF rejection, source lifecycle, editorial lifecycle, audit persistence and no automatic publication.\n";
