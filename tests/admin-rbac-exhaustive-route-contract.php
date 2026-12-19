@@ -186,6 +186,15 @@ foreach ($authOnly as $route) {
         exit(1);
     }
 }
+foreach ($logoutOnly as $route) {
+    $source = file_get_contents($root . $route);
+    foreach ([ "\$_SERVER['REQUEST_METHOD'] !== 'POST'", 'admin_verify_csrf()', 'session_destroy()' ] as $gate) {
+        if (!is_string($source) || strpos($source, $gate) === false) {
+            fwrite(STDERR, "FAIL: {$route} is missing logout protection {$gate}\n");
+            exit(1);
+        }
+    }
+}
 $loginSource = file_get_contents($root . 'index.php');
 foreach (['password_verify(', 'session_regenerate_id(true)'] as $gate) {
     if (!is_string($loginSource) || strpos($loginSource, $gate) === false) {
