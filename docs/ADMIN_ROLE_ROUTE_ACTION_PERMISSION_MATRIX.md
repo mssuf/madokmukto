@@ -60,7 +60,7 @@
 | `system-health.php` | system.health.view | Super Admin only |
 | `backup-operations.php` | backup.manage | Super Admin only; POST requires CSRF |
 | `analytics.php`, `analytics-live.php` | analytics.view | Super Admin/Admin |
-| `notifications.php` | notification.manage | Super Admin/Admin; action control uses the same grant |
+| `notifications.php` | authenticated session | Reading and marking the current user's notifications are available to authenticated users; `notification.manage` gates sending notifications (Super Admin/Admin). |
 | `activities.php`, `campaigns.php`, `gallery.php`, `members.php`, `news.php`, `notices.php`, `organization.php`, `pages.php`, `volunteers.php` | content.manage | Super Admin/Admin/Editor; POST routes validate CSRF |
 | `community-data.php` | community.view | Separate actions: manage = Super Admin/Admin/Editor; verify = Super Admin/Admin/Reviewer |
 | `locality-import.php` | community.import | Super Admin only |
@@ -69,7 +69,7 @@
 | `trial-balance.php` | finance.trial_balance | Super Admin/Admin/Accounts |
 | `vouchers.php` | finance.journal.create / finance.journal.review | Create: Super Admin/Admin/Accounts; review: Super Admin/Admin |
 | `finance-adjustments.php` | finance.adjustment.request / finance.adjustment.review | Request: Super Admin/Admin/Accounts; review: Super Admin/Admin |
-| `donation-payments.php` | donation.channels.manage / donation.review | Channel management: Super Admin/Admin; review: Super Admin/Admin/Accounts |
+| `donation-payments.php` | donation.review | Review: Super Admin/Admin/Accounts; `donation.channels.manage` separately gates the `save_channel` action (Super Admin/Admin). |
 | `audit-logs.php`, `audit-integrity.php` | audit.view | Super Admin/Admin |
 | `contact-messages.php` | contact.manage | Super Admin/Admin |
 | `evidence-download.php` | evidence.view | Super Admin/Admin/Reviewer; verify object-level authorization separately |
