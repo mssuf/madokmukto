@@ -35,6 +35,9 @@ $database = [
     'includes_server_config' => 0,
 ];
 backup_coverage_assert(backup_ops_has_required_coverage($database), 'Database-only backup should require only the database.');
+$verifiedDatabase = $database;
+$verifiedDatabase['status'] = 'verified';
+backup_coverage_assert(!backup_ops_is_restore_eligible($verifiedDatabase), 'Complete verified database-only backup must not qualify for a Full account restore rehearsal.');
 $database['includes_database'] = 0;
 backup_coverage_assert(!backup_ops_has_required_coverage($database), 'Database-only backup without database coverage must fail.');
 
@@ -55,5 +58,18 @@ foreach (['includes_application_files', 'includes_uploads', 'includes_private_ev
 $unknown = $full;
 $unknown['backup_type'] = 'unknown';
 backup_coverage_assert(!backup_ops_has_required_coverage($unknown), 'Unknown backup type must fail closed.');
+
+$verifiedFull = $full;
+$verifiedFull['status'] = 'verified';
+backup_coverage_assert(backup_ops_is_restore_eligible($verifiedFull), 'Complete verified Full account backup should qualify for restore rehearsal.');
+$recordedFull = $verifiedFull;
+$recordedFull['status'] = 'recorded';
+backup_coverage_assert(!backup_ops_is_restore_eligible($recordedFull), 'Unverified Full account backup must not qualify for restore rehearsal.');
+$verifiedFiles = $files;
+$verifiedFiles['status'] = 'verified';
+backup_coverage_assert(!backup_ops_is_restore_eligible($verifiedFiles), 'Verified files-only record must not qualify for restore rehearsal.');
+$incompleteFull = $verifiedFull;
+$incompleteFull['includes_private_evidence'] = 0;
+backup_coverage_assert(!backup_ops_is_restore_eligible($incompleteFull), 'Incomplete Full account package must not qualify for restore rehearsal.');
 
 echo "PASS: backup coverage policy for full, database-only, files-only and invalid backup types.\n";
