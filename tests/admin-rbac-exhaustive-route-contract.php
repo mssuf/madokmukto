@@ -41,6 +41,18 @@ $grants = [
 ];
 
 // Exhaustively compare every known role/permission pair with the central policy.
+$authSource = file_get_contents(dirname(__DIR__) . '/includes/admin_auth.php');
+if (!is_string($authSource)) {
+    fwrite(STDERR, "FAIL: central Admin authorization source could not be read\\n");
+    exit(1);
+}
+foreach (array_keys($grants) as $permission) {
+    if (substr_count($authSource, "'" . $permission . "' =>") !== 1) {
+        fwrite(STDERR, "FAIL: central policy must declare {$permission} exactly once\\n");
+        exit(1);
+    }
+}
+
 $checked = 0;
 foreach ($grants as $permission => $allowedRoles) {
     foreach ($roles as $role) {
