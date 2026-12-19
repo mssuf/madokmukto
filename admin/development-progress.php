@@ -128,6 +128,25 @@ $deploymentRun = '50082987444';
 @media(max-width:420px){.dev-tracker-tools{grid-template-columns:1fr}}
 @media(max-width:760px){.dev-progress-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.dev-progress-item{grid-template-columns:1fr}.dev-progress-item .dev-progress-badge{justify-self:start}}
 @media(max-width:420px){.dev-progress-stats{gap:8px}.dev-progress-stat{padding:12px}}
+
+.dev-live-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.dev-live-head button{border:1px solid #cdddcf;border-radius:9px;padding:9px 13px;background:#edf4ec;color:#234a38;font:inherit;font-weight:700;cursor:pointer}
+.dev-live-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.dev-live-card{border:1px solid #e3ebe1;border-radius:12px;padding:14px;min-width:0}
+.dev-live-card h3{margin:0 0 8px;font-size:15px;color:#234a38}
+.dev-live-value{font-size:23px;font-weight:800;color:#1c4937;line-height:1.3}
+.dev-live-muted{font-size:12px;color:#718076;line-height:1.65;margin:5px 0 0;overflow-wrap:anywhere}
+.dev-live-state{display:inline-flex;border-radius:30px;padding:4px 9px;font-size:11px;font-weight:800;background:#edf1ed;color:#53675b}
+.dev-live-state.ok{background:#e7f5eb;color:#17643a}
+.dev-live-state.warn{background:#fff4dc;color:#81550a}
+.dev-live-state.bad{background:#ffebe8;color:#963d32}
+.dev-live-pr-list{display:grid;gap:8px;margin-top:10px}
+.dev-live-pr{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border-top:1px solid #edf1ed;padding-top:8px;font-size:12px}
+.dev-live-pr a{color:#24558e;text-decoration:none;font-weight:700}
+.dev-live-pr span{color:#68796f;white-space:nowrap}
+.dev-live-scheduler{grid-column:1/-1;background:#f8faf6}
+@media(max-width:640px){.dev-live-grid{grid-template-columns:1fr}.dev-live-scheduler{grid-column:auto}}
+
 </style>
 </head>
 <body class="admin-module-page">
@@ -139,6 +158,34 @@ $deploymentRun = '50082987444';
 <p class="dev-progress-muted">Public Website, Admin System, জাতীয় লোকেশন, সদস্য, জনকল্যাণ, অর্থ ব্যবস্থাপনা, নিরাপত্তা ও Production readiness—সব কাজের যাচাইকৃত অবস্থা এক জায়গায়।</p>
 <div class="dev-progress-meter" role="progressbar" aria-label="Production acceptance completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= $completionPercent ?>" style="--progress:<?= $completionPercent ?>%"><span></span></div>
 <div class="dev-progress-meta"><strong><?= number_format($completionPercent) ?>% Production-এ সম্পন্ন ও যাচাইকৃত</strong><span><?= number_format($verifiedCount) ?> / <?= number_format($totalFeatures) ?>টি কাজ সম্পূর্ণ acceptance পেয়েছে</span></div>
+</section>
+
+
+<section class="dev-progress-panel" id="live-development-activity" aria-labelledby="live-development-title">
+<div class="dev-live-head">
+<div><h2 id="live-development-title">লাইভ Development Activity</h2><p class="dev-progress-source">GitHub Actions ও Pull Request-এর সর্বশেষ পাবলিক তথ্য; পেজ খোলার সময় এবং Refresh চাপলে আপডেট হবে।</p></div>
+<button type="button" id="dev-live-refresh">তথ্য রিফ্রেশ করুন</button>
+</div>
+<div class="dev-live-grid" aria-live="polite">
+<article class="dev-live-card">
+<h3>GitHub Actions</h3>
+<div class="dev-live-value" id="dev-live-workflow-value">তথ্য আনা হচ্ছে…</div>
+<span class="dev-live-state" id="dev-live-workflow-state">লোড হচ্ছে</span>
+<p class="dev-live-muted" id="dev-live-workflow-detail">সর্বশেষ workflow run-এর অবস্থা যাচাই করা হচ্ছে।</p>
+</article>
+<article class="dev-live-card">
+<h3>Pull Request অগ্রগতি</h3>
+<div class="dev-live-value" id="dev-live-pr-value">—</div>
+<p class="dev-live-muted" id="dev-live-pr-detail">খোলা PR ও Draft-এর সংখ্যা লোড হচ্ছে।</p>
+<div class="dev-live-pr-list" id="dev-live-pr-list"></div>
+</article>
+<article class="dev-live-card dev-live-scheduler">
+<h3>ChatGPT Scheduled Development Task</h3>
+<span class="dev-live-state warn">ওয়েবসাইটের সঙ্গে সংযুক্ত নয়</span>
+<p class="dev-live-muted">ChatGPT-এর নির্ধারিত টাস্কের সক্রিয় অবস্থা, শেষ রান ও পরবর্তী রান এই ওয়েবসাইটের GitHub পাবলিক API থেকে পাওয়া যায় না। তাই এখানে সেটিকে “চলছে” বলে দেখানো হচ্ছে না। ChatGPT-এর Scheduled tasks প্যানেল থেকে ওই টাস্কের রান-ইতিহাস যাচাই করুন। এই পেজ নিজে কোনো স্বয়ংক্রিয় কোড পরিবর্তন বা Deployment চালু করে না।</p>
+</article>
+</div>
+<p class="dev-progress-source" id="dev-live-updated" role="status">লাইভ তথ্য লোড হচ্ছে…</p>
 </section>
 
 <section class="dev-progress-stats" aria-label="উন্নয়নের সারাংশ">
@@ -238,5 +285,161 @@ $deploymentRun = '50082987444';
     });
 }());
 </script>
+
+<script>
+(function () {
+    'use strict';
+    var repo = 'mssuf/madokmukto';
+    var refresh = document.getElementById('dev-live-refresh');
+    var workflowValue = document.getElementById('dev-live-workflow-value');
+    var workflowState = document.getElementById('dev-live-workflow-state');
+    var workflowDetail = document.getElementById('dev-live-workflow-detail');
+    var prValue = document.getElementById('dev-live-pr-value');
+    var prDetail = document.getElementById('dev-live-pr-detail');
+    var prList = document.getElementById('dev-live-pr-list');
+    var updated = document.getElementById('dev-live-updated');
+
+    function setState(node, label, kind) {
+        node.textContent = label;
+        node.className = 'dev-live-state' + (kind ? ' ' + kind : '');
+    }
+    function dateLabel(value) {
+        if (!value) return 'সময় পাওয়া যায়নি';
+        var date = new Date(value);
+        if (isNaN(date.getTime())) return 'সময় পাওয়া যায়নি';
+        return new Intl.DateTimeFormat('bn-BD', {
+            dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka'
+        }).format(date);
+    }
+    function api(url) {
+        return fetch(url, {
+            headers: { 'Accept': 'application/vnd.github+json' },
+            cache: 'no-store',
+            credentials: 'omit'
+        }).then(function (response) {
+            if (!response.ok) throw new Error('GitHub API HTTP ' + response.status);
+            return response.json().then(function (data) {
+                return { data: data, next: response.headers.get('Link') || '' };
+            });
+        });
+    }
+    function apiAllPages(url) {
+        var items = [];
+        var pageCount = 0;
+        var maxPages = 10;
+        function readPage(nextUrl) {
+            return api(nextUrl).then(function (result) {
+                pageCount++;
+                var pageItems = Array.isArray(result.data) ? result.data : (result.data.workflow_runs || []);
+                items = items.concat(pageItems);
+                var match = result.next.match(/<([^>]+)>;\s*rel="next"/);
+                if (match && pageCount < maxPages && match[1].indexOf('https://api.github.com/repos/' + repo + '/') === 0) {
+                    return readPage(match[1]);
+                }
+                return { items: items, truncated: !!match, partialFailure: false };
+            }).catch(function (error) {
+                return {
+                    items: items,
+                    truncated: true,
+                    partialFailure: true,
+                    errorMessage: error && error.message ? error.message : 'পরবর্তী API পৃষ্ঠা লোড করা যায়নি।'
+                };
+            });
+        }
+        return readPage(url);
+    }
+    function loadActivity() {
+        refresh.disabled = true;
+        refresh.textContent = 'লোড হচ্ছে…';
+        updated.textContent = 'GitHub থেকে সর্বশেষ তথ্য আনা হচ্ছে…';
+        var latestRunsRequest = api('https://api.github.com/repos/' + repo + '/actions/runs?per_page=1');
+        var queuedRequest = apiAllPages('https://api.github.com/repos/' + repo + '/actions/runs?status=queued&per_page=100');
+        var activeRequest = apiAllPages('https://api.github.com/repos/' + repo + '/actions/runs?status=in_progress&per_page=100');
+        var prsRequest = apiAllPages('https://api.github.com/repos/' + repo + '/pulls?state=open&per_page=100&sort=updated&direction=desc');
+        Promise.allSettled([latestRunsRequest, queuedRequest, activeRequest, prsRequest]).then(function (results) {
+            var now = new Date();
+            if (results[0].status === 'fulfilled') {
+                var runs = results[0].value.data.workflow_runs || [];
+                if (runs.length) {
+                    var latest = runs[0];
+                    var conclusion = latest.status === 'completed' ? (latest.conclusion || 'completed') : latest.status;
+                    var kind = latest.status === 'completed' && latest.conclusion === 'success' ? 'ok'
+                        : (latest.status === 'completed' && latest.conclusion !== 'success' ? 'bad' : 'warn');
+                    setState(workflowState, String(conclusion).replace(/_/g, ' '), kind);
+                    workflowDetail.textContent = (latest.name || 'GitHub Actions') + ' · ' + dateLabel(latest.updated_at || latest.created_at);
+                } else {
+                    setState(workflowState, 'তথ্য অনুপস্থিত', 'warn');
+                    workflowDetail.textContent = 'এই রিপোজিটরির জন্য GitHub Actions run পাওয়া যায়নি।';
+                }
+            } else {
+                setState(workflowState, 'API অনুপলব্ধ', 'bad');
+                workflowDetail.textContent = results[0].reason && results[0].reason.message ? results[0].reason.message : 'GitHub Actions তথ্য লোড করা যায়নি।';
+            }
+
+            if (results[1].status === 'fulfilled' && results[2].status === 'fulfilled') {
+                var queued = results[1].value;
+                var running = results[2].value;
+                var activeCount = queued.items.length + running.items.length;
+                var activeTruncated = queued.truncated || running.truncated || queued.partialFailure || running.partialFailure;
+                if (activeTruncated && activeCount === 0 && (queued.partialFailure || running.partialFailure)) {
+                    workflowValue.textContent = 'চলমান রান গণনা করা যায়নি';
+                    workflowDetail.textContent += ' · প্রথম API পৃষ্ঠার তথ্যও পাওয়া যায়নি।';
+                } else {
+                    workflowValue.textContent = (activeTruncated ? 'কমপক্ষে ' : '') + activeCount + 'টি চলমান/অপেক্ষমাণ রান';
+                    if (activeTruncated) {
+                        workflowDetail.textContent += ' · গণনা আংশিক; আরও ফলাফল থাকতে পারে।';
+                    }
+                }
+            } else {
+                workflowValue.textContent = 'চলমান রান গণনা করা যায়নি';
+                workflowDetail.textContent += ' · Active-run API তথ্য অনুপলব্ধ।';
+            }
+
+            if (results[3].status === 'fulfilled') {
+                var prResult = results[3].value;
+                var prs = prResult.items;
+                var drafts = prs.filter(function (pr) { return pr.draft === true; }).length;
+                var prIncomplete = prResult.truncated || prResult.partialFailure;
+                if (prResult.partialFailure && prs.length === 0) {
+                    prValue.textContent = 'তথ্য পাওয়া যায়নি';
+                    prDetail.textContent = 'প্রথম API পৃষ্ঠার তথ্যও লোড করা যায়নি।';
+                } else {
+                    var countLabel = prIncomplete ? 'কমপক্ষে ' + prs.length : String(prs.length);
+                    prValue.textContent = countLabel + 'টি খোলা PR';
+                    prDetail.textContent = (prIncomplete ? 'গণনা আংশিক; আরও PR থাকতে পারে · ' : '')
+                        + drafts + 'টি Draft · ' + (prs.length - drafts) + 'টি review-ready/open';
+                }
+                prList.textContent = '';
+                prs.slice(0, 5).forEach(function (pr) {
+                    var row = document.createElement('div');
+                    row.className = 'dev-live-pr';
+                    var link = document.createElement('a');
+                    link.href = 'https://github.com/' + repo + '/pull/' + encodeURIComponent(pr.number);
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
+                    link.textContent = '#' + pr.number + ' ' + (pr.title || 'Untitled PR');
+                    var state = document.createElement('span');
+                    state.textContent = pr.draft ? 'Draft' : (pr.state || 'open');
+                    row.appendChild(link);
+                    row.appendChild(state);
+                    prList.appendChild(row);
+                });
+                if (!prs.length && !prResult.partialFailure) prList.textContent = 'কোনো খোলা Pull Request নেই।';
+            } else {
+                prValue.textContent = 'তথ্য পাওয়া যায়নি';
+                prDetail.textContent = results[3].reason && results[3].reason.message ? results[3].reason.message : 'Pull Request তথ্য লোড করা যায়নি।';
+                prList.textContent = '';
+            }
+            updated.textContent = 'সর্বশেষ হালনাগাদ: ' + dateLabel(now.toISOString()) + ' · GitHub API-এর পাবলিক তথ্য';
+        }).finally(function () {
+            refresh.disabled = false;
+            refresh.textContent = 'তথ্য রিফ্রেশ করুন';
+        });
+    }
+    refresh.addEventListener('click', loadActivity);
+    loadActivity();
+}());
+</script>
+
 </body>
 </html>
