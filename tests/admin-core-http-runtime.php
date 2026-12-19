@@ -333,7 +333,7 @@ try {
         'full_name'=>'CI Synthetic Member Updated','phone'=>'01800000000','email'=>'member-ci-updated@example.invalid','area'=>'Updated CI Area',
     ]);
     $afterNoopEditAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_updated' AND entity_id=".$memberId)->fetchColumn();
-    if ($noopEdit['status'] !== 302 || strpos(implode("\\n", $noopEdit['headers']), 'Location: members.php?saved=1') === false
+    if ($noopEdit['status'] !== 302 || strpos(implode("\\n", $noopEdit['headers']), 'Location: members.php?saved=1&result=unchanged') === false
         || $afterNoopEditAudit !== $beforeNoopEditAudit) {
         throw new RuntimeException('No-op member edit did not redirect safely or created an audit event.');
     }
@@ -345,7 +345,7 @@ try {
     ]);
     $afterNoopStatus = $pdo->query('SELECT status,approved_at FROM members WHERE id='.$memberId)->fetch();
     $afterNoopStatusAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE admin_user_id=".$editorId." AND action='member_status_changed' AND entity_id=".$memberId)->fetchColumn();
-    if ($noopStatus['status'] !== 302 || strpos(implode("\\n", $noopStatus['headers']), 'Location: members.php?saved=1') === false
+    if ($noopStatus['status'] !== 302 || strpos(implode("\\n", $noopStatus['headers']), 'Location: members.php?saved=1&result=unchanged') === false
         || $afterNoopStatus !== $beforeNoopStatus || $afterNoopStatusAudit !== $beforeNoopStatusAudit) {
         throw new RuntimeException('No-op member status submission did not redirect safely or changed state/audit.');
     }
