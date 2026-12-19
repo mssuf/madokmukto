@@ -69,4 +69,12 @@ with tempfile.TemporaryDirectory() as tmp:
     result = module.compare(left, right, "A", "B")
     assert result["summary"]["EXACT_CODE_MATCH"] == 2
 
+    # Empty/whitespace-only snapshots are invalid, not valid missing-source evidence.
+    left.write_text("  \\n\\t\\n", encoding="utf-8")
+    try:
+        module.load(left)
+        raise AssertionError("empty snapshot should be rejected")
+    except ValueError as error:
+        assert "no locality records" in str(error)
+
 print("PASS: discrepancy classification, namespace isolation, duplicate quarantine and mapped parent references")
