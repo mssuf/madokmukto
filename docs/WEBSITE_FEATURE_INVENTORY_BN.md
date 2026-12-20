@@ -147,6 +147,12 @@ Still required: end-to-end payment reconciliation evidence, role-specific financ
 
 A workflow being configured or queued is not a successful test. A public HTTP smoke test is not proof of authenticated Admin acceptance.
 
+### 7.1 Active development branches (not included in the main baseline)
+
+- **PR #119 — Admin Role × Route × Action Permission Matrix:** documentation branch `docs/admin-role-route-action-permission-matrix`; latest reviewed branch snapshot documents the public login entry and CSRF-protected logout exception, and distinguishes notification sending and donation-channel management as action-level gates. It is not yet part of `main`; its review threads still require reviewer confirmation even where findings are outdated.
+- **PR #123 — Admin Development Activity Dashboard:** branch `feat/live-development-automation-dashboard`; adds a read-only GitHub Actions/open-PR activity panel behind the existing `development.progress.view` permission. Exact branch HEAD `237129bc769be682292b1a65f2dc95c562b6168f` has 28/28 isolated CI jobs successful and a clean Code Review receipt; a distinct Security Review receipt is still pending. The panel explicitly does not claim to expose ChatGPT Scheduled Task runtime state. This feature is not part of the current `main` baseline and is not Production acceptance evidence.
+
+
 ## 8. Planned capabilities — not to be represented as implemented
 
 These are candidate roadmap items and require separate design, security review, implementation and acceptance:
