@@ -8,7 +8,11 @@ declare(strict_types=1);
  */
 $configFile = dirname(__DIR__) . '/config/config.php';
 
-if (is_file($configFile)) {
+if (getenv('MADOKMUKTO_PREVIEW_MODE') === '1') {
+    // Explicit preview mode must never load a local Production config file.
+    $config = [];
+    $db = [];
+} elseif (is_file($configFile)) {
     $config = require $configFile;
     $db = $config['database'] ?? [];
 } else {
