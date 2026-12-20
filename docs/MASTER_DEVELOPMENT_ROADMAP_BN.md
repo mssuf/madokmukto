@@ -134,6 +134,8 @@
 
 ### P3 — Automation, observability and engineering quality
 
+- [ ] Admin Development Activity Dashboard (PR #123): exact-HEAD 28-job isolated CI pass and Code Review are recorded; obtain a distinct exact-HEAD Security Review and reviewer confirmation of remaining review threads before release-gate progression.
+- [ ] Admin Role × Route × Action Permission Matrix (PR #119): keep route-level authentication/permission gates separate from action-level checks; obtain reviewer confirmation for outdated P2 threads before treating the documentation gate as closed.
 - [ ] CI workflow coverage and branch path filters review।
 - [ ] Scheduled workflow alerts, retry policy ও failure summaries।
 - [ ] Deployment health checks and rollback runbook.
@@ -190,6 +192,7 @@ A roadmap item is done only when all applicable points are satisfied:
 | Date | Change | Evidence |
 |---|---|---|
 | 2026-12-19 | Initial master roadmap and feature inventory authored against main baseline | Repository route tree, QA docs, roadmap, next tasks and test paths |
+| 2026-12-21 | Added active PR #119/#123 state and explicit review gates to feature inventory/roadmap | PR #119 HEAD `50722abd315be900f51d83eb451b0cfd65eb8b45`; PR #123 HEAD `237129bc769be682292b1a65f2dc95c562b6168f`; PR #123 isolated CI run `50542787782` (28/28 success) |
 
 ## 8. Related documents
 
