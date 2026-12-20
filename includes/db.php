@@ -3,20 +3,35 @@ declare(strict_types=1);
 
 /**
  * Shared PDO connection.
- * Credentials are loaded from config/config.php, which must never be committed.
+ * Production credentials are loaded from the private config/config.php file.
+ * An isolated Render preview may instead use MADOKMUKTO_PREVIEW_DB_* variables.
  */
 $configFile = dirname(__DIR__) . '/config/config.php';
 
-if (!is_file($configFile)) {
-    throw new RuntimeException('Database configuration is missing. Create config/config.php from config/config.example.php.');
+if (is_file($configFile)) {
+    $config = require $configFile;
+    $db = $config['database'] ?? [];
+} else {
+    // Deliberately preview-prefixed: never fall back to Production DB metadata.
+    $previewKeys = [
+        'host' => 'MADOKMUKTO_PREVIEW_DB_HOST',
+        'name' => 'MADOKMUKTO_PREVIEW_DB_NAME',
+        'user' => 'MADOKMUKTO_PREVIEW_DB_USER',
+        'password' => 'MADOKMUKTO_PREVIEW_DB_PASSWORD',
+        'charset' => 'MADOKMUKTO_PREVIEW_DB_CHARSET',
+    ];
+    $db = [];
+    foreach ($previewKeys as $key => $environmentName) {
+        $value = getenv($environmentName);
+        if ($value !== false) {
+            $db[$key] = $value;
+        }
+    }
 }
-
-$config = require $configFile;
-$db = $config['database'] ?? [];
 
 foreach (['host', 'name', 'user', 'password', 'charset'] as $key) {
     if (!isset($db[$key]) || $db[$key] === '' || ($key === 'password' && $db[$key] === 'SET_DATABASE_PASSWORD_ON_HOSTING_ONLY')) {
-        throw new RuntimeException('Database configuration is incomplete. Check the private hosting config.');
+        throw new RuntimeException('Database configuration is missing or incomplete. Configure the private hosting config or all isolated Preview database environment variables.');
     }
 }
 
