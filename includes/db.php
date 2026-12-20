@@ -19,6 +19,7 @@ if (is_file($configFile)) {
         'user' => 'MADOKMUKTO_PREVIEW_DB_USER',
         'password' => 'MADOKMUKTO_PREVIEW_DB_PASSWORD',
         'charset' => 'MADOKMUKTO_PREVIEW_DB_CHARSET',
+        'port' => 'MADOKMUKTO_PREVIEW_DB_PORT',
     ];
     $db = [];
     foreach ($previewKeys as $key => $environmentName) {
@@ -35,7 +36,16 @@ foreach (['host', 'name', 'user', 'password', 'charset'] as $key) {
     }
 }
 
-$dsn = sprintf('mysql:host=%s;dbname=%s;charset=%s', $db['host'], $db['name'], $db['charset']);
+$port = $db['port'] ?? null;
+if ($port !== null && $port !== '') {
+    $port = filter_var($port, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 65535]]);
+    if ($port === false) {
+        throw new RuntimeException('Database port must be a valid TCP port number.');
+    }
+    $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=%s', $db['host'], $port, $db['name'], $db['charset']);
+} else {
+    $dsn = sprintf('mysql:host=%s;dbname=%s;charset=%s', $db['host'], $db['name'], $db['charset']);
+}
 
 return new PDO($dsn, $db['user'], $db['password'], [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
