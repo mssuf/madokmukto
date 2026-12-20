@@ -47,9 +47,16 @@ if ($port !== null && $port !== '') {
     $dsn = sprintf('mysql:host=%s;dbname=%s;charset=%s', $db['host'], $db['name'], $db['charset']);
 }
 
-return new PDO($dsn, $db['user'], $db['password'], [
+$pdo = new PDO($dsn, $db['user'], $db['password'], [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     PDO::ATTR_EMULATE_PREPARES => false,
     PDO::ATTR_PERSISTENT => false,
 ]);
+
+// Provision only the two missing public-site tables in the isolated Preview DB.
+if (getenv('MADOKMUKTO_PREVIEW_MODE') === '1') {
+    require __DIR__ . '/preview_schema_bootstrap.php';
+}
+
+return $pdo;
