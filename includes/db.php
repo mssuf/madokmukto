@@ -8,15 +8,11 @@ declare(strict_types=1);
  */
 $configFile = dirname(__DIR__) . '/config/config.php';
 
-if (getenv('MADOKMUKTO_PREVIEW_MODE') === '1') {
-    // Explicit preview mode must never load a local Production config file.
-    $config = [];
-    $db = [];
-} elseif (is_file($configFile)) {
+if (is_file($configFile) && getenv('MADOKMUKTO_PREVIEW_MODE') !== '1') {
     $config = require $configFile;
     $db = $config['database'] ?? [];
 } else {
-    // Deliberately preview-prefixed: never fall back to Production DB metadata.
+    // Explicit preview mode never loads a local Production config file.
     $previewKeys = [
         'host' => 'MADOKMUKTO_PREVIEW_DB_HOST',
         'name' => 'MADOKMUKTO_PREVIEW_DB_NAME',
