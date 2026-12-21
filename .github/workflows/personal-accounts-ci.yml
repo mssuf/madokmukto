@@ -1,0 +1,43 @@
+name: Personal Accounts isolated CI
+
+on:
+  push:
+    branches: [feature/personal-accounts]
+    paths:
+      - 'account/**'
+      - 'includes/personal_auth.php'
+      - 'database/migrations/035_personal_accounts.sql'
+      - 'tests/personal-accounts-contract.php'
+      - '.github/workflows/personal-accounts-ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'account/**'
+      - 'includes/personal_auth.php'
+      - 'database/migrations/035_personal_accounts.sql'
+      - 'tests/personal-accounts-contract.php'
+      - '.github/workflows/personal-accounts-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  personal-accounts:
+    name: Personal Accounts PHP 7.0 and security contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '7.0'
+          coverage: none
+      - name: PHP syntax checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in includes/personal_auth.php account/register.php account/login.php account/verify.php account/index.php account/logout.php tests/personal-accounts-contract.php; do
+            php -l "$file"
+          done
+      - name: Personal Accounts isolation and security contracts
+        run: php tests/personal-accounts-contract.php
