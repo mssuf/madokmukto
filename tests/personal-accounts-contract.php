@@ -29,7 +29,7 @@ $checks = [
     'login CSRF' => strpos($login, 'personal_verify_csrf()') !== false,
     'profile CSRF' => strpos($dashboard, 'personal_verify_csrf()') !== false,
     'POST-only CSRF logout' => strpos($logout, "\$_SERVER['REQUEST_METHOD'] !== 'POST'") !== false && strpos($logout, 'personal_verify_csrf()') !== false,
-    'one-time verification token consumption' => strpos($verify, 'consumed_at=NOW()') !== false,
+    'one-time verification token consumption' => strpos($verify, 'consumed_at=NOW()') !== false,\n    'email verification requires explicit POST confirmation' => strpos($verify, "\$_SERVER['REQUEST_METHOD'] === 'POST'") !== false && strpos($verify, 'personal_verify_csrf()') !== false,
     'account status revalidation' => strpos($auth, "status'] !== 'active'") !== false,
     'rate-limited registration and login' => strpos($register, "'account_register'") !== false && strpos($login, "'account_login'") !== false,
 ];
