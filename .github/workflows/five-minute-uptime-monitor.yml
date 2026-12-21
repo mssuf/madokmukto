@@ -20,6 +20,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify monitor safety contract
+        run: bash tests/five-minute-uptime-contract.sh
+
       - name: Request the public homepage once
         shell: bash
         run: |
