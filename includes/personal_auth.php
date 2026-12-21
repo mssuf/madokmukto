@@ -19,7 +19,16 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     ini_set('session.use_only_cookies', '1');
     ini_set('session.use_trans_sid', '0');
     session_name('madokmukto_personal');
-    $secure = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    // Shared hosts and reverse proxies may terminate TLS before PHP, leaving
+    // $_SERVER['HTTPS'] unset. Fall back only to the configured canonical URL;
+    // do not trust a client-controlled forwarded-proto header for cookie security.
+    $secure = !empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off';
+    if (!$secure) {
+        $configPath = dirname(__DIR__) . '/config/config.php';
+        $sessionConfig = is_file($configPath) ? require $configPath : [];
+        $configuredBaseUrl = (string) ($sessionConfig['base_url'] ?? '');
+        $secure = strtolower((string) parse_url($configuredBaseUrl, PHP_URL_SCHEME)) === 'https';
+    }
     if (PHP_VERSION_ID >= 70300) {
         session_set_cookie_params([
             'lifetime' => 0, 'path' => '/', 'secure' => $secure,
