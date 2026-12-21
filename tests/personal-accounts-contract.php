@@ -19,7 +19,7 @@ foreach (['auth','migration','register','login','verify','dashboard','logout'] a
 $checks = [
     'separate personal session cookie' => strpos($auth, "session_name('madokmukto_personal')") !== false,
     'separate personal session namespace' => strpos($auth, "\$_SESSION['personal_user']") !== false,
-    'no Admin session coupling' => strpos($auth, "admin_user") === false && strpos($auth, "admin_users") === false,
+    'no Admin session coupling' => strpos($auth, 'admin_current_user(') === false && strpos($auth, 'admin_require_login(') === false && strpos($auth, 'admin_pdo(') === false,
     'dedicated personal user table' => strpos($migration, 'CREATE TABLE IF NOT EXISTS personal_users') !== false,
     'email verification token hash only' => strpos($migration, 'token_hash CHAR(64)') !== false && strpos($migration, 'token VARCHAR') === false,
     'verification expiry' => strpos($migration, 'INTERVAL 24 HOUR') !== false || strpos($register, 'INTERVAL 24 HOUR') !== false,
