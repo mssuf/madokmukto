@@ -8,6 +8,8 @@ on:
       - 'scripts/validate-automation-manifest.py'
       - 'AUTOMATION_SYSTEM.md'
       - '.github/workflows/automation-governance.yml'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/pull_request_template.md'
   push:
     branches: [main]
     paths:
@@ -15,6 +17,8 @@ on:
       - 'scripts/validate-automation-manifest.py'
       - 'AUTOMATION_SYSTEM.md'
       - '.github/workflows/automation-governance.yml'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/pull_request_template.md'
   workflow_dispatch:
 
 permissions:
