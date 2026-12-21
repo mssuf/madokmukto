@@ -16,23 +16,26 @@ foreach (['auth','migration','register','login','verify','dashboard','logout'] a
         exit(1);
     }
 }
+
 $checks = [
     'separate personal session cookie' => strpos($auth, "session_name('madokmukto_personal')") !== false,
     'separate personal session namespace' => strpos($auth, "\$_SESSION['personal_user']") !== false,
     'no Admin session coupling' => strpos($auth, 'admin_current_user(') === false && strpos($auth, 'admin_require_login(') === false && strpos($auth, 'admin_pdo(') === false,
     'dedicated personal user table' => strpos($migration, 'CREATE TABLE IF NOT EXISTS personal_users') !== false,
     'email verification token hash only' => strpos($migration, 'token_hash CHAR(64)') !== false && strpos($migration, 'token VARCHAR') === false,
-    'verification expiry' => strpos($migration, 'INTERVAL 24 HOUR') !== false || strpos($register, 'INTERVAL 24 HOUR') !== false,
+    'verification expiry' => strpos($register, 'INTERVAL 24 HOUR') !== false,
     'password hashing on registration' => strpos($register, 'password_hash(') !== false,
     'password verification on login' => strpos($login, 'password_verify(') !== false,
     'registration CSRF' => strpos($register, 'personal_verify_csrf()') !== false,
     'login CSRF' => strpos($login, 'personal_verify_csrf()') !== false,
     'profile CSRF' => strpos($dashboard, 'personal_verify_csrf()') !== false,
     'POST-only CSRF logout' => strpos($logout, "\$_SERVER['REQUEST_METHOD'] !== 'POST'") !== false && strpos($logout, 'personal_verify_csrf()') !== false,
-    'one-time verification token consumption' => strpos($verify, 'consumed_at=NOW()') !== false,\n    'email verification requires explicit POST confirmation' => strpos($verify, "\$_SERVER['REQUEST_METHOD'] === 'POST'") !== false && strpos($verify, 'personal_verify_csrf()') !== false,
+    'one-time verification token consumption' => strpos($verify, 'consumed_at=NOW()') !== false,
+    'email verification requires explicit POST confirmation' => strpos($verify, "\$_SERVER['REQUEST_METHOD'] === 'POST'") !== false && strpos($verify, 'personal_verify_csrf()') !== false,
     'account status revalidation' => strpos($auth, "status'] !== 'active'") !== false,
     'rate-limited registration and login' => strpos($register, "'account_register'") !== false && strpos($login, "'account_login'") !== false,
 ];
+
 foreach ($checks as $name => $passed) {
     if (!$passed) {
         fwrite(STDERR, "FAIL: {$name}\n");
