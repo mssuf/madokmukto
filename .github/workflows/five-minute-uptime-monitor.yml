@@ -1,6 +1,8 @@
 name: Five-minute production uptime monitor
 
 on:
+  push:
+    branches: [chore/five-minute-uptime-monitor]
   schedule:
     # GitHub Actions supports scheduled workflows at five-minute intervals.
     # Scheduled starts can be delayed during periods of high GitHub load.
