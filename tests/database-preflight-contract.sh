@@ -164,6 +164,10 @@ grep -Fq "candidateForeignKeyColumnCount === 1 && \$candidateForeignKeyExpectedC
 grep -Fq "candidate batch foreign key missing or incorrect" "$page"
 grep -Fq 'uniqueCandidateColumnCount === 2 && $uniqueCandidateExpectedColumnCount === 2' "$page"
 
+# Verify the logger targets actual CR/LF characters, not literal backslash sequences.
+grep -Fq 'str_replace(["\r", "\n"],' "$page"
+php -r '$value = "first\r\nsecond"; if (str_replace(["\r", "\n"], " ", $value) !== "first  second") { exit(1); }'
+
 grep -Fq "Migration 031 BBS/BGISP geocode schema" "$page"
 grep -Fq "Migration 032 visitor source attribution schema" "$page"
 grep -Fq "Migration 032 tracking record" "$page"
