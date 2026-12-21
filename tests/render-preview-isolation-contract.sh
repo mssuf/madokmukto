@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+db="$root/includes/db.php"
+bootstrap="$root/includes/preview_schema_bootstrap.php"
+health="$root/health.php"
+
+fail() {
+  echo "FAIL: $1" >&2
+  exit 1
+}
+
+# Preview mode must be explicit and must not load the private Production config.
+grep -Fq "getenv('MADOKMUKTO_PREVIEW_MODE') !== '1'" "$db" || fail "Preview mode is not explicitly gated"
+grep -Fq "getenv('MADOKMUKTO_PREVIEW_MODE') === '1'" "$db" || fail "Preview bootstrap is not restricted to explicit Preview mode"
+grep -Fq "'MADOKMUKTO_PREVIEW_DB_HOST'" "$db" || fail "Preview DB host environment variable is missing"
+grep -Fq "'MADOKMUKTO_PREVIEW_DB_NAME'" "$db" || fail "Preview DB name environment variable is missing"
+grep -Fq "'MADOKMUKTO_PREVIEW_DB_USER'" "$db" || fail "Preview DB user environment variable is missing"
+grep -Fq "'MADOKMUKTO_PREVIEW_DB_PASSWORD'" "$db" || fail "Preview DB password environment variable is missing"
+grep -Fq "'MADOKMUKTO_PREVIEW_DB_CHARSET'" "$db" || fail "Preview DB charset environment variable is missing"
+grep -Fq "'MADOKMUKTO_PREVIEW_DB_PORT'" "$db" || fail "Optional Preview DB port is not supported"
+grep -Fq "FILTER_VALIDATE_INT" "$db" || fail "Custom DB port is not validated"
+
+# DDL bootstrap is pinned to the known isolated Preview database identity.
+grep -Fq "getenv('MADOKMUKTO_PREVIEW_MODE') !== '1'" "$bootstrap" || fail "Schema bootstrap lacks Preview mode guard"
+grep -Fq "'mysql.gb.stackcp.com'" "$bootstrap" || fail "Schema bootstrap host allowlist is missing"
+grep -Fq "'Preview-3939667f'" "$bootstrap" || fail "Schema bootstrap database allowlist is missing"
+
+# Liveness must not create a false claim about database readiness.
+grep -Fq "http_response_code(200)" "$health" || fail "Health endpoint does not return HTTP 200"
+grep -Fq "does not connect to or expose database state" "$health" || fail "Health endpoint database boundary is undocumented"
+if grep -Eq 'new PDO|require.*db\.php|admin_pdo\(' "$health"; then
+  fail "Health endpoint unexpectedly accesses the database"
+fi
+
+echo "PASS: Render Preview mode, database isolation, bootstrap identity and DB-independent health contracts"
