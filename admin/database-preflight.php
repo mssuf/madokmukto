@@ -587,7 +587,7 @@ try {
     db_preflight_add($checks, 'Backup / restore evidence records', $backupTablesReady, $backupEvidence);
 } catch (Throwable $exception) {
     error_log('Madokmukto database preflight failed ref=' . $failureReference . ' stage=' . $failureStage
-        . ' type=' . get_class($exception) . ' message=' . str_replace(["\\r", "\\n"], ' ', $exception->getMessage())
+        . ' type=' . get_class($exception) . ' message=' . str_replace(["\r", "\n"], ' ', $exception->getMessage())
         . ' file=' . $exception->getFile() . ' line=' . $exception->getLine());
     $message = 'Database preflight could not complete at ' . $failureStage . '. Reference: ' . $failureReference . '. No database changes were made.';
     $errors[] = $message;
