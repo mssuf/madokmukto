@@ -1,0 +1,36 @@
+name: Automation governance validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'automation/**'
+      - 'scripts/validate-automation-manifest.py'
+      - 'AUTOMATION_SYSTEM.md'
+      - '.github/workflows/automation-governance.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'automation/**'
+      - 'scripts/validate-automation-manifest.py'
+      - 'AUTOMATION_SYSTEM.md'
+      - '.github/workflows/automation-governance.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-register:
+    name: Validate workflow register and approval policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate department dependencies, gates and safety rules
+        run: python scripts/validate-automation-manifest.py
