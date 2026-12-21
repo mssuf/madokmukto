@@ -6,7 +6,6 @@ declare(strict_types=1);
  * Uses a dedicated cookie/session namespace and personal_users table;
  * it must never read or write the Admin session or admin_users table.
  */
-require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/public_rate_limit.php';
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
