@@ -26,6 +26,8 @@ grep -Fq "FILTER_VALIDATE_INT" "$db" || fail "Custom DB port is not validated"
 grep -Fq "getenv('MADOKMUKTO_PREVIEW_MODE') !== '1'" "$bootstrap" || fail "Schema bootstrap lacks Preview mode guard"
 grep -Fq "'mysql.gb.stackcp.com'" "$bootstrap" || fail "Schema bootstrap host allowlist is missing"
 grep -Fq "'Preview-3939667f'" "$bootstrap" || fail "Schema bootstrap database allowlist is missing"
+grep -Fq "updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP" "$bootstrap" || fail "Preview login-limit schema differs from base schema"
+grep -Fq "idx_admin_login_lock (locked_until)" "$bootstrap" || fail "Preview login-limit index differs from base schema"
 
 # Liveness must not create a false claim about database readiness.
 grep -Fq "http_response_code(200)" "$health" || fail "Health endpoint does not return HTTP 200"
