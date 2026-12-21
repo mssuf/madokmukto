@@ -31,6 +31,50 @@ function db_preflight_add(array &$checks, string $label, bool $ready, string $de
     $checks[] = ['label' => $label, 'ready' => $ready, 'detail' => $detail];
 }
 
+function db_preflight_normalize_column_type(string $columnType): string
+{
+    $type = strtolower(trim($columnType));
+    // MariaDB and older MySQL releases may expose integer display widths.
+    $normalized = preg_replace('/^(tinyint|smallint|mediumint|int|integer|bigint)\\([0-9]+\\)( unsigned)?$/', '$1$2', $type);
+    return is_string($normalized) ? $normalized : $type;
+}
+
+function db_preflight_index_matches(PDO $pdo, string $table, string $index, array $expectedColumns): bool
+{
+    $stmt = $pdo->prepare('SELECT COLUMN_NAME, SEQ_IN_INDEX, NON_UNIQUE, SUB_PART FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = :table_name AND index_name = :index_name ORDER BY SEQ_IN_INDEX');
+    $stmt->execute(['table_name' => $table, 'index_name' => $index]);
+    $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    if (count($rows) !== count($expectedColumns)) return false;
+    foreach ($expectedColumns as $position => $columnName) {
+        $row = $rows[$position];
+        if ((string) $row['COLUMN_NAME'] !== $columnName || (int) $row['SEQ_IN_INDEX'] !== $position + 1 || (int) $row['NON_UNIQUE'] !== 1 || $row['SUB_PART'] !== null) return false;
+    }
+    return true;
+}
+
+function db_preflight_default_matches($actual, string $expected): bool
+{
+    if ($actual === null) return false;
+    $normalize = function ($value) { return strtolower(str_replace([' ', '(', ')', '`'], '', trim((string) $value))); };
+    return $normalize($actual) === $normalize($expected);
+}
+function db_preflight_column_definitions(PDO $pdo, string $table): array
+{
+    $stmt = $pdo->prepare('SELECT COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, COLUMN_DEFAULT, EXTRA FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = :name');
+    $stmt->execute(['name' => $table]);
+    $definitions = [];
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $column) {
+        $definitions[(string) $column['COLUMN_NAME']] = [
+            'type' => db_preflight_normalize_column_type((string) $column['COLUMN_TYPE']),
+            'nullable' => (string) $column['IS_NULLABLE'] === 'YES',
+            'auto_increment' => stripos((string) $column['EXTRA'], 'auto_increment') !== false,
+            'on_update' => stripos((string) $column['EXTRA'], 'on update') !== false,
+            'default' => $column['COLUMN_DEFAULT'],
+        ];
+    }
+    return $definitions;
+}
+
 try {
     $failureStage = 'PDO connection initialization';
     $pdo = admin_pdo();
@@ -333,8 +377,149 @@ try {
     $failureStage = 'Migration 030 staging schema';
     $batchExists = db_preflight_table_exists($pdo, 'locality_import_batches');
     $candidateExists = db_preflight_table_exists($pdo, 'locality_import_candidates');
-    $locality030Ready = $batchExists && $candidateExists;
-    db_preflight_add($checks, 'Migration 030 staging tables', $locality030Ready, 'locality_import_batches: ' . ($batchExists ? 'present' : 'missing') . '; locality_import_candidates: ' . ($candidateExists ? 'present' : 'missing') . '.');
+    $batchColumns = $batchExists ? db_preflight_columns($pdo, 'locality_import_batches') : [];
+    $candidateColumns = $candidateExists ? db_preflight_columns($pdo, 'locality_import_candidates') : [];
+    $requiredBatchColumns = ['id', 'source_publisher', 'source_dataset', 'dataset_version', 'source_url', 'license_status', 'file_sha256', 'total_records', 'valid_records', 'warning_records', 'duplicate_records', 'invalid_records', 'status', 'created_by', 'reviewed_by', 'review_note', 'created_at', 'reviewed_at'];
+    $requiredCandidateColumns = ['id', 'batch_id', 'source_record_key', 'locality_type', 'name_bn', 'name_en', 'source_code', 'parent_source_key', 'normalized_name', 'validation_status', 'matched_locality_id', 'validation_message', 'raw_payload_json', 'created_at'];
+    // Match Migration 030's declared column types and nullability, not only names.
+    $expectedBatchDefinitions = [
+        'id' => ['bigint unsigned', false, true], 'source_publisher' => ['varchar(180)', false],
+        'source_dataset' => ['varchar(180)', false], 'dataset_version' => ['varchar(40)', false],
+        'source_url' => ['varchar(500)', false], 'license_status' => ["enum('unknown','review_required','internal_preview_only','redistribution_approved','restricted')", false],
+        'file_sha256' => ['char(64)', false], 'total_records' => ['int unsigned', false],
+        'valid_records' => ['int unsigned', false], 'warning_records' => ['int unsigned', false],
+        'duplicate_records' => ['int unsigned', false], 'invalid_records' => ['int unsigned', false],
+        'status' => ["enum('preview','reviewed','rejected','imported','failed')", false],
+        'created_by' => ['bigint unsigned', true], 'reviewed_by' => ['bigint unsigned', true],
+        'review_note' => ['varchar(1000)', true], 'created_at' => ['timestamp', false], 'reviewed_at' => ['datetime', true],
+    ];
+    $expectedCandidateDefinitions = [
+        'id' => ['bigint unsigned', false, true], 'batch_id' => ['bigint unsigned', false],
+        'source_record_key' => ['varchar(190)', false], 'locality_type' => ['varchar(40)', false],
+        'name_bn' => ['varchar(180)', true], 'name_en' => ['varchar(180)', true],
+        'source_code' => ['varchar(120)', true], 'parent_source_key' => ['varchar(190)', true],
+        'normalized_name' => ['varchar(190)', false],
+        'validation_status' => ["enum('pending','valid','warning','invalid','duplicate_batch','duplicate_existing')", false],
+        'matched_locality_id' => ['bigint unsigned', true], 'validation_message' => ['varchar(500)', true],
+        'raw_payload_json' => ['longtext', false], 'created_at' => ['timestamp', false],
+    ];
+    $batchDefinitions = $batchExists ? db_preflight_column_definitions($pdo, 'locality_import_batches') : [];
+    $candidateDefinitions = $candidateExists ? db_preflight_column_definitions($pdo, 'locality_import_candidates') : [];
+    $definitionMismatches = [];
+    foreach ([['locality_import_batches', $expectedBatchDefinitions, $batchDefinitions], ['locality_import_candidates', $expectedCandidateDefinitions, $candidateDefinitions]] as $definitionSet) {
+        list($tableName, $expectedDefinitions, $actualDefinitions) = $definitionSet;
+        foreach ($expectedDefinitions as $columnName => $expectedDefinition) {
+            $actualDefinition = isset($actualDefinitions[$columnName]) ? $actualDefinitions[$columnName] : null;
+            if ($actualDefinition === null || $actualDefinition['type'] !== $expectedDefinition[0] || $actualDefinition['nullable'] !== $expectedDefinition[1] || $actualDefinition['auto_increment'] !== (isset($expectedDefinition[2]) ? $expectedDefinition[2] : false) || $actualDefinition['on_update']) {
+                $definitionMismatches[] = $tableName . '.' . $columnName;
+            }
+        }
+    }
+    
+    $batchEngineStatement = $pdo->prepare('SELECT ENGINE FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = :name');
+    $batchEngineStatement->execute(['name' => 'locality_import_batches']);
+    $batchEngine = (string) $batchEngineStatement->fetchColumn();
+    $candidateEngineStatement = $pdo->prepare('SELECT ENGINE FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = :name');
+    $candidateEngineStatement->execute(['name' => 'locality_import_candidates']);
+    $candidateEngine = (string) $candidateEngineStatement->fetchColumn();
+
+    // Migration 030 defines each PRIMARY KEY as the single id column.
+    // Require the exact width so a drifted composite key cannot pass preflight.
+    $batchPrimaryColumnCountStatement = $pdo->prepare("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'locality_import_batches' AND index_name = 'PRIMARY'");
+    $batchPrimaryColumnCountStatement->execute();
+    $batchPrimaryColumnCount = (int) $batchPrimaryColumnCountStatement->fetchColumn();
+    $batchPrimaryIdStatement = $pdo->prepare("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'locality_import_batches' AND index_name = 'PRIMARY' AND column_name = 'id' AND seq_in_index = 1");
+    $batchPrimaryIdStatement->execute();
+    $batchPrimaryIdCount = (int) $batchPrimaryIdStatement->fetchColumn();
+    $batchPrimaryIdReady = $batchPrimaryColumnCount === 1 && $batchPrimaryIdCount === 1;
+
+    $candidatePrimaryColumnCountStatement = $pdo->prepare("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'locality_import_candidates' AND index_name = 'PRIMARY'");
+    $candidatePrimaryColumnCountStatement->execute();
+    $candidatePrimaryColumnCount = (int) $candidatePrimaryColumnCountStatement->fetchColumn();
+    $candidatePrimaryIdStatement = $pdo->prepare("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'locality_import_candidates' AND index_name = 'PRIMARY' AND column_name = 'id' AND seq_in_index = 1");
+    $candidatePrimaryIdStatement->execute();
+    $candidatePrimaryIdCount = (int) $candidatePrimaryIdStatement->fetchColumn();
+    $candidatePrimaryIdReady = $candidatePrimaryColumnCount === 1 && $candidatePrimaryIdCount === 1;
+
+    $batchRequiredIndexes = [
+        'idx_locality_import_status_created' => ['status', 'created_at'],
+        'idx_locality_import_source_version' => ['source_publisher', 'source_dataset', 'dataset_version'],
+        'idx_locality_import_hash' => ['file_sha256'],
+    ];
+    $batchMissingIndexes = [];
+    foreach ($batchRequiredIndexes as $indexName => $expectedColumns) {
+        if (!db_preflight_index_matches($pdo, 'locality_import_batches', $indexName, $expectedColumns)) $batchMissingIndexes[] = $indexName;
+    }
+
+    $candidateRequiredIndexes = [
+        'idx_locality_import_candidate_status' => ['batch_id', 'validation_status', 'id'],
+        'idx_locality_import_candidate_parent' => ['batch_id', 'parent_source_key'],
+        'idx_locality_import_candidate_match' => ['locality_type', 'normalized_name'],
+    ];
+    $candidateMissingIndexes = [];
+    foreach ($candidateRequiredIndexes as $indexName => $expectedColumns) {
+        if (!db_preflight_index_matches($pdo, 'locality_import_candidates', $indexName, $expectedColumns)) $candidateMissingIndexes[] = $indexName;
+    }
+
+    // Validate both the exact index width and the expected ordered columns.
+    // Counting only matching positions would incorrectly accept a third column.
+    $uniqueCandidateStatement = $pdo->prepare("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'locality_import_candidates' AND index_name = 'uq_locality_import_candidate_key'");
+    $uniqueCandidateStatement->execute();
+    $uniqueCandidateColumnCount = (int) $uniqueCandidateStatement->fetchColumn();
+
+    $uniqueCandidateExpectedStatement = $pdo->prepare("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'locality_import_candidates' AND index_name = 'uq_locality_import_candidate_key' AND non_unique = 0 AND sub_part IS NULL AND ((seq_in_index = 1 AND column_name = 'batch_id') OR (seq_in_index = 2 AND column_name = 'source_record_key'))");
+    $uniqueCandidateExpectedStatement->execute();
+    $uniqueCandidateExpectedColumnCount = (int) $uniqueCandidateExpectedStatement->fetchColumn();
+
+    $candidateUniqueKeyReady = $uniqueCandidateColumnCount === 2 && $uniqueCandidateExpectedColumnCount === 2;
+
+    // Require the complete FK to target the staging batch table in this database,
+    // with exactly one ordered column matching (batch_id) -> (id).
+    $candidateForeignKeyColumnCountStatement = $pdo->prepare("SELECT COUNT(*) FROM information_schema.key_column_usage WHERE table_schema = DATABASE() AND table_name = 'locality_import_candidates' AND constraint_name = 'fk_locality_import_candidate_batch'");
+    $candidateForeignKeyColumnCountStatement->execute();
+    $candidateForeignKeyColumnCount = (int) $candidateForeignKeyColumnCountStatement->fetchColumn();
+
+    $candidateForeignKeyExpectedStatement = $pdo->prepare("SELECT COUNT(*) FROM information_schema.key_column_usage WHERE table_schema = DATABASE() AND table_name = 'locality_import_candidates' AND constraint_name = 'fk_locality_import_candidate_batch' AND referenced_table_schema = DATABASE() AND referenced_table_name = 'locality_import_batches' AND column_name = 'batch_id' AND referenced_column_name = 'id' AND ordinal_position = 1");
+    $candidateForeignKeyExpectedStatement->execute();
+    $candidateForeignKeyExpectedCount = (int) $candidateForeignKeyExpectedStatement->fetchColumn();
+
+    $candidateForeignKeyReady = $candidateForeignKeyColumnCount === 1 && $candidateForeignKeyExpectedCount === 1;
+
+    $requiredBatchDefaults = ['license_status' => 'unknown', 'total_records' => '0', 'valid_records' => '0', 'warning_records' => '0', 'duplicate_records' => '0', 'invalid_records' => '0', 'status' => 'preview', 'created_at' => 'CURRENT_TIMESTAMP'];
+    $requiredCandidateDefaults = ['validation_status' => 'pending', 'created_at' => 'CURRENT_TIMESTAMP'];
+    $defaultMismatches = [];
+    foreach ([['locality_import_batches', $requiredBatchDefaults, $batchDefinitions], ['locality_import_candidates', $requiredCandidateDefaults, $candidateDefinitions]] as $defaultSet) {
+        list($tableName, $expectedDefaults, $actualDefinitions) = $defaultSet;
+        foreach ($expectedDefaults as $columnName => $expectedDefault) {
+            $actualDefault = isset($actualDefinitions[$columnName]) ? $actualDefinitions[$columnName]['default'] : null;
+            if (!db_preflight_default_matches($actualDefault, $expectedDefault)) $defaultMismatches[] = $tableName . '.' . $columnName;
+        }
+    }
+    $missingBatchColumns = array_values(array_diff($requiredBatchColumns, $batchColumns));
+    $missingCandidateColumns = array_values(array_diff($requiredCandidateColumns, $candidateColumns));
+    $locality030Ready = $batchExists && $candidateExists && !$missingBatchColumns && !$missingCandidateColumns && !$definitionMismatches
+        && $batchEngine === 'InnoDB' && $candidateEngine === 'InnoDB'
+        && $batchPrimaryIdReady && $candidatePrimaryIdReady
+        && !$batchMissingIndexes && !$candidateMissingIndexes && !$defaultMismatches
+        && $candidateUniqueKeyReady && $candidateForeignKeyReady;
+    $locality030Details = [];
+    if (!$batchExists) $locality030Details[] = 'locality_import_batches table missing';
+    if (!$candidateExists) $locality030Details[] = 'locality_import_candidates table missing';
+    if ($missingBatchColumns) $locality030Details[] = 'batch columns missing: ' . implode(', ', $missingBatchColumns);
+    if ($missingCandidateColumns) $locality030Details[] = 'candidate columns missing: ' . implode(', ', $missingCandidateColumns);
+    if ($definitionMismatches) $locality030Details[] = 'column type/nullability mismatch: ' . implode(', ', $definitionMismatches);
+    if ($defaultMismatches) $locality030Details[] = 'column default mismatch: ' . implode(', ', $defaultMismatches);
+    if ($batchExists && $batchEngine !== 'InnoDB') $locality030Details[] = 'locality_import_batches must use InnoDB';
+    if ($candidateExists && $candidateEngine !== 'InnoDB') $locality030Details[] = 'locality_import_candidates must use InnoDB';
+    if ($batchExists && !$batchPrimaryIdReady) $locality030Details[] = 'locality_import_batches PRIMARY KEY(id) missing or has extra columns';
+    if ($candidateExists && !$candidatePrimaryIdReady) $locality030Details[] = 'locality_import_candidates PRIMARY KEY(id) missing or has extra columns';
+    if ($batchMissingIndexes) $locality030Details[] = 'batch indexes missing: ' . implode(', ', $batchMissingIndexes);
+    if ($candidateMissingIndexes) $locality030Details[] = 'candidate indexes missing: ' . implode(', ', $candidateMissingIndexes);
+    if ($candidateExists && !$candidateUniqueKeyReady) $locality030Details[] = 'candidate batch/source-record unique key missing or incorrect';
+    if ($candidateExists && !$candidateForeignKeyReady) $locality030Details[] = 'candidate batch foreign key missing or incorrect';
+    db_preflight_add($checks, 'Migration 030 staging schema', $locality030Ready, $locality030Ready
+        ? 'Both staging tables and all required columns are present; candidate rows remain isolated from canonical localities.'
+        : implode('; ', $locality030Details));
     db_preflight_add($checks, 'Migration 030 tracking record', in_array('030', $applied, true), in_array('030', $applied, true) ? '030 is recorded in schema_migrations.' : '030 is not recorded in schema_migrations.');
     
     $failureStage = 'Migration 031 BBS/BGISP schema';
@@ -402,7 +587,7 @@ try {
     db_preflight_add($checks, 'Backup / restore evidence records', $backupTablesReady, $backupEvidence);
 } catch (Throwable $exception) {
     error_log('Madokmukto database preflight failed ref=' . $failureReference . ' stage=' . $failureStage
-        . ' type=' . get_class($exception) . ' message=' . str_replace(["\\r", "\\n"], ' ', $exception->getMessage())
+        . ' type=' . get_class($exception) . ' message=' . str_replace(["\r", "\n"], ' ', $exception->getMessage())
         . ' file=' . $exception->getFile() . ' line=' . $exception->getLine());
     $message = 'Database preflight could not complete at ' . $failureStage . '. Reference: ' . $failureReference . '. No database changes were made.';
     $errors[] = $message;
