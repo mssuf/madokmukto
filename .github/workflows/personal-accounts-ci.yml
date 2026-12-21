@@ -8,6 +8,7 @@ on:
       - 'includes/personal_auth.php'
       - 'database/migrations/035_personal_accounts.sql'
       - 'tests/personal-accounts-contract.php'
+      - 'tests/personal-accounts-migration.php'
       - '.github/workflows/personal-accounts-ci.yml'
   pull_request:
     branches: [main]
@@ -16,6 +17,7 @@ on:
       - 'includes/personal_auth.php'
       - 'database/migrations/035_personal_accounts.sql'
       - 'tests/personal-accounts-contract.php'
+      - 'tests/personal-accounts-migration.php'
       - '.github/workflows/personal-accounts-ci.yml'
   workflow_dispatch:
 
@@ -36,8 +38,38 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in includes/personal_auth.php account/register.php account/login.php account/verify.php account/index.php account/logout.php tests/personal-accounts-contract.php; do
+          for file in includes/personal_auth.php account/register.php account/login.php account/verify.php account/index.php account/logout.php tests/personal-accounts-contract.php tests/personal-accounts-migration.php; do
             php -l "$file"
           done
       - name: Personal Accounts isolation and security contracts
         run: php tests/personal-accounts-contract.php
+
+  personal-accounts-mysql:
+    name: Personal Accounts Migration 035 isolated MySQL integration
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: personal-ci-root-password
+          MYSQL_DATABASE: personal_accounts_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -ppersonal-ci-root-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Run isolated Migration 035 integration
+        env:
+          PERSONAL_TEST_DSN: mysql:host=127.0.0.1;port=3306;dbname=personal_accounts_ci;charset=utf8mb4
+          PERSONAL_TEST_DB_USER: root
+          PERSONAL_TEST_DB_PASSWORD: personal-ci-root-password
+        run: php tests/personal-accounts-migration.php
