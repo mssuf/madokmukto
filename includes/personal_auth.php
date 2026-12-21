@@ -8,6 +8,12 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/public_rate_limit.php';
 
+if (!headers_sent()) {
+    header('Cache-Control: private, no-store, max-age=0');
+    header('X-Robots-Tag: noindex, nofollow, noarchive');
+    header('Referrer-Policy: no-referrer');
+}
+
 if (session_status() !== PHP_SESSION_ACTIVE) {
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
