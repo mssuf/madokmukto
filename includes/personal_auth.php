@@ -54,7 +54,7 @@ function personal_verify_csrf(): bool
         && hash_equals((string) $_SESSION['personal_csrf'], $posted);
 }
 
-function personal_current_user(): ?array
+function personal_current_user()
 {
     return isset($_SESSION['personal_user']) && is_array($_SESSION['personal_user'])
         ? $_SESSION['personal_user'] : null;
