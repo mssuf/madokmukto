@@ -120,3 +120,17 @@ No migration is authorized by this specification. Before any schema change:
 - Confirm default priority and due-date policy.
 - Confirm whether task evidence is stored as metadata/link or uploaded file.
 - Confirm which Admin roles receive each proposed permission.
+
+## 11. Verified Admin integration constraints
+
+The current code on the feature branch was inspected before implementation:
+
+- The existing Admin roles are `super_admin`, `admin`, `editor`, `accounts`, and `reviewer`.
+- `admin_role_can(string $role, string $permission)` in `includes/admin_auth.php` is the central role-permission policy and denies unknown permission keys by default.
+- `admin_require_permission($user, $permission)` enforces authorization at the server route. Navigation visibility in `includes/admin_layout.php` is not a substitute for this route-level check.
+- The current navigation is grouped by institutional, content, finance, and control areas. A Workflow entry must be added only with an explicit permission policy.
+- No `workflow.*` permission key or Workflow Task module was found in the inspected integration points.
+
+**Implementation rule:** Do not infer a role-to-permission matrix from job titles. Before adding workflow grants, the authorized project owner must confirm who may view, create, assign, edit, review, approve, and manage tasks. Finance and safeguarding-related task visibility must be separately restricted. Until that decision is recorded, new workflow permissions remain ungranted and the module must not be exposed as operational.
+
+**Current status:** This section documents verified integration constraints only. It does not modify PHP authorization code, create database tables, run migrations, or authorize a Production change.
