@@ -18,6 +18,8 @@ $checks=[
 'money input decimal validation'=>strpos($source['finance'],'/^[0-9]{1,16}(?:\\.[0-9]{1,2})?$/')!==false,
 'CSRF protection for finance writes'=>strpos($source['finance'],'personal_finance_post_guard')!==false,
 'book-scoped transaction register'=>strpos($source['transactions'],'personal_user_id=:uid AND t.book_id=:book')!==false,
+'active book selection is revalidated against owner and archive status'=>strpos($source['transactions'],'personal_user_id=:uid AND is_archived=0 LIMIT 1')!==false&&strpos($source['transactions'],'if(!$book){$bookId=$first;')!==false,
+'transaction date filters reject invalid and reversed ranges'=>strpos($source['transactions'],"DateTime::createFromFormat('!Y-m-d',$value)")!==false&&strpos($source['transactions'],'$from>$to')!==false&&strpos($source['transactions'],'http_response_code(400)')!==false,
 'asset and liability registers'=>strpos($source['migration037'],'personal_finance_assets')!==false&&strpos($source['migration037'],'personal_finance_liabilities')!==false,
 'budget and savings goals'=>strpos($source['migration037'],'personal_finance_budgets')!==false&&strpos($source['migration037'],'personal_finance_savings_goals')!==false,
 'bill tracking'=>strpos($source['migration037'],'personal_finance_bills')!==false&&strpos($source['bills'],'personal_finance_post_guard')!==false,
