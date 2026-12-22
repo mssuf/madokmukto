@@ -9,11 +9,12 @@ if ($dsn === '' || $user === '') {
     exit(1);
 }
 $pdo = new PDO($dsn, $user, $password, array(PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC));
-$sql = file_get_contents(__DIR__ . '/../database/migrations/035_personal_accounts.sql');
-if ($sql === false || trim($sql) === '') {
-    throw new RuntimeException('Migration 035 is missing or empty.');
+$statements = array();
+foreach (array('035_personal_accounts.sql', '036_personal_account_services.sql') as $migrationFile) {
+    $sql = file_get_contents(__DIR__ . '/../database/migrations/' . $migrationFile);
+    if ($sql === false || trim($sql) === '') throw new RuntimeException('Migration is missing or empty: ' . $migrationFile);
+    $statements = array_merge($statements, array_filter(array_map('trim', explode(';', $sql))));
 }
-$statements = array_filter(array_map('trim', explode(';', $sql)));
 foreach ($statements as $statement) {
     if ($statement !== '') {
         $pdo->exec($statement);
@@ -27,9 +28,10 @@ foreach ($statements as $statement) {
 }
 $tables = $pdo->query("SHOW TABLES LIKE 'personal_users'")->fetchAll();
 $verificationTables = $pdo->query("SHOW TABLES LIKE 'personal_email_verifications'")->fetchAll();
-if (!$tables || !$verificationTables) {
-    throw new RuntimeException('Migration 035 did not create both isolated account tables.');
-}
+$resetTables = $pdo->query("SHOW TABLES LIKE 'personal_password_resets'")->fetchAll();
+$securityTables = $pdo->query("SHOW TABLES LIKE 'personal_security_events'")->fetchAll();
+$notificationTables = $pdo->query("SHOW TABLES LIKE 'personal_notifications'")->fetchAll();
+if (!$tables || !$verificationTables || !$resetTables || !$securityTables || !$notificationTables) throw new RuntimeException('Migration 035/036 did not create all required isolated account tables.');
 $columns = $pdo->query("SHOW COLUMNS FROM personal_users")->fetchAll();
 $columnNames = array_column($columns, 'Field');
 foreach (array('id', 'display_name', 'email', 'password_hash', 'status', 'email_verified_at') as $required) {
@@ -63,4 +65,4 @@ try {
     }
     throw $e;
 }
-echo "PASS: Migration 035 fresh apply, replay, schema, unique email index and FK cascade.\n";
+echo "PASS: Migrations 035/036 fresh apply, replay, schema, unique email index and FK cascade.\n";
