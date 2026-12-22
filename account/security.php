@@ -15,7 +15,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    $u=$pdo->prepare('UPDATE personal_users SET password_hash=:hash,password_changed_at=NOW() WHERE id=:id');$u->execute(['hash'=>password_hash($next,PASSWORD_DEFAULT),'id'=>(int)$user['id']]);
    $pdo->prepare('UPDATE personal_password_resets SET consumed_at=NOW() WHERE personal_user_id=:id AND consumed_at IS NULL')->execute(['id'=>(int)$user['id']]);
    personal_security_event($pdo,(int)$user['id'],'password_changed','ব্যবহারকারী পাসওয়ার্ড পরিবর্তন করেছেন');$pdo->commit();
-   session_regenerate_id(true);$_SESSION['personal_csrf']=bin2hex(random_bytes(32));$message='পাসওয়ার্ড নিরাপদভাবে পরিবর্তন হয়েছে।';
+   $v=$pdo->prepare('SELECT password_changed_at FROM personal_users WHERE id=:id');$v->execute(['id'=>(int)$user['id']]);$_SESSION['personal_user']['password_changed_at']=(string)$v->fetchColumn();\n   session_regenerate_id(true);$_SESSION['personal_csrf']=bin2hex(random_bytes(32));$message='পাসওয়ার্ড নিরাপদভাবে পরিবর্তন হয়েছে।';
   }
  }
 }
