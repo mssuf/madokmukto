@@ -15,7 +15,7 @@ return [
   ],
 ];
 PHP
-mysql -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci < "$ROOT/database/migrations/035_personal_accounts.sql"
+mysql -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci < "$ROOT/database/migrations/035_personal_accounts.sql"\nmysql -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci < "$ROOT/database/migrations/036_personal_account_services.sql"
 mysql -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci -e "
 CREATE TABLE IF NOT EXISTS public_rate_limits (
  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
