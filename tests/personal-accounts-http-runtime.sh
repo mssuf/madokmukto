@@ -40,7 +40,17 @@ PAGE=$(curl -fsS -c "$COOKIE" http://127.0.0.1:8765/account/register.php)
 CSRF=$(printf '%s' "$PAGE" | sed -n 's/.*name="csrf" value="\([^"]*\)".*/\1/p')
 test -n "$CSRF"
 EMAIL="pa-ci-$(date +%s)-$RANDOM@example.invalid"
-curl -fsS -b "$COOKIE" -c "$COOKIE" -d "csrf=$CSRF&display_name=CI+Member&email=$EMAIL&phone=01700000000&password=CI-only-password-123" http://127.0.0.1:8765/account/register.php > /tmp/personal-register.html
+BANGLA_120=$(php -r 'echo str_repeat("ক",120);')
+curl -fsS -b "$COOKIE" -c "$COOKIE" --data-urlencode "csrf=$CSRF" --data-urlencode "display_name=$BANGLA_120" --data-urlencode "email=$EMAIL" --data-urlencode "phone=01700000000" --data-urlencode "password=CI-only-password-123" http://127.0.0.1:8765/account/register.php > /tmp/personal-register.html
+BANGLA_LENGTH=$(mysql -N -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci -e "SELECT CHAR_LENGTH(display_name) FROM personal_users WHERE email='$EMAIL'")
+test "$BANGLA_LENGTH" = "120"
+EMAIL_121="pa-ci-121-$(date +%s)-$RANDOM@example.invalid"
+BANGLA_121=$(php -r 'echo str_repeat("ক",121);')
+PAGE=$(curl -fsS -b "$COOKIE" -c "$COOKIE" http://127.0.0.1:8765/account/register.php)
+CSRF=$(printf '%s' "$PAGE" | sed -n 's/.*name="csrf" value="\\([^"]*\\)".*/\\1/p')
+curl -fsS -b "$COOKIE" -c "$COOKIE" --data-urlencode "csrf=$CSRF" --data-urlencode "display_name=$BANGLA_121" --data-urlencode "email=$EMAIL_121" --data-urlencode "password=CI-only-password-123" http://127.0.0.1:8765/account/register.php > /tmp/personal-register-121.html
+REJECTED_COUNT=$(mysql -N -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci -e "SELECT COUNT(*) FROM personal_users WHERE email='$EMAIL_121'")
+test "$REJECTED_COUNT" = "0"
 USER_ID=$(mysql -N -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci -e "SELECT id FROM personal_users WHERE email='$EMAIL' LIMIT 1")
 test -n "$USER_ID"
 PENDING=$(mysql -N -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci -e "SELECT status FROM personal_users WHERE id=$USER_ID")
@@ -90,4 +100,4 @@ curl -fsS -D /tmp/personal-logout-headers -o /tmp/personal-logout-body -b "$COOK
 grep -qi '^Location: /account/login.php' /tmp/personal-logout-headers
 PROTECTED_STATUS=$(curl -sS -o /dev/null -w '%{http_code}' -b "$COOKIE" http://127.0.0.1:8765/account/)
 test "$PROTECTED_STATUS" = "302"
-echo "PASS: Personal Accounts HTTP registration, pending-login denial, GET-safe one-time verification, activation, active login, profile update and POST+CSRF logout."
+echo "PASS: Personal Accounts HTTP registration, Bangla 120/121-character boundaries, pending-login denial, GET-safe one-time verification, activation, active login, profile update and POST+CSRF logout."
