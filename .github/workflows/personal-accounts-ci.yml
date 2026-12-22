@@ -1,13 +1,14 @@
-name: Personal Accounts isolated CI
-
+name: Personal Accounts and Finance isolated CI
 on:
   push:
     branches: [feature/personal-accounts]
     paths:
       - 'account/**'
       - 'includes/personal_auth.php'
+      - 'includes/personal_finance.php'
       - 'database/migrations/035_personal_accounts.sql'
       - 'database/migrations/036_personal_account_services.sql'
+      - 'database/migrations/037_personal_finance_accounting.sql'
       - 'tests/personal-accounts-contract.php'
       - 'tests/personal-accounts-migration.php'
       - 'tests/personal-accounts-http-runtime.sh'
@@ -17,20 +18,20 @@ on:
     paths:
       - 'account/**'
       - 'includes/personal_auth.php'
+      - 'includes/personal_finance.php'
       - 'database/migrations/035_personal_accounts.sql'
       - 'database/migrations/036_personal_account_services.sql'
+      - 'database/migrations/037_personal_finance_accounting.sql'
       - 'tests/personal-accounts-contract.php'
       - 'tests/personal-accounts-migration.php'
       - 'tests/personal-accounts-http-runtime.sh'
       - '.github/workflows/personal-accounts-ci.yml'
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   personal-accounts:
-    name: Personal Accounts PHP 7.0 and security contracts
+    name: Personal Accounts PHP 7.0 and finance security contracts
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -42,14 +43,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in includes/personal_auth.php account/register.php account/login.php account/verify.php account/index.php account/logout.php account/forgot-password.php account/reset-password.php account/security.php account/notifications.php admin/personal-accounts.php tests/personal-accounts-contract.php tests/personal-accounts-migration.php; do
+          for file in includes/personal_auth.php includes/personal_finance.php account/register.php account/login.php account/verify.php account/index.php account/logout.php account/forgot-password.php account/reset-password.php account/security.php account/notifications.php account/books.php account/finance.php account/transaction-new.php account/transactions.php account/reports.php account/assets.php account/budgets.php account/bills.php admin/personal-accounts.php tests/personal-accounts-contract.php tests/personal-accounts-migration.php; do
             php -l "$file"
           done
-      - name: Personal Accounts isolation and security contracts
+      - name: Personal Finance architecture and security contracts
         run: php tests/personal-accounts-contract.php
-
   personal-accounts-mysql:
-    name: Personal Accounts Migration 035 isolated MySQL integration
+    name: Personal Accounts Migrations 035-037 isolated MySQL integration
     runs-on: ubuntu-latest
     services:
       mysql:
@@ -71,13 +71,12 @@ jobs:
           php-version: '8.3'
           extensions: pdo_mysql
           coverage: none
-      - name: Run isolated Migration 035 integration
+      - name: Run isolated finance migration and journal integration
         env:
           PERSONAL_TEST_DSN: mysql:host=127.0.0.1;port=3306;dbname=personal_accounts_ci;charset=utf8mb4
           PERSONAL_TEST_DB_USER: root
           PERSONAL_TEST_DB_PASSWORD: personal-ci-root-password
         run: php tests/personal-accounts-migration.php
-
   personal-accounts-http:
     name: Personal Accounts isolated HTTP registration and login runtime
     runs-on: ubuntu-latest
