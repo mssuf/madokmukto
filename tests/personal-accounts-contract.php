@@ -20,6 +20,7 @@ $checks=[
 'budget and savings goals'=>strpos($source['migration037'],'personal_finance_budgets')!==false&&strpos($source['migration037'],'personal_finance_savings_goals')!==false,
 'bill tracking'=>strpos($source['migration037'],'personal_finance_bills')!==false&&strpos($source['bills'],'personal_finance_post_guard')!==false,
 'financial reports and trial balance'=>strpos($source['reports'],'ট্রায়াল ব্যালেন্স')!==false&&strpos($source['reports'],'$td-$tc')!==false,
+'ledger debit/credit totals respect posted date range'=>strpos($source['reports'],'CASE WHEN t.id IS NOT NULL THEN j.debit ELSE 0 END')!==false&&strpos($source['reports'],'CASE WHEN t.id IS NOT NULL THEN j.credit ELSE 0 END')!==false,
 'finance dashboard linked from account home'=>strpos($source['accountHome'],'/account/finance.php')!==false,
 'legacy user auth remains isolated'=>strpos($source['auth'],'admin_users')===false
 ];
