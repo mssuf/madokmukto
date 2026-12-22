@@ -10,7 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $name = trim((string) ($_POST['display_name'] ?? ''));
         $phone = trim((string) ($_POST['phone'] ?? ''));
-        if ($name === '' || strlen($name) > 120 || ($phone !== '' && !preg_match('/^[0-9+() .-]{7,30}$/',$phone))) {
+        if ($name === '' || personal_utf8_length($name) > 120 || ($phone !== '' && !preg_match('/^[0-9+() .-]{7,30}$/',$phone))) {
             $error = 'নাম অথবা ফোন নম্বর সঠিক নয়।';
         } else {
             $stmt = personal_pdo()->prepare('UPDATE personal_users SET display_name=:name,phone=:phone WHERE id=:id AND status=\'active\'');
