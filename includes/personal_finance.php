@@ -100,7 +100,7 @@ function personal_finance_reverse_transaction(PDO $pdo,int $uid,int $bookId,int 
   foreach($lines as $line){$debits+=(float)$line['debit'];$credits+=(float)$line['credit'];}
   if(abs($debits-$credits)>0.00001||$debits<=0)throw new RuntimeException('মূল জার্নাল ব্যালেন্সড নয়; রিভার্স করা যাচ্ছে না।');
   $description='রিভার্সাল #'.$transactionId.' — '.$original['description'];
-  if(personal_utf8_length($description)>500)$description=personal_utf8_substr($description,0,490).'…';
+  if(personal_utf8_length($description)>500){preg_match('/^(.{1,490})/us',$description,$match);$description=(string)($match[1]??'রিভার্সাল #'.$transactionId).'…';}
   $newQ=$pdo->prepare("INSERT INTO personal_finance_transactions (personal_user_id,book_id,transaction_type,description,transaction_date,amount,status,posted_at) VALUES (:uid,:book,'adjustment',:description,CURDATE(),:amount,'posted',NOW())");
   $newQ->execute(['uid'=>$uid,'book'=>$bookId,'description'=>$description,'amount'=>number_format($debits,2,'.','')]);$reversalId=(int)$pdo->lastInsertId();
   $insert=$pdo->prepare('INSERT INTO personal_finance_journal_lines (personal_user_id,book_id,transaction_id,account_id,line_description,debit,credit) VALUES (:uid,:book,:tx,:account,:description,:debit,:credit)');
