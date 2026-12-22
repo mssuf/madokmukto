@@ -43,7 +43,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in includes/personal_auth.php includes/personal_finance.php account/register.php account/login.php account/verify.php account/index.php account/logout.php account/forgot-password.php account/reset-password.php account/security.php account/notifications.php account/books.php account/finance.php account/transaction-new.php account/transactions.php account/reports.php account/assets.php account/budgets.php account/bills.php admin/personal-accounts.php tests/personal-accounts-contract.php tests/personal-accounts-migration.php; do
+          for file in includes/personal_auth.php includes/personal_finance.php account/register.php account/login.php account/verify.php account/index.php account/logout.php account/forgot-password.php account/reset-password.php account/security.php account/notifications.php account/books.php account/finance.php account/transaction-new.php account/transactions.php account/reports.php account/ledger.php account/export.php account/assets.php account/budgets.php account/bills.php admin/personal-accounts.php tests/personal-accounts-contract.php tests/personal-accounts-migration.php; do
             php -l "$file"
           done
       - name: Personal Finance architecture and security contracts
