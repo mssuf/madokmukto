@@ -18,6 +18,7 @@ on:
       - 'account/**'
       - 'includes/personal_auth.php'
       - 'database/migrations/035_personal_accounts.sql'
+      - 'database/migrations/036_personal_account_services.sql'
       - 'tests/personal-accounts-contract.php'
       - 'tests/personal-accounts-migration.php'
       - 'tests/personal-accounts-http-runtime.sh'
