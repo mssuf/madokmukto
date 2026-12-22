@@ -1,0 +1,27 @@
+<?php
+declare(strict_types=1);
+require_once dirname(__DIR__).'/includes/personal_finance.php';
+$uid=personal_finance_user_id();$pdo=personal_pdo();
+$q=$pdo->prepare('SELECT id FROM personal_finance_books WHERE personal_user_id=:uid AND is_archived=0 ORDER BY is_default DESC,id LIMIT 1');$q->execute(['uid'=>$uid]);$first=(int)$q->fetchColumn();if(!$first){$first=personal_finance_create_defaults($pdo,$uid,'আমার ব্যক্তিগত হিসাব','personal');}
+$bookId=(int)($_SESSION['personal_finance_book_id']??$first);$book=personal_finance_book($pdo,$uid,$bookId);
+$error='';$success='';
+$accountsQ=$pdo->prepare('SELECT id,account_code,account_name,account_type FROM personal_finance_accounts WHERE personal_user_id=:uid AND book_id=:book AND is_active=1 ORDER BY account_code');$accountsQ->execute(['uid'=>$uid,'book'=>$bookId]);$accounts=$accountsQ->fetchAll();
+$catsQ=$pdo->prepare('SELECT id,category_name,category_type FROM personal_finance_categories WHERE personal_user_id=:uid AND book_id=:book AND is_active=1 ORDER BY category_name');$catsQ->execute(['uid'=>$uid,'book'=>$bookId]);$cats=$catsQ->fetchAll();
+if($_SERVER['REQUEST_METHOD']==='POST'){
+ personal_finance_post_guard();$type=(string)($_POST['transaction_type']??'');$desc=trim((string)($_POST['description']??''));$date=(string)($_POST['transaction_date']??date('Y-m-d'));$raw=(string)($_POST['amount']??'');$category=(int)($_POST['category_id']??0);$debit=(int)($_POST['debit_account_id']??0);$credit=(int)($_POST['credit_account_id']??0);
+ try{
+  if(!in_array($type,['income','expense','transfer'],true))throw new InvalidArgumentException('লেনদেনের ধরন নির্বাচন করুন।');
+  if($desc===''||personal_utf8_length($desc)>500)throw new InvalidArgumentException('বিবরণ ১ থেকে ৫০০ অক্ষরের মধ্যে লিখুন।');
+  $dt=DateTime::createFromFormat('Y-m-d',$date);if(!$dt||$dt->format('Y-m-d')!==$date)throw new InvalidArgumentException('তারিখ সঠিক নয়।');
+  $amount=personal_finance_money($raw);if((float)$amount<=0)throw new InvalidArgumentException('পরিমাণ শূন্যের বেশি হতে হবে।');
+  $validCat=$pdo->prepare('SELECT id FROM personal_finance_categories WHERE id=:id AND personal_user_id=:uid AND book_id=:book AND category_type=:type AND is_active=1');
+  if($category>0){$validCat->execute(['id'=>$category,'uid'=>$uid,'book'=>$bookId,'type'=>$type]);if(!$validCat->fetchColumn())throw new InvalidArgumentException('নির্বাচিত ক্যাটাগরি সঠিক নয়।');}else $category=null;
+  if($debit===$credit)throw new InvalidArgumentException('দুটি পৃথক হিসাব নির্বাচন করুন।');
+  if($type==='income'){$debitIds=[$debit];$creditIds=[$credit];}
+  elseif($type==='expense'){$debitIds=[$debit];$creditIds=[$credit];}
+  else{$debitIds=[$debit];$creditIds=[$credit];}
+  $id=personal_finance_post_journal($pdo,$uid,$bookId,$type,$desc,$date,$amount,$debitIds,$creditIds,$category);
+  header('Location: /account/transactions.php?created='.$id);exit;
+ }catch(Throwable $e){$error=$e instanceof InvalidArgumentException||$e instanceof RuntimeException?$e->getMessage():'লেনদেন সংরক্ষণ করা যায়নি।';if(!($e instanceof InvalidArgumentException)&&!($e instanceof RuntimeException))error_log('Personal finance transaction: '.$e->getMessage());}
+}
+?><!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>নতুন লেনদেন</title><link rel="stylesheet" href="/assets/css/admin-ui.css"></head><body><main class="container" style="max-width:760px;margin:24px auto;padding:16px"><nav><a href="/account/finance.php">ড্যাশবোর্ড</a> · <a href="/account/transactions.php">লেনদেনের তালিকা</a></nav><h1>নতুন আর্থিক লেনদেন</h1><p>খাতা: <?=personal_finance_h($book['book_name'])?></p><?php if($error!==''):?><p role="alert"><?=personal_finance_h($error)?></p><?php endif;?><form method="post"><input type="hidden" name="csrf" value="<?=personal_finance_h(personal_finance_csrf())?>"><label>লেনদেনের ধরন <select name="transaction_type" required><option value="income">আয়</option><option value="expense">ব্যয়</option><option value="transfer">হিসাবের মধ্যে স্থানান্তর</option></select></label><label>বিবরণ <input name="description" maxlength="500" required></label><label>তারিখ <input type="date" name="transaction_date" value="<?=date('Y-m-d')?>" required></label><label>পরিমাণ (৳) <input type="number" name="amount" min="0.01" max="9999999999999999.99" step="0.01" required></label><label>ক্যাটাগরি <select name="category_id"><option value="0">ক্যাটাগরি ছাড়া</option><?php foreach($cats as $c):?><option value="<?=(int)$c['id']?>"><?=personal_finance_h($c['category_name'])?> (<?=personal_finance_h($c['category_type'])?>)</option><?php endforeach;?></select></label><label>ডেবিট হিসাব <select name="debit_account_id" required><?php foreach($accounts as $a):?><option value="<?=(int)$a['id']?>"><?=personal_finance_h($a['account_code'].' — '.$a['account_name'].' / '.$a['account_type'])?></option><?php endforeach;?></select></label><label>ক্রেডিট হিসাব <select name="credit_account_id" required><?php foreach($accounts as $a):?><option value="<?=(int)$a['id']?>"><?=personal_finance_h($a['account_code'].' — '.$a['account_name'].' / '.$a['account_type'])?></option><?php endforeach;?></select></label><p>আয়: নগদ/ব্যাংক ডেবিট এবং আয় ক্রেডিট। ব্যয়: ব্যয় ডেবিট এবং নগদ/ব্যাংক ক্রেডিট। স্থানান্তর: গন্তব্য ডেবিট এবং উৎস ক্রেডিট।</p><button type="submit">লেনদেন পোস্ট করুন</button></form></main></body></html>
