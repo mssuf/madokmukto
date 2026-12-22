@@ -19,7 +19,7 @@ foreach (['auth','migration','register','login','verify','dashboard','logout'] a
 
 $checks = [
     'separate personal session cookie' => strpos($auth, "session_name('madokmukto_personal')") !== false,
-    'separate personal session namespace' => strpos($auth, "\$_SESSION['personal_user']") !== false,
+    'separate personal session namespace' => strpos($auth, '$_SESSION[\'personal_user\']') !== false,
     'no Admin session coupling' => strpos($auth, 'admin_current_user(') === false && strpos($auth, 'admin_require_login(') === false && strpos($auth, 'admin_pdo(') === false,
     'secure cookie follows canonical HTTPS URL behind TLS proxy' => strpos($auth, 'parse_url($configuredBaseUrl, PHP_URL_SCHEME)') !== false && strpos($auth, "strtolower((string) $_SERVER['HTTPS']) !== 'off'") !== false,
     'does not trust forwarded proto for cookie security' => strpos($auth, 'HTTP_X_FORWARDED_PROTO') === false,
@@ -31,10 +31,10 @@ $checks = [
     'registration CSRF' => strpos($register, 'personal_verify_csrf()') !== false,
     'login CSRF' => strpos($login, 'personal_verify_csrf()') !== false,
     'profile CSRF' => strpos($dashboard, 'personal_verify_csrf()') !== false,
-    'POST-only CSRF logout' => strpos($logout, "\$_SERVER['REQUEST_METHOD'] !== 'POST'") !== false && strpos($logout, 'personal_verify_csrf()') !== false,
+    'POST-only CSRF logout' => strpos($logout, '$_SERVER[\'REQUEST_METHOD\'] !== \'POST\'') !== false && strpos($logout, 'personal_verify_csrf()') !== false,
     'one-time verification token consumption' => strpos($verify, 'consumed_at=NOW()') !== false,
-    'email verification requires explicit POST confirmation' => strpos($verify, "\$_SERVER['REQUEST_METHOD'] === 'POST'") !== false && strpos($verify, 'personal_verify_csrf()') !== false,
-    'account status revalidation' => strpos($auth, "status'] !== 'active'") !== false,
+    'email verification requires explicit POST confirmation' => strpos($verify, '$_SERVER[\'REQUEST_METHOD\'] === \'POST\'') !== false && strpos($verify, 'personal_verify_csrf()') !== false,
+    'account status revalidation' => strpos($auth, 'status\'] !== \'active\'') !== false,
     'rate-limited registration and login' => strpos($register, "'account_register'") !== false && strpos($login, "'account_login'") !== false,
 ];
 
