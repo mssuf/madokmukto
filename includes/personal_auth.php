@@ -66,13 +66,13 @@ function personal_require_login(): array
 {
     $sessionUser = personal_current_user();
     if (!$sessionUser || empty($sessionUser['id'])) { header('Location: /account/login.php'); exit; }
-    $stmt = personal_pdo()->prepare("SELECT id,display_name,email,phone,status FROM personal_users WHERE id=:id LIMIT 1");
+    $stmt = personal_pdo()->prepare("SELECT id,display_name,email,phone,status,password_changed_at FROM personal_users WHERE id=:id LIMIT 1");
     $stmt->execute(['id'=>(int)$sessionUser['id']]);
     $user = $stmt->fetch();
-    if (!$user || $user['status'] !== 'active') {
+    if (!$user || $user['status'] !== 'active' || (isset($sessionUser['password_changed_at']) && (string)$sessionUser['password_changed_at'] !== (string)($user['password_changed_at'] ?? ''))) {
         $_SESSION = []; session_regenerate_id(true); header('Location: /account/login.php'); exit;
     }
-    $_SESSION['personal_user'] = ['id'=>(int)$user['id'],'display_name'=>(string)$user['display_name'],'email'=>(string)$user['email'],'phone'=>(string)($user['phone'] ?? '')];
+    $_SESSION['personal_user'] = ['id'=>(int)$user['id'],'display_name'=>(string)$user['display_name'],'email'=>(string)$user['email'],'phone'=>(string)($user['phone'] ?? ''),'password_changed_at'=>(string)($user['password_changed_at'] ?? '')];
     return $_SESSION['personal_user'];
 }
 function personal_security_event(PDO $pdo, int $userId, string $type, string $summary): void
