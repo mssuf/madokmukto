@@ -19,15 +19,13 @@ try{
  $balance=$pdo->prepare('SELECT COALESCE(SUM(debit),0)-COALESCE(SUM(credit),0) FROM personal_finance_journal_lines WHERE personal_user_id=? AND book_id=? AND transaction_id=?');$balance->execute([$uid,$book,$tx]);if(abs((float)$balance->fetchColumn())>0.00001)throw new RuntimeException('Journal is not balanced.');
  $other=$pdo->prepare('SELECT COUNT(*) FROM personal_finance_books WHERE id=? AND personal_user_id<>?');$other->execute([$book,$uid]);if((int)$other->fetchColumn()!==0)throw new RuntimeException('Book ownership scope failed.');
  $bill=$pdo->prepare("INSERT INTO personal_finance_bills (personal_user_id,book_id,bill_name,bill_type,amount,due_date,status) VALUES (?,?,?, ?,100.00,CURDATE(),'due')");$bill->execute([$uid,$book,'CI utility bill','utility']);$billId=(int)$pdo->lastInsertId();
- $pdo->beginTransaction();
  try{
   $lock=$pdo->prepare("SELECT amount FROM personal_finance_bills WHERE id=? AND personal_user_id=? AND book_id=? AND status='due' FOR UPDATE");$lock->execute([$billId,$uid,$book]);$billAmount=$lock->fetchColumn();if($billAmount===false)throw new RuntimeException('Bill lock failed.');
   $pay=$pdo->prepare("INSERT INTO personal_finance_transactions (personal_user_id,book_id,transaction_type,description,transaction_date,amount,status,posted_at) VALUES (?,?,'expense','CI bill payment',CURDATE(),?,'posted',NOW())");$pay->execute([$uid,$book,$billAmount]);$paymentTx=(int)$pdo->lastInsertId();
   $line->execute([$uid,$book,$paymentTx,$expense,'100.00','0.00']);$line->execute([$uid,$book,$paymentTx,$cash,'0.00','100.00']);
   $mark=$pdo->prepare("UPDATE personal_finance_bills SET status='paid',paid_at=NOW(),paid_transaction_id=? WHERE id=? AND personal_user_id=? AND book_id=? AND status='due'");$mark->execute([$paymentTx,$billId,$uid,$book]);if($mark->rowCount()!==1)throw new RuntimeException('Bill payment link failed.');
   $verify=$pdo->prepare("SELECT b.status,b.paid_transaction_id,COALESCE(SUM(j.debit),0) debits,COALESCE(SUM(j.credit),0) credits FROM personal_finance_bills b JOIN personal_finance_transactions t ON t.id=b.paid_transaction_id JOIN personal_finance_journal_lines j ON j.transaction_id=t.id WHERE b.id=? AND b.personal_user_id=? AND b.book_id=? GROUP BY b.id");$verify->execute([$billId,$uid,$book]);$paid=$verify->fetch();if(!$paid||$paid['status']!=='paid'||(int)$paid['paid_transaction_id']!==$paymentTx||abs((float)$paid['debits']-(float)$paid['credits'])>0.00001)throw new RuntimeException('Paid bill journal verification failed.');
-  $pdo->commit();
- }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+ }catch(Throwable $e){throw $e;}
 
  $pdo->rollBack();
 }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
