@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $email = strtolower(trim((string) ($_POST['email'] ?? '')));
             $phone = trim((string) ($_POST['phone'] ?? ''));
             $password = (string) ($_POST['password'] ?? '');
-            if ($name === '' || strlen($name) > 120 || !filter_var($email, FILTER_VALIDATE_EMAIL)
+            if ($name === '' || personal_utf8_length($name) > 120 || !filter_var($email, FILTER_VALIDATE_EMAIL)
                 || strlen($email) > 190 || ($phone !== '' && !preg_match('/^[0-9+() .-]{7,30}$/', $phone))
                 || strlen($password) < 12 || strlen($password) > 4096) {
                 $error = 'নাম, ইমেইল, ফোন অথবা পাসওয়ার্ডের তথ্য সঠিক নয়। পাসওয়ার্ড কমপক্ষে ১২ অক্ষরের হতে হবে।';
