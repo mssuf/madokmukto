@@ -3,6 +3,7 @@ declare(strict_types=1);
 $root=dirname(__DIR__);
 $files=['auth'=>'includes/personal_auth.php','migration035'=>'database/migrations/035_personal_accounts.sql','migration036'=>'database/migrations/036_personal_account_services.sql','migration037'=>'database/migrations/037_personal_finance_accounting.sql','finance'=>'includes/personal_finance.php','books'=>'account/books.php','dashboard'=>'account/finance.php','newTransaction'=>'account/transaction-new.php','transactions'=>'account/transactions.php','reports'=>'account/reports.php','assets'=>'account/assets.php','budgets'=>'account/budgets.php','bills'=>'account/bills.php','accountHome'=>'account/index.php','register'=>'account/register.php','login'=>'account/login.php'];
 $source=[];foreach($files as $key=>$path){$source[$key]=file_get_contents($root.'/'.$path);if(!is_string($source[$key])){fwrite(STDERR,'FAIL: missing '.$path.PHP_EOL);exit(1);}}
+$authCode='';foreach(token_get_all($source['auth']) as $token){if(is_array($token)&&($token[0]===T_COMMENT||$token[0]===T_DOC_COMMENT))continue;$authCode.=is_array($token)?$token[1]:$token;}
 $checks=[
 'dedicated personal session'=>strpos($source['auth'],"session_name('madokmukto_personal')")!==false,
 'finance book table'=>strpos($source['migration037'],'CREATE TABLE IF NOT EXISTS personal_finance_books')!==false,
@@ -22,7 +23,7 @@ $checks=[
 'financial reports and trial balance'=>strpos($source['reports'],'ট্রায়াল ব্যালেন্স')!==false&&strpos($source['reports'],'$td-$tc')!==false,
 'ledger debit/credit totals respect posted date range'=>strpos($source['reports'],'CASE WHEN t.id IS NOT NULL THEN j.debit ELSE 0 END')!==false&&strpos($source['reports'],'CASE WHEN t.id IS NOT NULL THEN j.credit ELSE 0 END')!==false,
 'finance dashboard linked from account home'=>strpos($source['accountHome'],'/account/finance.php')!==false,
-'legacy user auth remains isolated'=>strpos($source['auth'],'admin_users')===false
+'legacy user auth remains isolated'=>strpos($authCode,'admin_users')===false
 ];
 foreach($checks as $name=>$passed){if(!$passed){fwrite(STDERR,'FAIL: '.$name.PHP_EOL);exit(1);}}
 echo 'PASS: '.count($checks).' Personal Finance architecture contracts'.PHP_EOL;
