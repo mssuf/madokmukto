@@ -13,14 +13,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!public_rate_limit_allow($pdo, 'account_login', 10, 900)) {
             $error = 'অতিরিক্ত চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।';
         } elseif (filter_var($email, FILTER_VALIDATE_EMAIL) && $password !== '') {
-            $stmt = $pdo->prepare('SELECT id,display_name,email,phone,password_hash,status FROM personal_users WHERE email=:email LIMIT 1');
+            $stmt = $pdo->prepare('SELECT id,display_name,email,phone,password_hash,status,password_changed_at FROM personal_users WHERE email=:email LIMIT 1');
             $stmt->execute(['email'=>$email]);
             $user = $stmt->fetch();
             if ($user && $user['status'] === 'active' && password_verify($password,(string)$user['password_hash'])) {
                 $update = $pdo->prepare('UPDATE personal_users SET last_login_at=NOW() WHERE id=:id');
                 $update->execute(['id'=>(int)$user['id']]);
                 session_regenerate_id(true);
-                $_SESSION['personal_user'] = ['id'=>(int)$user['id'],'display_name'=>(string)$user['display_name'],'email'=>(string)$user['email'],'phone'=>(string)($user['phone'] ?? '')];
+                $_SESSION['personal_user'] = ['id'=>(int)$user['id'],'display_name'=>(string)$user['display_name'],'email'=>(string)$user['email'],'phone'=>(string)($user['phone'] ?? ''),'password_changed_at'=>(string)($user['password_changed_at'] ?? '')];
                 $_SESSION['personal_csrf'] = bin2hex(random_bytes(32));
                 header('Location: /account/'); exit;
             }
