@@ -18,7 +18,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $user = $stmt->fetch();
             if ($user && $user['status'] === 'active' && password_verify($password,(string)$user['password_hash'])) {
                 $update = $pdo->prepare('UPDATE personal_users SET last_login_at=NOW() WHERE id=:id');
-                $update->execute(['id'=>(int)$user['id']]);\n                personal_security_event($pdo,(int)$user['id'],'login','ব্যক্তিগত অ্যাকাউন্টে লগইন');
+                $update->execute(['id'=>(int)$user['id']]);
+                personal_security_event($pdo,(int)$user['id'],'login','ব্যক্তিগত অ্যাকাউন্টে লগইন');
                 session_regenerate_id(true);
                 $_SESSION['personal_user'] = ['id'=>(int)$user['id'],'display_name'=>(string)$user['display_name'],'email'=>(string)$user['email'],'phone'=>(string)($user['phone'] ?? ''),'password_changed_at'=>(string)($user['password_changed_at'] ?? '')];
                 $_SESSION['personal_csrf'] = bin2hex(random_bytes(32));
