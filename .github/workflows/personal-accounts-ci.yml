@@ -40,7 +40,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in includes/personal_auth.php account/register.php account/login.php account/verify.php account/index.php account/logout.php tests/personal-accounts-contract.php tests/personal-accounts-migration.php; do
+          for file in includes/personal_auth.php account/register.php account/login.php account/verify.php account/index.php account/logout.php account/forgot-password.php account/reset-password.php account/security.php account/notifications.php tests/personal-accounts-contract.php tests/personal-accounts-migration.php; do
             php -l "$file"
           done
       - name: Personal Accounts isolation and security contracts
