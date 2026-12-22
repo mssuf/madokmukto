@@ -29,4 +29,33 @@ try{
 
  $pdo->rollBack();
 }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
-echo "PASS: Migrations 035-037 apply/replay, finance tables, owner-scoped book, balanced journal and linked bill payment integration.\n";
+
+require_once dirname(__DIR__).'/includes/personal_finance.php';
+$email='reversal-ci-'.bin2hex(random_bytes(6)).'@example.invalid';
+$u=$pdo->prepare("INSERT INTO personal_users (display_name,email,password_hash,status) VALUES ('Reversal CI',?,?,'active')");
+$u->execute([$email,password_hash('CI-only-password-123',PASSWORD_DEFAULT)]);$reverseUid=(int)$pdo->lastInsertId();
+$rb=$pdo->prepare("INSERT INTO personal_finance_books (personal_user_id,book_name,book_type) VALUES (?,?,'personal')");
+$rb->execute([$reverseUid,'Reversal CI']);$reverseBook=(int)$pdo->lastInsertId();
+$ra=$pdo->prepare('INSERT INTO personal_finance_accounts (personal_user_id,book_id,account_code,account_name,account_type,normal_balance) VALUES (?,?,?,?,?,?)');
+$ra->execute([$reverseUid,$reverseBook,'1000','Cash','asset','debit']);$reverseCash=(int)$pdo->lastInsertId();
+$ra->execute([$reverseUid,$reverseBook,'4000','Income','income','credit']);$reverseIncome=(int)$pdo->lastInsertId();
+$rt=$pdo->prepare("INSERT INTO personal_finance_transactions (personal_user_id,book_id,transaction_type,description,transaction_date,amount,status,posted_at) VALUES (?,?,'income','Reversal test',CURDATE(),75.00,'posted',NOW())");
+$rt->execute([$reverseUid,$reverseBook]);$originalId=(int)$pdo->lastInsertId();
+$rl=$pdo->prepare('INSERT INTO personal_finance_journal_lines (personal_user_id,book_id,transaction_id,account_id,debit,credit) VALUES (?,?,?,?,?,?)');
+$rl->execute([$reverseUid,$reverseBook,$originalId,$reverseCash,'75.00','0.00']);
+$rl->execute([$reverseUid,$reverseBook,$originalId,$reverseIncome,'0.00','75.00']);
+$reversalId=personal_finance_reverse_transaction($pdo,$reverseUid,$reverseBook,$originalId);
+$verifyOriginal=$pdo->prepare('SELECT status FROM personal_finance_transactions WHERE id=? AND personal_user_id=? AND book_id=?');
+$verifyOriginal->execute([$originalId,$reverseUid,$reverseBook]);
+if($verifyOriginal->fetchColumn()!=='void')throw new RuntimeException('Original transaction was not marked void.');
+$verifyReversal=$pdo->prepare("SELECT status,transaction_type FROM personal_finance_transactions WHERE id=? AND personal_user_id=? AND book_id=?");
+$verifyReversal->execute([$reversalId,$reverseUid,$reverseBook]);$reversal=$verifyReversal->fetch();
+if(!$reversal||$reversal['status']!=='posted'||$reversal['transaction_type']!=='adjustment')throw new RuntimeException('Reversal adjustment entry missing.');
+$net=$pdo->prepare('SELECT COALESCE(SUM(debit),0)-COALESCE(SUM(credit),0) FROM personal_finance_journal_lines WHERE personal_user_id=? AND book_id=? AND transaction_id IN (?,?)');
+$net->execute([$reverseUid,$reverseBook,$originalId,$reversalId]);
+if(abs((float)$net->fetchColumn())>0.00001)throw new RuntimeException('Original plus reversal does not net to zero.');
+$duplicateRejected=false;
+try{personal_finance_reverse_transaction($pdo,$reverseUid,$reverseBook,$originalId);}catch(InvalidArgumentException $e){$duplicateRejected=true;}
+if(!$duplicateRejected)throw new RuntimeException('Duplicate reversal was not rejected.');
+$cleanup=$pdo->prepare('DELETE FROM personal_users WHERE id=?');$cleanup->execute([$reverseUid]);
+echo "PASS: Migrations 035-037, bill payment, immutable journal reversal, zero-net reversal and duplicate-reversal protection integration.\n";
