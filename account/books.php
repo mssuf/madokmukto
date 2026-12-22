@@ -1,0 +1,20 @@
+<?php
+declare(strict_types=1);
+require_once dirname(__DIR__).'/includes/personal_finance.php';
+$uid=personal_finance_user_id();$pdo=personal_pdo();$error='';
+if($_SERVER['REQUEST_METHOD']==='POST'){
+ personal_finance_post_guard();
+ $action=(string)($_POST['action']??'');
+ if($action==='create'){
+  $name=trim((string)($_POST['book_name']??''));$type=(string)($_POST['book_type']??'custom');
+  if($name===''||personal_utf8_length($name)>120){$error='খাতার নাম ১২০ অক্ষরের মধ্যে লিখুন।';}
+  else{try{$id=personal_finance_create_defaults($pdo,$uid,$name,$type);$_SESSION['personal_finance_book_id']=$id;header('Location: /account/finance.php');exit;}catch(Throwable $e){$error='খাতা তৈরি করা যায়নি।';error_log('Finance book create: '.$e->getMessage());}}
+ }elseif($action==='select'){
+  $id=(int)($_POST['book_id']??0);$q=$pdo->prepare('SELECT id FROM personal_finance_books WHERE id=:id AND personal_user_id=:uid AND is_archived=0');$q->execute(['id'=>$id,'uid'=>$uid]);
+  if($q->fetchColumn()){$_SESSION['personal_finance_book_id']=$id;header('Location: /account/finance.php');exit;}$error='খাতা পাওয়া যায়নি।';
+ }elseif($action==='archive'){
+  $id=(int)($_POST['book_id']??0);$q=$pdo->prepare('UPDATE personal_finance_books SET is_archived=1 WHERE id=:id AND personal_user_id=:uid AND is_default=0');$q->execute(['id'=>$id,'uid'=>$uid]);if($q->rowCount())unset($_SESSION['personal_finance_book_id']);else $error='ডিফল্ট খাতা আর্কাইভ করা যাবে না।';
+ }
+}
+$q=$pdo->prepare('SELECT * FROM personal_finance_books WHERE personal_user_id=:uid ORDER BY is_archived, is_default DESC, created_at');$q->execute(['uid'=>$uid]);$books=$q->fetchAll();
+?><!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>হিসাবের খাতা</title><link rel="stylesheet" href="/assets/css/admin-ui.css"></head><body><main class="container" style="max-width:900px;margin:24px auto;padding:16px"><nav><a href="/account/finance.php">আর্থিক ড্যাশবোর্ড</a> · <a href="/account/">অ্যাকাউন্ট</a></nav><h1>আমার হিসাবের খাতা</h1><p>ব্যক্তিগত, পারিবারিক, ব্যবসায়িক বা প্রকল্পভিত্তিক হিসাব আলাদা খাতায় রাখুন।</p><?php if($error!==''):?><p role="alert"><?=personal_finance_h($error)?></p><?php endif;?><section><h2>নতুন খাতা তৈরি</h2><form method="post"><input type="hidden" name="csrf" value="<?=personal_finance_h(personal_finance_csrf())?>"><input type="hidden" name="action" value="create"><label>খাতার নাম <input name="book_name" maxlength="120" required></label><label>খাতার ধরন <select name="book_type"><option value="personal">ব্যক্তিগত</option><option value="family">পারিবারিক</option><option value="business">ব্যবসায়িক</option><option value="property">সম্পত্তি</option><option value="project">প্রকল্প</option><option value="custom">অন্যান্য</option></select></label><button type="submit">খাতা তৈরি করুন</button></form></section><h2>সংরক্ষিত খাতা</h2><?php foreach($books as $b):?><article style="border:1px solid #ddd;border-radius:10px;padding:14px;margin:12px 0"><h3><?=personal_finance_h($b['book_name'])?> <?php if((int)$b['is_default']===1):?><small>(ডিফল্ট)</small><?php endif;?></h3><p>ধরন: <?=personal_finance_h($b['book_type'])?> · মুদ্রা: <?=personal_finance_h($b['currency'])?> · অবস্থা: <?=((int)$b['is_archived']===1?'আর্কাইভ':'সক্রিয়')?></p><?php if((int)$b['is_archived']===0):?><form method="post" style="display:inline"><input type="hidden" name="csrf" value="<?=personal_finance_h(personal_finance_csrf())?>"><input type="hidden" name="action" value="select"><input type="hidden" name="book_id" value="<?=(int)$b['id']?>"><button type="submit">এই খাতা খুলুন</button></form><?php if((int)$b['is_default']!==1):?><form method="post" style="display:inline" onsubmit="return confirm('এই খাতা আর্কাইভ করবেন?')"><input type="hidden" name="csrf" value="<?=personal_finance_h(personal_finance_csrf())?>"><input type="hidden" name="action" value="archive"><input type="hidden" name="book_id" value="<?=(int)$b['id']?>"><button type="submit">আর্কাইভ</button></form><?php endif;?><?php endif;?></article><?php endforeach;?></main></body></html>
