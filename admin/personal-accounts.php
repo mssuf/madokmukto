@@ -14,7 +14,8 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
    if(!$target)throw new RuntimeException('অ্যাকাউন্ট পাওয়া যায়নি।');
    if($action==='set_status'){
     $status=(string)($_POST['status']??'');
-    if(!in_array($status,['active','suspended'],true))throw new RuntimeException('অবস্থা সঠিক নয়।');\n    if($status==='active'&&empty($target['email_verified_at']))throw new RuntimeException('ইমেইল যাচাই না হওয়া পর্যন্ত অ্যাকাউন্ট সক্রিয় করা যাবে না।');
+    if(!in_array($status,['active','suspended'],true))throw new RuntimeException('অবস্থা সঠিক নয়।');
+    if($status==='active'&&empty($target['email_verified_at']))throw new RuntimeException('ইমেইল যাচাই না হওয়া পর্যন্ত অ্যাকাউন্ট সক্রিয় করা যাবে না।');
     $stmt=$pdo->prepare('UPDATE personal_users SET status=:status WHERE id=:id');$stmt->execute(['status'=>$status,'id'=>$userId]);
     admin_audit_required($pdo,(int)$admin['id'],'personal_account_status_changed','personal_user',$userId);
     $success='অ্যাকাউন্টের অবস্থা আপডেট হয়েছে।';
