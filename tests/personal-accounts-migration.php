@@ -3,22 +3,16 @@ declare(strict_types=1);
 $dsn=(string)getenv('PERSONAL_TEST_DSN');$user=(string)getenv('PERSONAL_TEST_DB_USER');$password=(string)getenv('PERSONAL_TEST_DB_PASSWORD');
 if($dsn===''||$user===''){fwrite(STDERR,"Missing isolated MySQL test configuration.\n");exit(1);}
 $pdo=new PDO($dsn,$user,$password,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
-foreach(['035_personal_accounts.sql','036_personal_account_services.sql','037_personal_finance_accounting.sql'] as $file){
- $sql=file_get_contents(__DIR__.'/../database/migrations/'.$file);if($sql===false||trim($sql)==='')throw new RuntimeException('Missing migration '.$file);
- foreach(array_filter(array_map('trim',explode(';',$sql))) as $statement)$pdo->exec($statement);
-}
-foreach(['035_personal_accounts.sql','036_personal_account_services.sql','037_personal_finance_accounting.sql'] as $file){
- $sql=file_get_contents(__DIR__.'/../database/migrations/'.$file);foreach(array_filter(array_map('trim',explode(';',$sql))) as $statement)$pdo->exec($statement);
-}
+$migrations=['035_personal_accounts.sql','036_personal_account_services.sql','037_personal_finance_accounting.sql'];
+foreach($migrations as $file){$sql=file_get_contents(__DIR__.'/../database/migrations/'.$file);if($sql===false||trim($sql)==='')throw new RuntimeException('Missing migration '.$file);foreach(array_filter(array_map('trim',explode(';',$sql))) as $statement)$pdo->exec($statement);}
+foreach($migrations as $file){$sql=file_get_contents(__DIR__.'/../database/migrations/'.$file);foreach(array_filter(array_map('trim',explode(';',$sql))) as $statement)$pdo->exec($statement);}
 $required=['personal_users','personal_email_verifications','personal_password_resets','personal_security_events','personal_notifications','personal_finance_books','personal_finance_accounts','personal_finance_categories','personal_finance_transactions','personal_finance_journal_lines','personal_finance_budgets','personal_finance_assets','personal_finance_liabilities','personal_finance_savings_goals','personal_finance_bills'];
-foreach($required as $table){$s=$pdo->prepare('SHOW TABLES LIKE ?');$s->execute([$table]);if(!$s->fetchColumn())throw new RuntimeException('Missing table '.$table);}
+foreach($required as $table){$s=$pdo->prepare('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?');$s->execute([$table]);if(!(int)$s->fetchColumn())throw new RuntimeException('Missing table '.$table);}
 $pdo->beginTransaction();
 try{
- $email='finance-ci-'.bin2hex(random_bytes(6)).'@example.invalid';
- $s=$pdo->prepare("INSERT INTO personal_users (display_name,email,password_hash,status) VALUES ('Finance CI',?,?,'active')");$s->execute([$email,password_hash('CI-only-password-123',PASSWORD_DEFAULT)]);$uid=(int)$pdo->lastInsertId();
+ $email='finance-ci-'.bin2hex(random_bytes(6)).'@example.invalid';$s=$pdo->prepare("INSERT INTO personal_users (display_name,email,password_hash,status) VALUES ('Finance CI',?,?,'active')");$s->execute([$email,password_hash('CI-only-password-123',PASSWORD_DEFAULT)]);$uid=(int)$pdo->lastInsertId();
  $b=$pdo->prepare("INSERT INTO personal_finance_books (personal_user_id,book_name,book_type) VALUES (?,?,'personal')");$b->execute([$uid,'CI Personal']);$book=(int)$pdo->lastInsertId();
- $a=$pdo->prepare('INSERT INTO personal_finance_accounts (personal_user_id,book_id,account_code,account_name,account_type,normal_balance) VALUES (?,?,?,?,?,?)');
- $a->execute([$uid,$book,'1000','Cash','asset','debit']);$cash=(int)$pdo->lastInsertId();$a->execute([$uid,$book,'4000','Income','income','credit']);$income=(int)$pdo->lastInsertId();
+ $a=$pdo->prepare('INSERT INTO personal_finance_accounts (personal_user_id,book_id,account_code,account_name,account_type,normal_balance) VALUES (?,?,?,?,?,?)');$a->execute([$uid,$book,'1000','Cash','asset','debit']);$cash=(int)$pdo->lastInsertId();$a->execute([$uid,$book,'4000','Income','income','credit']);$income=(int)$pdo->lastInsertId();
  $t=$pdo->prepare("INSERT INTO personal_finance_transactions (personal_user_id,book_id,transaction_type,description,transaction_date,amount,status,posted_at) VALUES (?,?,'income','Test income',CURDATE(),100.00,'posted',NOW())");$t->execute([$uid,$book]);$tx=(int)$pdo->lastInsertId();
  $line=$pdo->prepare('INSERT INTO personal_finance_journal_lines (personal_user_id,book_id,transaction_id,account_id,debit,credit) VALUES (?,?,?,?,?,?)');$line->execute([$uid,$book,$tx,$cash,'100.00','0.00']);$line->execute([$uid,$book,$tx,$income,'0.00','100.00']);
  $balance=$pdo->prepare('SELECT COALESCE(SUM(debit),0)-COALESCE(SUM(credit),0) FROM personal_finance_journal_lines WHERE personal_user_id=? AND book_id=? AND transaction_id=?');$balance->execute([$uid,$book,$tx]);if(abs((float)$balance->fetchColumn())>0.00001)throw new RuntimeException('Journal is not balanced.');
