@@ -39,6 +39,11 @@ function personal_finance_post_journal(PDO $pdo,int $uid,int $bookId,string $typ
  if($type==='expense'&&($types[0]!=='expense'||$types[1]!=='asset'))throw new InvalidArgumentException('ব্যয়ের জন্য ডেবিটে ব্যয় এবং ক্রেডিটে নগদ/ব্যাংক হিসাব নির্বাচন করুন।');
  if($type==='transfer'&&($types[0]!=='asset'||$types[1]!=='asset'))throw new InvalidArgumentException('স্থানান্তরের উভয় পাশেই সম্পদধর্মী হিসাব নির্বাচন করুন।');
  if($type==='opening'&&($types[0]!=='asset'||$types[1]!=='equity'))throw new InvalidArgumentException('প্রারম্ভিক ব্যালেন্সের জন্য ডেবিটে সম্পদ এবং ক্রেডিটে মূলধন হিসাব নির্বাচন করুন।');
+ if($categoryId>0){
+  $categoryQ=$pdo->prepare('SELECT category_type FROM personal_finance_categories WHERE id=:id AND personal_user_id=:uid AND book_id=:book AND is_active=1 LIMIT 1');
+  $categoryQ->execute(['id'=>$categoryId,'uid'=>$uid,'book'=>$bookId]);$categoryType=$categoryQ->fetchColumn();
+  if($categoryType===false||$categoryType!==$type)throw new InvalidArgumentException('নির্বাচিত ক্যাটাগরিটি এই খাতা বা লেনদেনের ধরনের জন্য বৈধ নয়।');
+ }
  $pdo->beginTransaction();
  try{
   $s=$pdo->prepare("INSERT INTO personal_finance_transactions (personal_user_id,book_id,category_id,transaction_type,description,transaction_date,amount,status,posted_at) VALUES (:uid,:book,:category,:type,:description,:date,:amount,'posted',NOW())");
