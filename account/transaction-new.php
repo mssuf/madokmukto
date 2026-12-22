@@ -17,9 +17,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   $validCat=$pdo->prepare('SELECT id FROM personal_finance_categories WHERE id=:id AND personal_user_id=:uid AND book_id=:book AND category_type=:type AND is_active=1');
   if($category>0){$validCat->execute(['id'=>$category,'uid'=>$uid,'book'=>$bookId,'type'=>$type]);if(!$validCat->fetchColumn())throw new InvalidArgumentException('নির্বাচিত ক্যাটাগরি সঠিক নয়।');}else $category=null;
   if($debit===$credit)throw new InvalidArgumentException('দুটি পৃথক হিসাব নির্বাচন করুন।');
-  if($type==='income'){$debitIds=[$debit];$creditIds=[$credit];}
-  elseif($type==='expense'){$debitIds=[$debit];$creditIds=[$credit];}
-  else{$debitIds=[$debit];$creditIds=[$credit];}
+  $debitIds=[$debit];$creditIds=[$credit];
   $id=personal_finance_post_journal($pdo,$uid,$bookId,$type,$desc,$date,$amount,$debitIds,$creditIds,$category);
   header('Location: /account/transactions.php?created='.$id);exit;
  }catch(Throwable $e){$error=$e instanceof InvalidArgumentException||$e instanceof RuntimeException?$e->getMessage():'লেনদেন সংরক্ষণ করা যায়নি।';if(!($e instanceof InvalidArgumentException)&&!($e instanceof RuntimeException))error_log('Personal finance transaction: '.$e->getMessage());}
