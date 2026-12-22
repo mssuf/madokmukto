@@ -57,5 +57,9 @@ if(abs((float)$net->fetchColumn())>0.00001)throw new RuntimeException('Original 
 $duplicateRejected=false;
 try{personal_finance_reverse_transaction($pdo,$reverseUid,$reverseBook,$originalId);}catch(InvalidArgumentException $e){$duplicateRejected=true;}
 if(!$duplicateRejected)throw new RuntimeException('Duplicate reversal was not rejected.');
+$cleanup=$pdo->prepare('DELETE FROM personal_finance_journal_lines WHERE personal_user_id=? AND book_id=?');$cleanup->execute([$reverseUid,$reverseBook]);
+$cleanup=$pdo->prepare('DELETE FROM personal_finance_transactions WHERE personal_user_id=? AND book_id=?');$cleanup->execute([$reverseUid,$reverseBook]);
+$cleanup=$pdo->prepare('DELETE FROM personal_finance_accounts WHERE personal_user_id=? AND book_id=?');$cleanup->execute([$reverseUid,$reverseBook]);
+$cleanup=$pdo->prepare('DELETE FROM personal_finance_books WHERE id=? AND personal_user_id=?');$cleanup->execute([$reverseBook,$reverseUid]);
 $cleanup=$pdo->prepare('DELETE FROM personal_users WHERE id=?');$cleanup->execute([$reverseUid]);
 echo "PASS: Migrations 035-037, bill payment, immutable journal reversal, zero-net reversal and duplicate-reversal protection integration.\n";
