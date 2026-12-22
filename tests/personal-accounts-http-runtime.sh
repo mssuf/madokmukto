@@ -95,7 +95,7 @@ printf '%s' "$UPDATED" | grep -q "প্রোফাইল আপডেট হ�
 DB_NAME_LENGTH=$(mysql -N -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci -e "SELECT CHAR_LENGTH(display_name) FROM personal_users WHERE id=$USER_ID")
 test "$DB_NAME_LENGTH" = "120"
 PROFILE=$(curl -fsS -b "$COOKIE" -c "$COOKIE" http://127.0.0.1:8765/account/)
-PROFILE_CSRF=$(printf '%s' "$PROFILE" | sed -n 's/.*name="csrf" value="\\([^"]*\\)".*/\\1/p')
+PROFILE_CSRF=$(printf '%s' "$PROFILE" | sed -n 's/.*name="csrf" value="\([^"]*\)".*/\1/p')
 PROFILE_NAME_121=$(php -r 'echo str_repeat("খ",121);')
 REJECTED_PROFILE=$(curl -fsS -b "$COOKIE" -c "$COOKIE" --data-urlencode "csrf=$PROFILE_CSRF" --data-urlencode "display_name=$PROFILE_NAME_121" --data-urlencode "phone=01711111111" http://127.0.0.1:8765/account/)
 printf '%s' "$REJECTED_PROFILE" | grep -q "নাম অথবা ফোন নম্বর সঠিক নয়"
