@@ -12,43 +12,136 @@ except (OSError, json.JSONDecodeError) as exc:
     sys.exit(1)
 
 errors = []
+
+
 def require(condition, message):
     if not condition:
         errors.append(message)
 
+
+def unique_ids(items, label):
+    require(isinstance(items, list), "%s must be a list" % label)
+    if not isinstance(items, list):
+        return []
+    ids = [item.get("id") for item in items if isinstance(item, dict)]
+    require(len(ids) == len(items), "%s entries must be objects" % label)
+    require(all(isinstance(value, str) and value for value in ids),
+            "%s IDs must be non-empty strings" % label)
+    require(len(ids) == len(set(ids)), "%s IDs must be unique" % label)
+    return ids
+
+
+require(isinstance(data, dict), "manifest root must be an object")
+if not isinstance(data, dict):
+    sys.exit(1)
+
 require(data.get("schema_version") == "1.0", "schema_version must be 1.0")
-require(data.get("repository") == "mssuf/madokmukto", "repository must match target repository")
-statuses = data.get("statuses", [])
-require(bool(statuses) and len(statuses) == len(set(statuses)), "statuses must be non-empty and unique")
+require(data.get("repository") == "mssuf/madokmukto",
+        "repository must match target repository")
+
+statuses = data.get("statuses")
+require(isinstance(statuses, list) and bool(statuses),
+        "statuses must be a non-empty list")
+if isinstance(statuses, list):
+    require(all(isinstance(value, str) and value for value in statuses),
+            "statuses must contain non-empty strings")
+    require(len(statuses) == len(set(statuses)),
+            "statuses must be unique")
+else:
+    statuses = []
+
 gates = data.get("approval_gates", [])
-gate_ids = [g.get("id") for g in gates]
-require(len(gate_ids) == len(set(gate_ids)), "approval gate IDs must be unique")
+gate_ids = unique_ids(gates, "approval gates")
+for gate in gates if isinstance(gates, list) else []:
+    if not isinstance(gate, dict):
+        continue
+    for field in ("name", "required_for", "approver", "evidence"):
+        require(isinstance(gate.get(field), str) and bool(gate[field].strip()),
+                "approval gate %s requires %s" % (gate.get("id"), field))
+
 departments = data.get("departments", [])
-dept_ids = [d.get("id") for d in departments]
-require(len(dept_ids) == len(set(dept_ids)), "department IDs must be unique")
-for dept in departments:
-    require(dept.get("gate") in gate_ids, "department %s references unknown gate" % dept.get("id"))
-    for dep in dept.get("dependencies", []):
-        require(dep in dept_ids, "department %s references unknown dependency %s" % (dept.get("id"), dep))
-    require(bool(dept.get("owner_role")), "department %s has no owner_role" % dept.get("id"))
-    require(bool(dept.get("tasks")), "department %s has no tasks" % dept.get("id"))
+dept_ids = unique_ids(departments, "departments")
+dependency_map = {}
+for dept in departments if isinstance(departments, list) else []:
+    if not isinstance(dept, dict):
+        continue
+    dept_id = dept.get("id")
+    dependencies = dept.get("dependencies")
+    require(isinstance(dependencies, list),
+            "department %s dependencies must be a list" % dept_id)
+    if not isinstance(dependencies, list):
+        dependencies = []
+    require(len(dependencies) == len(set(dependencies)),
+            "department %s has duplicate dependencies" % dept_id)
+    for dep in dependencies:
+        require(dep in dept_ids,
+                "department %s references unknown dependency %s" % (dept_id, dep))
+        require(dep != dept_id,
+                "department %s cannot depend on itself" % dept_id)
+    dependency_map[dept_id] = [dep for dep in dependencies if dep in dept_ids]
+    require(dept.get("gate") in gate_ids,
+            "department %s references unknown gate" % dept_id)
+    require(isinstance(dept.get("owner_role"), str) and bool(dept["owner_role"].strip()),
+            "department %s has no owner_role" % dept_id)
+    tasks = dept.get("tasks")
+    require(isinstance(tasks, list) and bool(tasks),
+            "department %s has no task templates" % dept_id)
+    if isinstance(tasks, list):
+        require(all(isinstance(task, str) and bool(task.strip()) for task in tasks),
+                "department %s task templates must be non-empty strings" % dept_id)
+
+# Acyclic department dependencies prevent impossible workflow ordering.
+visiting = set()
+visited = set()
+
+
+def visit(dept_id):
+    if dept_id in visiting:
+        require(False, "department dependency cycle detected at %s" % dept_id)
+        return
+    if dept_id in visited:
+        return
+    visiting.add(dept_id)
+    for dependency in dependency_map.get(dept_id, []):
+        visit(dependency)
+    visiting.remove(dept_id)
+    visited.add(dept_id)
+
+
+for dept_id in dependency_map:
+    visit(dept_id)
+
 flows = data.get("automation_flows", [])
-flow_ids = [f.get("id") for f in flows]
-require(len(flow_ids) == len(set(flow_ids)), "automation flow IDs must be unique")
-for flow in flows:
-    require(bool(flow.get("trigger")), "flow %s has no trigger" % flow.get("id"))
-    require(bool(flow.get("steps")), "flow %s has no steps" % flow.get("id"))
+flow_ids = unique_ids(flows, "automation flows")
+for flow in flows if isinstance(flows, list) else []:
+    if not isinstance(flow, dict):
+        continue
+    require(isinstance(flow.get("trigger"), str) and bool(flow["trigger"].strip()),
+            "flow %s has no trigger" % flow.get("id"))
+    steps = flow.get("steps")
+    require(isinstance(steps, list) and bool(steps),
+            "flow %s has no steps" % flow.get("id"))
+    if isinstance(steps, list):
+        require(all(isinstance(step, str) and bool(step.strip()) for step in steps),
+                "flow %s steps must be non-empty strings" % flow.get("id"))
+    require(flow.get("terminal_status") in statuses,
+            "flow %s references unknown terminal status" % flow.get("id"))
+
 required_rules = [
     "Never commit credentials, API keys, database passwords, private keys or production data.",
     "Never deploy production from a feature branch or pull request.",
     "Never run production database migrations, imports, restores or destructive operations automatically."
 ]
-for rule in required_rules:
-    require(rule in data.get("safety_rules", []), "missing mandatory safety rule: " + rule)
+safety_rules = data.get("safety_rules")
+require(isinstance(safety_rules, list), "safety_rules must be a list")
+if isinstance(safety_rules, list):
+    for rule in required_rules:
+        require(rule in safety_rules, "missing mandatory safety rule: " + rule)
 
 if errors:
     for error in errors:
         print("ERROR:", error)
     sys.exit(1)
+
 print("PASS: %d departments, %d automation flows, %d approval gates, %d statuses" %
-      (len(departments), len(flows), len(gates), len(statuses)))
+      (len(dept_ids), len(flow_ids), len(gate_ids), len(statuses)))
