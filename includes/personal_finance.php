@@ -38,6 +38,7 @@ function personal_finance_post_journal(PDO $pdo,int $uid,int $bookId,string $typ
  if($type==='income'&&($types[0]!=='asset'||$types[1]!=='income'))throw new InvalidArgumentException('আয়ের জন্য ডেবিটে নগদ/ব্যাংক এবং ক্রেডিটে আয় হিসাব নির্বাচন করুন।');
  if($type==='expense'&&($types[0]!=='expense'||$types[1]!=='asset'))throw new InvalidArgumentException('ব্যয়ের জন্য ডেবিটে ব্যয় এবং ক্রেডিটে নগদ/ব্যাংক হিসাব নির্বাচন করুন।');
  if($type==='transfer'&&($types[0]!=='asset'||$types[1]!=='asset'))throw new InvalidArgumentException('স্থানান্তরের উভয় পাশেই সম্পদধর্মী হিসাব নির্বাচন করুন।');
+ if($type==='opening'&&($types[0]!=='asset'||$types[1]!=='equity'))throw new InvalidArgumentException('প্রারম্ভিক ব্যালেন্সের জন্য ডেবিটে সম্পদ এবং ক্রেডিটে মূলধন হিসাব নির্বাচন করুন।');
  $pdo->beginTransaction();
  try{
   $s=$pdo->prepare("INSERT INTO personal_finance_transactions (personal_user_id,book_id,category_id,transaction_type,description,transaction_date,amount,status,posted_at) VALUES (:uid,:book,:category,:type,:description,:date,:amount,'posted',NOW())");
