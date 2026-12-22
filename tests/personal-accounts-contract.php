@@ -21,6 +21,7 @@ $checks=[
 'asset and liability registers'=>strpos($source['migration037'],'personal_finance_assets')!==false&&strpos($source['migration037'],'personal_finance_liabilities')!==false,
 'budget and savings goals'=>strpos($source['migration037'],'personal_finance_budgets')!==false&&strpos($source['migration037'],'personal_finance_savings_goals')!==false,
 'bill tracking'=>strpos($source['migration037'],'personal_finance_bills')!==false&&strpos($source['bills'],'personal_finance_post_guard')!==false,
+'bill payment posts a linked expense journal atomically'=>strpos($source['migration037'],'paid_transaction_id BIGINT UNSIGNED NULL')!==false&&strpos($source['finance'],'function personal_finance_pay_bill')!==false&&strpos($source['finance'],'FOR UPDATE')!==false&&strpos($source['finance'],'paid_transaction_id=:tx')!==false&&strpos($source['bills'],'personal_finance_pay_bill')!==false,
 'financial reports and trial balance'=>strpos($source['reports'],'ট্রায়াল ব্যালেন্স')!==false&&strpos($source['reports'],'$td-$tc')!==false,
 'ledger debit/credit totals respect posted date range'=>strpos($source['reports'],'CASE WHEN t.id IS NOT NULL THEN j.debit ELSE 0 END')!==false&&strpos($source['reports'],'CASE WHEN t.id IS NOT NULL THEN j.credit ELSE 0 END')!==false,
 'finance dashboard linked from account home'=>strpos($source['accountHome'],'/account/finance.php')!==false,
