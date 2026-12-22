@@ -89,10 +89,18 @@ PROFILE=$(curl -fsS -b "$COOKIE" -c "$COOKIE" http://127.0.0.1:8765/account/)
 printf '%s' "$PROFILE" | grep -q "আমার ব্যক্তিগত অ্যাকাউন্ট"
 PROFILE_CSRF=$(printf '%s' "$PROFILE" | sed -n 's/.*name="csrf" value="\([^"]*\)".*/\1/p')
 test -n "$PROFILE_CSRF"
-UPDATED=$(curl -fsS -b "$COOKIE" -c "$COOKIE" -d "csrf=$PROFILE_CSRF&display_name=CI+Updated+Member&phone=01711111111" http://127.0.0.1:8765/account/)
+PROFILE_NAME_120=$(php -r 'echo str_repeat("খ",120);')
+UPDATED=$(curl -fsS -b "$COOKIE" -c "$COOKIE" --data-urlencode "csrf=$PROFILE_CSRF" --data-urlencode "display_name=$PROFILE_NAME_120" --data-urlencode "phone=01711111111" http://127.0.0.1:8765/account/)
 printf '%s' "$UPDATED" | grep -q "প্রোফাইল আপডেট হয়েছে"
-DB_NAME=$(mysql -N -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci -e "SELECT display_name FROM personal_users WHERE id=$USER_ID")
-test "$DB_NAME" = "CI Updated Member"
+DB_NAME_LENGTH=$(mysql -N -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci -e "SELECT CHAR_LENGTH(display_name) FROM personal_users WHERE id=$USER_ID")
+test "$DB_NAME_LENGTH" = "120"
+PROFILE=$(curl -fsS -b "$COOKIE" -c "$COOKIE" http://127.0.0.1:8765/account/)
+PROFILE_CSRF=$(printf '%s' "$PROFILE" | sed -n 's/.*name="csrf" value="\\([^"]*\\)".*/\\1/p')
+PROFILE_NAME_121=$(php -r 'echo str_repeat("খ",121);')
+REJECTED_PROFILE=$(curl -fsS -b "$COOKIE" -c "$COOKIE" --data-urlencode "csrf=$PROFILE_CSRF" --data-urlencode "display_name=$PROFILE_NAME_121" --data-urlencode "phone=01711111111" http://127.0.0.1:8765/account/)
+printf '%s' "$REJECTED_PROFILE" | grep -q "নাম অথবা ফোন নম্বর সঠিক নয়"
+DB_NAME_LENGTH=$(mysql -N -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci -e "SELECT CHAR_LENGTH(display_name) FROM personal_users WHERE id=$USER_ID")
+test "$DB_NAME_LENGTH" = "120"
 
 PROFILE=$(curl -fsS -b "$COOKIE" -c "$COOKIE" http://127.0.0.1:8765/account/)
 LOGOUT_CSRF=$(printf '%s' "$PROFILE" | sed -n 's/.*name="csrf" value="\([^"]*\)".*/\1/p')
@@ -100,4 +108,4 @@ curl -fsS -D /tmp/personal-logout-headers -o /tmp/personal-logout-body -b "$COOK
 grep -qi '^Location: /account/login.php' /tmp/personal-logout-headers
 PROTECTED_STATUS=$(curl -sS -o /dev/null -w '%{http_code}' -b "$COOKIE" http://127.0.0.1:8765/account/)
 test "$PROTECTED_STATUS" = "302"
-echo "PASS: Personal Accounts HTTP registration, Bangla 120/121-character boundaries, pending-login denial, GET-safe one-time verification, activation, active login, profile update and POST+CSRF logout."
+echo "PASS: Personal Accounts HTTP registration, Bangla 120/121-character boundaries, pending-login denial, GET-safe one-time verification, activation, active login, 120/121-character profile boundary validation and POST+CSRF logout."
