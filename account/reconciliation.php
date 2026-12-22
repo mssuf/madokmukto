@@ -21,7 +21,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   $save=$pdo->prepare('INSERT INTO personal_finance_reconciliations (personal_user_id,book_id,account_id,statement_date,statement_balance,ledger_balance,difference_amount,status,notes) VALUES (:uid,:book,:account,:date,:statement,:ledger,:difference,:status,:notes)');
   $save->execute(['uid'=>$uid,'book'=>$bookId,'account'=>$accountId,'date'=>$statementDate,'statement'=>$statementBalance,'ledger'=>number_format($ledgerBalance,2,'.',''),'difference'=>number_format($difference,2,'.',''),'status'=>$status,'notes'=>$notes!==''?$notes:null]);
   $success=$status==='balanced'?'স্টেটমেন্ট ও লেজার ব্যালেন্স মিলেছে।':'রেকনসিলিয়েশনে পার্থক্য পাওয়া গেছে; কোনো স্বয়ংক্রিয় সমন্বয় করা হয়নি।';
- }catch(PDOException $e){if((string)$e->getCode()==='23000')$error='এই হিসাব ও তারিখের জন্য রেকনসিলিয়েশন আগে সংরক্ষিত হয়েছে।';else{$error='রেকনসিলিয়েশন সংরক্ষণ করা যায়নি। পরে আবার চেষ্টা করুন।error_log('Personal reconciliation database error: '.$e->getMessage());}}
+ }catch(PDOException $e){if((string)$e->getCode()==='23000')$error='এই হিসাব ও তারিখের জন্য রেকনসিলিয়েশন আগে সংরক্ষিত হয়েছে।';else{$error='রেকনসিলিয়েশন সংরক্ষণ করা যায়নি। পরে আবার চেষ্টা করুন।';error_log('Personal reconciliation database error: '.$e->getMessage());}}
  catch(Throwable $e){$error=$e->getMessage();}
 }
 $accountsQ=$pdo->prepare("SELECT id,account_code,account_name FROM personal_finance_accounts WHERE personal_user_id=:uid AND book_id=:book AND account_type='asset' AND is_active=1 ORDER BY account_code");$accountsQ->execute(['uid'=>$uid,'book'=>$bookId]);$accounts=$accountsQ->fetchAll();
