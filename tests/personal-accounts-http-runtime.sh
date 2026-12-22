@@ -40,26 +40,53 @@ CSRF=$(printf '%s' "$PAGE" | sed -n 's/.*name="csrf" value="\([^"]*\)".*/\1/p')
 test -n "$CSRF"
 EMAIL="pa-ci-$(date +%s)-$RANDOM@example.invalid"
 curl -fsS -b "$COOKIE" -c "$COOKIE" -d "csrf=$CSRF&display_name=CI+Member&email=$EMAIL&phone=01700000000&password=CI-only-password-123" http://127.0.0.1:8765/account/register.php > /tmp/personal-register.html
-php -r '
-$c=require "config/config.php";
-$p=new PDO("mysql:host=".$c["database"]["host"].";dbname=".$c["database"]["name"].";charset=utf8mb4",$c["database"]["user"],$c["database"]["password"],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
-$s=$p->prepare("SELECT u.id,v.token_hash FROM personal_users u JOIN personal_email_verifications v ON v.personal_user_id=u.id WHERE u.email=?");
-$s->execute([$argv[1]]); $r=$s->fetch(PDO::FETCH_ASSOC);
-if(!$r) {fwrite(STDERR,"Registration row missing\n");exit(1);}
-$token=$p->prepare("SELECT token_hash FROM personal_email_verifications WHERE personal_user_id=?");$token->execute([$r["id"]]);
-file_put_contents("/tmp/personal-user-id",$r["id"]);
-' "$EMAIL"
-USER_ID=$(cat /tmp/personal-user-id)
-# Retrieve the one-time plaintext token is intentionally impossible from storage.
-# This runtime test therefore validates pending registration, unverified login denial,
-# and the verification endpoint's rejection of a malformed token. A separate test
-# injects a test-only token through the database fixture in the next step.
+USER_ID=$(mysql -N -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci -e "SELECT id FROM personal_users WHERE email='$EMAIL' LIMIT 1")
+test -n "$USER_ID"
 PENDING=$(mysql -N -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci -e "SELECT status FROM personal_users WHERE id=$USER_ID")
 test "$PENDING" = "pending"
-LOGIN_PAGE=$(curl -fsS -c "$COOKIE" http://127.0.0.1:8765/account/login.php)
+
+LOGIN_PAGE=$(curl -fsS -b "$COOKIE" -c "$COOKIE" http://127.0.0.1:8765/account/login.php)
 LOGIN_CSRF=$(printf '%s' "$LOGIN_PAGE" | sed -n 's/.*name="csrf" value="\([^"]*\)".*/\1/p')
 LOGIN_RESULT=$(curl -fsS -b "$COOKIE" -c "$COOKIE" -d "csrf=$LOGIN_CSRF&email=$EMAIL&password=CI-only-password-123" http://127.0.0.1:8765/account/login.php)
 printf '%s' "$LOGIN_RESULT" | grep -q "লগইন তথ্য সঠিক নয়"
-BAD_VERIFY=$(curl -fsS -b "$COOKIE" "http://127.0.0.1:8765/account/verify.php?token=invalid")
-printf '%s' "$BAD_VERIFY" | grep -q "যাচাই লিংকটি সঠিক নয়"
-echo "PASS: Personal Accounts registration persistence, pending status, unverified login denial and invalid verification handling over HTTP."
+
+# Inject a known, test-only plaintext token as a hash; production never stores plaintext tokens.
+TOKEN=$(printf 'ci-verification-%s' "$USER_ID" | sha256sum | cut -d' ' -f1)
+TOKEN_HASH=$(php -r 'echo hash("sha256", $argv[1]);' "$TOKEN")
+mysql -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci -e "INSERT INTO personal_email_verifications (personal_user_id,token_hash,expires_at) VALUES ($USER_ID,'$TOKEN_HASH',DATE_ADD(NOW(),INTERVAL 1 HOUR))"
+
+VERIFY_PAGE=$(curl -fsS -b "$COOKIE" -c "$COOKIE" "http://127.0.0.1:8765/account/verify.php?token=$TOKEN")
+printf '%s' "$VERIFY_PAGE" | grep -q "ইমেইল যাচাই নিশ্চিত করুন"
+GET_STATUS=$(mysql -N -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci -e "SELECT status FROM personal_users WHERE id=$USER_ID")
+test "$GET_STATUS" = "pending"
+VERIFY_CSRF=$(printf '%s' "$VERIFY_PAGE" | sed -n 's/.*name="csrf" value="\([^"]*\)".*/\1/p')
+test -n "$VERIFY_CSRF"
+VERIFY_RESULT=$(curl -fsS -b "$COOKIE" -c "$COOKIE" -d "csrf=$VERIFY_CSRF&token=$TOKEN" http://127.0.0.1:8765/account/verify.php)
+printf '%s' "$VERIFY_RESULT" | grep -q "ইমেইল যাচাই সফল হয়েছে"
+ACTIVE=$(mysql -N -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci -e "SELECT status FROM personal_users WHERE id=$USER_ID")
+CONSUMED=$(mysql -N -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci -e "SELECT consumed_at IS NOT NULL FROM personal_email_verifications WHERE token_hash='$TOKEN_HASH'")
+test "$ACTIVE" = "active"
+test "$CONSUMED" = "1"
+REPLAY=$(curl -fsS -b "$COOKIE" -c "$COOKIE" "http://127.0.0.1:8765/account/verify.php?token=$TOKEN")
+printf '%s' "$REPLAY" | grep -q "মেয়াদোত্তীর্ণ অথবা ইতোমধ্যে ব্যবহার করা হয়েছে"
+
+LOGIN_PAGE=$(curl -fsS -b "$COOKIE" -c "$COOKIE" http://127.0.0.1:8765/account/login.php)
+LOGIN_CSRF=$(printf '%s' "$LOGIN_PAGE" | sed -n 's/.*name="csrf" value="\([^"]*\)".*/\1/p')
+curl -fsS -D /tmp/personal-login-headers -o /tmp/personal-login-body -b "$COOKIE" -c "$COOKIE" -d "csrf=$LOGIN_CSRF&email=$EMAIL&password=CI-only-password-123" http://127.0.0.1:8765/account/login.php
+grep -qi '^Location: /account/' /tmp/personal-login-headers
+PROFILE=$(curl -fsS -b "$COOKIE" -c "$COOKIE" http://127.0.0.1:8765/account/)
+printf '%s' "$PROFILE" | grep -q "আমার ব্যক্তিগত অ্যাকাউন্ট"
+PROFILE_CSRF=$(printf '%s' "$PROFILE" | sed -n 's/.*name="csrf" value="\([^"]*\)".*/\1/p')
+test -n "$PROFILE_CSRF"
+UPDATED=$(curl -fsS -b "$COOKIE" -c "$COOKIE" -d "csrf=$PROFILE_CSRF&display_name=CI+Updated+Member&phone=01711111111" http://127.0.0.1:8765/account/)
+printf '%s' "$UPDATED" | grep -q "প্রোফাইল আপডেট হয়েছে"
+DB_NAME=$(mysql -N -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci -e "SELECT display_name FROM personal_users WHERE id=$USER_ID")
+test "$DB_NAME" = "CI Updated Member"
+
+PROFILE=$(curl -fsS -b "$COOKIE" -c "$COOKIE" http://127.0.0.1:8765/account/)
+LOGOUT_CSRF=$(printf '%s' "$PROFILE" | sed -n 's/.*name="csrf" value="\([^"]*\)".*/\1/p')
+curl -fsS -D /tmp/personal-logout-headers -o /tmp/personal-logout-body -b "$COOKIE" -c "$COOKIE" -d "csrf=$LOGOUT_CSRF" http://127.0.0.1:8765/account/logout.php
+grep -qi '^Location: /account/login.php' /tmp/personal-logout-headers
+PROTECTED_STATUS=$(curl -sS -o /dev/null -w '%{http_code}' -b "$COOKIE" http://127.0.0.1:8765/account/)
+test "$PROTECTED_STATUS" = "302"
+echo "PASS: Personal Accounts HTTP registration, pending-login denial, GET-safe one-time verification, activation, active login, profile update and POST+CSRF logout."
