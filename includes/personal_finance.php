@@ -79,3 +79,37 @@ function personal_finance_pay_bill(PDO $pdo,int $uid,int $bookId,int $billId,int
 }
 
 function personal_finance_h(string $v): string{return htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
+
+
+/**
+ * Reverse a posted transaction without deleting its immutable journal history.
+ * The original is marked void and a balanced adjustment entry is posted with
+ * every original debit/credit side swapped, in one database transaction.
+ */
+function personal_finance_reverse_transaction(PDO $pdo,int $uid,int $bookId,int $transactionId): int
+{
+ $pdo->beginTransaction();
+ try{
+  $txQ=$pdo->prepare("SELECT id,transaction_type,description,transaction_date,amount,status FROM personal_finance_transactions WHERE id=:id AND personal_user_id=:uid AND book_id=:book FOR UPDATE");
+  $txQ->execute(['id'=>$transactionId,'uid'=>$uid,'book'=>$bookId]);$original=$txQ->fetch();
+  if(!$original||$original['status']!=='posted')throw new InvalidArgumentException('লেনদেনটি পাওয়া যায়নি অথবা ইতোমধ্যে বাতিল/রিভার্স করা হয়েছে।');
+  $lineQ=$pdo->prepare('SELECT account_id,line_description,debit,credit FROM personal_finance_journal_lines WHERE transaction_id=:id AND personal_user_id=:uid AND book_id=:book ORDER BY id');
+  $lineQ->execute(['id'=>$transactionId,'uid'=>$uid,'book'=>$bookId]);$lines=$lineQ->fetchAll();
+  if(count($lines)<2)throw new RuntimeException('মূল লেনদেনের জার্নাল অসম্পূর্ণ; নিরাপদে রিভার্স করা যাচ্ছে না।');
+  $debits=0.0;$credits=0.0;
+  foreach($lines as $line){$debits+=(float)$line['debit'];$credits+=(float)$line['credit'];}
+  if(abs($debits-$credits)>0.00001||$debits<=0)throw new RuntimeException('মূল জার্নাল ব্যালেন্সড নয়; রিভার্স করা যাচ্ছে না।');
+  $description='রিভার্সাল #'.$transactionId.' — '.$original['description'];
+  if(personal_utf8_length($description)>500)$description=personal_utf8_substr($description,0,490).'…';
+  $newQ=$pdo->prepare("INSERT INTO personal_finance_transactions (personal_user_id,book_id,transaction_type,description,transaction_date,amount,status,posted_at) VALUES (:uid,:book,'adjustment',:description,CURDATE(),:amount,'posted',NOW())");
+  $newQ->execute(['uid'=>$uid,'book'=>$bookId,'description'=>$description,'amount'=>number_format($debits,2,'.','')]);$reversalId=(int)$pdo->lastInsertId();
+  $insert=$pdo->prepare('INSERT INTO personal_finance_journal_lines (personal_user_id,book_id,transaction_id,account_id,line_description,debit,credit) VALUES (:uid,:book,:tx,:account,:description,:debit,:credit)');
+  foreach($lines as $line){
+   $insert->execute(['uid'=>$uid,'book'=>$bookId,'tx'=>$reversalId,'account'=>(int)$line['account_id'],'description'=>'রিভার্সাল: '.(string)$line['line_description'],'debit'=>(string)$line['credit'],'credit'=>(string)$line['debit']]);
+  }
+  $void=$pdo->prepare("UPDATE personal_finance_transactions SET status='void',voided_at=NOW() WHERE id=:id AND personal_user_id=:uid AND book_id=:book AND status='posted'");
+  $void->execute(['id'=>$transactionId,'uid'=>$uid,'book'=>$bookId]);if($void->rowCount()!==1)throw new RuntimeException('মূল লেনদেনের অবস্থা পরিবর্তন করা যায়নি।');
+  personal_security_event($pdo,$uid,'finance_reversal','লেনদেন #'.$transactionId.' রিভার্স করা হয়েছে; নতুন এন্ট্রি #'.$reversalId);
+  $pdo->commit();return $reversalId;
+ }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+}
