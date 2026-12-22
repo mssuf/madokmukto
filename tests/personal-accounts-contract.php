@@ -8,9 +8,9 @@ $register = file_get_contents($root . '/account/register.php');
 $login = file_get_contents($root . '/account/login.php');
 $verify = file_get_contents($root . '/account/verify.php');
 $dashboard = file_get_contents($root . '/account/index.php');
-$logout = file_get_contents($root . '/account/logout.php');
+$logout = file_get_contents($root . '/account/logout.php');\n$forgot = file_get_contents($root . '/account/forgot-password.php');\n$reset = file_get_contents($root . '/account/reset-password.php');\n$security = file_get_contents($root . '/account/security.php');\n$notifications = file_get_contents($root . '/account/notifications.php');\n$servicesMigration = file_get_contents($root . '/database/migrations/036_personal_account_services.sql');
 
-foreach (['auth','migration','register','login','verify','dashboard','logout'] as $key) {
+foreach (['auth','migration','register','login','verify','dashboard','logout','forgot','reset','security','notifications','servicesMigration'] as $key) {
     if (!is_string($$key)) {
         fwrite(STDERR, "FAIL: missing Personal Accounts source: {$key}\n");
         exit(1);
@@ -26,7 +26,7 @@ $checks = [
     'dedicated personal user table' => strpos($migration, 'CREATE TABLE IF NOT EXISTS personal_users') !== false,
     'email verification token hash only' => strpos($migration, 'token_hash CHAR(64)') !== false && strpos($migration, 'token VARCHAR') === false,
     'verification expiry' => strpos($register, 'INTERVAL 24 HOUR') !== false,
-    'password hashing on registration' => strpos($register, 'password_hash(') !== false,
+    'UTF-8 code-point length validation helper' => strpos($auth, 'function personal_utf8_length(') !== false && strpos($register, 'personal_utf8_length($name) > 120') !== false && strpos($dashboard, 'personal_utf8_length($name) > 120') !== false,\n    'password reset stores token hashes' => strpos($servicesMigration, 'personal_password_resets') !== false && strpos($forgot, "hash('sha256',$token)") !== false,\n    'password reset generic response' => strpos($forgot, 'যদি এই ইমেইলে সক্রিয় অ্যাকাউন্ট থাকে') !== false,\n    'password reset token one-time and expiry' => strpos($reset, 'consumed_at IS NULL AND expires_at>NOW()') !== false,\n    'authenticated password change requires current password' => strpos($security, 'password_verify($current,$hash)') !== false,\n    'security history stores hashes not raw IP' => strpos($servicesMigration, 'ip_hash CHAR(64)') !== false && strpos($auth, "hash('sha256',$ip)") !== false,\n    'private notification ownership checks' => strpos($notifications, 'personal_user_id=:uid') !== false,\n    'password hashing on registration' => strpos($register, 'password_hash(') !== false,
     'password verification on login' => strpos($login, 'password_verify(') !== false,
     'registration CSRF' => strpos($register, 'personal_verify_csrf()') !== false,
     'login CSRF' => strpos($login, 'personal_verify_csrf()') !== false,
