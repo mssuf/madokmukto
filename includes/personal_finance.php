@@ -54,4 +54,28 @@ function personal_finance_post_journal(PDO $pdo,int $uid,int $bookId,string $typ
   $pdo->commit();return $tx;
  }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
 }
+
+function personal_finance_pay_bill(PDO $pdo,int $uid,int $bookId,int $billId,int $paymentAccountId): int
+{
+ $pdo->beginTransaction();
+ try{
+  $billQ=$pdo->prepare("SELECT id,bill_name,amount,status FROM personal_finance_bills WHERE id=:id AND personal_user_id=:uid AND book_id=:book AND status IN ('due','overdue') FOR UPDATE");
+  $billQ->execute(['id'=>$billId,'uid'=>$uid,'book'=>$bookId]);$bill=$billQ->fetch();
+  if(!$bill)throw new InvalidArgumentException('বিলটি পাওয়া যায়নি অথবা ইতোমধ্যে পরিশোধ হয়েছে।');
+  $accountQ=$pdo->prepare("SELECT id FROM personal_finance_accounts WHERE id=:id AND personal_user_id=:uid AND book_id=:book AND account_type='asset' AND is_active=1 LIMIT 1");
+  $accountQ->execute(['id'=>$paymentAccountId,'uid'=>$uid,'book'=>$bookId]);if(!$accountQ->fetchColumn())throw new InvalidArgumentException('পরিশোধের জন্য নিজের খাতার সক্রিয় নগদ/ব্যাংক হিসাব নির্বাচন করুন।');
+  $expenseQ=$pdo->prepare("SELECT id FROM personal_finance_accounts WHERE personal_user_id=:uid AND book_id=:book AND account_type='expense' AND is_active=1 ORDER BY account_code LIMIT 1");
+  $expenseQ->execute(['uid'=>$uid,'book'=>$bookId]);$expenseId=(int)$expenseQ->fetchColumn();if(!$expenseId)throw new RuntimeException('এই খাতায় কোনো সক্রিয় ব্যয় হিসাব নেই।');
+  $amount=(string)$bill['amount'];$description='বিল পরিশোধ: '.$bill['bill_name'];
+  $txQ=$pdo->prepare("INSERT INTO personal_finance_transactions (personal_user_id,book_id,transaction_type,description,transaction_date,amount,status,posted_at) VALUES (:uid,:book,'expense',:description,CURDATE(),:amount,'posted',NOW())");
+  $txQ->execute(['uid'=>$uid,'book'=>$bookId,'description'=>$description,'amount'=>$amount]);$txId=(int)$pdo->lastInsertId();
+  $line=$pdo->prepare('INSERT INTO personal_finance_journal_lines (personal_user_id,book_id,transaction_id,account_id,line_description,debit,credit) VALUES (:uid,:book,:tx,:account,:description,:debit,:credit)');
+  $line->execute(['uid'=>$uid,'book'=>$bookId,'tx'=>$txId,'account'=>$expenseId,'description'=>$description,'debit'=>$amount,'credit'=>'0.00']);
+  $line->execute(['uid'=>$uid,'book'=>$bookId,'tx'=>$txId,'account'=>$paymentAccountId,'description'=>$description,'debit'=>'0.00','credit'=>$amount]);
+  $paid=$pdo->prepare("UPDATE personal_finance_bills SET status='paid',paid_at=NOW(),paid_transaction_id=:tx WHERE id=:id AND personal_user_id=:uid AND book_id=:book AND status IN ('due','overdue')");
+  $paid->execute(['tx'=>$txId,'id'=>$billId,'uid'=>$uid,'book'=>$bookId]);if($paid->rowCount()!==1)throw new RuntimeException('বিলের অবস্থা পরিবর্তন করা যায়নি।');
+  $pdo->commit();return $txId;
+ }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+}
+
 function personal_finance_h(string $v): string{return htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
