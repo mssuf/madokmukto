@@ -2,7 +2,10 @@
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/personal_auth.php';
 $user = personal_require_login();
-$unreadStmt = personal_pdo()->prepare('SELECT COUNT(*) FROM personal_notifications WHERE personal_user_id=:id AND read_at IS NULL');\n$unreadStmt->execute(['id'=>(int)$user['id']]);\n$unreadCount = (int)$unreadStmt->fetchColumn();\n$error = '';
+$unreadStmt = personal_pdo()->prepare('SELECT COUNT(*) FROM personal_notifications WHERE personal_user_id=:id AND read_at IS NULL');
+$unreadStmt->execute(['id'=>(int)$user['id']]);
+$unreadCount = (int)$unreadStmt->fetchColumn();
+$error = '';
 $success = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!personal_verify_csrf()) {
