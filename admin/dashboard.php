@@ -292,6 +292,7 @@ foreach ($chartDefinitions as $chart):
 <section class="module-group"><div class="group-heading"><span class="group-index">04</span><div><h3>নিরাপত্তা ও সিস্টেম</h3><p>অ্যাক্সেস, ডেটাবেজ ও প্রশাসনিক কার্যক্রমের নজরদারি</p></div></div><div class="links">
 <?php if ($canAudit): ?><a class="link" href="audit-logs.php"><strong>নিরাপত্তা অডিট লগ</strong><span>প্রশাসনিক লগইন ও গুরুত্বপূর্ণ পরিবর্তনের রেকর্ড</span></a><a class="link" href="audit-integrity.php"><strong>অডিট অখণ্ডতা যাচাই</strong><span>অডিট রেকর্ডের ধারাবাহিকতা ও অখণ্ডতা পরীক্ষা</span></a><?php endif; ?>
 <?php if ($role === 'super_admin'): ?>
+<?php if (admin_role_can($role, 'admin_users.manage')): ?><a class="link" href="personal-accounts.php"><strong>ব্যক্তিগত অ্যাকাউন্ট</strong><span>সাধারণ ব্যবহারকারীর অ্যাকাউন্ট, অবস্থা ও নোটিফিকেশন পরিচালনা</span></a><?php endif; ?>
 <a class="link" href="users.php"><strong>অ্যাডমিন অ্যাকাউন্ট</strong><span>অ্যাডমিন অ্যাকাউন্ট ও দায়িত্ব নিয়ন্ত্রণ</span></a>
 <a class="link" href="database-update.php"><strong>ডেটাবেজ আপডেট</strong><span>প্রয়োজনীয় টেবিল ও সংস্করণ আপডেট</span></a>
 <?php endif; ?>
