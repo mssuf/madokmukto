@@ -10,17 +10,17 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   $action=(string)($_POST['action']??'');$userId=(int)($_POST['user_id']??0);
   try{
    if($userId<1)throw new RuntimeException('অ্যাকাউন্ট নির্বাচন করুন।');
-   $q=$pdo->prepare('SELECT id,status,email FROM personal_users WHERE id=:id LIMIT 1');$q->execute(['id'=>$userId]);$target=$q->fetch();
+   $q=$pdo->prepare('SELECT id,status,email,email_verified_at FROM personal_users WHERE id=:id LIMIT 1');$q->execute(['id'=>$userId]);$target=$q->fetch();
    if(!$target)throw new RuntimeException('অ্যাকাউন্ট পাওয়া যায়নি।');
    if($action==='set_status'){
     $status=(string)($_POST['status']??'');
-    if(!in_array($status,['active','suspended'],true))throw new RuntimeException('অবস্থা সঠিক নয়।');
+    if(!in_array($status,['active','suspended'],true))throw new RuntimeException('অবস্থা সঠিক নয়।');\n    if($status==='active'&&empty($target['email_verified_at']))throw new RuntimeException('ইমেইল যাচাই না হওয়া পর্যন্ত অ্যাকাউন্ট সক্রিয় করা যাবে না।');
     $stmt=$pdo->prepare('UPDATE personal_users SET status=:status WHERE id=:id');$stmt->execute(['status'=>$status,'id'=>$userId]);
     admin_audit_required($pdo,(int)$admin['id'],'personal_account_status_changed','personal_user',$userId);
     $success='অ্যাকাউন্টের অবস্থা আপডেট হয়েছে।';
    }elseif($action==='notify'){
     $title=trim((string)($_POST['title']??''));$message=trim((string)($_POST['message']??''));
-    if($title===''||personal_utf8_length($title)>160||$message===''||personal_utf8_length($message)>1000)throw new RuntimeException('নোটিফিকেশনের শিরোনাম বা বার্তা সঠিক নয়।');
+    if($title===''||preg_match_all('/./us',$title,$titleChars)===false||count($titleChars[0])>160||$message===''||preg_match_all('/./us',$message,$messageChars)===false||count($messageChars[0])>1000)throw new RuntimeException('নোটিফিকেশনের শিরোনাম বা বার্তা সঠিক নয়।');
     $stmt=$pdo->prepare("INSERT INTO personal_notifications (personal_user_id,notification_type,title,message) VALUES (:id,'admin_message',:title,:message)");
     $stmt->execute(['id'=>$userId,'title'=>$title,'message'=>$message]);
     admin_audit_required($pdo,(int)$admin['id'],'personal_account_notification_sent','personal_user',$userId);
