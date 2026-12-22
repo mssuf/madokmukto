@@ -190,10 +190,12 @@ CREATE TABLE IF NOT EXISTS personal_finance_bills (
  recurrence ENUM('none','monthly','quarterly','yearly') NOT NULL DEFAULT 'none',
  status ENUM('due','paid','overdue','cancelled') NOT NULL DEFAULT 'due',
  paid_at DATETIME NULL,
+ paid_transaction_id BIGINT UNSIGNED NULL,
  notes VARCHAR(500) NULL,
  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
  PRIMARY KEY (id),
  KEY idx_pfbi_owner_book_due (personal_user_id,book_id,status,due_date),
  CONSTRAINT fk_pfbi_user FOREIGN KEY (personal_user_id) REFERENCES personal_users(id) ON DELETE CASCADE,
- CONSTRAINT fk_pfbi_book FOREIGN KEY (book_id) REFERENCES personal_finance_books(id) ON DELETE CASCADE
+ CONSTRAINT fk_pfbi_book FOREIGN KEY (book_id) REFERENCES personal_finance_books(id) ON DELETE CASCADE,
+ CONSTRAINT fk_pfbi_paid_transaction FOREIGN KEY (paid_transaction_id) REFERENCES personal_finance_transactions(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
