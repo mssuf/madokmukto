@@ -83,8 +83,13 @@ printf '%s' "$REPLAY" | grep -q "মেয়াদোত্তীর্ণ অথ�
 
 LOGIN_PAGE=$(curl -fsS -b "$COOKIE" -c "$COOKIE" http://127.0.0.1:8765/account/login.php)
 LOGIN_CSRF=$(printf '%s' "$LOGIN_PAGE" | sed -n 's/.*name="csrf" value="\([^"]*\)".*/\1/p')
+SESSION_BEFORE_LOGIN=$(awk '$6 == "madokmukto_personal" {print $7}' "$COOKIE" | tail -n 1)
+test -n "$SESSION_BEFORE_LOGIN"
 curl -fsS -D /tmp/personal-login-headers -o /tmp/personal-login-body -b "$COOKIE" -c "$COOKIE" -d "csrf=$LOGIN_CSRF&email=$EMAIL&password=CI-only-password-123" http://127.0.0.1:8765/account/login.php
 grep -qi '^Location: /account/' /tmp/personal-login-headers
+SESSION_AFTER_LOGIN=$(awk '$6 == "madokmukto_personal" {print $7}' "$COOKIE" | tail -n 1)
+test -n "$SESSION_AFTER_LOGIN"
+test "$SESSION_BEFORE_LOGIN" != "$SESSION_AFTER_LOGIN"
 PROFILE=$(curl -fsS -b "$COOKIE" -c "$COOKIE" http://127.0.0.1:8765/account/)
 printf '%s' "$PROFILE" | grep -q "আমার ব্যক্তিগত অ্যাকাউন্ট"
 PROFILE_CSRF=$(printf '%s' "$PROFILE" | sed -n 's/.*name="csrf" value="\([^"]*\)".*/\1/p')
