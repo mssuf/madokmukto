@@ -25,10 +25,12 @@ def unique_ids(items, label):
         return []
     ids = [item.get("id") for item in items if isinstance(item, dict)]
     require(len(ids) == len(items), "%s entries must be objects" % label)
-    require(all(isinstance(value, str) and value for value in ids),
-            "%s IDs must be non-empty strings" % label)
-    require(len(ids) == len(set(ids)), "%s IDs must be unique" % label)
-    return ids
+    valid = all(isinstance(value, str) and value for value in ids)
+    require(valid, "%s IDs must be non-empty strings" % label)
+    if valid:
+        require(len(ids) == len(set(ids)), "%s IDs must be unique" % label)
+        return ids
+    return [value for value in ids if isinstance(value, str) and value]
 
 
 require(isinstance(data, dict), "manifest root must be an object")
@@ -42,13 +44,14 @@ require(data.get("repository") == "mssuf/madokmukto",
 statuses = data.get("statuses")
 require(isinstance(statuses, list) and bool(statuses),
         "statuses must be a non-empty list")
-if isinstance(statuses, list):
-    require(all(isinstance(value, str) and value for value in statuses),
-            "statuses must contain non-empty strings")
-    require(len(statuses) == len(set(statuses)),
-            "statuses must be unique")
-else:
+if not isinstance(statuses, list):
     statuses = []
+valid_statuses = all(isinstance(value, str) and value for value in statuses)
+require(valid_statuses, "statuses must contain non-empty strings")
+if valid_statuses:
+    require(len(statuses) == len(set(statuses)), "statuses must be unique")
+else:
+    statuses = [value for value in statuses if isinstance(value, str)]
 
 gates = data.get("approval_gates", [])
 gate_ids = unique_ids(gates, "approval gates")
@@ -71,14 +74,21 @@ for dept in departments if isinstance(departments, list) else []:
             "department %s dependencies must be a list" % dept_id)
     if not isinstance(dependencies, list):
         dependencies = []
-    require(len(dependencies) == len(set(dependencies)),
-            "department %s has duplicate dependencies" % dept_id)
+    valid_dependencies = all(isinstance(dep, str) and dep for dep in dependencies)
+    require(valid_dependencies,
+            "department %s dependencies must be non-empty strings" % dept_id)
+    if valid_dependencies:
+        require(len(dependencies) == len(set(dependencies)),
+                "department %s has duplicate dependencies" % dept_id)
     for dep in dependencies:
+        if not isinstance(dep, str):
+            continue
         require(dep in dept_ids,
                 "department %s references unknown dependency %s" % (dept_id, dep))
         require(dep != dept_id,
                 "department %s cannot depend on itself" % dept_id)
-    dependency_map[dept_id] = [dep for dep in dependencies if dep in dept_ids]
+    dependency_map[dept_id] = [dep for dep in dependencies
+                               if isinstance(dep, str) and dep in dept_ids]
     require(dept.get("gate") in gate_ids,
             "department %s references unknown gate" % dept_id)
     require(isinstance(dept.get("owner_role"), str) and bool(dept["owner_role"].strip()),
