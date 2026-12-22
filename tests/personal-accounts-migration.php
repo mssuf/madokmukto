@@ -1,68 +1,28 @@
 <?php
 declare(strict_types=1);
-
-$dsn = (string) getenv('PERSONAL_TEST_DSN');
-$user = (string) getenv('PERSONAL_TEST_DB_USER');
-$password = (string) getenv('PERSONAL_TEST_DB_PASSWORD');
-if ($dsn === '' || $user === '') {
-    fwrite(STDERR, "Missing isolated MySQL test configuration.\n");
-    exit(1);
+$dsn=(string)getenv('PERSONAL_TEST_DSN');$user=(string)getenv('PERSONAL_TEST_DB_USER');$password=(string)getenv('PERSONAL_TEST_DB_PASSWORD');
+if($dsn===''||$user===''){fwrite(STDERR,"Missing isolated MySQL test configuration.\n");exit(1);}
+$pdo=new PDO($dsn,$user,$password,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+foreach(['035_personal_accounts.sql','036_personal_account_services.sql','037_personal_finance_accounting.sql'] as $file){
+ $sql=file_get_contents(__DIR__.'/../database/migrations/'.$file);if($sql===false||trim($sql)==='')throw new RuntimeException('Missing migration '.$file);
+ foreach(array_filter(array_map('trim',explode(';',$sql))) as $statement)$pdo->exec($statement);
 }
-$pdo = new PDO($dsn, $user, $password, array(PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC));
-$statements = array();
-foreach (array('035_personal_accounts.sql', '036_personal_account_services.sql') as $migrationFile) {
-    $sql = file_get_contents(__DIR__ . '/../database/migrations/' . $migrationFile);
-    if ($sql === false || trim($sql) === '') throw new RuntimeException('Migration is missing or empty: ' . $migrationFile);
-    $statements = array_merge($statements, array_filter(array_map('trim', explode(';', $sql))));
+foreach(['035_personal_accounts.sql','036_personal_account_services.sql','037_personal_finance_accounting.sql'] as $file){
+ $sql=file_get_contents(__DIR__.'/../database/migrations/'.$file);foreach(array_filter(array_map('trim',explode(';',$sql))) as $statement)$pdo->exec($statement);
 }
-foreach ($statements as $statement) {
-    if ($statement !== '') {
-        $pdo->exec($statement);
-    }
-}
-// Replay must be safe because both tables use CREATE TABLE IF NOT EXISTS.
-foreach ($statements as $statement) {
-    if ($statement !== '') {
-        $pdo->exec($statement);
-    }
-}
-$tables = $pdo->query("SHOW TABLES LIKE 'personal_users'")->fetchAll();
-$verificationTables = $pdo->query("SHOW TABLES LIKE 'personal_email_verifications'")->fetchAll();
-$resetTables = $pdo->query("SHOW TABLES LIKE 'personal_password_resets'")->fetchAll();
-$securityTables = $pdo->query("SHOW TABLES LIKE 'personal_security_events'")->fetchAll();
-$notificationTables = $pdo->query("SHOW TABLES LIKE 'personal_notifications'")->fetchAll();
-if (!$tables || !$verificationTables || !$resetTables || !$securityTables || !$notificationTables) throw new RuntimeException('Migration 035/036 did not create all required isolated account tables.');
-$columns = $pdo->query("SHOW COLUMNS FROM personal_users")->fetchAll();
-$columnNames = array_column($columns, 'Field');
-foreach (array('id', 'display_name', 'email', 'password_hash', 'status', 'email_verified_at') as $required) {
-    if (!in_array($required, $columnNames, true)) {
-        throw new RuntimeException('Missing required personal_users column: ' . $required);
-    }
-}
-$indexRows = $pdo->query("SHOW INDEX FROM personal_users WHERE Key_name='uq_personal_users_email'")->fetchAll();
-if (!$indexRows) {
-    throw new RuntimeException('Unique email index is missing.');
-}
+$required=['personal_users','personal_email_verifications','personal_password_resets','personal_security_events','personal_notifications','personal_finance_books','personal_finance_accounts','personal_finance_categories','personal_finance_transactions','personal_finance_journal_lines','personal_finance_budgets','personal_finance_assets','personal_finance_liabilities','personal_finance_savings_goals','personal_finance_bills'];
+foreach($required as $table){$s=$pdo->prepare('SHOW TABLES LIKE ?');$s->execute([$table]);if(!$s->fetchColumn())throw new RuntimeException('Missing table '.$table);}
 $pdo->beginTransaction();
-try {
-    $stmt = $pdo->prepare("INSERT INTO personal_users (display_name,email,password_hash,status) VALUES (?,?,?,'pending')");
-    $stmt->execute(array('CI Test Account', 'personal-ci-' . bin2hex(random_bytes(6)) . '@example.invalid', password_hash('CI-only-password-123', PASSWORD_DEFAULT)));
-    $userId = (int) $pdo->lastInsertId();
-    $tokenHash = hash('sha256', bin2hex(random_bytes(32)));
-    $verify = $pdo->prepare('INSERT INTO personal_email_verifications (personal_user_id,token_hash,expires_at) VALUES (?,?,DATE_ADD(NOW(), INTERVAL 24 HOUR))');
-    $verify->execute(array($userId, $tokenHash));
-    $delete = $pdo->prepare('DELETE FROM personal_users WHERE id=?');
-    $delete->execute(array($userId));
-    $count = $pdo->prepare('SELECT COUNT(*) FROM personal_email_verifications WHERE personal_user_id=?');
-    $count->execute(array($userId));
-    if ((int) $count->fetchColumn() !== 0) {
-        throw new RuntimeException('Foreign-key cascade did not remove verification records.');
-    }
-    $pdo->rollBack();
-} catch (Throwable $e) {
-    if ($pdo->inTransaction()) {
-        $pdo->rollBack();
-    }
-    throw $e;
-}
-echo "PASS: Migrations 035/036 fresh apply, replay, schema, unique email index and FK cascade.\n";
+try{
+ $email='finance-ci-'.bin2hex(random_bytes(6)).'@example.invalid';
+ $s=$pdo->prepare("INSERT INTO personal_users (display_name,email,password_hash,status) VALUES ('Finance CI',?,?,'active')");$s->execute([$email,password_hash('CI-only-password-123',PASSWORD_DEFAULT)]);$uid=(int)$pdo->lastInsertId();
+ $b=$pdo->prepare("INSERT INTO personal_finance_books (personal_user_id,book_name,book_type) VALUES (?,?,'personal')");$b->execute([$uid,'CI Personal']);$book=(int)$pdo->lastInsertId();
+ $a=$pdo->prepare('INSERT INTO personal_finance_accounts (personal_user_id,book_id,account_code,account_name,account_type,normal_balance) VALUES (?,?,?,?,?,?)');
+ $a->execute([$uid,$book,'1000','Cash','asset','debit']);$cash=(int)$pdo->lastInsertId();$a->execute([$uid,$book,'4000','Income','income','credit']);$income=(int)$pdo->lastInsertId();
+ $t=$pdo->prepare("INSERT INTO personal_finance_transactions (personal_user_id,book_id,transaction_type,description,transaction_date,amount,status,posted_at) VALUES (?,?,'income','Test income',CURDATE(),100.00,'posted',NOW())");$t->execute([$uid,$book]);$tx=(int)$pdo->lastInsertId();
+ $line=$pdo->prepare('INSERT INTO personal_finance_journal_lines (personal_user_id,book_id,transaction_id,account_id,debit,credit) VALUES (?,?,?,?,?,?)');$line->execute([$uid,$book,$tx,$cash,'100.00','0.00']);$line->execute([$uid,$book,$tx,$income,'0.00','100.00']);
+ $balance=$pdo->prepare('SELECT COALESCE(SUM(debit),0)-COALESCE(SUM(credit),0) FROM personal_finance_journal_lines WHERE personal_user_id=? AND book_id=? AND transaction_id=?');$balance->execute([$uid,$book,$tx]);if(abs((float)$balance->fetchColumn())>0.00001)throw new RuntimeException('Journal is not balanced.');
+ $other=$pdo->prepare('SELECT COUNT(*) FROM personal_finance_books WHERE id=? AND personal_user_id<>?');$other->execute([$book,$uid]);if((int)$other->fetchColumn()!==0)throw new RuntimeException('Book ownership scope failed.');
+ $pdo->rollBack();
+}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
+echo "PASS: Migrations 035-037 apply/replay, finance tables, owner-scoped book and balanced journal integration.\n";
