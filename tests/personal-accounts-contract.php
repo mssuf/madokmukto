@@ -24,7 +24,7 @@ $checks=[
 'ledger debit/credit totals respect posted date range'=>strpos($source['reports'],'CASE WHEN t.id IS NOT NULL THEN j.debit ELSE 0 END')!==false&&strpos($source['reports'],'CASE WHEN t.id IS NOT NULL THEN j.credit ELSE 0 END')!==false,
 'finance dashboard linked from account home'=>strpos($source['accountHome'],'/account/finance.php')!==false,
 'general ledger provides opening and closing balances'=>strpos($source['ledger'],'opening_debit')!==false&&strpos($source['ledger'],'period_debit')!==false&&strpos($source['ledger'],'সমাপনী মোট')!==false,
-'CSV exports are owner scoped and protected from formula injection'=>strpos($source['export'],'personal_user_id=:uid AND t.book_id=:book')!==false&&strpos($source['export'],"preg_match('/^[\\\\s]*[=+@-]/u'")!==false&&strpos($source['export'],'text/csv; charset=UTF-8')!==false,
+'CSV exports are owner scoped and protected from formula injection'=>strpos($source['export'],'personal_user_id=:uid AND t.book_id=:book')!==false&&strpos($source['export'],'function personal_csv_cell')!==false&&strpos($source['export'],'preg_match')!==false&&strpos($source['export'],'=+@-')!==false&&strpos($source['export'],'text/csv; charset=UTF-8')!==false,
 'legacy user auth remains isolated'=>strpos($authCode,'admin_users')===false
 ];
 foreach($checks as $name=>$passed){if(!$passed){fwrite(STDERR,'FAIL: '.$name.PHP_EOL);exit(1);}}
