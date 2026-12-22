@@ -13,7 +13,7 @@ $files = array(
  'forgot'=>'account/forgot-password.php',
  'reset'=>'account/reset-password.php',
  'security'=>'account/security.php',
- 'notifications'=>'account/notifications.php'
+ 'notifications'=>'account/notifications.php',\n 'admin'=>'admin/personal-accounts.php'
 );
 $source = array();
 foreach ($files as $key=>$path) {
@@ -40,7 +40,7 @@ $checks = array(
  'security history hashes network identifiers' => strpos($source['servicesMigration'],'ip_hash CHAR(64)') !== false && strpos($source['auth'],"hash('sha256',$ip)") !== false,
  'notification ownership is user-scoped' => strpos($source['notifications'],'personal_user_id=:uid') !== false,
  'password update invalidates older sessions' => strpos($source['auth'],"password_changed_at") !== false && strpos($source['reset'],'password_changed_at=NOW()') !== false,
- 'rate-limited registration and login' => strpos($source['register'],"'account_register'") !== false && strpos($source['login'],"'account_login'") !== false
+ 'admin personal account management is super-admin gated' => strpos($source['admin'], "admin_require_permission($admin,'admin_users.manage')") !== false,\n 'admin cannot activate unverified accounts' => strpos($source['admin'], 'email_verified_at') !== false,\n 'admin notification write is CSRF protected' => strpos($source['admin'], 'admin_verify_csrf()') !== false,\n 'rate-limited registration and login' => strpos($source['register'],"'account_register'") !== false && strpos($source['login'],"'account_login'") !== false
 );
 foreach ($checks as $name=>$passed) {
  if (!$passed) {
