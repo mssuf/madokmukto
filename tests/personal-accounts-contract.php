@@ -21,7 +21,7 @@ $checks = [
     'separate personal session cookie' => strpos($auth, "session_name('madokmukto_personal')") !== false,
     'separate personal session namespace' => strpos($auth, '$_SESSION[\'personal_user\']') !== false,
     'no Admin session coupling' => strpos($auth, 'admin_current_user(') === false && strpos($auth, 'admin_require_login(') === false && strpos($auth, 'admin_pdo(') === false,
-    'secure cookie follows canonical HTTPS URL behind TLS proxy' => strpos($auth, 'parse_url($configuredBaseUrl, PHP_URL_SCHEME)') !== false && strpos($auth, "strtolower((string) $_SERVER['HTTPS']) !== 'off'") !== false,
+    'secure cookie follows canonical HTTPS URL behind TLS proxy' => strpos($auth, 'parse_url($configuredBaseUrl, PHP_URL_SCHEME)') !== false && strpos($auth, 'strtolower((string) $_SERVER[\'HTTPS\']) !== \'off\'') !== false,
     'does not trust forwarded proto for cookie security' => strpos($auth, 'HTTP_X_FORWARDED_PROTO') === false,
     'dedicated personal user table' => strpos($migration, 'CREATE TABLE IF NOT EXISTS personal_users') !== false,
     'email verification token hash only' => strpos($migration, 'token_hash CHAR(64)') !== false && strpos($migration, 'token VARCHAR') === false,
