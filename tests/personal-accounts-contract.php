@@ -11,6 +11,7 @@ $checks=[
 'separate account chart per book'=>strpos($source['migration037'],'uq_pfa_book_code')!==false,
 'double-entry journal lines'=>strpos($source['migration037'],'personal_finance_journal_lines')!==false&&strpos($source['finance'],'personal_finance_post_journal')!==false,
 'journal account ownership check'=>strpos($source['finance'],'book_id=:book AND personal_user_id=:uid')!==false,
+'journal category ownership and type check'=>strpos($source['finance'],'SELECT category_type FROM personal_finance_categories WHERE id=:id AND personal_user_id=:uid AND book_id=:book AND is_active=1')!==false&&strpos($source['finance'],'$categoryType!==$type')!==false,
 'income debit asset and credit income'=>strpos($source['finance'],"\$type==='income'")!==false&&strpos($source['finance'],"\$types[1]!=='income'")!==false,
 'expense debit expense and credit asset'=>strpos($source['finance'],"\$types[0]!=='expense'")!==false,
 'transfer requires two asset accounts'=>strpos($source['finance'],"\$type==='transfer'")!==false,
