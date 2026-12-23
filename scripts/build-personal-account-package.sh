@@ -3,10 +3,15 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="${1:-$ROOT/build/personal-account}"
 rm -rf "$OUT"
-mkdir -p "$OUT/account" "$OUT/includes" "$OUT/config" "$OUT/assets/css"
+mkdir -p "$OUT/account" "$OUT/includes" "$OUT/config" "$OUT/assets/css" "$OUT/database/migrations"
 cp "$ROOT"/account/*.php "$OUT/account/"
 cp "$ROOT"/includes/personal_*.php "$OUT/includes/"
 cp "$ROOT/config/personal-account.example.php" "$OUT/config/personal-account.example.php"
+# Ship only Personal Account migrations; never include Foundation migrations.
+for migration in 035_personal_accounts.sql 036_personal_account_services.sql 037_personal_finance_accounting.sql 038_personal_finance_reconciliation.sql 039_personal_rate_limits.sql; do
+  test -f "$ROOT/database/migrations/$migration"
+  cp "$ROOT/database/migrations/$migration" "$OUT/database/migrations/$migration"
+done
 cat > "$OUT/index.php" <<'PHP'
 <?php
 declare(strict_types=1);
@@ -40,25 +45,32 @@ sed -i 's#/assets/css/admin-ui.css#/assets/css/personal-account.css#g' "$OUT"/ac
 cat > "$OUT/DEPLOYMENT-README.txt" <<'TXT'
 MADOKMUKTO PERSONAL ACCOUNT — HOSTING DEPLOYMENT NOTES
 
-1. Create or select the account.madokmuktofoundation.com subdomain.
-2. Set its Document Root to a dedicated empty directory for this application.
-   Do not point it at the Foundation website's live document root.
-3. Upload the CONTENTS of this package into that dedicated Document Root.
-4. On the hosting account, copy config/personal-account.example.php to
+1. Use the dedicated Document Root for account.madokmuktofoundation.com.
+   Do not point it at or deploy over the Foundation website's live document root.
+2. Upload the CONTENTS of this package into that dedicated directory.
+3. On the hosting account, copy config/personal-account.example.php to
    config/personal-account.php and enter the private database host/password.
    Never upload the real config file to Git or expose it through HTTP.
-5. Confirm the database/user are dedicated to Personal Account and grant only
-   the permissions required by the migration/runtime.
-6. Apply the Personal Account migrations to that dedicated database only after
-   taking a database backup and reviewing the migration plan.
+4. Confirm the database/user are dedicated to Personal Account. Do not use the
+   Foundation database or Foundation database credentials.
+5. Before any schema change, take a fresh database backup and validate that it
+   can be restored. Do not proceed if restore validation has not passed.
+6. Only after backup/restore validation, import these SQL files in order into
+   the dedicated Personal Account database:
+   - database/migrations/035_personal_accounts.sql
+   - database/migrations/036_personal_account_services.sql
+   - database/migrations/037_personal_finance_accounting.sql
+   - database/migrations/038_personal_finance_reconciliation.sql
+   - database/migrations/039_personal_rate_limits.sql
+   Never import these migrations into the Foundation database.
 7. Confirm HTTPS, then test /, /account/login.php, registration, password reset,
-   logout, and authenticated routes.
-8. Keep config/ and includes/ inaccessible over HTTP. This package includes
-   Apache .htaccess protections; verify equivalent protections if the host uses
-   a different web server.
+   logout, and authenticated routes using non-sensitive test data.
+8. This package includes Apache .htaccess protections for config/, includes/,
+   database/ and SQL files. Verify equivalent protections if the host uses a
+   different web server; do not expose config files or migration SQL over HTTP.
 
-Do not deploy this package over the Foundation website. No production secrets
-or database credentials are included. Live deployment is not verified by CI.
+No production secrets or database credentials are included. A successful CI
+run does not prove HostNin deployment, database connectivity, or live runtime.
 TXT
 test ! -e "$OUT/config/personal-account.php"
 echo "Personal Account package built: $OUT"
