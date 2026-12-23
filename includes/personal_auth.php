@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Uses a dedicated cookie/session namespace and personal_users table;
  * it must never read or write the Admin session or admin_users table.
  */
-require_once __DIR__ . '/public_rate_limit.php';
+require_once __DIR__ . '/personal_rate_limit.php';
 
 if (!headers_sent()) {
     header('Cache-Control: private, no-store, max-age=0');
@@ -20,7 +20,7 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     session_name('madokmukto_personal');
     $secure = !empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off';
     if (!$secure) {
-        $configPath = dirname(__DIR__) . '/config/config.php';
+        $configPath = dirname(__DIR__) . '/config/personal-account.php';
         $sessionConfig = is_file($configPath) ? require $configPath : [];
         $configuredBaseUrl = (string) ($sessionConfig['base_url'] ?? '');
         $secure = strtolower((string) parse_url($configuredBaseUrl, PHP_URL_SCHEME)) === 'https';
@@ -35,7 +35,7 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 function personal_pdo(): PDO
 {
     static $pdo = null;
-    if (!$pdo instanceof PDO) $pdo = require __DIR__ . '/db.php';
+    if (!$pdo instanceof PDO) $pdo = require __DIR__ . '/personal_db.php';
     return $pdo;
 }
 function personal_escape(string $value): string
@@ -84,7 +84,7 @@ function personal_security_event(PDO $pdo, int $userId, string $type, string $su
 }
 function personal_send_account_email(string $email, string $subject, string $body): bool
 {
-    $configPath = dirname(__DIR__) . '/config/config.php';
+    $configPath = dirname(__DIR__) . '/config/personal-account.php';
     $config = is_file($configPath) ? require $configPath : [];
     $baseUrl = rtrim((string)($config['base_url'] ?? ''), '/');
     if (!preg_match('#^https://[a-z0-9.-]+(?::[0-9]+)?$#i', $baseUrl)) return false;
@@ -94,7 +94,7 @@ function personal_send_account_email(string $email, string $subject, string $bod
 }
 function personal_send_verification(string $email, string $displayName, string $token): bool
 {
-    $configPath = dirname(__DIR__) . '/config/config.php';
+    $configPath = dirname(__DIR__) . '/config/personal-account.php';
     $config = is_file($configPath) ? require $configPath : [];
     $baseUrl = rtrim((string)($config['base_url'] ?? ''), '/');
     if (!preg_match('#^https://[a-z0-9.-]+(?::[0-9]+)?$#i', $baseUrl)) {
