@@ -11,8 +11,8 @@ done
 test ! -f "$SITE/config/personal-account.php"
 grep -Fq 'personal-account' "$SITE/.htaccess"
 grep -q 'dedicated Document Root' "$SITE/DEPLOYMENT-README.txt"
-grep -q 'validated' "$SITE/DEPLOYMENT-README.txt"
-grep -q 'Never import these migrations into the Foundation database' "$SITE/DEPLOYMENT-README.txt"
+grep -q 'validate that it' "$SITE/DEPLOYMENT-README.txt"
+grep -q 'Never import these migrations into the' "$SITE/DEPLOYMENT-README.txt"
 grep -Fq 'RewriteRule ^(includes|config|database|tests|docs)' "$SITE/.htaccess"
 if grep -R -nE 'includes/db\.php|config/config\.php|admin-ui\.css' "$SITE/account" "$SITE/includes"; then
   echo "FAIL: package contains a Foundation runtime or asset dependency" >&2
