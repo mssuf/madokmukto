@@ -11,3 +11,6 @@
 *.sql.bak
 *.dump
 *.zip
+
+# Personal Account private hosting configuration
+/config/personal-account.php
