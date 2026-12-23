@@ -10,7 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo = personal_pdo();
         $email = strtolower(trim((string) ($_POST['email'] ?? '')));
         $password = (string) ($_POST['password'] ?? '');
-        if (!public_rate_limit_allow($pdo, 'account_login', 10, 900)) {
+        if (!personal_rate_limit_allow($pdo, 'account_login', 10, 900)) {
             $error = 'অতিরিক্ত চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।';
         } elseif (filter_var($email, FILTER_VALIDATE_EMAIL) && $password !== '') {
             $stmt = $pdo->prepare('SELECT id,display_name,email,phone,password_hash,status,password_changed_at FROM personal_users WHERE email=:email LIMIT 1');
