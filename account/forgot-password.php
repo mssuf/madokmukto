@@ -6,7 +6,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
  if(!personal_verify_csrf()){$message='নিরাপত্তা যাচাই ব্যর্থ হয়েছে।';}
  else{
   $pdo=personal_pdo(); $email=strtolower(trim((string)($_POST['email']??'')));
-  if(!public_rate_limit_allow($pdo,'account_recovery',5,3600)){$message='অনুরোধের সীমা অতিক্রম হয়েছে। পরে চেষ্টা করুন।';}
+  if(!personal_rate_limit_allow($pdo,'account_recovery',5,3600)){$message='অনুরোধের সীমা অতিক্রম হয়েছে। পরে চেষ্টা করুন।';}
   else{
    if(filter_var($email,FILTER_VALIDATE_EMAIL)){
     $q=$pdo->prepare("SELECT id,email,status FROM personal_users WHERE email=:email AND status='active' LIMIT 1");$q->execute(['email'=>$email]);$u=$q->fetch();
@@ -15,7 +15,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
      $pdo->prepare('UPDATE personal_password_resets SET consumed_at=NOW() WHERE personal_user_id=:id AND consumed_at IS NULL')->execute(['id'=>(int)$u['id']]);
      $s=$pdo->prepare('INSERT INTO personal_password_resets (personal_user_id,token_hash,expires_at) VALUES (:id,:hash,DATE_ADD(NOW(),INTERVAL 30 MINUTE))');
      $s->execute(['id'=>(int)$u['id'],'hash'=>hash('sha256',$token)]);$pdo->commit();
-     $cfg=is_file(dirname(__DIR__).'/config/config.php')?require dirname(__DIR__).'/config/config.php':[];
+     $cfg=is_file(dirname(__DIR__).'/config/personal-account.php')?require dirname(__DIR__).'/config/personal-account.php':[];
      $base=rtrim((string)($cfg['base_url']??''),'/');
      if(preg_match('#^https://[a-z0-9.-]+(?::[0-9]+)?$#i',$base)){
       $url=$base.'/account/reset-password.php?token='.rawurlencode($token);
