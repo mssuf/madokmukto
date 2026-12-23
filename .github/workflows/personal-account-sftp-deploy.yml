@@ -112,6 +112,12 @@ jobs:
               rel="${file#./}"
               printf 'put %s %s\n' "$rel" "$rel"
             done < <(find . -type f -print | LC_ALL=C sort)
+            printf 'ls -l index.php\n'
+            printf 'ls -l .htaccess\n'
+            printf 'ls -l account/login.php\n'
+            printf 'ls -l config/.htaccess\n'
+            printf 'ls -l includes/.htaccess\n'
+            printf 'ls -l database/.htaccess\n'
           } > "$RUNNER_TEMP/personal-account-sftp.batch"
           chmod 600 "$RUNNER_TEMP/personal-account-sftp.batch"
           SSHPASS="$SFTP_PASSWORD" sshpass -e sftp \
@@ -122,7 +128,8 @@ jobs:
             -P "$SFTP_PORT" \
             -b "$RUNNER_TEMP/personal-account-sftp.batch" \
             "$SFTP_USERNAME@$SFTP_HOST"
-          echo "SFTP transfer completed. This is not yet a live-runtime or database verification."
+          echo "SFTP transfer and remote file listing completed."
+          echo "This does not verify PHP runtime, database connectivity, or email."
 
       - name: Record deployment gate reference
         env:
