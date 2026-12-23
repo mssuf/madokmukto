@@ -1,0 +1,140 @@
+name: Personal Account — guarded SFTP deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_backup_restore:
+        description: "Confirm a fresh backup exists AND its restore was validated"
+        type: choice
+        required: true
+        options:
+          - "no"
+          - "yes"
+      backup_reference:
+        description: "HostNin backup/restore validation reference (date or ticket; no passwords)"
+        type: string
+        required: true
+      confirm_sftp_root:
+        description: "Confirm this SFTP account is restricted to the Personal Account document root and SFTP_REMOTE_PATH is correct"
+        type: choice
+        required: true
+        options:
+          - "no"
+          - "yes"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: personal-account-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy-personal-account:
+    name: Build, validate and upload Personal Account only
+    if: >-
+      github.ref == 'refs/heads/feature/personal-account-isolation' &&
+      inputs.confirm_backup_restore == 'yes' &&
+      inputs.confirm_sftp_root == 'yes' &&
+      inputs.backup_reference != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout isolated branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/personal-account-isolation
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: Validate standalone package
+        run: |
+          set -euo pipefail
+          php tests/personal-accounts-contract.php
+          bash tests/personal-account-package.sh
+          bash scripts/build-personal-account-package.sh build/personal-account
+          test -f build/personal-account/.htaccess
+          test -f build/personal-account/config/.htaccess
+          test -f build/personal-account/includes/.htaccess
+          test -f build/personal-account/database/.htaccess
+          test ! -e build/personal-account/config/personal-account.php
+          test -f build/personal-account/index.php
+
+      - name: Check deployment secrets and target path without printing values
+        env:
+          SFTP_HOST: ${{ secrets.PERSONAL_SFTP_HOST }}
+          SFTP_PORT: ${{ secrets.PERSONAL_SFTP_PORT }}
+          SFTP_USERNAME: ${{ secrets.PERSONAL_SFTP_USERNAME }}
+          SFTP_PASSWORD: ${{ secrets.PERSONAL_SFTP_PASSWORD }}
+          SFTP_REMOTE_PATH: ${{ secrets.PERSONAL_SFTP_REMOTE_PATH }}
+          SFTP_KNOWN_HOSTS: ${{ secrets.PERSONAL_SFTP_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          for name in SFTP_HOST SFTP_PORT SFTP_USERNAME SFTP_PASSWORD SFTP_REMOTE_PATH SFTP_KNOWN_HOSTS; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing required repository secret: PERSONAL_${name#SFTP_}"
+              exit 1
+            fi
+          done
+          case "$SFTP_PORT" in *[!0-9]*|'') echo "::error::SFTP port must be numeric"; exit 1;; esac
+          case "$SFTP_REMOTE_PATH" in
+            *[!A-Za-z0-9_./-]*|*..*|'') echo "::error::SFTP remote path contains unsafe characters"; exit 1;;
+          esac
+          printf '%s\n' "$SFTP_KNOWN_HOSTS" > "$RUNNER_TEMP/personal-account-known-hosts"
+          chmod 600 "$RUNNER_TEMP/personal-account-known-hosts"
+          test -s "$RUNNER_TEMP/personal-account-known-hosts"
+          echo "Required SFTP secrets are present; values were not displayed."
+
+      - name: Upload package through host-key-verified SFTP
+        env:
+          SFTP_HOST: ${{ secrets.PERSONAL_SFTP_HOST }}
+          SFTP_PORT: ${{ secrets.PERSONAL_SFTP_PORT }}
+          SFTP_USERNAME: ${{ secrets.PERSONAL_SFTP_USERNAME }}
+          SFTP_PASSWORD: ${{ secrets.PERSONAL_SFTP_PASSWORD }}
+          SFTP_REMOTE_PATH: ${{ secrets.PERSONAL_SFTP_REMOTE_PATH }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y sshpass
+          cd "$GITHUB_WORKSPACE/build/personal-account"
+          {
+            printf 'lcd %s\n' "$PWD"
+            printf 'cd %s\n' "$SFTP_REMOTE_PATH"
+            while IFS= read -r dir; do
+              rel="${dir#./}"
+              [ "$rel" = "." ] || printf -- '-mkdir %s\n' "$rel"
+            done < <(find . -mindepth 1 -type d -print | LC_ALL=C sort)
+            while IFS= read -r file; do
+              rel="${file#./}"
+              printf 'put %s %s\n' "$rel" "$rel"
+            done < <(find . -type f -print | LC_ALL=C sort)
+            printf 'ls -l index.php\n'
+            printf 'ls -l .htaccess\n'
+            printf 'ls -l account/login.php\n'
+            printf 'ls -l config/.htaccess\n'
+            printf 'ls -l includes/.htaccess\n'
+            printf 'ls -l database/.htaccess\n'
+          } > "$RUNNER_TEMP/personal-account-sftp.batch"
+          chmod 600 "$RUNNER_TEMP/personal-account-sftp.batch"
+          SSHPASS="$SFTP_PASSWORD" sshpass -e sftp \
+            -oBatchMode=no \
+            -oStrictHostKeyChecking=yes \
+            -oUserKnownHostsFile="$RUNNER_TEMP/personal-account-known-hosts" \
+            -oConnectTimeout=20 \
+            -P "$SFTP_PORT" \
+            -b "$RUNNER_TEMP/personal-account-sftp.batch" \
+            "$SFTP_USERNAME@$SFTP_HOST"
+          echo "SFTP transfer and remote file listing completed."
+          echo "This does not verify PHP runtime, database connectivity, or email."
+
+      - name: Record deployment gate reference
+        env:
+          BACKUP_REFERENCE: ${{ inputs.backup_reference }}
+        run: |
+          echo "Backup/restore attestation supplied for this manual deployment."
+          echo "Reference length: ${#BACKUP_REFERENCE} characters (value intentionally not logged)."
+          echo "No database migrations were run."
