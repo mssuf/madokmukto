@@ -9,7 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'নিরাপত্তা যাচাই ব্যর্থ হয়েছে। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।';
     } else {
         $pdo = personal_pdo();
-        if (!public_rate_limit_allow($pdo, 'account_register', 5, 3600)) {
+        if (!personal_rate_limit_allow($pdo, 'account_register', 5, 3600)) {
             $error = 'এই নেটওয়ার্ক থেকে অতিরিক্ত অ্যাকাউন্ট তৈরির চেষ্টা হয়েছে। পরে আবার চেষ্টা করুন।';
         } else {
             $name = trim((string) ($_POST['display_name'] ?? ''));
