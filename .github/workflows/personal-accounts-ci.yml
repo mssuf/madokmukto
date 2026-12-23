@@ -13,7 +13,7 @@ on:
       - 'database/migrations/035_personal_accounts.sql'
       - 'database/migrations/036_personal_account_services.sql'
       - 'database/migrations/037_personal_finance_accounting.sql'
-      - 'database/migrations/038_personal_finance_reconciliation.sql' 'database/migrations/039_personal_rate_limits.sql'
+      - 'database/migrations/038_personal_finance_reconciliation.sql'
       - 'tests/personal-accounts-contract.php'
       - 'tests/personal-accounts-migration.php'
       - 'tests/personal-accounts-http-runtime.sh'
