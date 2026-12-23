@@ -28,7 +28,7 @@ DirectoryIndex index.php
  RewriteRule ^(includes|config|database|tests|docs)(/|$) - [F,NC,L]
  RewriteRule ^(?:\.git|\.github)(/|$) - [F,NC,L]
 </IfModule>
-<FilesMatch "(?i)(^\.env|\.sql$|\.log$|\.md$|personal-account\.example\.php$)">
+<FilesMatch "(?i)(^\.env|\.sql$|\.log$|\.md$|personal-account(?:\.example)?\.php$)">
  Require all denied
 </FilesMatch>
 HT
