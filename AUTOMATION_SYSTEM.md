@@ -63,6 +63,9 @@ Failed check/deployment/health probe → incident record → owner/severity → 
 ## CI validation added
 .github/workflows/automation-governance.yml validates the workflow register on relevant pull requests, pushes to main and manual dispatch. It checks schema shape, unique IDs, dependency references, valid gate references and safety rules. It does not deploy.
 
+## Database migration numbering
+The central workflow task tables use Migration 039. Versions 035–038 are reserved by the Personal Accounts feature branch; keep this numbering boundary to avoid migration-version collisions when feature branches are reviewed and integrated.
+
 ## Rollout plan
 1. Phase 1 — Governance baseline: add and validate this workflow register and CI.
 2. Phase 2 — GitHub operations: map approved tasks to Issues/Projects and add labels/milestones after owner confirmation.
