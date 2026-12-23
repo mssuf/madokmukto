@@ -17,6 +17,8 @@ on:
       - 'tests/personal-accounts-contract.php'
       - 'tests/personal-accounts-migration.php'
       - 'tests/personal-accounts-http-runtime.sh'
+      - 'scripts/build-personal-account-package.sh'
+      - 'tests/personal-account-package.sh'
       - '.github/workflows/personal-accounts-ci.yml'
   pull_request:
     branches: [main]
@@ -116,3 +118,23 @@ jobs:
         env:
           GITHUB_WORKSPACE: ${{ github.workspace }}
         run: bash tests/personal-accounts-http-runtime.sh
+
+  personal-account-package:
+    name: Standalone Personal Account deployment package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - name: Build and validate isolated package
+        run: bash tests/personal-account-package.sh
+      - name: Assemble deployment package
+        run: bash scripts/build-personal-account-package.sh build/personal-account
+      - uses: actions/upload-artifact@v4
+        with:
+          name: personal-account-subdomain-package
+          path: build/personal-account/
+          if-no-files-found: error
+          retention-days: 14
