@@ -9,6 +9,7 @@ for path in index.php account/login.php account/register.php includes/personal_a
   test -f "$SITE/$path" || { echo "FAIL: missing package path $path" >&2; exit 1; }
 done
 test ! -f "$SITE/config/personal-account.php"
+grep -q 'personal-account(?:\\.example)?\\.php' "$SITE/.htaccess"
 grep -q 'dedicated empty directory' "$SITE/DEPLOYMENT-README.txt"
 grep -q 'Do not deploy this package over the Foundation website' "$SITE/DEPLOYMENT-README.txt"
 if grep -R -nE 'includes/db\.php|config/config\.php|admin-ui\.css' "$SITE/account" "$SITE/includes"; then
