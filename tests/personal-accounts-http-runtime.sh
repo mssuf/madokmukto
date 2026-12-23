@@ -2,7 +2,7 @@
 set -euo pipefail
 ROOT="$GITHUB_WORKSPACE"
 mkdir -p "$ROOT/config"
-cat > "$ROOT/config/config.php" <<'PHP'
+cat > "$ROOT/config/personal-account.php" <<'PHP'
 <?php
 return [
   'base_url' => 'https://example.invalid',
@@ -17,17 +17,17 @@ return [
 PHP
 mysql -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci < "$ROOT/database/migrations/035_personal_accounts.sql"
 mysql -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci < "$ROOT/database/migrations/036_personal_account_services.sql"
-mysql -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci -e "
-CREATE TABLE IF NOT EXISTS public_rate_limits (
- id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
- action_key VARCHAR(32) NOT NULL,
- bucket_hash CHAR(64) NOT NULL,
- window_started_at DATETIME NOT NULL,
- attempts INT UNSIGNED NOT NULL DEFAULT 0,
- updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
- UNIQUE KEY uq_public_rate_limit_action_bucket (action_key,bucket_hash)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-"
+mysql -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci < "$ROOT/database/migrations/039_personal_rate_limits.sql"
+# Exercise the isolated limiter without creating or consulting Foundation tables.
+php -r '
+require $argv[1] . "/includes/personal_rate_limit.php";
+$pdo = new PDO("mysql:host=127.0.0.1;dbname=personal_accounts_ci;charset=utf8mb4", "root", "personal-ci-root-password", [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+$_SERVER["REMOTE_ADDR"] = "192.0.2.77";
+if (!personal_rate_limit_allow($pdo, "ci_rate_test", 2, 3600)) exit(1);
+if (!personal_rate_limit_allow($pdo, "ci_rate_test", 2, 3600)) exit(2);
+if (personal_rate_limit_allow($pdo, "ci_rate_test", 2, 3600)) exit(3);
+echo "PASS: isolated Personal Account rate-limit threshold.\\n";
+' "$ROOT"
 php -S 127.0.0.1:8765 -t "$ROOT" > /tmp/personal-accounts-php.log 2>&1 &
 SERVER_PID=$!
 trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
