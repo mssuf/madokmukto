@@ -23,6 +23,10 @@ on:
     paths:
       - 'account/**'
       - 'includes/personal_auth.php'
+      - 'includes/personal_db.php'
+      - 'includes/personal_rate_limit.php'
+      - 'config/personal-account.example.php'
+      - 'database/migrations/039_personal_rate_limits.sql'
       - 'includes/personal_finance.php'
       - 'database/migrations/035_personal_accounts.sql'
       - 'database/migrations/036_personal_account_services.sql'
@@ -55,7 +59,7 @@ jobs:
       - name: Personal Finance architecture and security contracts
         run: php tests/personal-accounts-contract.php
   personal-accounts-mysql:
-    name: Personal Accounts Migrations 035-038 isolated MySQL integration
+    name: Personal Accounts Migrations 035-039 isolated MySQL integration
     runs-on: ubuntu-latest
     services:
       mysql:
@@ -111,7 +115,4 @@ jobs:
       - name: Exercise Personal Accounts over isolated HTTP
         env:
           GITHUB_WORKSPACE: ${{ github.workspace }}
-        run: |
-          sed -i 's#config/config.php#config/personal-account.php#g' tests/personal-accounts-http-runtime.sh
-          sed -i '/036_personal_account_services.sql/a mysql -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci < "$ROOT/database/migrations/039_personal_rate_limits.sql"' tests/personal-accounts-http-runtime.sh
-          bash tests/personal-accounts-http-runtime.sh
+        run: bash tests/personal-accounts-http-runtime.sh
