@@ -148,6 +148,14 @@ if isinstance(safety_rules, list):
     for rule in required_rules:
         require(rule in safety_rules, "missing mandatory safety rule: " + rule)
 
+# Migration numbering is coordinated with the Personal Accounts feature branch.
+workflow_migration = pathlib.Path("database/migrations/039_central_workflow_tasks.sql")
+conflicting_migration = pathlib.Path("database/migrations/035_central_workflow_tasks.sql")
+require(workflow_migration.is_file(),
+        "central workflow migration must use reserved version 039")
+require(not conflicting_migration.exists(),
+        "obsolete conflicting migration 035 filename must not exist")
+
 if errors:
     for error in errors:
         print("ERROR:", error)
