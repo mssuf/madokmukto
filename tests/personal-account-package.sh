@@ -9,7 +9,7 @@ for path in index.php account/login.php account/register.php includes/personal_a
   test -f "$SITE/$path" || { echo "FAIL: missing package path $path" >&2; exit 1; }
 done
 test ! -f "$SITE/config/personal-account.php"
-grep -q 'personal-account(?:\\.example)?\\.php' "$SITE/.htaccess"
+grep -Fq 'personal-account(?:\.example)?\.php' "$SITE/.htaccess"
 grep -q 'dedicated Document Root' "$SITE/DEPLOYMENT-README.txt"
 grep -q 'validated' "$SITE/DEPLOYMENT-README.txt"
 grep -q 'Never import these migrations into the Foundation database' "$SITE/DEPLOYMENT-README.txt"
