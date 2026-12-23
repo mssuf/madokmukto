@@ -1,15 +1,19 @@
 name: Personal Accounts and Finance isolated CI
 on:
   push:
-    branches: [feature/personal-accounts]
+    branches: [feature/personal-accounts, feature/personal-account-isolation]
     paths:
       - 'account/**'
       - 'includes/personal_auth.php'
+      - 'includes/personal_db.php'
+      - 'includes/personal_rate_limit.php'
+      - 'config/personal-account.example.php'
+      - 'database/migrations/039_personal_rate_limits.sql'
       - 'includes/personal_finance.php'
       - 'database/migrations/035_personal_accounts.sql'
       - 'database/migrations/036_personal_account_services.sql'
       - 'database/migrations/037_personal_finance_accounting.sql'
-      - 'database/migrations/038_personal_finance_reconciliation.sql'
+      - 'database/migrations/038_personal_finance_reconciliation.sql' 'database/migrations/039_personal_rate_limits.sql'
       - 'tests/personal-accounts-contract.php'
       - 'tests/personal-accounts-migration.php'
       - 'tests/personal-accounts-http-runtime.sh'
@@ -45,7 +49,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in includes/personal_auth.php includes/personal_finance.php account/register.php account/login.php account/verify.php account/index.php account/logout.php account/forgot-password.php account/reset-password.php account/security.php account/notifications.php account/books.php account/finance.php account/transaction-new.php account/transactions.php account/reconciliation.php account/reports.php account/ledger.php account/export.php account/assets.php account/budgets.php account/bills.php admin/personal-accounts.php tests/personal-accounts-contract.php tests/personal-accounts-migration.php; do
+          for file in includes/personal_auth.php includes/personal_db.php includes/personal_rate_limit.php includes/personal_finance.php account/register.php account/login.php account/verify.php account/index.php account/logout.php account/forgot-password.php account/reset-password.php account/security.php account/notifications.php account/books.php account/finance.php account/transaction-new.php account/transactions.php account/reconciliation.php account/reports.php account/ledger.php account/export.php account/assets.php account/budgets.php account/bills.php admin/personal-accounts.php tests/personal-accounts-contract.php tests/personal-accounts-migration.php; do
             php -l "$file"
           done
       - name: Personal Finance architecture and security contracts
