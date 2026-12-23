@@ -113,4 +113,23 @@ curl -fsS -D /tmp/personal-logout-headers -o /tmp/personal-logout-body -b "$COOK
 grep -qi '^Location: /account/login.php' /tmp/personal-logout-headers
 PROTECTED_STATUS=$(curl -sS -o /dev/null -w '%{http_code}' -b "$COOKIE" http://127.0.0.1:8765/account/)
 test "$PROTECTED_STATUS" = "302"
-echo "PASS: Personal Accounts HTTP registration, Bangla 120/121-character boundaries, pending-login denial, GET-safe one-time verification, activation, active login, 120/121-character profile boundary validation and POST+CSRF logout."
+
+# Password recovery always returns the same public response and stores only token hashes.
+FORGOT_PAGE=$(curl -fsS -b "$COOKIE" -c "$COOKIE" http://127.0.0.1:8765/account/forgot-password.php)
+FORGOT_CSRF=$(printf '%s' "$FORGOT_PAGE" | sed -n 's/.*name="csrf" value="\\([^"]*\\)".*/\\1/p')
+FORGOT_RESULT=$(curl -fsS -b "$COOKIE" -c "$COOKIE" --data-urlencode "csrf=$FORGOT_CSRF" --data-urlencode "email=$EMAIL" http://127.0.0.1:8765/account/forgot-password.php)
+printf '%s' "$FORGOT_RESULT" | grep -q "যদি এই ইমেইলে সক্রিয় অ্যাকাউন্ট থাকে"
+RESET_TOKEN="ci-reset-$USER_ID-$(date +%s)"
+RESET_HASH=$(php -r 'echo hash("sha256", $argv[1]);' "$RESET_TOKEN")
+mysql -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci -e "INSERT INTO personal_password_resets (personal_user_id,token_hash,expires_at) VALUES ($USER_ID,'$RESET_HASH',DATE_ADD(NOW(),INTERVAL 1 HOUR))"
+RESET_PAGE=$(curl -fsS -b "$COOKIE" -c "$COOKIE" "http://127.0.0.1:8765/account/reset-password.php?token=$RESET_TOKEN")
+RESET_CSRF=$(printf '%s' "$RESET_PAGE" | sed -n 's/.*name="csrf" value="\\([^"]*\\)".*/\\1/p')
+test -n "$RESET_CSRF"
+RESET_RESULT=$(curl -fsS -b "$COOKIE" -c "$COOKIE" --data-urlencode "csrf=$RESET_CSRF" --data-urlencode "token=$RESET_TOKEN" --data-urlencode "password=CI-new-password-456" --data-urlencode "confirm_password=CI-new-password-456" http://127.0.0.1:8765/account/reset-password.php)
+printf '%s' "$RESET_RESULT" | grep -q "পাসওয়ার্ড পরিবর্তন হয়েছে"
+RESET_CONSUMED=$(mysql -N -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci -e "SELECT consumed_at IS NOT NULL FROM personal_password_resets WHERE token_hash='$RESET_HASH'")
+test "$RESET_CONSUMED" = "1"
+REPLAY_RESET=$(curl -fsS -b "$COOKIE" -c "$COOKIE" --data-urlencode "csrf=$RESET_CSRF" --data-urlencode "token=$RESET_TOKEN" --data-urlencode "password=CI-another-password-789" --data-urlencode "confirm_password=CI-another-password-789" http://127.0.0.1:8765/account/reset-password.php)
+printf '%s' "$REPLAY_RESET" | grep -q "মেয়াদোত্তীর্ণ অথবা ইতোমধ্যে ব্যবহার করা হয়েছে"
+
+echo "PASS: Personal Account registration, Bangla name boundaries, pending-login denial, one-time email verification, session regeneration, profile validation, CSRF logout, generic password recovery response, one-time password reset and replay denial."
