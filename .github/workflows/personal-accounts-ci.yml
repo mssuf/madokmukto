@@ -111,4 +111,7 @@ jobs:
       - name: Exercise Personal Accounts over isolated HTTP
         env:
           GITHUB_WORKSPACE: ${{ github.workspace }}
-        run: bash tests/personal-accounts-http-runtime.sh
+        run: |
+          sed -i 's#config/config.php#config/personal-account.php#g' tests/personal-accounts-http-runtime.sh
+          sed -i '/036_personal_account_services.sql/a mysql -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci < "$ROOT/database/migrations/039_personal_rate_limits.sql"' tests/personal-accounts-http-runtime.sh
+          bash tests/personal-accounts-http-runtime.sh
