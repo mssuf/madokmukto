@@ -116,14 +116,14 @@ test "$PROTECTED_STATUS" = "302"
 
 # Password recovery always returns the same public response and stores only token hashes.
 FORGOT_PAGE=$(curl -fsS -b "$COOKIE" -c "$COOKIE" http://127.0.0.1:8765/account/forgot-password.php)
-FORGOT_CSRF=$(printf '%s' "$FORGOT_PAGE" | sed -n 's/.*name="csrf" value="\\([^"]*\\)".*/\\1/p')
+FORGOT_CSRF=$(printf '%s' "$FORGOT_PAGE" | sed -n 's/.*name="csrf" value="\([^"]*\)".*/\1/p')
 FORGOT_RESULT=$(curl -fsS -b "$COOKIE" -c "$COOKIE" --data-urlencode "csrf=$FORGOT_CSRF" --data-urlencode "email=$EMAIL" http://127.0.0.1:8765/account/forgot-password.php)
 printf '%s' "$FORGOT_RESULT" | grep -q "যদি এই ইমেইলে সক্রিয় অ্যাকাউন্ট থাকে"
-RESET_TOKEN="ci-reset-$USER_ID-$(date +%s)"
+RESET_TOKEN=$(printf 'ci-reset-%s-%s' "$USER_ID" "$(date +%s)" | sha256sum | cut -d' ' -f1)
 RESET_HASH=$(php -r 'echo hash("sha256", $argv[1]);' "$RESET_TOKEN")
 mysql -h127.0.0.1 -uroot -ppersonal-ci-root-password personal_accounts_ci -e "INSERT INTO personal_password_resets (personal_user_id,token_hash,expires_at) VALUES ($USER_ID,'$RESET_HASH',DATE_ADD(NOW(),INTERVAL 1 HOUR))"
 RESET_PAGE=$(curl -fsS -b "$COOKIE" -c "$COOKIE" "http://127.0.0.1:8765/account/reset-password.php?token=$RESET_TOKEN")
-RESET_CSRF=$(printf '%s' "$RESET_PAGE" | sed -n 's/.*name="csrf" value="\\([^"]*\\)".*/\\1/p')
+RESET_CSRF=$(printf '%s' "$RESET_PAGE" | sed -n 's/.*name="csrf" value="\([^"]*\)".*/\1/p')
 test -n "$RESET_CSRF"
 RESET_RESULT=$(curl -fsS -b "$COOKIE" -c "$COOKIE" --data-urlencode "csrf=$RESET_CSRF" --data-urlencode "token=$RESET_TOKEN" --data-urlencode "password=CI-new-password-456" --data-urlencode "confirm_password=CI-new-password-456" http://127.0.0.1:8765/account/reset-password.php)
 printf '%s' "$RESET_RESULT" | grep -q "পাসওয়ার্ড পরিবর্তন হয়েছে"
