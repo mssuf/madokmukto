@@ -1,0 +1,87 @@
+name: Department workflow task
+description: Register an approved task with an owner, dependencies and approval gate.
+title: "[TASK] "
+labels: ["workflow-task"]
+body:
+  - type: markdown
+    attributes:
+      value: "Create one issue per deliverable. Do not include personal sensitive data, passwords, API keys or production records."
+  - type: dropdown
+    id: department
+    attributes:
+      label: Department
+      options:
+        - Governance and Secretariat (GOV)
+        - Programmes and Community Development (PRG)
+        - Youth, Education and Sports (YTH)
+        - Community Outreach and Awareness (COM)
+        - Membership and Volunteers (VOL)
+        - Finance and Audit (FIN)
+        - Digital, Website and IT (DIG)
+        - Monitoring, Evaluation and Reporting (MEL)
+    validations:
+      required: true
+  - type: dropdown
+    id: status
+    attributes:
+      label: Initial status
+      options: [backlog, ready, in_progress, blocked, in_review, approved, done, cancelled]
+      default: 0
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options: [low, normal, high, urgent]
+      default: 1
+    validations:
+      required: true
+  - type: input
+    id: owner
+    attributes:
+      label: Responsible role or GitHub assignee
+      placeholder: "e.g. programme lead"
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected outcome and scope
+      description: Describe the deliverable and what is out of scope.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Use measurable, verifiable checklist items.
+      placeholder: "- [ ] ..."
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies and blockers
+      description: Link prerequisite issues or write "None".
+    validations:
+      required: true
+  - type: dropdown
+    id: gate
+    attributes:
+      label: Required approval gate
+      options:
+        - G1 — Scope approval
+        - G2 — Technical review
+        - G3 — Data safety approval
+        - G4 — Production release approval
+        - G5 — Post-release verification
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence and completion notes
+      description: Add links to PRs, test runs, minutes or reports when available.
+    validations:
+      required: false

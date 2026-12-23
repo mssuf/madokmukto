@@ -1,0 +1,49 @@
+name: Automation or deployment incident
+description: Record a failed check, deployment or health check for investigation.
+title: "[INCIDENT] "
+labels: ["incident"]
+body:
+  - type: markdown
+    attributes:
+      value: "Never paste credentials, tokens, private keys, personal sensitive data or full production database records. Link to access-controlled logs where appropriate."
+  - type: dropdown
+    id: system
+    attributes:
+      label: Affected system
+      options: [GitHub Actions, HostNin website, Render service, Database, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options: [low, medium, high, critical]
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: State observed symptoms and impact without secrets.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence links
+      description: Link to workflow runs, deployment events or sanitized logs.
+    validations:
+      required: true
+  - type: input
+    id: owner
+    attributes:
+      label: Incident owner role
+    validations:
+      required: true
+  - type: textarea
+    id: recovery
+    attributes:
+      label: Recovery and follow-up
+      description: Record safe mitigation, verification and follow-up tasks.
+    validations:
+      required: false

@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Automation system operating guide
+    url: https://github.com/mssuf/madokmukto/blob/main/AUTOMATION_SYSTEM.md
+    about: Read workflow statuses, dependencies, approval gates and production safety rules before opening a task.

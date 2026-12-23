@@ -1,0 +1,235 @@
+{
+  "schema_version": "1.0",
+  "project": "Madokmukto Foundation",
+  "repository": "mssuf/madokmukto",
+  "default_branch": "main",
+  "environment_policy": {
+    "development": "Feature branches and pull requests",
+    "production": "Existing HostNin deployment workflow on main only",
+    "render": "Separate service; no Render deployment is triggered by this governance workflow"
+  },
+  "statuses": [
+    "backlog",
+    "ready",
+    "in_progress",
+    "blocked",
+    "in_review",
+    "approved",
+    "done",
+    "cancelled"
+  ],
+  "approval_gates": [
+    {
+      "id": "G1",
+      "name": "Scope approval",
+      "required_for": "New module or material scope change",
+      "approver": "Project owner / authorized committee",
+      "evidence": "Approved issue or decision record"
+    },
+    {
+      "id": "G2",
+      "name": "Technical review",
+      "required_for": "Code and configuration changes",
+      "approver": "Maintainer/reviewer",
+      "evidence": "Passing CI and reviewed pull request"
+    },
+    {
+      "id": "G3",
+      "name": "Data safety approval",
+      "required_for": "Database migration, import, restore or production data change",
+      "approver": "Authorized database owner",
+      "evidence": "Verified backup/restore evidence and explicit approval"
+    },
+    {
+      "id": "G4",
+      "name": "Production release approval",
+      "required_for": "Merge/deployment affecting production",
+      "approver": "Project owner / authorized release approver",
+      "evidence": "Approved PR and successful required checks"
+    },
+    {
+      "id": "G5",
+      "name": "Post-release verification",
+      "required_for": "Every production release",
+      "approver": "Release operator",
+      "evidence": "Production smoke test and rollback note"
+    }
+  ],
+  "departments": [
+    {
+      "id": "GOV",
+      "name": "Governance and Secretariat",
+      "owner_role": "authorized committee",
+      "dependencies": [],
+      "tasks": [
+        "charter and policy register",
+        "meeting decisions and action log",
+        "approval and accountability register"
+      ],
+      "gate": "G1"
+    },
+    {
+      "id": "PRG",
+      "name": "Programmes and Community Development",
+      "owner_role": "programme lead",
+      "dependencies": [
+        "GOV"
+      ],
+      "tasks": [
+        "annual programme plan",
+        "project proposal and beneficiary safeguards",
+        "implementation and outcome report"
+      ],
+      "gate": "G1"
+    },
+    {
+      "id": "YTH",
+      "name": "Youth, Education and Sports",
+      "owner_role": "programme lead",
+      "dependencies": [
+        "PRG"
+      ],
+      "tasks": [
+        "activity plan",
+        "participant safeguarding and consent",
+        "activity report"
+      ],
+      "gate": "G1"
+    },
+    {
+      "id": "COM",
+      "name": "Community Outreach and Awareness",
+      "owner_role": "community lead",
+      "dependencies": [
+        "PRG"
+      ],
+      "tasks": [
+        "community needs assessment",
+        "awareness campaign plan",
+        "feedback and impact report"
+      ],
+      "gate": "G1"
+    },
+    {
+      "id": "VOL",
+      "name": "Membership and Volunteers",
+      "owner_role": "membership lead",
+      "dependencies": [
+        "GOV"
+      ],
+      "tasks": [
+        "application review",
+        "role assignment and orientation",
+        "volunteer activity and attendance record"
+      ],
+      "gate": "G2"
+    },
+    {
+      "id": "FIN",
+      "name": "Finance and Audit",
+      "owner_role": "finance lead",
+      "dependencies": [
+        "GOV"
+      ],
+      "tasks": [
+        "budget and authorization",
+        "voucher and ledger reconciliation",
+        "periodic financial report"
+      ],
+      "gate": "G3"
+    },
+    {
+      "id": "DIG",
+      "name": "Digital, Website and IT",
+      "owner_role": "technical lead",
+      "dependencies": [
+        "GOV"
+      ],
+      "tasks": [
+        "requirements and issue",
+        "implementation and automated tests",
+        "preview, release and monitoring"
+      ],
+      "gate": "G2"
+    },
+    {
+      "id": "MEL",
+      "name": "Monitoring, Evaluation and Reporting",
+      "owner_role": "M&E lead",
+      "dependencies": [
+        "PRG",
+        "FIN"
+      ],
+      "tasks": [
+        "indicator register",
+        "evidence validation",
+        "monthly dashboard and lessons"
+      ],
+      "gate": "G5"
+    }
+  ],
+  "automation_flows": [
+    {
+      "id": "DEV",
+      "name": "Development",
+      "trigger": "Issue accepted or feature branch opened",
+      "steps": [
+        "Scope and owner recorded",
+        "Dependency and acceptance criteria recorded",
+        "Implementation on feature branch",
+        "Automated checks",
+        "Pull request review",
+        "Approval gate",
+        "Merge to main"
+      ],
+      "terminal_status": "done"
+    },
+    {
+      "id": "REL",
+      "name": "Production release",
+      "trigger": "Approved change merged to main",
+      "steps": [
+        "Existing HostNin workflow validates and deploys",
+        "Production health workflow runs after successful deployment",
+        "Operator reviews evidence",
+        "Rollback decision recorded if checks fail"
+      ],
+      "terminal_status": "done"
+    },
+    {
+      "id": "DB",
+      "name": "Database change",
+      "trigger": "Approved database change request",
+      "steps": [
+        "Read-only preflight",
+        "Backup and restore evidence",
+        "Migration reviewed and tested outside production",
+        "G3 explicit approval",
+        "Controlled execution by authorized operator",
+        "Integrity verification"
+      ],
+      "terminal_status": "done"
+    },
+    {
+      "id": "INC",
+      "name": "Incident management",
+      "trigger": "Failed CI, deployment or health check",
+      "steps": [
+        "Create incident record",
+        "Assign owner and severity",
+        "Preserve logs without secrets",
+        "Diagnose and propose fix",
+        "Review and verify recovery"
+      ],
+      "terminal_status": "done"
+    }
+  ],
+  "safety_rules": [
+    "Never commit credentials, API keys, database passwords, private keys or production data.",
+    "Never deploy production from a feature branch or pull request.",
+    "Never run production database migrations, imports, restores or destructive operations automatically.",
+    "Keep private config, storage, logs and uploads excluded from deployment.",
+    "Do not report a workflow as complete without a passing run and evidence.",
+    "Render service provisioning and deployment require verified service details and secrets; this repository workflow does not invent or change them."
+  ]
+}
