@@ -1,0 +1,33 @@
+name: Render Preview isolation contract
+
+on:
+  push:
+    branches: [render-preview]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview-isolation:
+    name: Verify Preview database isolation and health boundary
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Lint Preview PHP entry points
+        run: |
+          php -l includes/db.php
+          php -l includes/preview_schema_bootstrap.php
+          php -l health.php
+      - name: Verify Preview isolation contract
+        run: bash tests/render-preview-isolation-contract.sh
