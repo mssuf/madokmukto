@@ -5,9 +5,11 @@ declare(strict_types=1);
  * Idempotent schema bootstrap for the isolated Render Preview database only.
  * Never run against Production or an arbitrary database.
  */
+$previewPort = (string) ($db['port'] ?? '');
 if (getenv('MADOKMUKTO_PREVIEW_MODE') !== '1'
     || ($db['host'] ?? '') !== 'mysql.gb.stackcp.com'
-    || ($db['name'] ?? '') !== 'Preview-3939667f') {
+    || ($db['name'] ?? '') !== 'Preview-3939667f'
+    || $previewPort !== '46419') {
     throw new RuntimeException('Preview schema bootstrap refused: database identity check failed.');
 }
 
