@@ -22,7 +22,7 @@ $databaseStatusText = 'ডেটাবেজ সংযোগ পাওয়া য
 try {
     $pdo = admin_pdo();
     $requiredTableNames = [
-        'admin_users', 'admin_login_limits', 'audit_logs', 'site_settings',
+        'admin_users', 'admin_login_limits', 'audit_logs', 'site_settings', 'site_menu_items',
         'pages', 'news_posts', 'activities', 'members', 'volunteers',
         'donations', 'finance_transactions', 'contact_messages',
         'media_gallery', 'finance_adjustment_requests', 'donation_payment_channels', 'donation_payment_submissions', 'campaigns', 'public_rate_limits',
@@ -31,7 +31,7 @@ try {
         "SELECT table_name FROM information_schema.tables
          WHERE table_schema = DATABASE()
            AND table_name IN (
-             'admin_users', 'admin_login_limits', 'audit_logs', 'site_settings',
+             'admin_users', 'admin_login_limits', 'audit_logs', 'site_settings', 'site_menu_items',
              'pages', 'news_posts', 'activities', 'members', 'volunteers',
              'donations', 'finance_transactions', 'contact_messages',
              'media_gallery', 'finance_adjustment_requests', 'donation_payment_channels', 'donation_payment_submissions', 'campaigns', 'public_rate_limits'
