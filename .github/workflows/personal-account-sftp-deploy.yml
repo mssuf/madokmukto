@@ -131,6 +131,59 @@ jobs:
           echo "SFTP transfer and remote file listing completed."
           echo "This does not verify PHP runtime, database connectivity, or email."
 
+      - name: Read back uploaded files and verify SHA-256 integrity
+        env:
+          SFTP_HOST: ${{ secrets.PERSONAL_SFTP_HOST }}
+          SFTP_PORT: ${{ secrets.PERSONAL_SFTP_PORT }}
+          SFTP_USERNAME: ${{ secrets.PERSONAL_SFTP_USERNAME }}
+          SFTP_PASSWORD: ${{ secrets.PERSONAL_SFTP_PASSWORD }}
+          SFTP_REMOTE_PATH: ${{ secrets.PERSONAL_SFTP_REMOTE_PATH }}
+        run: |
+          set -euo pipefail
+          package_root="$GITHUB_WORKSPACE/build/personal-account"
+          verify_root="$RUNNER_TEMP/personal-account-sftp-readback"
+          mkdir -p "$verify_root"
+          batch="$RUNNER_TEMP/personal-account-sftp-readback.batch"
+
+          sftp_quote() {
+            local value="$1"
+            value="${value//\\/\\\\}"
+            value="${value//\"/\\\"}"
+            printf '"%s"' "$value"
+          }
+
+          {
+            printf 'lcd "%s"\n' "$verify_root"
+            printf 'cd "%s"\n' "$SFTP_REMOTE_PATH"
+            while IFS= read -r -d '' file; do
+              rel="${file#"$package_root"/}"
+              mkdir -p "$verify_root/$(dirname "$rel")"
+              printf 'get %s %s\n' "$(sftp_quote "$rel")" "$(sftp_quote "$verify_root/$rel")"
+            done < <(find "$package_root" -type f -print0 | LC_ALL=C sort -z)
+          } > "$batch"
+          chmod 600 "$batch"
+
+          SSHPASS="$SFTP_PASSWORD" sshpass -e sftp \
+            -oBatchMode=no \
+            -oStrictHostKeyChecking=yes \
+            -oUserKnownHostsFile="$RUNNER_TEMP/personal-account-known-hosts" \
+            -oConnectTimeout=20 \
+            -P "$SFTP_PORT" \
+            -b "$batch" \
+            "$SFTP_USERNAME@$SFTP_HOST"
+
+          while IFS= read -r -d '' file; do
+            rel="${file#"$package_root"/}"
+            expected="$(sha256sum "$file" | awk '{print $1}')"
+            actual="$(sha256sum "$verify_root/$rel" | awk '{print $1}')"
+            if [ "$expected" != "$actual" ]; then
+              echo "::error::Remote read-back hash mismatch for packaged file: $rel"
+              exit 1
+            fi
+          done < <(find "$package_root" -type f -print0 | LC_ALL=C sort -z)
+          echo "PASS: every packaged file was downloaded from the configured remote directory and matched its local SHA-256."
+          echo "This verifies transferred content only; it does not establish atomic deployment or rollback."
+
       - name: Record deployment gate reference
         env:
           BACKUP_REFERENCE: ${{ inputs.backup_reference }}
