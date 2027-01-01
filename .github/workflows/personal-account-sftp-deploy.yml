@@ -45,6 +45,9 @@ jobs:
         with:
           ref: feature/personal-account-isolation
 
+      - name: Validate SFTP workflow safety contract
+        run: bash tests/personal-account-sftp-workflow-contract.sh
+
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
@@ -84,7 +87,7 @@ jobs:
           case "$SFTP_REMOTE_PATH" in
             *[!A-Za-z0-9_./-]*|*..*|'') echo "::error::SFTP remote path contains unsafe characters"; exit 1;;
           esac
-          printf '%s\n' "$SFTP_KNOWN_HOSTS" > "$RUNNER_TEMP/personal-account-known-hosts"
+          printf '%s\\n' "$SFTP_KNOWN_HOSTS" > "$RUNNER_TEMP/personal-account-known-hosts"
           chmod 600 "$RUNNER_TEMP/personal-account-known-hosts"
           test -s "$RUNNER_TEMP/personal-account-known-hosts"
           echo "Required SFTP secrets are present; values were not displayed."
@@ -102,31 +105,31 @@ jobs:
           sudo apt-get install -y sshpass
           cd "$GITHUB_WORKSPACE/build/personal-account"
           {
-            printf 'lcd %s\n' "$PWD"
-            printf 'cd %s\n' "$SFTP_REMOTE_PATH"
+            printf 'lcd %s\\n' "$PWD"
+            printf 'cd %s\\n' "$SFTP_REMOTE_PATH"
             while IFS= read -r dir; do
               rel="${dir#./}"
-              [ "$rel" = "." ] || printf -- '-mkdir %s\n' "$rel"
+              [ "$rel" = "." ] || printf -- '-mkdir %s\\n' "$rel"
             done < <(find . -mindepth 1 -type d -print | LC_ALL=C sort)
             while IFS= read -r file; do
               rel="${file#./}"
-              printf 'put %s %s\n' "$rel" "$rel"
+              printf 'put %s %s\\n' "$rel" "$rel"
             done < <(find . -type f -print | LC_ALL=C sort)
-            printf 'ls -l index.php\n'
-            printf 'ls -l .htaccess\n'
-            printf 'ls -l account/login.php\n'
-            printf 'ls -l config/.htaccess\n'
-            printf 'ls -l includes/.htaccess\n'
-            printf 'ls -l database/.htaccess\n'
+            printf 'ls -l index.php\\n'
+            printf 'ls -l .htaccess\\n'
+            printf 'ls -l account/login.php\\n'
+            printf 'ls -l config/.htaccess\\n'
+            printf 'ls -l includes/.htaccess\\n'
+            printf 'ls -l database/.htaccess\\n'
           } > "$RUNNER_TEMP/personal-account-sftp.batch"
           chmod 600 "$RUNNER_TEMP/personal-account-sftp.batch"
-          SSHPASS="$SFTP_PASSWORD" sshpass -e sftp \
-            -oBatchMode=no \
-            -oStrictHostKeyChecking=yes \
-            -oUserKnownHostsFile="$RUNNER_TEMP/personal-account-known-hosts" \
-            -oConnectTimeout=20 \
-            -P "$SFTP_PORT" \
-            -b "$RUNNER_TEMP/personal-account-sftp.batch" \
+          SSHPASS="$SFTP_PASSWORD" sshpass -e sftp \\
+            -oBatchMode=no \\
+            -oStrictHostKeyChecking=yes \\
+            -oUserKnownHostsFile="$RUNNER_TEMP/personal-account-known-hosts" \\
+            -oConnectTimeout=20 \\
+            -P "$SFTP_PORT" \\
+            -b "$RUNNER_TEMP/personal-account-sftp.batch" \\
             "$SFTP_USERNAME@$SFTP_HOST"
           echo "SFTP transfer and remote file listing completed."
           echo "This does not verify PHP runtime, database connectivity, or email."
@@ -147,29 +150,29 @@ jobs:
 
           sftp_quote() {
             local value="$1"
-            value="${value//\\/\\\\}"
-            value="${value//\"/\\\"}"
+            value="${value//\\\\/\\\\\\\\}"
+            value="${value//\\"/\\\\\\"}"
             printf '"%s"' "$value"
           }
 
           {
-            printf 'lcd "%s"\n' "$verify_root"
-            printf 'cd "%s"\n' "$SFTP_REMOTE_PATH"
+            printf 'lcd "%s"\\n' "$verify_root"
+            printf 'cd "%s"\\n' "$SFTP_REMOTE_PATH"
             while IFS= read -r -d '' file; do
               rel="${file#"$package_root"/}"
               mkdir -p "$verify_root/$(dirname "$rel")"
-              printf 'get %s %s\n' "$(sftp_quote "$rel")" "$(sftp_quote "$verify_root/$rel")"
+              printf 'get %s %s\\n' "$(sftp_quote "$rel")" "$(sftp_quote "$verify_root/$rel")"
             done < <(find "$package_root" -type f -print0 | LC_ALL=C sort -z)
           } > "$batch"
           chmod 600 "$batch"
 
-          SSHPASS="$SFTP_PASSWORD" sshpass -e sftp \
-            -oBatchMode=no \
-            -oStrictHostKeyChecking=yes \
-            -oUserKnownHostsFile="$RUNNER_TEMP/personal-account-known-hosts" \
-            -oConnectTimeout=20 \
-            -P "$SFTP_PORT" \
-            -b "$batch" \
+          SSHPASS="$SFTP_PASSWORD" sshpass -e sftp \\
+            -oBatchMode=no \\
+            -oStrictHostKeyChecking=yes \\
+            -oUserKnownHostsFile="$RUNNER_TEMP/personal-account-known-hosts" \\
+            -oConnectTimeout=20 \\
+            -P "$SFTP_PORT" \\
+            -b "$batch" \\
             "$SFTP_USERNAME@$SFTP_HOST"
 
           while IFS= read -r -d '' file; do
