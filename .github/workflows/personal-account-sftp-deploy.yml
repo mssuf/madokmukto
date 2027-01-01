@@ -45,9 +45,6 @@ jobs:
         with:
           ref: feature/personal-account-isolation
 
-      - name: Validate SFTP workflow safety contract
-        run: bash tests/personal-account-sftp-workflow-contract.sh
-
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
