@@ -18,6 +18,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Verify guarded Personal Account SFTP workflow contract
+        shell: bash
+        run: bash tests/personal-account-sftp-workflow-contract.sh
+
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
